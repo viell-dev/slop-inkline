@@ -435,10 +435,12 @@ export class SymbolWrites<File extends VaultFile> {
    * (#436): the path it made the file at, or found a file at, by the symbol's
    * own path, as its editor still names it. `#fileAt` finds the file there, so
    * that the editor's look and the save's next round look at that file as at
-   * one at the symbol's own path. An entry lasts only as long as the save that
-   * made it: the next one finds the folder again, asking the disk, so that an
-   * entry made in a moment the disk was read wrongly, or left by an editor
-   * closed since, never leads a later save to a file it did not find itself.
+   * one at the symbol's own path, and the look reads the very file the save
+   * then writes, whatever the disk would say by then. An entry lasts only as
+   * long as the save that made it: the next one finds the folder again, asking
+   * the disk, as a look outside a save does, so that an entry made in a moment
+   * the disk was read wrongly, or left by an editor closed since, never leads a
+   * later save or look to a file it did not find itself.
    */
   readonly #listedPaths = new Map<string, string>();
 
@@ -467,6 +469,36 @@ export class SymbolWrites<File extends VaultFile> {
   }
 
   /**
+   * `path` with its folder as the vault lists it, as {@link folderAsListed}
+   * finds it, and that folder: `path` itself and its own folder where the vault
+   * lists that folder, or the disk does not read it as one listed in another
+   * letter case.
+   */
+  async #asListed(path: string): Promise<{ folder: string; path: string }> {
+    const wanted = parentPath(path);
+    if (wanted === "") return { folder: wanted, path };
+    const folder = await folderAsListed(this.#vault, wanted);
+    if (folder === wanted) return { folder, path };
+    return {
+      folder,
+      path: this.#pathIn(folder, path.slice(wanted.length + 1)),
+    };
+  }
+
+  /**
+   * The vault's file of `path`'s name in its folder as listed, where that is
+   * not `path`'s own folder, or null: the file a save would find there (#436),
+   * which the disk reads as the one at `path`. So the editor's look finds it
+   * outside a save too, as Reload reads it once a save has asked about it
+   * (#486). It asks the disk each time, as a save does, and only of a folder
+   * the vault does not list as it is.
+   */
+  async #listedFileAt(path: string): Promise<File | null> {
+    const listed = await this.#asListed(path);
+    return listed.path === path ? null : this.#vault.getFileByPath(listed.path);
+  }
+
+  /**
    * Makes a symbol's file at `path`, where the disk has nothing, as
    * {@link makeSymbolFile} does, with its own file in Inkline's folder. On its
    * own, as a new symbol's first save calls it, it does not wait in the line of
@@ -479,13 +511,18 @@ export class SymbolWrites<File extends VaultFile> {
     return makeSymbolFile(this.#vault, this.#folder, path, buffer);
   }
 
-  /** The symbol file at `path`, as the editor reads it again. */
+  /**
+   * The symbol file at `path`, as the editor reads it again: the vault's file
+   * there, or, once that is gone, the one `#fileAt` or `#listedFileAt` finds
+   * in its folder as listed, in that order, so that a look in a save's turn
+   * reads the file that save writes.
+   */
   symbolFile(path: string): SymbolFileReading {
     const vault = this.#vault;
     return {
       path,
       read: async () => {
-        const file = this.#fileAt(path);
+        const file = this.#fileAt(path) ?? (await this.#listedFileAt(path));
         if (file === null) return undefined;
         const reading = vault.readBinary(file);
         if (this.#looking !== undefined && this.#looking.asked === undefined) {
@@ -594,13 +631,9 @@ export class SymbolWrites<File extends VaultFile> {
           read: async (found) => new Uint8Array(await vault.readBinary(found)),
           line: diskLine(vault),
           create: async () => {
-            const wanted = parentPath(file.path);
-            const folder =
-              wanted === "" ? "" : await folderAsListed(vault, wanted);
             // Where the folder is there in another letter case, the file goes
             // in it, which on such a disk is where it was.
-            const path =
-              folder === wanted ? file.path : this.#pathIn(folder, file.name);
+            const { folder, path } = await this.#asListed(file.path);
             if (path !== file.path) this.#listedPaths.set(file.path, path);
             if (folder !== "" && vault.getAbstractFileByPath(folder) === null) {
               try {

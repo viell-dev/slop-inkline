@@ -118,13 +118,18 @@ class FakeDisk implements SymbolDisk {
    * before its `copy` resolves.
    */
   listsCopies = true;
-  /** Whether the disk tells letter case apart even when not asked to. */
-  readonly #caseSensitive: boolean;
+  /**
+   * Whether the disk tells letter case apart even when not asked to. A test
+   * can change it, to have the disk answer a look otherwise than it answered
+   * one before, as the end-to-end tests do when they take their stand-in for
+   * Windows and macOS away.
+   */
+  caseSensitive: boolean;
 
   constructor(vault: FakeVault, seen: boolean, caseSensitive: boolean) {
     this.#vault = vault;
     this.#seen = seen;
-    this.#caseSensitive = caseSensitive;
+    this.caseSensitive = caseSensitive;
   }
 
   /** Obsidian's line, which `diskLine` reads, where it is as Obsidian's. */
@@ -194,7 +199,7 @@ class FakeDisk implements SymbolDisk {
         ...this.#vault.paths(),
         ...this.#vault.folderPaths(),
       ];
-      if (sensitive || this.#caseSensitive) return there.includes(path);
+      if (sensitive || this.caseSensitive) return there.includes(path);
       const name = path.toLowerCase();
       return there.some((other) => other.toLowerCase() === name);
     });
@@ -1013,8 +1018,8 @@ describe("a deleted symbol's folder listed in another letter case", () => {
     const drawn = await writeText(pinned, "translation", ["DRAWN"]);
     await expect(editorSave(writes, old, pinned, drawn)).resolves.toBe(there);
     expect(there.bytes).toEqual(drawn);
-    // The save's own entry ends with it: nothing reads there for that path now.
-    expect(await writes.symbolFile("Signs/a.ink.png").read()).toBeUndefined();
+    // The editor's next look finds it there too, asking the disk again.
+    expect(await writes.symbolFile("Signs/a.ink.png").read()).toEqual(drawn);
   });
 
   it("asks about a file in that folder that holds something else", async () => {
@@ -1029,6 +1034,56 @@ describe("a deleted symbol's folder listed in another letter case", () => {
       "asks first",
     );
     expect(there.writes).toBe(0);
+  });
+
+  it("reads a file in that folder as the symbol's once the save that asked about it has ended", async () => {
+    // #486: Reload, which reads the file again once the question is answered,
+    // found nothing at the symbol's own path, and said it was deleted.
+    const vault = new FakeVault();
+    const writes = writesOf(vault);
+    const old = vault.put("Signs/a.ink.png");
+    vault.delete(old);
+    vault.deleteFolder("Signs");
+    const theirs = await writeText(pinned, "reading", ["THEIRS"]);
+    vault.put("SIGNS/a.ink.png", theirs);
+    await expect(editorSave(writes, old, pinned, pinned)).rejects.toThrow(
+      "asks first",
+    );
+    expect(await writes.symbolFile("Signs/a.ink.png").read()).toEqual(theirs);
+  });
+
+  it("asks the disk again at each look, rather than going by the save that found the folder", async () => {
+    const vault = new FakeVault();
+    const writes = writesOf(vault);
+    const old = vault.put("Signs/a.ink.png");
+    vault.delete(old);
+    vault.deleteFolder("Signs");
+    const there = vault.put("SIGNS/a.ink.png");
+    await expect(editorSave(writes, old, pinned, pinned)).resolves.toBe(there);
+    // As though the disk had been read wrongly for that save.
+    vault.adapter.caseSensitive = true;
+    expect(await writes.symbolFile("Signs/a.ink.png").read()).toBeUndefined();
+  });
+
+  it("reads nothing in that folder where the disk tells letter case apart", async () => {
+    const vault = new FakeVault({ caseSensitive: true });
+    const writes = writesOf(vault);
+    const old = vault.put("Signs/a.ink.png");
+    vault.delete(old);
+    vault.deleteFolder("Signs");
+    vault.put("SIGNS/a.ink.png", theirsBytes());
+    expect(await writes.symbolFile("Signs/a.ink.png").read()).toBeUndefined();
+  });
+
+  it("asks the disk nothing to read a file at its path, or a deleted one in a folder listed as it is", async () => {
+    const vault = new FakeVault();
+    const writes = writesOf(vault);
+    vault.put("Signs/a.ink.png");
+    vault.delete(vault.put("Signs/b.ink.png"));
+    vault.put("SIGNS/b.ink.png", theirsBytes());
+    expect(await writes.symbolFile("Signs/a.ink.png").read()).toEqual(pinned);
+    expect(await writes.symbolFile("Signs/b.ink.png").read()).toBeUndefined();
+    expect(vault.adapter.ran).toEqual([]);
   });
 
   it("makes a folder of its own where the disk tells letter case apart", async () => {
