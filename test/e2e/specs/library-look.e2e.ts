@@ -4,9 +4,9 @@
 // a row in Quick edit, whose buttons stay above the form that takes their
 // place; the buttons that wait while one row is in Quick edit; and Quick
 // edit's fields, which fit their text on every Obsidian tested, with
-// field-sizing or without it. It also makes the guide's pictures of the
-// library, in both themes, as CONTRIBUTING.md says. Every symbol and note is
-// synthetic.
+// field-sizing or without it, in the window the library is moved to as well.
+// It also makes the guide's pictures of the library, in both themes, as
+// CONTRIBUTING.md says. Every symbol and note is synthetic.
 
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
@@ -14,6 +14,7 @@ import { loadModules } from "../support/browser.ts";
 import { openAtMarker, startOver } from "../support/editor.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
 import { symbolWith, type Fields } from "../support/symbol-text.ts";
+import { framesDrawn } from "../support/waits.ts";
 
 /** A box's top and bottom, in pixels. */
 interface Edges {
@@ -392,7 +393,7 @@ async function focused() {
   });
 }
 
-/** A Quick edit field's height, and what makes up a line of it. */
+/** A Quick edit field's height and width, and what makes up a line of it. */
 async function fieldBox(field: "reading" | "translation") {
   return browser.execute((wanted) => {
     const found = document.querySelector<HTMLTextAreaElement>(
@@ -404,6 +405,7 @@ async function fieldBox(field: "reading" | "translation") {
       Number.parseFloat(a) + Number.parseFloat(b);
     return {
       height: found.getBoundingClientRect().height,
+      width: found.getBoundingClientRect().width,
       line: Number.parseFloat(style.lineHeight),
       edges:
         sum(style.paddingTop, style.paddingBottom) +
@@ -435,6 +437,53 @@ async function typeLines(
     if (index > 0) await browser.keys(["Enter"]);
     if (line !== "") await browser.keys(Array.from(line));
   }
+}
+
+/**
+ * Moves the library's tab to a new popout window, as dragging it out of the
+ * window it is in does, from `main`, the main window, and switches to the new
+ * window once the library's Quick edit is there.
+ */
+async function moveLibraryToPopout(main: string): Promise<void> {
+  await browser.switchToWindow(main);
+  const before = await browser.getWindowHandles();
+  await browser.executeObsidian(({ app }) => {
+    const [leaf] = app.workspace.getLeavesOfType("inkline-library");
+    if (leaf === undefined) throw new Error("no library");
+    app.workspace.moveLeafToPopout(leaf);
+  });
+  let popout: string | undefined;
+  await browser.waitUntil(async () => {
+    const handles = await browser.getWindowHandles();
+    popout = handles.find((handle) => !before.includes(handle));
+    return popout !== undefined;
+  });
+  if (popout === undefined) throw new Error("no popout window");
+  await browser.switchToWindow(popout);
+  await form().waitForExist({ timeoutMsg: "Quick edit did not move along" });
+}
+
+/**
+ * Narrows the library's pane, in the window switched to, to `width` pixels,
+ * as a split beside it would, and reads the reading field after six of that
+ * window's own frames, which nothing here asks the main window to draw.
+ */
+async function narrowedReading(width: number) {
+  await browser.execute(async (wanted) => {
+    const pane = document.querySelector<HTMLElement>(
+      '.workspace-leaf-content[data-type="inkline-library"] > .view-content',
+    );
+    if (pane === null) throw new Error("no library here");
+    pane.style.width = `${String(wanted)}px`;
+    for (let count = 0; count < 6; count++) {
+      await new Promise<void>((resolve) => {
+        window.requestAnimationFrame(() => {
+          resolve();
+        });
+      });
+    }
+  }, width);
+  return fieldBox("reading");
 }
 
 /**
@@ -909,6 +958,45 @@ describe("The library's look", function () {
     expect((await fieldBox("reading")).height).toBeCloseTo(dragged.height, 0);
     await typeLines("reading", ["TA"]);
     expect((await fieldBox("reading")).height).toBeCloseTo(dragged.height, 0);
+  });
+
+  it("fits a field to its width in each window the library moves to, as that window draws", async function () {
+    const native = await browser.execute(() =>
+      CSS.supports("field-sizing", "content"),
+    );
+    console.log(
+      `Obsidian ${browser.getObsidianVersion()}, installer ${browser.getObsidianInstallerVersion()}: field-sizing ${native ? "supported" : "missing, sized by script"}`,
+    );
+    await showLibraryWithUses();
+    await quickEdit("sun.ink.png");
+    // A reading that wraps onto more lines the narrower the field is.
+    await typeLines("reading", [
+      "a reading long enough to wrap onto more lines the narrower its pane is, three or four in a pane this narrow, and more in a narrower one",
+    ]);
+    const main = await browser.getWindowHandle();
+    try {
+      // Moved on from the first window, which then closes, to a second: the
+      // field follows the window it is in, each time (#503).
+      for (const width of [320, 220]) {
+        await moveLibraryToPopout(main);
+        // The field as the new window first lays it out.
+        await framesDrawn();
+        const before = await fieldBox("reading");
+        const after = await narrowedReading(width);
+        expect(after.width).toBeLessThan(before.width - 40);
+        const lines = (after.height - after.edges) / after.line;
+        expect(Math.abs(lines - Math.round(lines))).toBeLessThan(0.05);
+        expect(after.height).toBeGreaterThan(before.height + after.line / 2);
+        expect(after.scroll).toBeLessThanOrEqual(after.client);
+      }
+      await quickEditArea("reading").scrollIntoView({ block: "center" });
+      await saveScreenshot("library-quick-edit-moved");
+    } finally {
+      await browser.switchToWindow(main);
+      await browser.executeObsidian(({ app }) => {
+        app.workspace.detachLeavesOfType("inkline-library");
+      });
+    }
   });
 
   it("opens a note it lists, and with Ctrl a new tab for it", async function () {

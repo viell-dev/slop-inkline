@@ -11,6 +11,7 @@ import { unitsPerPixel } from "../format/record.ts";
 import { documentSpan, type InkDocument } from "../ink/document.ts";
 import { lineBox } from "../ink/geometry.ts";
 import type { DrawableBase } from "../ink/render.ts";
+import { ownWindow } from "../windows.ts";
 import {
   contrastBrushCursor,
   paintBrushCursor,
@@ -272,8 +273,7 @@ export class EditorSurface {
     const { canvas } = this.#view;
     // The drawing area's own window's observer, which reports as that window
     // draws, as a popout's does (#498).
-    const view = canvas.doc.defaultView ?? window;
-    this.#resize = new view.ResizeObserver(() => {
+    this.#resize = new (ownWindow(canvas).ResizeObserver)(() => {
       this.resized(() => {
         this.resizeView();
       });
