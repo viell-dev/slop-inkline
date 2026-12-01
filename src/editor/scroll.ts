@@ -5,6 +5,7 @@
 // and moves the view as the bar asks.
 
 import { lineBox } from "../ink/geometry.ts";
+import { ownWindow } from "../windows.ts";
 import type { Span } from "./guides.ts";
 
 /**
@@ -178,8 +179,7 @@ export class EditorScrollBar {
     // The bar's own window's observer: one of the main window's reports only
     // as the main window draws, so the thumb of an editor in a popout stayed
     // without a width (#498).
-    const view = this.#bar.doc.defaultView ?? window;
-    this.#resize = new view.ResizeObserver((entries) => {
+    this.#resize = new (ownWindow(this.#bar).ResizeObserver)((entries) => {
       this.#track = entries.at(-1)?.borderBoxSize[0]?.inlineSize ?? 0;
       this.update();
     });

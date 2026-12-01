@@ -37,6 +37,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   stopped part-way, leaving a file that does not open, still leaves the draft to
   open as a new symbol beside it
   ([#502](https://github.com/viell-dev/slop-inkline/issues/502)).
+- Quick edit's readings and translations fields now fit their text in a window
+  that the library's tab is moved to, as by dragging it into a popout window. On
+  an older Obsidian installer, such as 1.5.8, whose browser cannot fit a field
+  to its text, Inkline fits the fields itself, and there a field made narrower
+  in that window could stay too short for its text until the window the tab came
+  from drew again, or for good once that window had closed
+  ([#503](https://github.com/viell-dev/slop-inkline/issues/503)).
 
 ## 1.1.2 - 2026-11-28
 

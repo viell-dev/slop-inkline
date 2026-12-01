@@ -947,12 +947,16 @@ must keep released files readable and looking the same, as
   meanwhile. Quick edit's fields open fitting what they hold, grow a line at a
   time from two lines to eight and shrink back, fit a line that wraps, and keep
   a height they are dragged to, by `field-sizing` on Obsidian 1.15.1 and by
-  script on installer 1.5.8, to the same heights. A row in Quick edit keeps its
-  symbol, Uses and Quick edit where they were, and the form takes the place of
-  what shows under them, 4 px below the buttons and 12 px above the next row,
-  across the row, with the name's field as wide as the others; the row's Uses
-  waits with the others', its Quick edit shows pressed, with Obsidian's focus
-  ring when the keyboard reaches it, and its symbol still inserts
+  script on installer 1.5.8, to the same heights. **Unreleased:** in a library
+  moved to a popout window, and from there to another, a field made narrower
+  grows to fit its text as that window draws, with nothing asking the main
+  window to draw ([#503](https://github.com/viell-dev/slop-inkline/issues/503)).
+  A row in Quick edit keeps its symbol, Uses and Quick edit where they were, and
+  the form takes the place of what shows under them, 4 px below the buttons and
+  12 px above the next row, across the row, with the name's field as wide as the
+  others; the row's Uses waits with the others', its Quick edit shows pressed,
+  with Obsidian's focus ring when the keyboard reaches it, and its symbol still
+  inserts
   ([library-look.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-look.e2e.ts)
   and
   [text-fields.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/text-fields.test.ts)).
