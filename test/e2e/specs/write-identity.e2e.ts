@@ -663,6 +663,28 @@ describe("A symbol replaced at its path as it is saved", function () {
     expect(await strokeCount("signs/gate.ink.png")).toBe(2);
   });
 
+  it("reloads a file of a deleted symbol's name in its folder there again in another letter case", async function () {
+    // #486: Reload read the symbol's own path, found nothing there, and said
+    // that the file was deleted.
+    await folderInAnotherCase("Signs/gate.ink.png");
+    await theirsAt("signs/gate.ink.png");
+    await lookWithoutCase();
+    await browser.keys(["Control", "s"]);
+    await waitForStatus("Not saved: the file changed on disk");
+    await clickTop("Reload");
+    await waitForStatus("Reloaded: the file changed on disk");
+    // The editor goes on from that file's drawing and reading, and saves it.
+    await draw([
+      [0.3, 0.6],
+      [0.6, 0.4],
+    ]);
+    await browser.keys(["Control", "s"]);
+    await waitForStatus("Saved");
+    expect(await symbolFiles()).toEqual(["signs/gate.ink.png"]);
+    expect(await strokeCount("signs/gate.ink.png")).toBe(2);
+    expect(await readingOf("signs/gate.ink.png")).toEqual(["theirs"]);
+  });
+
   it("writes over the symbol as last saved in its folder there again in another letter case, as after a rename outside Obsidian", async function () {
     // As when Signs is renamed signs in a file manager or by a sync tool:
     // Obsidian lists the file there as a new one, holding the symbol as it

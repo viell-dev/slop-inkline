@@ -107,9 +107,9 @@ already.
 unsaved drawing that Inkline keeps as a draft, newest first, other than one an
 open editor has. Each row shows a picture of the drawing, the symbol's name and
 folder, or for a new symbol the note it was started in, when the draft was kept,
-and what choosing it does. Type part of a path to filter the list. With nothing
-to list, the list says "There are no unsaved drawings to recover." and stays
-open until you close it.
+and what choosing it does. Type part of a name or a path to filter the list.
+With nothing to list, the list says "There are no unsaved drawings to recover."
+and stays open until you close it.
 
 - **A symbol whose file opens:** choosing it opens the symbol, which asks
   **Restore the unsaved drawing?** about that draft, as opening it yourself

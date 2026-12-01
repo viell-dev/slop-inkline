@@ -11,6 +11,13 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Fixed
 
+- On Windows and macOS, **Reload** took nothing in after **The symbol changed on
+  disk** asked about a file of a deleted symbol's name in its folder there again
+  in another letter case, as `signs/gate.ink.png` for `Signs/gate.ink.png`, and
+  said "The file was deleted; saving makes it again". Now it takes that file in,
+  as it does any change on disk: the editor finds the file there whenever it
+  looks, as its save does
+  ([#486](https://github.com/viell-dev/slop-inkline/issues/486)).
 - A draft opened as a new symbol, from **Inkline: Recover drafts** or a symbol
   whose file does not open, whose save writes over a file that an earlier save
   of the same drawing made, as a new symbol's first save that could not insert
