@@ -11,6 +11,13 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Fixed
 
+- **Clear** with a polygon or a path still being placed, or a path waiting for
+  **Finish path**, dropped the shape with the rest of the drawing, and Undo
+  brought back only the rest, which on a drawing with nothing else was nothing.
+  Now one Undo brings back both, the shape as it was, with its own steps to
+  undo, as after Esc. A shape that Esc dropped also stays for Undo through a
+  Clear that has nothing to take away
+  ([#501](https://github.com/viell-dev/slop-inkline/issues/501)).
 - On Windows and macOS, **Reload** took nothing in after **The symbol changed on
   disk** asked about a file of a deleted symbol's name in its folder there again
   in another letter case, as `signs/gate.ink.png` for `Signs/gate.ink.png`, and

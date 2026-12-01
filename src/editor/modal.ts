@@ -1209,7 +1209,8 @@ export class InkEditorModal extends Modal {
   /**
    * Undoes the last change, or the last corner of a polygon being placed, or
    * the last step of a path being placed, or brings back a shape that Esc
-   * dropped, which says again how to finish a path waiting to be made ink.
+   * dropped, or that Clear dropped with the drawing, which says again how to
+   * finish a path waiting to be made ink.
    */
   #undo(): void {
     if (this.#session.undoCorner()) {

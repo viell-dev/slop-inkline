@@ -184,7 +184,7 @@ describe("Polygon", function () {
     expect(ink.redrawn).toBe(0);
   });
 
-  it("takes back corners with Undo, ends open with Enter, and drops a shape with Esc, which Undo takes back, but not with the close button", async function () {
+  it("takes back corners with Undo, ends open with Enter, and drops a shape with Esc or with the drawing on Clear, which Undo takes back, but not with the close button", async function () {
     await openPolygon(false);
     const undo = browser.$('[data-inkline-button="undo"]');
     expect(await undo.isEnabled()).toBe(false);
@@ -223,13 +223,32 @@ describe("Polygon", function () {
     await browser.keys("Escape");
     await waitForStatus("Polygon dropped");
     expect(await draftStrokes(1)).toHaveLength(1);
-    // Clear, from its key, drops a shape being placed with the drawing.
+    // Clear, from its key, drops a shape being placed with the drawing, and
+    // one Undo brings back both, the shape still being placed (#501).
     await clickSurfacePoints([0.6, 0.3], [0.7, 0.5]);
+    const drawn = await draftStrokes(2);
+    await browser.keys("Delete");
+    await draftStrokes(0);
+    expect(await undo.isEnabled()).toBe(true);
+    await browser.keys(["Control", "z"]);
+    expect(await draftStrokes(2)).toEqual(drawn);
+    await clickSurfacePoints([0.8, 0.3]);
+    await browser.waitUntil(
+      async () => (await storedDrafts())[0]?.strokes[1]?.points.length === 6,
+      { timeoutMsg: "the shape Undo brought back did not go on" },
+    );
+    // Cleared again, a click starts another shape, which forgets the one
+    // Clear dropped, as after Esc: Undo takes back the new one, and then
+    // Clear, which brings back the drawing alone.
     await browser.keys("Delete");
     await draftStrokes(0);
     await clickSurfacePoints([0.2, 0.2], [0.2, 0.2]);
     const [dot] = await draftStrokes(1);
     expect(dot?.points).toHaveLength(2);
+    await browser.keys(["Control", "z"]);
+    await draftStrokes(0);
+    await browser.keys(["Control", "z"]);
+    expect(await draftStrokes(1)).toEqual([open]);
   });
 
   it("keeps an open shape's square ends on the grid, uncut", async function () {
