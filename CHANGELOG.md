@@ -9,6 +9,16 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Fixed
+
+- **Clear** with a polygon or a path still being placed, or a path waiting for
+  **Finish path**, dropped the shape with the rest of the drawing, and Undo
+  brought back only the rest, which on a drawing with nothing else was nothing.
+  Now one Undo brings back both, the shape as it was, with its own steps to
+  undo, as after Esc. A shape that Esc dropped also stays for Undo through a
+  Clear that has nothing to take away
+  ([#501](https://github.com/viell-dev/slop-inkline/issues/501)).
+
 ## 1.1.2 - 2026-11-28
 
 This is the third pre-release of the 1.1 line, an alpha of 1.2.0, the next

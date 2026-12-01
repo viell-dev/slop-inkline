@@ -2862,8 +2862,8 @@ describe("DrawingSession's polygons", () => {
     expect(session.document.strokes[1]?.points).toEqual([160, 320, 640, 320]);
   });
 
-  it("drops a polygon being placed when the drawing is cleared", () => {
-    // From the independent review of #121.
+  it("drops a polygon being placed when the drawing is cleared, which Undo brings back with it", () => {
+    // From the independent review of #121, and #501.
     const session = new DrawingSession(emptyDocument);
     session.begin({ x: 0, y: 0 });
     session.end({ x: 10, y: 0 });
@@ -2875,13 +2875,15 @@ describe("DrawingSession's polygons", () => {
     expect(session.document.strokes).toEqual([]);
     session.undo();
     expect(session.document.strokes).toHaveLength(1);
+    expect(session.placing).toBe(true);
+    session.end();
     // A stroke being dragged keeps everything.
     session.shape = "free";
     session.begin({ x: 0, y: 0 });
     session.clear();
     expect(session.drawing).toBe(true);
     session.end({ x: 5, y: 5 });
-    expect(session.document.strokes).toHaveLength(2);
+    expect(session.document.strokes).toHaveLength(3);
   });
 
   it("takes back corners one at a time with undoCorner, and the polygon with its first", () => {
@@ -3691,6 +3693,69 @@ describe("DrawingSession's shapes being placed, as drafts keep them and Esc drop
       { x: 5, y: 20, onGrid: false },
       { x: 35, y: 20, onGrid: false },
     ]);
+  });
+
+  it("drops a shape being placed with the drawing on Clear, and one Undo brings back both as they were", () => {
+    // Clear lost it for good, where Esc's drop can be taken back (#501).
+    const session = new DrawingSession(emptyDocument);
+    session.shape = "polygon";
+    click(session, 10, 20);
+    click(session, 40, 20);
+    const corners = session.placedStrokes;
+    // With nothing else drawn, Clear drops it as Esc does, and Undo brings it
+    // back, to go on from its corners.
+    session.clear();
+    expect(session.placing).toBe(false);
+    expect(session.dirty).toBe(false);
+    expect(session.canUndo).toBe(true);
+    expect(session.undo()).toBe(true);
+    expect(session.placedStrokes).toEqual(corners);
+    click(session, 40, 60);
+    click(session, 40, 60);
+    const polygon = session.document.strokes;
+    expect(polygon).toHaveLength(1);
+    expect(polygon[0]?.points).toEqual([160, 320, 640, 320, 640, 960]);
+    // Over a drawing, with a path ended and its last point dragged as it
+    // waits, Clear takes all of it as one change, and one Undo brings back
+    // both, the path waiting as it was, with its own steps.
+    session.shape = "path";
+    click(session, 10, 80);
+    drag(session, { x: 40, y: 80 }, { x: 50, y: 80 });
+    click(session, 40, 80);
+    drag(session, { x: 40, y: 80 }, { x: 40, y: 100 });
+    expect(session.pathState).toBe("ended");
+    const nodes = session.pathMarks?.nodes;
+    const ink = session.placedStrokes;
+    session.clear();
+    expect(session.placing).toBe(false);
+    expect(session.document.strokes).toEqual([]);
+    expect(session.canUndo).toBe(true);
+    expect(session.undo()).toBe(true);
+    expect(session.document.strokes).toEqual(polygon);
+    expect(session.pathState).toBe("ended");
+    expect(session.pathMarks?.nodes).toEqual(nodes);
+    expect(session.placedStrokes).toEqual(ink);
+    expect(session.undoCorner()).toBe(true);
+    expect(session.pathMarks?.nodes.at(-1)).toMatchObject({ x: 40, y: 80 });
+    // Undo took back Clear's step with it: made ink, the path is the next
+    // step to take back, and then the polygon.
+    session.end();
+    expect(session.document.strokes).toHaveLength(2);
+    expect(session.undo()).toBe(true);
+    expect(session.document.strokes).toEqual(polygon);
+    expect(session.undo()).toBe(true);
+    expect(session.document.strokes).toEqual([]);
+    // A shape that Esc dropped stays for Undo when Clear has nothing to take
+    // away, as nothing else changed; over a drawing, Clear forgets it, as any
+    // change to the drawing does.
+    const dropped = new DrawingSession(emptyDocument);
+    dropped.shape = "polygon";
+    click(dropped, 10, 20);
+    click(dropped, 40, 20);
+    dropped.drop();
+    dropped.clear();
+    expect(dropped.undo()).toBe(true);
+    expect(dropped.placedStrokes).toEqual(corners);
   });
 
   it("loses only what a cancelled press did, never the shape it was placing or adjusting", () => {

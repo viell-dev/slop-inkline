@@ -377,8 +377,10 @@ must keep released files readable and looking the same, as
   ([outline.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/outline.test.ts)).
 - **Unreleased:** A polygon being placed is in the draft as the open shape its
   corners make, as Save would make it; Esc drops it, and Undo brings it back,
-  kept in the draft again; and the close button leaves it as it is and asks
-  about it as unsaved work, where **Keep drawing** goes back to it
+  kept in the draft again; Clear drops it with the drawing, and one Undo brings
+  back both ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); and
+  the close button leaves it as it is and asks about it as unsaved work, where
+  **Keep drawing** goes back to it
   ([#489](https://github.com/viell-dev/slop-inkline/issues/489))
   ([polygon.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/polygon.e2e.ts)).
 - **Unreleased:** A path placed with the mouse and the keys, of corners clicked
@@ -398,14 +400,17 @@ must keep released files readable and looking the same, as
   back the drag and then the ending, back to placing. Placed or waiting, the
   draft holds it as the stroke it becomes, as adjusted, so that a restart of
   Obsidian brings it back as ink, and so does turning Inkline off. Esc drops it,
-  and Undo brings it back as it was, waiting or not; the close button and a
-  click outside the editor leave it as it is and ask about it as unsaved work,
-  where **Keep drawing** goes back to it and says how to finish or drop it, and
-  **Save** makes it ink and saves. Enter again, **Finish path**, another shape,
-  Mod+S, and **Next** make it ink, **Next** keeping Path on and a closed path
-  saved closed. Afterwards one Undo takes back all of it. The eraser's path
-  takes away the ink along its curve, Flat ends cuts an end Shift put on a row,
-  and the symbol reopened holds the same strokes, with nothing left to place
+  and Undo brings it back as it was, waiting or not; Clear drops it with the
+  drawing, and one Undo brings back both, the path waiting as it was, with its
+  own steps ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); the
+  close button and a click outside the editor leave it as it is and ask about it
+  as unsaved work, where **Keep drawing** goes back to it and says how to finish
+  or drop it, and **Save** makes it ink and saves. Enter again, **Finish path**,
+  another shape, Mod+S, and **Next** make it ink, **Next** keeping Path on and a
+  closed path saved closed. Afterwards one Undo takes back all of it. The
+  eraser's path takes away the ink along its curve, Flat ends cuts an end Shift
+  put on a row, and the symbol reopened holds the same strokes, with nothing
+  left to place
   ([path.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/path.e2e.ts)).
   **Zoom** pressed while a path's handle is dragged waits for its release, and
   the path saves the points it would without Zoom
@@ -417,8 +422,9 @@ must keep released files readable and looking the same, as
   another, how near a press must be, Shift on the grid, ending and closing, what
   a press, a click, and a drag do once it has, Undo, what makes it ink, a save
   moving the drawing, the ink a draft keeps of it and of a polygon being placed,
-  which is what ending it commits, what Undo brings back after Esc and what
-  forgets it, and a cancelled press, which takes back only what it did
+  which is what ending it commits, what Undo brings back after Esc and after
+  Clear, with the drawing, and what forgets it, and a cancelled press, which
+  takes back only what it did
   ([path.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/path.test.ts),
   [session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)),
   and that the draft kept as it waits is restored as that ink
