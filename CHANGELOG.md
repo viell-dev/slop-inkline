@@ -19,7 +19,9 @@ even one a public release; earlier pre-releases carry a suffix such as
   write, the file held the drawing, the draft no longer matched it, and opening
   the draft as a new symbol again made the symbol a second time. Now it is that
   file's own draft, which opening the file offers, as **Inkline: Recover
-  drafts** does, and restoring it there makes no second symbol
+  drafts** does, and restoring it there makes no second symbol. A write that
+  stopped part-way, leaving a file that does not open, still leaves the draft to
+  open as a new symbol beside it
   ([#502](https://github.com/viell-dev/slop-inkline/issues/502)).
 
 ## 1.1.2 - 2026-11-28

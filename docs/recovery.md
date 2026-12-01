@@ -265,9 +265,12 @@ it into no note either:
   that file while it still holds what that save wrote, as restoring the draft in
   its note would finish the save, and keeps its name unless you type another.
   The draft is that file's from then on, before the save writes: if Obsidian
-  stops during the write, opening the file offers the draft, and restoring it
-  makes no second symbol. If anything changed that file since, saving leaves it
-  as it is and makes another beside it.
+  stops during the write and the file opens afterwards, opening the file offers
+  the draft, and restoring it makes no second symbol. If the write stopped
+  part-way, so that the file does not open, the draft opens as a new symbol, as
+  for any file that does not open, and saving it makes another beside that file,
+  or says that the name you typed is taken. If anything changed that file since,
+  saving leaves it as it is and makes another beside it.
 - Otherwise it is saved where new symbols go: in the symbol folder that
   Inkline's [settings](./settings.md) name, or else where Obsidian puts a new
   attachment for a note at the note's path. Obsidian takes the place of an
