@@ -533,7 +533,9 @@ must keep released files readable and looking the same, as
   there, listed and saved where new symbols go, inserted nowhere, the note left
   as it was; the list saying, and staying open, when it has nothing to list; one
   whose first save made a file written over that file while it holds what that
-  save wrote, and saved beside it, leaving it as it is, once it changed, and
+  save wrote, kept for that file before the save writes, so that a crash as the
+  write ends leaves a draft that the file offers, and restoring it there makes
+  no second file, and saved beside it, leaving it as it is, once it changed, and
   followed when it is renamed while the draft is open; the draft opened staying
   the old symbol's, its file's base layer and fingerprints included, until the
   first save has made a file, through Inkline's unloading before it and during
@@ -541,18 +543,18 @@ must keep released files readable and looking the same, as
   first save refused because another symbol came to the name typed as it was
   saved, or cut short, and at each point a crash could stop that save at, as a
   later load reads it, so that no symbol that came to the name typed offers it,
-  and then kept for the file made as soon as it is made; the editor saying,
-  while that save waits for Obsidian, to recover it from the list; a base layer
-  the draft kept itself coming back, and one that cannot be decoded said so,
-  with the strokes, and kept until a save; an editor that overtook the draft as
-  its base layer was read saying so, and its save making a file of its own,
-  leaving the first save's file as it was; the list and the question closing as
-  Inkline unloads, and doing nothing after; a notice in place of the question
-  when another window opened as the symbol was read; pictures no larger than
-  their rows need; and which drafts are listed, a symbol's draft that would
-  bring back nothing its file lacks left out, the draft chosen offered first,
-  the name a new symbol starts with, and what the list, the question, and the
-  name field say
+  and then kept for the file made as soon as it is made, or for one an earlier
+  save left as soon as a save takes it over; the editor saying, while that save
+  waits for Obsidian, to recover it from the list; a base layer the draft kept
+  itself coming back, and one that cannot be decoded said so, with the strokes,
+  and kept until a save; an editor that overtook the draft as its base layer was
+  read saying so, and its save making a file of its own, leaving the first
+  save's file as it was; the list and the question closing as Inkline unloads,
+  and doing nothing after; a notice in place of the question when another window
+  opened as the symbol was read; pictures no larger than their rows need; and
+  which drafts are listed, a symbol's draft that would bring back nothing its
+  file lacks left out, the draft chosen offered first, the name a new symbol
+  starts with, and what the list, the question, and the name field say
   ([draft-recovery.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/draft-recovery.e2e.ts),
   [recovery.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/recovery.test.ts),
   [keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts),

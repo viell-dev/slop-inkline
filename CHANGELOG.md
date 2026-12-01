@@ -9,6 +9,19 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Fixed
+
+- A draft opened as a new symbol, from **Inkline: Recover drafts** or a symbol
+  whose file does not open, whose save writes over a file that an earlier save
+  of the same drawing made, as a new symbol's first save that could not insert
+  its embed, is now kept for that file before the save writes it. The draft
+  still named what the file held before, so that if Obsidian stopped during the
+  write, the file held the drawing, the draft no longer matched it, and opening
+  the draft as a new symbol again made the symbol a second time. Now it is that
+  file's own draft, which opening the file offers, as **Inkline: Recover
+  drafts** does, and restoring it there makes no second symbol
+  ([#502](https://github.com/viell-dev/slop-inkline/issues/502)).
+
 ## 1.1.2 - 2026-11-28
 
 This is the third pre-release of the 1.1 line, an alpha of 1.2.0, the next
