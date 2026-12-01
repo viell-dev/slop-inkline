@@ -58,6 +58,9 @@
     },
     "readdir-glob": {
       "minimatch@^10.2.2": "11.0.8"
+    },
+    "wdio-obsidian-service": {
+      "tar@^7.5.3": "8.0.4"
     }
   },
   "allowScripts": {
