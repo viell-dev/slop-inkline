@@ -778,26 +778,29 @@ must keep released files readable and looking the same, as
   not taken for one listed in another letter case. A deleted symbol whose folder
   is there again in another letter case is saved in it, and the rest of its
   folders made there, as the same test stands in for; where the disk tells
-  letter case apart, it keeps a folder of its own. A save that makes a symbol's
-  file makes it with one create in the vault, leaves no file of its own behind,
-  and saves at once while Inkline's own index reads 300 symbols, or beside 300
-  reads asked one after another; a unit test shows, in a model of Obsidian's
-  line, that one beside a run of writes leaves a file the run makes at its path
-  before the copy, wherever it comes in the run. A save whose own write stops
-  part-way, as Obsidian's own file system stands in for a full disk, says so: a
-  save that makes the file leaves nothing at its path, and takes away what a
-  copy that stopped part-way left there, or, where it cannot, takes that part as
-  its own; a save of a symbol whose file is there takes the part as its own; and
-  the next save writes the symbol whole, after a second write that stops
-  part-way too, and after a draft kept then is restored once Inkline starts
-  again. A new symbol saved again before Obsidian lists a part its copy left
-  says so and keeps that part, which the save after writes whole. A failed copy
-  names the symbol's path, not Inkline's own file. Inkline removes, as it
-  starts, a file of its own that such a save left, once it is old enough to be
-  no save's still under way. A write that lands once the file was replaced says
-  so, and keeps what was typed. A save over a file waits for what was asked of
-  the disk during its last look, and writes as before once the disk stays busy,
-  or where Obsidian's line of disk operations cannot be seen
+  letter case apart, it keeps a folder of its own. A file of its name already in
+  that folder is the one at its place: written over when it holds what was last
+  saved, and otherwise asked about, where **Keep mine** writes over it and
+  **Reload** takes it in. A save that makes a symbol's file makes it with one
+  create in the vault, leaves no file of its own behind, and saves at once while
+  Inkline's own index reads 300 symbols, or beside 300 reads asked one after
+  another; a unit test shows, in a model of Obsidian's line, that one beside a
+  run of writes leaves a file the run makes at its path before the copy,
+  wherever it comes in the run. A save whose own write stops part-way, as
+  Obsidian's own file system stands in for a full disk, says so: a save that
+  makes the file leaves nothing at its path, and takes away what a copy that
+  stopped part-way left there, or, where it cannot, takes that part as its own;
+  a save of a symbol whose file is there takes the part as its own; and the next
+  save writes the symbol whole, after a second write that stops part-way too,
+  and after a draft kept then is restored once Inkline starts again. A new
+  symbol saved again before Obsidian lists a part its copy left says so and
+  keeps that part, which the save after writes whole. A failed copy names the
+  symbol's path, not Inkline's own file. Inkline removes, as it starts, a file
+  of its own that such a save left, once it is old enough to be no save's still
+  under way. A write that lands once the file was replaced says so, and keeps
+  what was typed. A save over a file waits for what was asked of the disk during
+  its last look, and writes as before once the disk stays busy, or where
+  Obsidian's line of disk operations cannot be seen
   ([write-identity.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/write-identity.e2e.ts),
   [symbol-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/symbol-writes.test.ts),
   and

@@ -9,6 +9,16 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Fixed
+
+- On Windows and macOS, **Reload** took nothing in after **The symbol changed on
+  disk** asked about a file of a deleted symbol's name in its folder there again
+  in another letter case, as `signs/gate.ink.png` for `Signs/gate.ink.png`, and
+  said "The file was deleted; saving makes it again". Now it takes that file in,
+  as it does any change on disk: the editor finds the file there whenever it
+  looks, as its save does
+  ([#486](https://github.com/viell-dev/slop-inkline/issues/486)).
+
 ## 1.1.2 - 2026-11-28
 
 This is the third pre-release of the 1.1 line, an alpha of 1.2.0, the next
