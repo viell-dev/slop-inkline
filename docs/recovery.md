@@ -107,9 +107,9 @@ already.
 unsaved drawing that Inkline keeps as a draft, newest first, other than one an
 open editor has. Each row shows a picture of the drawing, the symbol's name and
 folder, or for a new symbol the note it was started in, when the draft was kept,
-and what choosing it does. Type part of a path to filter the list. With nothing
-to list, the list says "There are no unsaved drawings to recover." and stays
-open until you close it.
+and what choosing it does. Type part of a name or a path to filter the list.
+With nothing to list, the list says "There are no unsaved drawings to recover."
+and stays open until you close it.
 
 - **A symbol whose file opens:** choosing it opens the symbol, which asks
   **Restore the unsaved drawing?** about that draft, as opening it yourself
@@ -242,11 +242,12 @@ opened again the same way, or restored on the old symbol's file, with its base
 layer, should that file open again. No other symbol offers it, even one that
 came to the name you typed as it was saved. A save that makes no file, as one
 refused because another symbol came to that name, or one cut short, leaves it
-the old symbol's too, and saving again goes on from there. Once the save has
-made the file, the draft is that file's. If Obsidian stops in the moment the
-file is made, before Inkline hears that it is, the drawing is in that file and
-in the old symbol's draft: saving that draft again as a new symbol makes a
-second one, or says that the name you typed is taken.
+the old symbol's too, and saving again goes on from there. Once a save has made
+the file, the draft is that file's, and a save that writes over a file an
+earlier one left makes the draft that file's before it writes. If Obsidian stops
+in the moment the file is made, before Inkline hears that it is, the drawing is
+in that file and in the old symbol's draft: saving that draft again as a new
+symbol makes a second one, or says that the name you typed is taken.
 
 The new symbol's first save makes a new file in the folder the old file was in,
 and inserts it into no note: a note that embeds the old file still does, and
@@ -262,9 +263,14 @@ it into no note either:
 
 - If its first save had made a file, but could not insert it, saving writes over
   that file while it still holds what that save wrote, as restoring the draft in
-  its note would finish the save, and keeps its name unless you type another. If
-  anything changed that file since, saving leaves it as it is and makes another
-  beside it.
+  its note would finish the save, and keeps its name unless you type another.
+  The draft is that file's from then on, before the save writes: if Obsidian
+  stops during the write and the file opens afterwards, opening the file offers
+  the draft, and restoring it makes no second symbol. If the write stopped
+  part-way, so that the file does not open, the draft opens as a new symbol, as
+  for any file that does not open, and saving it makes another beside that file,
+  or says that the name you typed is taken. If anything changed that file since,
+  saving leaves it as it is and makes another beside it.
 - Otherwise it is saved where new symbols go: in the symbol folder that
   Inkline's [settings](./settings.md) name, or else where Obsidian puts a new
   attachment for a note at the note's path. Obsidian takes the place of an

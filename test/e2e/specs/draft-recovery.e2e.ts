@@ -465,7 +465,16 @@ describe("Draft recovery", function () {
       kind: "file",
       path: "gate.ink.png",
     });
+    // The next save takes the file over, and keeps the draft for it before it
+    // writes, as a crash during the write would leave it (#502).
+    await hold("write", "tower.ink.png");
     await browser.keys(["Control", "Enter"]);
+    await waitForHeld();
+    expect(await draftKeptFor()).toEqual({
+      kind: "file",
+      path: "tower.ink.png",
+    });
+    await letGo();
     await waitClosed();
     expect(await symbolFiles()).toEqual(["gate.ink.png", "tower.ink.png"]);
     expect(await strokeCount("tower.ink.png")).toBe(2);
@@ -983,6 +992,80 @@ describe("Draft recovery", function () {
     expect(await symbolFiles()).toEqual(["001.ink.png", "002.ink.png"]);
     expect(await bytesOfFile("001.ink.png")).toEqual(changed);
     expect(await strokeCount("002.ink.png")).toBe(2);
+    expect(await draftCount()).toBe(0);
+  });
+
+  /**
+   * The drafts in the vault's local storage, as stored, which needs no
+   * Inkline: the list of their ids and each one's entry, by key, without the
+   * base layers they keep.
+   */
+  async function draftsAsStored(): Promise<[string, unknown][]> {
+    return browser.executeObsidian(({ app }) => {
+      const ids: unknown = app.loadLocalStorage("inkline-drafts");
+      const keys = Array.isArray(ids)
+        ? ids
+            .filter((id): id is string => typeof id === "string")
+            .map((id) => `inkline-draft:${id}`)
+        : [];
+      return ["inkline-drafts", ...keys].map((key): [string, unknown] => [
+        key,
+        app.loadLocalStorage(key),
+      ]);
+    });
+  }
+
+  it("keeps a new symbol's draft for the file its first save made as soon as a save takes that file over, before writing it", async function () {
+    // #502: the save wrote over the file with the draft still naming what the
+    // file held before, so that if Obsidian stopped during the write, the file
+    // held the drawing, the draft no longer matched it, and opening the draft
+    // as a new symbol again made the symbol a second time.
+    await newDraftWithItsFile();
+    await restart();
+    await browser.executeObsidianCommand("inkline:recover-drafts");
+    await listedRows();
+    await openListed();
+    const held = await browser.executeObsidian(async ({ app }) => {
+      const { drafts } = window.inklineTest;
+      const bytes = await app.vault.adapter.readBinary("001.ink.png");
+      return drafts.fingerprintOf(new Uint8Array(bytes));
+    });
+    await hold("write", "001.ink.png");
+    await browser.keys(["Control", "s"]);
+    await waitForHeld();
+    // As a crash during the write would leave it: the file's draft, with what
+    // the file holds until the write ends.
+    expect(await draftKeptFor()).toEqual({ kind: "file", path: "001.ink.png" });
+    expect((await storedPrints())[0]?.fingerprint).toBe(held);
+    const kept = await draftsAsStored();
+    await letGo();
+    await waitForStatus("Saved");
+    await browser.keys(["Escape"]);
+    await waitClosed();
+    expect(await strokeCount("001.ink.png")).toBe(2);
+    // Obsidian stops as the write ends: the file holds the drawing, and local
+    // storage the draft kept before it, which is the file's. The list opens
+    // the symbol on it, rather than a new symbol, and restoring it there
+    // makes no other file.
+    await obsidianPage.disablePlugin("inkline");
+    await browser.executeObsidian(({ app }, stored) => {
+      for (const [key, value] of stored) app.saveLocalStorage(key, value);
+    }, kept);
+    await restart();
+    expect(await draftCount()).toBe(1);
+    await browser.executeObsidianCommand("inkline:recover-drafts");
+    const rows = await listedRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.text).toMatch(
+      /^001Kept .+\. Opens the symbol, to restore its unsaved changes\.$/,
+    );
+    await browser.keys(["Enter"]);
+    await waitForEditor();
+    await clickTop("Restore");
+    await browser.keys(["Control", "Enter"]);
+    await waitClosed();
+    expect(await symbolFiles()).toEqual(["001.ink.png"]);
+    expect(await strokeCount("001.ink.png")).toBe(2);
     expect(await draftCount()).toBe(0);
   });
 

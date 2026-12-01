@@ -446,6 +446,31 @@ describe("Double-clicking a symbol", function () {
       expect(after.text).toBe(before.text);
       expect(after.selections).toEqual([{ anchor: embed, head: embed }]);
       expect(await selected(symbolInText)).toBe(true);
+      // Once the cursor leaves the symbol, Obsidian takes its selected mark
+      // away, and Space types again: were the mark left behind, Inkline would
+      // go on taking Space, and no space would type in the note.
+      await browser.keys([Key.ArrowRight]);
+      await browser.waitUntil(async () => !(await selected(symbolInText)));
+      const [cursor] = (await noteState()).selections;
+      if (cursor === undefined) throw new Error("no cursor");
+      expect(cursor.anchor).toBe(cursor.head);
+      await browser.keys([Key.Space]);
+      await browser.waitUntil(
+        async () =>
+          (await noteState()).text ===
+          `${before.text.slice(0, cursor.head)} ${before.text.slice(cursor.head)}`,
+      );
+      expect(await viewerOpen()).toBe(false);
+      await browser.keys([Key.Backspace]);
+      await browser.waitUntil(
+        async () => (await noteState()).text === before.text,
+      );
+      // The cursor can be in the embed's link now, which Live Preview then
+      // shows as text: open the note again to select the symbol.
+      await open("Double.md", "live");
+      await click(await placeOf(symbolInText));
+      await browser.pause(settleMs);
+      expect(await selected(symbolInText)).toBe(true);
       // Enter still shows the link's file name, selected, to change it.
       await browser.keys([Key.Enter]);
       await browser.waitUntil(

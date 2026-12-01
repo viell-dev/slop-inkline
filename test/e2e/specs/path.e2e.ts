@@ -603,6 +603,54 @@ describe("Path", function () {
     expect(await draftStrokes(2)).toHaveLength(2);
   });
 
+  it("goes with the drawing on Clear, and one Undo brings back both, the path waiting as it was", async function () {
+    await openPath();
+    const undo = browser.$('[data-inkline-button="undo"]');
+    // With nothing else drawn, Clear drops a path being placed as Esc does,
+    // and Undo brings it back, which it lost for good before (#501).
+    await click([0.3, 0.5], [0.6, 0.5]);
+    const [placed] = await draftStrokes(1);
+    await browser.keys("Delete");
+    await draftStrokes(0);
+    await browser.waitUntil(async () => (await marksShown()).all === 0, {
+      timeoutMsg: "the cleared path's controls stayed",
+    });
+    expect(await undo.isEnabled()).toBe(true);
+    await browser.keys(["Control", "z"]);
+    await waitForMarks([0.3, 0.5], [0.6, 0.5]);
+    expect((await draftStrokes(1))[0]).toEqual(placed);
+    // Made ink, with another path over it, ended and its last point dragged
+    // as it waits: Clear takes all of it, and one Undo brings back both.
+    await browser.keys("Enter");
+    await waitForStatus(waiting("ended"));
+    await browser.keys("Enter");
+    await waitForFinish(false);
+    await click([0.3, 0.8], [0.6, 0.8], [0.6, 0.8]);
+    await waitForStatus(waiting("ended"));
+    await drag([0.6, 0.8], [0.7, 0.7]);
+    await waitForMarks([0.3, 0.8], [0.7, 0.7]);
+    const drawn = await draftStrokes(2);
+    await browser.keys("Backspace");
+    await draftStrokes(0);
+    await browser.waitUntil(async () => (await marksShown()).all === 0, {
+      timeoutMsg: "the cleared path's controls stayed",
+    });
+    await browser.keys(["Control", "z"]);
+    await waitForStatus(waiting("ended"));
+    await waitForMarks([0.3, 0.8], [0.7, 0.7]);
+    expect(await draftStrokes(2)).toEqual(drawn);
+    expect(await finishOn()).toBe(true);
+    await saveScreenshot("path-cleared-undone", browser.$(".inkline-editor"));
+    // With its own steps: Undo takes back the drag, and Enter makes it ink.
+    await browser.keys(["Control", "z"]);
+    await waitForMarks([0.6, 0.8]);
+    await browser.keys("Enter");
+    await waitForFinish(false);
+    const [, level] = await draftStrokes(2);
+    const along = pixels(level);
+    expect(along.at(-1)?.y).toBe(along[0]?.y);
+  });
+
   // A test that fails midway can leave Inkline off, which every test after
   // it would then fail on.
   afterEach(async function () {

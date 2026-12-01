@@ -1073,18 +1073,20 @@ function claimed(claim: Claim): CreatedFile {
  *   would go, as {@link newSymbolPath} finds it for the note's path, there
  *   or gone.
  *
- * Until the first save has made the new symbol's file, the editor's draft is
- * for the symbol the old draft was kept for, so that a crash, during that save
- * too, leaves it where it was found, and the editor keeps it in that draft's
- * place; from then on it is that file's, kept for it at once (#487). Opened on
- * a new symbol's draft, the editor's draft also names the file its first save
- * is making, before it writes, and what it writes, as a new symbol's does, so
- * that restoring it after a save cut short finishes that save with that file
- * only while it holds that; opened on a symbol's draft, it names no such file,
- * as {@link recoveredTarget} says. In the editor, a retry writes over a file
- * that its first save left, if it holds what this wrote, rather than make
- * another. A save that fails having left nothing of its own there, as one
- * refused because another symbol came to the path, forgets that path.
+ * Until the first save has made the new symbol's file, or taken over the one
+ * it writes over, the editor's draft is for the symbol the old draft was kept
+ * for, so that a crash, during that save too, leaves it where it was found,
+ * and the editor keeps it in that draft's place; from then on it is that
+ * file's, kept for it at once, before a save that takes the file over writes
+ * it (#487, #502). Opened on a new symbol's draft, the editor's draft also
+ * names the file its first save is making, before it writes, and what it
+ * writes, as a new symbol's does, so that restoring it after a save cut short
+ * finishes that save with that file only while it holds that; opened on a
+ * symbol's draft, it names no such file, as {@link recoveredTarget} says. In
+ * the editor, a retry writes over a file that its first save left, if it holds
+ * what this wrote, rather than make another. A save that fails having left
+ * nothing of its own there, as one refused because another symbol came to the
+ * path, forgets that path.
  *
  * The first save's file of a new symbol's draft is claimed only once the
  * draft is restored, as a new symbol's `restored` does, so that an editor
@@ -1160,6 +1162,11 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
         } else {
           made = found.file;
           holds(found.fingerprint);
+          // The draft is the file's from now on, with what it holds, kept
+          // before the write, so that a crash during it leaves a draft that
+          // the file offers, rather than one that makes this symbol a second
+          // time (#502).
+          keepDraft();
         }
       }
       stillAlive(host.unloaded);
@@ -1338,7 +1345,7 @@ class DraftList extends SuggestModal<DraftRow> {
     this.emptyStateText =
       rows.length === 0
         ? "There are no unsaved drawings to recover."
-        : "No unsaved drawing was kept for that path.";
+        : "No unsaved drawing matches that name or path.";
   }
 
   override onOpen(): Promise<void> | void {

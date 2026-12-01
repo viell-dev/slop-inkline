@@ -322,9 +322,12 @@ must keep released files readable and looking the same, as
   measures itself nor changes an attribute, and its thumb goes as far along a
   track made shorter as its value says. With the wheel moving the view off the
   drawing while a stroke is held, the bar comes and the drawing area stays where
-  it was in the window from the press to the release. Its thumb takes the colour
-  of Obsidian's own scroll bars in light and dark themes (the same file, with
-  its arithmetic in
+  it was in the window from the press to the release. In an editor opened in a
+  popout window, the bar has its thumb after the popout's own frames, without
+  the main window drawing
+  ([#498](https://github.com/viell-dev/slop-inkline/issues/498)). Its thumb
+  takes the colour of Obsidian's own scroll bars in light and dark themes (the
+  same file, with its arithmetic in
   [scroll.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/scroll.test.ts),
   [#477](https://github.com/viell-dev/slop-inkline/issues/477)).
 - **Make ink** of a synthetic H, enlarged from about 1.2 to 11.5 times, leaves
@@ -377,8 +380,10 @@ must keep released files readable and looking the same, as
   ([outline.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/outline.test.ts)).
 - **Unreleased:** A polygon being placed is in the draft as the open shape its
   corners make, as Save would make it; Esc drops it, and Undo brings it back,
-  kept in the draft again; and the close button leaves it as it is and asks
-  about it as unsaved work, where **Keep drawing** goes back to it
+  kept in the draft again; Clear drops it with the drawing, and one Undo brings
+  back both ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); and
+  the close button leaves it as it is and asks about it as unsaved work, where
+  **Keep drawing** goes back to it
   ([#489](https://github.com/viell-dev/slop-inkline/issues/489))
   ([polygon.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/polygon.e2e.ts)).
 - **Unreleased:** A path placed with the mouse and the keys, of corners clicked
@@ -398,14 +403,18 @@ must keep released files readable and looking the same, as
   back the drag and then the ending, back to placing. Placed or waiting, the
   draft holds it as the stroke it becomes, as adjusted, so that a restart of
   Obsidian brings it back as ink, and so does turning Inkline off. Esc drops it,
-  and Undo brings it back as it was, waiting or not; the close button and a
-  click outside the editor leave it as it is and ask about it as unsaved work,
-  where **Keep drawing** goes back to it and says how to finish or drop it, and
-  **Save** makes it ink and saves. Enter again, **Finish path**, another shape,
-  Mod+S, and **Next** make it ink, **Next** keeping Path on and a closed path
-  saved closed. Afterwards one Undo takes back all of it. The eraser's path
-  takes away the ink along its curve, Flat ends cuts an end Shift put on a row,
-  and the symbol reopened holds the same strokes, with nothing left to place
+  once while held down, which leaves the editor open with no question over it,
+  and Undo brings it back as it was, waiting or not; Clear drops it with the
+  drawing, and one Undo brings back both, the path waiting as it was, with its
+  own steps ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); the
+  close button and a click outside the editor leave it as it is and ask about it
+  as unsaved work, where **Keep drawing** goes back to it and says how to finish
+  or drop it, and **Save** makes it ink and saves. Enter again, **Finish path**,
+  another shape, Mod+S, and **Next** make it ink, **Next** keeping Path on and a
+  closed path saved closed. Afterwards one Undo takes back all of it. The
+  eraser's path takes away the ink along its curve, Flat ends cuts an end Shift
+  put on a row, and the symbol reopened holds the same strokes, with nothing
+  left to place
   ([path.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/path.e2e.ts)).
   **Zoom** pressed while a path's handle is dragged waits for its release, and
   the path saves the points it would without Zoom
@@ -417,8 +426,9 @@ must keep released files readable and looking the same, as
   another, how near a press must be, Shift on the grid, ending and closing, what
   a press, a click, and a drag do once it has, Undo, what makes it ink, a save
   moving the drawing, the ink a draft keeps of it and of a polygon being placed,
-  which is what ending it commits, what Undo brings back after Esc and what
-  forgets it, and a cancelled press, which takes back only what it did
+  which is what ending it commits, what Undo brings back after Esc and after
+  Clear, with the drawing, and what forgets it, and a cancelled press, which
+  takes back only what it did
   ([path.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/path.test.ts),
   [session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)),
   and that the draft kept as it waits is restored as that ink
@@ -533,7 +543,9 @@ must keep released files readable and looking the same, as
   there, listed and saved where new symbols go, inserted nowhere, the note left
   as it was; the list saying, and staying open, when it has nothing to list; one
   whose first save made a file written over that file while it holds what that
-  save wrote, and saved beside it, leaving it as it is, once it changed, and
+  save wrote, kept for that file before the save writes, so that a crash as the
+  write ends leaves a draft that the file offers, and restoring it there makes
+  no second file, and saved beside it, leaving it as it is, once it changed, and
   followed when it is renamed while the draft is open; the draft opened staying
   the old symbol's, its file's base layer and fingerprints included, until the
   first save has made a file, through Inkline's unloading before it and during
@@ -541,18 +553,18 @@ must keep released files readable and looking the same, as
   first save refused because another symbol came to the name typed as it was
   saved, or cut short, and at each point a crash could stop that save at, as a
   later load reads it, so that no symbol that came to the name typed offers it,
-  and then kept for the file made as soon as it is made; the editor saying,
-  while that save waits for Obsidian, to recover it from the list; a base layer
-  the draft kept itself coming back, and one that cannot be decoded said so,
-  with the strokes, and kept until a save; an editor that overtook the draft as
-  its base layer was read saying so, and its save making a file of its own,
-  leaving the first save's file as it was; the list and the question closing as
-  Inkline unloads, and doing nothing after; a notice in place of the question
-  when another window opened as the symbol was read; pictures no larger than
-  their rows need; and which drafts are listed, a symbol's draft that would
-  bring back nothing its file lacks left out, the draft chosen offered first,
-  the name a new symbol starts with, and what the list, the question, and the
-  name field say
+  and then kept for the file made as soon as it is made, or for one an earlier
+  save left as soon as a save takes it over; the editor saying, while that save
+  waits for Obsidian, to recover it from the list; a base layer the draft kept
+  itself coming back, and one that cannot be decoded said so, with the strokes,
+  and kept until a save; an editor that overtook the draft as its base layer was
+  read saying so, and its save making a file of its own, leaving the first
+  save's file as it was; the list and the question closing as Inkline unloads,
+  and doing nothing after; a notice in place of the question when another window
+  opened as the symbol was read; pictures no larger than their rows need; and
+  which drafts are listed, a symbol's draft that would bring back nothing its
+  file lacks left out, the draft chosen offered first, the name a new symbol
+  starts with, and what the list, the question, and the name field say
   ([draft-recovery.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/draft-recovery.e2e.ts),
   [recovery.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/recovery.test.ts),
   [keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts),
@@ -774,26 +786,29 @@ must keep released files readable and looking the same, as
   not taken for one listed in another letter case. A deleted symbol whose folder
   is there again in another letter case is saved in it, and the rest of its
   folders made there, as the same test stands in for; where the disk tells
-  letter case apart, it keeps a folder of its own. A save that makes a symbol's
-  file makes it with one create in the vault, leaves no file of its own behind,
-  and saves at once while Inkline's own index reads 300 symbols, or beside 300
-  reads asked one after another; a unit test shows, in a model of Obsidian's
-  line, that one beside a run of writes leaves a file the run makes at its path
-  before the copy, wherever it comes in the run. A save whose own write stops
-  part-way, as Obsidian's own file system stands in for a full disk, says so: a
-  save that makes the file leaves nothing at its path, and takes away what a
-  copy that stopped part-way left there, or, where it cannot, takes that part as
-  its own; a save of a symbol whose file is there takes the part as its own; and
-  the next save writes the symbol whole, after a second write that stops
-  part-way too, and after a draft kept then is restored once Inkline starts
-  again. A new symbol saved again before Obsidian lists a part its copy left
-  says so and keeps that part, which the save after writes whole. A failed copy
-  names the symbol's path, not Inkline's own file. Inkline removes, as it
-  starts, a file of its own that such a save left, once it is old enough to be
-  no save's still under way. A write that lands once the file was replaced says
-  so, and keeps what was typed. A save over a file waits for what was asked of
-  the disk during its last look, and writes as before once the disk stays busy,
-  or where Obsidian's line of disk operations cannot be seen
+  letter case apart, it keeps a folder of its own. A file of its name already in
+  that folder is the one at its place: written over when it holds what was last
+  saved, and otherwise asked about, where **Keep mine** writes over it and
+  **Reload** takes it in. A save that makes a symbol's file makes it with one
+  create in the vault, leaves no file of its own behind, and saves at once while
+  Inkline's own index reads 300 symbols, or beside 300 reads asked one after
+  another; a unit test shows, in a model of Obsidian's line, that one beside a
+  run of writes leaves a file the run makes at its path before the copy,
+  wherever it comes in the run. A save whose own write stops part-way, as
+  Obsidian's own file system stands in for a full disk, says so: a save that
+  makes the file leaves nothing at its path, and takes away what a copy that
+  stopped part-way left there, or, where it cannot, takes that part as its own;
+  a save of a symbol whose file is there takes the part as its own; and the next
+  save writes the symbol whole, after a second write that stops part-way too,
+  and after a draft kept then is restored once Inkline starts again. A new
+  symbol saved again before Obsidian lists a part its copy left says so and
+  keeps that part, which the save after writes whole. A failed copy names the
+  symbol's path, not Inkline's own file. Inkline removes, as it starts, a file
+  of its own that such a save left, once it is old enough to be no save's still
+  under way. A write that lands once the file was replaced says so, and keeps
+  what was typed. A save over a file waits for what was asked of the disk during
+  its last look, and writes as before once the disk stays busy, or where
+  Obsidian's line of disk operations cannot be seen
   ([write-identity.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/write-identity.e2e.ts),
   [symbol-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/symbol-writes.test.ts),
   and

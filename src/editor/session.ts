@@ -471,10 +471,16 @@ export class DrawingSession {
   /**
    * The polygon or path that {@link drop} dropped, with its corners' snaps,
    * for {@link undo} to bring back, until anything else is drawn, the
-   * drawing or its history changes, or another shape is chosen.
+   * drawing or its history changes, or another shape is chosen; and whether
+   * {@link clear} dropped it with the drawing, in the step that cleared it,
+   * which Undo then takes back with it.
    */
   #dropped:
-    | { readonly active: ActiveStroke; readonly snaps: readonly boolean[] }
+    | {
+        readonly active: ActiveStroke;
+        readonly snaps: readonly boolean[];
+        readonly cleared: boolean;
+      }
     | undefined;
   tool: Tool = "pen";
   #shape: Shape = "free";
@@ -1002,8 +1008,8 @@ export class DrawingSession {
       this.#shift = shift;
       return placing.path.press(this.#pathPointer(point), this.#reach(placing));
     }
-    // Something else is drawn now, which a shape that Esc dropped would not
-    // come back over.
+    // Something else is drawn now, which a dropped shape would not come back
+    // over.
     this.#dropped = undefined;
     if (this.shape === "path") {
       this.#beginPath(point, shift);
@@ -1406,7 +1412,7 @@ export class DrawingSession {
     active.path?.letGoAsShown();
     const snaps = this.#snaps;
     this.cancel();
-    this.#dropped = { active, snaps };
+    this.#dropped = { active, snaps, cleared: false };
     return true;
   }
 
@@ -1455,8 +1461,9 @@ export class DrawingSession {
   /**
    * Takes back the last change, while nothing is being drawn: first a shape
    * that {@link drop} dropped, which comes back as it was, with the tool and
-   * size chosen now, as a shape being placed takes them; else the last step
-   * of the history. Returns whether there was one.
+   * size chosen now, as a shape being placed takes them, and with the drawing
+   * that {@link clear} took with it; else the last step of the history.
+   * Returns whether there was one.
    */
   undo(): boolean {
     this.#moved = undefined;
@@ -1464,6 +1471,8 @@ export class DrawingSession {
     const dropped = this.#dropped;
     if (dropped === undefined) return this.#history.undo();
     this.#dropped = undefined;
+    // Clear's step is still the last: any later one forgot the shape.
+    if (dropped.cleared) this.#history.undo();
     this.#active = { ...dropped.active, tool: this.tool, size: this.size };
     this.#snaps = [...dropped.snaps];
     // Where the pointer is goes back to it at its next move.
@@ -1481,20 +1490,19 @@ export class DrawingSession {
 
   /**
    * Removes every stroke and the base layer, as one undoable step, and drops
-   * a polygon or a path being placed, or a path being adjusted, and one that
-   * {@link drop} dropped. A stroke being dragged keeps everything.
+   * a polygon or a path being placed, or a path waiting to be made ink, as
+   * {@link drop} does, for one {@link undo} to bring back with the drawing.
+   * A shape that drop dropped before is forgotten as the drawing changes, and
+   * kept with nothing to remove, as nothing changes then. A stroke being
+   * dragged keeps everything.
    */
   clear(): void {
-    if (this.placing) this.cancel();
-    if (this.#active !== undefined) return;
-    this.#dropped = undefined;
-    if (
-      this.document.strokes.length === 0 &&
-      this.document.base === undefined
-    ) {
-      return;
-    }
+    if (this.drawing && !this.placing) return;
+    const placed = this.drop() ? this.#dropped : undefined;
+    const { strokes, base } = this.document;
+    if (strokes.length === 0 && base === undefined) return;
     this.#push({ strokes: [] });
+    if (placed !== undefined) this.#dropped = { ...placed, cleared: true };
   }
 
   /**
@@ -1561,7 +1569,8 @@ export class DrawingSession {
         (gridOrigin ?? gridOriginOf(document, 0, period, grid)) + dxPixels,
     }));
     this.#saved = move(this.#saved);
-    // A shape that Esc dropped comes back where it was over the drawing.
+    // A shape that Esc or Clear dropped comes back where it was over the
+    // drawing.
     for (const active of [this.#active, this.#dropped?.active]) {
       if (active === undefined) continue;
       const dx = toUnits(dxPixels);

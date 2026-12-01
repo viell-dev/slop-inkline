@@ -11,6 +11,32 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Fixed
 
+- **Clear** with a polygon or a path still being placed, or a path waiting for
+  **Finish path**, dropped the shape with the rest of the drawing, and Undo
+  brought back only the rest, which on a drawing with nothing else was nothing.
+  Now one Undo brings back both, the shape as it was, with its own steps to
+  undo, as after Esc. A shape that Esc dropped also stays for Undo through a
+  Clear that has nothing to take away
+  ([#501](https://github.com/viell-dev/slop-inkline/issues/501)).
+- On Windows and macOS, **Reload** took nothing in after **The symbol changed on
+  disk** asked about a file of a deleted symbol's name in its folder there again
+  in another letter case, as `signs/gate.ink.png` for `Signs/gate.ink.png`, and
+  said "The file was deleted; saving makes it again". Now it takes that file in,
+  as it does any change on disk: the editor finds the file there whenever it
+  looks, as its save does
+  ([#486](https://github.com/viell-dev/slop-inkline/issues/486)).
+- A draft opened as a new symbol, from **Inkline: Recover drafts** or a symbol
+  whose file does not open, whose save writes over a file that an earlier save
+  of the same drawing made, as a new symbol's first save that could not insert
+  its embed, is now kept for that file before the save writes it. The draft
+  still named what the file held before, so that if Obsidian stopped during the
+  write, the file held the drawing, the draft no longer matched it, and opening
+  the draft as a new symbol again made the symbol a second time. Now it is that
+  file's own draft, which opening the file offers, as **Inkline: Recover
+  drafts** does, and restoring it there makes no second symbol. A write that
+  stopped part-way, leaving a file that does not open, still leaves the draft to
+  open as a new symbol beside it
+  ([#502](https://github.com/viell-dev/slop-inkline/issues/502)).
 - Quick edit's readings and translations fields now fit their text in a window
   that the library's tab is moved to, as by dragging it into a popout window. On
   an older Obsidian installer, such as 1.5.8, whose browser cannot fit a field
