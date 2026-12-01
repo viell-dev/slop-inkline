@@ -322,9 +322,12 @@ must keep released files readable and looking the same, as
   measures itself nor changes an attribute, and its thumb goes as far along a
   track made shorter as its value says. With the wheel moving the view off the
   drawing while a stroke is held, the bar comes and the drawing area stays where
-  it was in the window from the press to the release. Its thumb takes the colour
-  of Obsidian's own scroll bars in light and dark themes (the same file, with
-  its arithmetic in
+  it was in the window from the press to the release. In an editor opened in a
+  popout window, the bar has its thumb after the popout's own frames, without
+  the main window drawing
+  ([#498](https://github.com/viell-dev/slop-inkline/issues/498)). Its thumb
+  takes the colour of Obsidian's own scroll bars in light and dark themes (the
+  same file, with its arithmetic in
   [scroll.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/scroll.test.ts),
   [#477](https://github.com/viell-dev/slop-inkline/issues/477)).
 - **Make ink** of a synthetic H, enlarged from about 1.2 to 11.5 times, leaves
@@ -400,6 +403,7 @@ must keep released files readable and looking the same, as
   back the drag and then the ending, back to placing. Placed or waiting, the
   draft holds it as the stroke it becomes, as adjusted, so that a restart of
   Obsidian brings it back as ink, and so does turning Inkline off. Esc drops it,
+  once while held down, which leaves the editor open with no question over it,
   and Undo brings it back as it was, waiting or not; Clear drops it with the
   drawing, and one Undo brings back both, the path waiting as it was, with its
   own steps ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); the

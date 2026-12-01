@@ -1338,7 +1338,7 @@ class DraftList extends SuggestModal<DraftRow> {
     this.emptyStateText =
       rows.length === 0
         ? "There are no unsaved drawings to recover."
-        : "No unsaved drawing was kept for that path.";
+        : "No unsaved drawing matches that name or path.";
   }
 
   override onOpen(): Promise<void> | void {
