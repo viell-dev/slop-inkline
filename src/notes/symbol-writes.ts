@@ -13,9 +13,9 @@
 // symbol-files.ts, and every editor and library view is given that one.
 // Nothing else makes a queue for symbols.
 
+import { fingerprintOf } from "../format/ink-file.ts";
 import { readChunks } from "../format/png.ts";
 import { readText, type SymbolText } from "../format/text.ts";
-import { fingerprintOf } from "../editor/drafts.ts";
 import {
   changedText,
   changeFile,

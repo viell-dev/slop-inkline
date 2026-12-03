@@ -18,8 +18,6 @@ import {
   type BaseLayer,
   type Stroke,
 } from "../format/record.ts";
-import { PngError } from "../format/png.ts";
-import { withoutText } from "../format/text.ts";
 import type { InkDocument } from "../ink/document.ts";
 import type { TypedText } from "../notes/text-fields.ts";
 
@@ -73,9 +71,10 @@ export interface Draft {
    */
   readonly fingerprint?: string;
   /**
-   * The same of the file without its text, as {@link drawingOf} gives it, to
-   * tell a change to that text alone, which leaves the strokes lined up. A draft
-   * from before there was one has none, and any change counts against it.
+   * The same of the file without its text, as ink-file.ts's `drawingOf` gives
+   * it, to tell a change to that text alone, which leaves the strokes lined up.
+   * A draft from before there was one has none, and any change counts against
+   * it.
    */
   readonly drawing?: string;
   /** When it was kept, in milliseconds since 1970. */
@@ -1057,30 +1056,5 @@ export class DraftStore {
       const target = renamedTarget(draft.target, from, to);
       if (target !== draft.target) this.put({ ...draft, target });
     }
-  }
-}
-
-/** A fingerprint of a file's bytes, to tell whether it changed: SHA-256. */
-export async function fingerprintOf(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes.slice());
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-/**
- * A fingerprint of everything in a file but its readings and translations, to
- * tell a change to them from a change to its drawing; undefined for a file that
- * is not a whole PNG, which has no text to leave out. Everything else counts,
- * byte for byte, so that a change this does not see can only be to that text.
- */
-export async function drawingOf(
-  bytes: Uint8Array,
-): Promise<string | undefined> {
-  try {
-    return await fingerprintOf(withoutText(bytes));
-  } catch (error) {
-    if (error instanceof PngError) return undefined;
-    throw error;
   }
 }

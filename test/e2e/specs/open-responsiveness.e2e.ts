@@ -87,7 +87,7 @@ async function largeSymbol(
  */
 async function opened(file: string) {
   return browser.executeObsidian(async ({ app }, wanted) => {
-    const { canvas, drafts, inkFile, png, record } = window.inklineTest;
+    const { canvas, inkFile, png, record } = window.inklineTest;
     const found = app.vault.getFileByPath(wanted);
     if (found === null) throw new Error(`no ${wanted}`);
     const bytes = new Uint8Array(await app.vault.readBinary(found));
@@ -113,8 +113,8 @@ async function opened(file: string) {
       sameStrokes:
         JSON.stringify(ink.document.strokes) ===
         JSON.stringify(parsed.record.strokes),
-      base: await drafts.fingerprintOf(base.png),
-      plainBase: await drafts.fingerprintOf(plain),
+      base: await inkFile.fingerprintOf(base.png),
+      plainBase: await inkFile.fingerprintOf(plain),
       damaged: chunks.filter((each) => each.damaged === true).length,
       problem: (await record.baseImageProblem(base.png)) ?? "none",
       size: [ink.base?.image.width, ink.base?.image.height],
@@ -388,7 +388,7 @@ describe("Opening a large symbol", function () {
     for (const opaque of [false, true]) {
       const png = await colours(301, 389, opaque);
       const same = await browser.execute(async (bytes) => {
-        const { canvas, drafts, pixels } = window.inklineTest;
+        const { canvas, inkFile, pixels } = window.inklineTest;
         const file = Uint8Array.from(bytes);
         const bitmap = await createImageBitmap(
           new Blob([file], { type: "image/png" }),
@@ -406,8 +406,8 @@ describe("Opening a large symbol", function () {
         const base = opened.document.base;
         if (base === undefined) throw new Error("no base layer");
         return (
-          (await drafts.fingerprintOf(base.png)) ===
-          (await drafts.fingerprintOf(expected))
+          (await inkFile.fingerprintOf(base.png)) ===
+          (await inkFile.fingerprintOf(expected))
         );
       }, png);
       expect(same).toBe(true);

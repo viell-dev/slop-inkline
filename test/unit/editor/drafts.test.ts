@@ -6,8 +6,6 @@ import {
   draftLifetime,
   draftOffer,
   draftVersion,
-  drawingOf,
-  fingerprintOf,
   offerQuestion,
   restoreDraft,
   restoresNothing,
@@ -23,7 +21,6 @@ import {
   toBase64,
   type BaseLayer,
 } from "../../../src/format/record.ts";
-import { writeText } from "../../../src/format/text.ts";
 import type { InkDocument } from "../../../src/ink/document.ts";
 import { blank, encodePng } from "../../support/png.ts";
 import { noise, paused } from "../../support/slices.ts";
@@ -1797,30 +1794,5 @@ describe("sameTarget", () => {
         { kind: "new", note: "a", file: { path: "b", fingerprint: "c" } },
       ),
     ).toBe(true);
-  });
-});
-
-describe("fingerprintOf", () => {
-  it("is the SHA-256 of the bytes", async () => {
-    expect(await fingerprintOf(new TextEncoder().encode("abc"))).toBe(
-      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-    );
-  });
-});
-
-describe("drawingOf", () => {
-  it("is the same whatever the file's text says, and only then", async () => {
-    const said = await writeText(png, "reading", ["TA"]);
-    const other = await writeText(said, "reading", ["KA"]);
-    expect(await fingerprintOf(said)).not.toBe(await fingerprintOf(other));
-    expect(await drawingOf(said)).toBe(await drawingOf(other));
-    expect(await drawingOf(said)).toBe(await fingerprintOf(png));
-    const changed = encodePng(blank(3, 2));
-    expect(await drawingOf(changed)).not.toBe(await drawingOf(png));
-  });
-
-  it("gives nothing for a file that is not a whole PNG", async () => {
-    expect(await drawingOf(new TextEncoder().encode("x"))).toBeUndefined();
-    expect(await drawingOf(png.subarray(0, 20))).toBeUndefined();
   });
 });

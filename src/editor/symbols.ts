@@ -1,10 +1,10 @@
 // Opening the editor on symbols: a new one at a note's cursor, one already in
 // the vault, one started from another, and a kept draft, from the list of
 // drafts or a symbol that does not open, with what each one's save does to the
-// vault and the note. Writing a symbol's file is in symbol-writes.ts, renaming
-// it in renames.ts, where a new one goes in symbol-paths.ts, and putting its
-// embed in a note in note-insertion.ts; this module puts them together, as the
-// editor's saves.
+// vault and the note. Writing a symbol's file is in src/notes/symbol-writes.ts,
+// renaming it in renames.ts there, where a new one goes in symbol-paths.ts, and
+// putting its embed in a note in note-insertion.ts; this module puts them
+// together, as the editor's saves.
 
 import {
   ConfirmationModal,
@@ -17,7 +17,7 @@ import {
   type App,
   type FuzzyMatch,
 } from "obsidian";
-import { isInkPath } from "../format/ink-file.ts";
+import { drawingOf, fingerprintOf, isInkPath } from "../format/ink-file.ts";
 import { toBase64 } from "../format/record.ts";
 import { readFileText, type SymbolText } from "../format/text.ts";
 import {
@@ -30,13 +30,11 @@ import {
 } from "../ink/canvas.ts";
 import { emptyDocument } from "../ink/document.ts";
 import {
-  drawingOf,
-  fingerprintOf,
   sameTarget,
   type CreatedFile,
   type Draft,
   type DraftStore,
-} from "../editor/drafts.ts";
+} from "./drafts.ts";
 import {
   createdFile,
   folderOf,
@@ -51,28 +49,32 @@ import {
   type AsNewSymbol,
   type FileState,
   type Listed,
-} from "../editor/recovery.ts";
+} from "./recovery.ts";
 import {
   InkEditorModal,
   type EditorOptions,
   type EditorTools,
   type SymbolCopy,
   type SymbolUses,
-} from "../editor/modal.ts";
-import { visibleWidth } from "../editor/view.ts";
-import type { InsertionPoint } from "./insertion.ts";
-import { embedFor } from "./embeds.ts";
+} from "./modal.ts";
+import { visibleWidth } from "./view.ts";
+import type { InsertionPoint } from "../notes/insertion.ts";
+import { embedFor } from "../notes/embeds.ts";
 import {
   CutShort,
   PathTaken,
   watchSave,
   type SaveWait,
-} from "./file-writes.ts";
-import type { SymbolFiles } from "./symbol-files.ts";
-import { cutShortReason, NotListed, takenReason } from "./symbol-writes.ts";
-import { parentPath, present, stillAlive, toBuffer } from "./vault.ts";
+} from "../notes/file-writes.ts";
+import type { SymbolFiles } from "../notes/symbol-files.ts";
+import {
+  cutShortReason,
+  NotListed,
+  takenReason,
+} from "../notes/symbol-writes.ts";
+import { parentPath, present, stillAlive, toBuffer } from "../notes/vault.ts";
 import { shownGuides, type Settings } from "../settings.ts";
-import { symbolStem, type NameChoice } from "./names.ts";
+import { symbolStem, type NameChoice } from "../notes/names.ts";
 import {
   chosen,
   claimName,
@@ -80,15 +82,15 @@ import {
   nameTaken,
   newSymbolPath,
   symbolPathIn,
-} from "./symbol-paths.ts";
+} from "../notes/symbol-paths.ts";
 import {
   matchSymbols,
   renderSymbol,
   SymbolSearch,
   type SymbolMatch,
   type SymbolTexts,
-} from "./suggest.ts";
-import { isBlank } from "./text-fields.ts";
+} from "../notes/suggest.ts";
+import { isBlank } from "../notes/text-fields.ts";
 import { markNotice, message } from "../notices.ts";
 import {
   existingEmbed,
@@ -97,8 +99,8 @@ import {
   returnFocus,
   targetOf,
   type Target,
-} from "./note-insertion.ts";
-import { rename, renamingOf } from "./renames.ts";
+} from "../notes/note-insertion.ts";
+import { rename, renamingOf } from "../notes/renames.ts";
 
 /**
  * How many numbers a new symbol's first save tries, as files keep coming to
