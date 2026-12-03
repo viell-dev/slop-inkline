@@ -6,7 +6,12 @@
 // editor passes in what it needs, as its host, and the canvas's codec, so that
 // unit tests drive it in Node.js.
 
-import { carriedChunks, type CarriedChunk } from "../format/ink-file.ts";
+import {
+  carriedChunks,
+  drawingOf,
+  fingerprintOf,
+  type CarriedChunk,
+} from "../format/ink-file.ts";
 import {
   parseRecord,
   serializeRecord,
@@ -24,8 +29,6 @@ import { FileWatch, type FileReading, type Reading } from "./disk.ts";
 import {
   draftBase,
   draftOffer,
-  drawingOf,
-  fingerprintOf,
   offerQuestion,
   restoreDraft,
   sameTarget,

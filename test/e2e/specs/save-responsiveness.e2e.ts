@@ -59,7 +59,7 @@ function stroke(run: number): [number, number][] {
 /** A fingerprint of the base layer a picture file opens with. */
 async function openedBase(file: string): Promise<string> {
   return browser.executeObsidian(async ({ app }, wanted) => {
-    const { canvas, drafts } = window.inklineTest;
+    const { canvas, inkFile } = window.inklineTest;
     const found = app.vault.getFileByPath(wanted);
     if (found === null) throw new Error(`no ${wanted}`);
     const opened = await canvas.openInk(
@@ -68,7 +68,7 @@ async function openedBase(file: string): Promise<string> {
     if (opened.kind !== "editable") throw new Error(opened.kind);
     const png = opened.document.base?.png;
     if (png === undefined) throw new Error("no base layer");
-    return drafts.fingerprintOf(png);
+    return inkFile.fingerprintOf(png);
   }, file);
 }
 
@@ -78,7 +78,7 @@ async function openedBase(file: string): Promise<string> {
  */
 async function written(file: string) {
   return browser.executeObsidian(async ({ app }, wanted) => {
-    const { drafts, inkFile, png, record } = window.inklineTest;
+    const { inkFile, png, record } = window.inklineTest;
     const found = app.vault.getFileByPath(wanted);
     if (found === null) throw new Error(`no ${wanted}`);
     const bytes = new Uint8Array(await app.vault.readBinary(found));
@@ -103,11 +103,11 @@ async function written(file: string) {
     return {
       bytes: bytes.length,
       same:
-        (await drafts.fingerprintOf(rebuilt)) ===
-        (await drafts.fingerprintOf(bytes)),
+        (await inkFile.fingerprintOf(rebuilt)) ===
+        (await inkFile.fingerprintOf(bytes)),
       damaged: chunks.filter((chunk) => chunk.damaged === true).length,
       strokes: strokes.length,
-      base: base === undefined ? "" : await drafts.fingerprintOf(base.png),
+      base: base === undefined ? "" : await inkFile.fingerprintOf(base.png),
     };
   }, file);
 }

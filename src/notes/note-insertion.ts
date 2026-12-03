@@ -1,11 +1,11 @@
 // Putting a symbol's embed into a note: at the place the cursor was when the
 // editor opened, found again in the note's text as it is now, through a live
 // editor of the note where there is one, and through its file otherwise; the
-// embed just inserted following its symbol to the name Obsidian gave it; and
-// the focus given back to the note as a modal over it closes. The rules for
-// where text goes are in plain insertion.ts and links.ts; this applies them to
-// Obsidian's editors and files, whose own behaviour only the end-to-end tests
-// can show.
+// open notes saved before a rename, and the embed just inserted following its
+// symbol to the name Obsidian gave it; and the focus given back to the note as
+// a modal over it closes. The rules for where text goes are in plain
+// insertion.ts and links.ts; this applies them to Obsidian's editors and
+// files, whose own behaviour only the end-to-end tests can show.
 
 import {
   getLinkpath,
@@ -21,11 +21,12 @@ import {
   findPoint,
   lineAtEnd,
   replacedBefore,
+  sameText,
   writeAt,
   type InsertionPoint,
 } from "./insertion.ts";
 import { insertionAt } from "./links.ts";
-import { present } from "./symbol-writes.ts";
+import { present, stillAlive } from "./vault.ts";
 
 /**
  * How long, in milliseconds, to go on looking at an editor that a rename left
@@ -232,6 +233,51 @@ export async function insertEmbed(
   if (outcome.appended) appendedNotice(file);
   if (outcome.after === undefined) throw new Error("the note did not change");
   return outcome.after;
+}
+
+/**
+ * Saves every open note whose editor holds text its file lacks, or throws
+ * without going on if one cannot be saved. A save that fails rejects, and on
+ * Obsidian 1.13 one that comes during another returns before its text is
+ * written, so the file is read again to be sure.
+ *
+ * Each read waits, and a note found saved can be typed in while a later one is
+ * read. So this returns a check, which waits for nothing, of whether every open
+ * note's editor still holds the text found saved in it; a note opened since, or
+ * one whose tab shows another note now, has not been looked at, and fails it.
+ * Once `unloaded` aborts, it saves no more notes, and throws.
+ */
+export async function saveOpenNotes(
+  app: App,
+  unloaded: AbortSignal,
+): Promise<() => boolean> {
+  const found = new Map<MarkdownView, { file: TFile; text: string }>();
+  for (const { view } of app.workspace.getLeavesOfType("markdown")) {
+    if (!(view instanceof MarkdownView) || view.file === null) continue;
+    const { file } = view;
+    /** What the editor holds, if the file holds it too. */
+    const saved = async (): Promise<string | undefined> => {
+      const text = await app.vault.read(file);
+      const shown = view.getViewData();
+      return sameText(text, shown) ? shown : undefined;
+    };
+    let text = await saved();
+    if (text === undefined) {
+      stillAlive(unloaded);
+      // Obsidian reports a save that fails, and keeps the editor's text.
+      text = await view.save().then(saved, () => undefined);
+    }
+    if (text === undefined) {
+      throw new Error(`the note ${file.basename} could not be saved first`);
+    }
+    found.set(view, { file, text });
+  }
+  return () =>
+    app.workspace.getLeavesOfType("markdown").every(({ view }) => {
+      if (!(view instanceof MarkdownView) || view.file === null) return true;
+      const seen = found.get(view);
+      return seen?.file === view.file && seen.text === view.getViewData();
+    });
 }
 
 /**

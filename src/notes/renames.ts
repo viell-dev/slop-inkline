@@ -1,6 +1,8 @@
 // Renaming a symbol's file through Obsidian, so that the links to it follow as
 // Obsidian's settings say: after an editor's save, and from the library, with
 // or without its text. Every rename of a symbol comes through renameSaved.
+// Plain, over the part of Obsidian a rename uses, as RenameFiles says, so that
+// unit tests drive its steps in their order over a vault of their own.
 //
 // What is checked and when: a rename is checked as it is asked, with
 // renamingOf or checkRename, and again, with confirmRenaming, immediately
@@ -12,85 +14,100 @@
 // after that is the embed a new symbol's editor follows to the name Obsidian
 // has already given its file, which nothing could take back.
 
-import {
-  MarkdownView,
-  Notice,
-  type App,
-  type TAbstractFile,
-  type TFile,
-} from "obsidian";
+import type { EventRef } from "obsidian";
 import { inkExtension } from "../format/ink-file.ts";
-import { markNotice, message } from "../notices.ts";
 import {
   RenameDisturbed,
   watchRename,
   type RenameWait,
 } from "./file-writes.ts";
-import { sameText } from "./insertion.ts";
 import { symbolStem, type NameChoice } from "./names.ts";
-import type { SymbolFiles } from "./symbol-files.ts";
-import { chosen, claimName, pathIn } from "./symbol-paths.ts";
+import { chosen, claimName, type SymbolPlaces } from "./symbol-paths.ts";
+import type { SymbolWork } from "./symbol-writes.ts";
 import {
   parentPath,
   present,
   stillAlive,
   stillSymbol,
-  type SymbolWork,
-} from "./symbol-writes.ts";
+  type SymbolVault,
+  type VaultFile,
+} from "./vault.ts";
 
-/**
- * Throws if Obsidian is renaming `file` for Inkline, as
- * {@link SymbolFiles.beingRenamed} says.
- */
-function notBeingRenamed(files: SymbolFiles, file: TFile): void {
-  if (files.beingRenamed.has(file)) {
-    throw new Error("Obsidian is still renaming this symbol.");
-  }
+/** What the vault reports a change to: a file or a folder. */
+interface Changed {
+  readonly path: string;
 }
 
 /**
- * Saves every open note whose editor holds text its file lacks, or throws
- * without going on if one cannot be saved. A save that fails rejects, and on
- * Obsidian 1.13 one that comes during another returns before its text is
- * written, so the file is read again to be sure.
- *
- * Each read waits, and a note found saved can be typed in while a later one is
- * read. So this returns a check, which waits for nothing, of whether every open
- * note's editor still holds the text found saved in it; a note opened since, or
- * one whose tab shows another note now, has not been looked at, and fails it.
- * Once `unloaded` aborts, it saves no more notes, and throws.
+ * The part of Obsidian's `Vault` that a rename uses, under its names and
+ * signatures: the files and folders at their paths, and its reports of
+ * changes.
  */
-async function saveOpenNotes(
-  app: App,
-  unloaded: AbortSignal,
-): Promise<() => boolean> {
-  const found = new Map<MarkdownView, { file: TFile; text: string }>();
-  for (const { view } of app.workspace.getLeavesOfType("markdown")) {
-    if (!(view instanceof MarkdownView) || view.file === null) continue;
-    const { file } = view;
-    /** What the editor holds, if the file holds it too. */
-    const saved = async (): Promise<string | undefined> => {
-      const text = await app.vault.read(file);
-      const shown = view.getViewData();
-      return sameText(text, shown) ? shown : undefined;
-    };
-    let text = await saved();
-    if (text === undefined) {
-      stillAlive(unloaded);
-      // Obsidian reports a save that fails, and keeps the editor's text.
-      text = await view.save().then(saved, () => undefined);
-    }
-    if (text === undefined) {
-      throw new Error(`the note ${file.basename} could not be saved first`);
-    }
-    found.set(view, { file, text });
+export interface RenameVault<File extends VaultFile> extends Pick<
+  SymbolVault<File>,
+  "getFileByPath" | "getFolderByPath" | "getAbstractFileByPath"
+> {
+  on(
+    name: "create" | "modify" | "delete",
+    callback: (file: Changed) => unknown,
+  ): EventRef;
+  on(
+    name: "rename",
+    callback: (file: Changed, oldPath: string) => unknown,
+  ): EventRef;
+  offref(ref: EventRef): void;
+}
+
+/**
+ * The part of Obsidian's `App` that a rename uses, under its names and
+ * signatures, so that `app` is one as it is, and a unit test's fake is
+ * another. {@link moveWaits} also reads what is outside Obsidian's API of the
+ * metadata cache and the file manager, and makes do without it.
+ */
+export interface RenameApp<File extends VaultFile> {
+  readonly vault: RenameVault<File>;
+  readonly metadataCache: SymbolPlaces["app"]["metadataCache"] & {
+    /** Every resolved link, by the note it is in, as Obsidian counts them. */
+    readonly resolvedLinks: Readonly<
+      Record<string, Readonly<Record<string, number>>>
+    >;
+  };
+  readonly fileManager: {
+    /** Moves `file` to `newPath`, and updates the links to it as set. */
+    renameFile(file: File, newPath: string): Promise<void>;
+  };
+}
+
+/**
+ * What a rename is given: a load's `SymbolFiles` as far as a rename uses it,
+ * as that says, so that one is as it is, and a unit test's fake is another.
+ */
+export interface RenameFiles<File extends VaultFile> extends SymbolPlaces {
+  readonly app: RenameApp<File>;
+  /** Aborts as the plugin unloads, after which nothing is renamed. */
+  readonly unloaded: AbortSignal;
+  /** The symbols Obsidian is renaming for Inkline, as SymbolFiles says. */
+  readonly beingRenamed: WeakSet<File>;
+  /** How long a rename stops before a person is told, read as each starts. */
+  readonly stalledAfter: () => number;
+  /**
+   * Saves every open note that needs it, and returns a check of whether each
+   * is still saved, as note-insertion.ts's `saveOpenNotes` says.
+   */
+  readonly saveOpenNotes: (unloaded: AbortSignal) => Promise<() => boolean>;
+}
+
+/**
+ * Throws if Obsidian is renaming `file` for Inkline, as
+ * {@link RenameFiles.beingRenamed} says.
+ */
+function notBeingRenamed<File extends VaultFile>(
+  files: RenameFiles<File>,
+  file: File,
+): void {
+  if (files.beingRenamed.has(file)) {
+    throw new Error("Obsidian is still renaming this symbol.");
   }
-  return () =>
-    app.workspace.getLeavesOfType("markdown").every(({ view }) => {
-      if (!(view instanceof MarkdownView) || view.file === null) return true;
-      const seen = found.get(view);
-      return seen?.file === view.file && seen.text === view.getViewData();
-    });
 }
 
 /**
@@ -122,7 +139,10 @@ async function unlessUnloaded(
 }
 
 /** The notes that link to the file at `path`, as Obsidian last indexed them. */
-function notesLinking(app: App, path: string): Set<string> {
+function notesLinking(
+  app: Pick<RenameApp<VaultFile>, "metadataCache">,
+  path: string,
+): Set<string> {
   const notes = new Set<string>();
   const { resolvedLinks } = app.metadataCache;
   for (const [note, targets] of Object.entries(resolvedLinks)) {
@@ -135,8 +155,8 @@ function notesLinking(app: App, path: string): Set<string> {
  * A rename of a symbol's file, as {@link renamingOf} checked it: the file, the
  * path it had then, and the name it takes in that path's folder.
  */
-export interface Renaming {
-  readonly file: TFile;
+export interface Renaming<File extends VaultFile> {
+  readonly file: File;
   /** Where the file was when its new name was checked. */
   readonly from: string;
   /** The file's name then, which notices call it by. */
@@ -154,7 +174,11 @@ export interface Renaming {
  * folder has come by the new name. The name's own rules depend only on what was
  * typed and the file's name, which that keeps as it was.
  */
-function confirmRenaming(app: App, renaming: Renaming): void {
+function confirmRenaming<File extends VaultFile>(
+  files: RenameFiles<File>,
+  renaming: Renaming<File>,
+): void {
+  const { app } = files;
   const { file, from, name } = renaming;
   if (app.vault.getFileByPath(from) !== file) {
     throw new Error(
@@ -163,7 +187,7 @@ function confirmRenaming(app: App, renaming: Renaming): void {
         : "the file was deleted or replaced meanwhile",
     );
   }
-  claimName(app, parentPath(from), name, file);
+  claimName(files, parentPath(from), name, file);
 }
 
 /**
@@ -210,7 +234,10 @@ interface MoveWaits {
  * links were being resolved, so a wait for it, with the cache already clean,
  * would never end, and it says nothing of the index or the queue.
  */
-function moveWaits(app: App): MoveWaits | undefined {
+function moveWaits(app: {
+  readonly metadataCache: object;
+  readonly fileManager: object;
+}): MoveWaits | undefined {
   const cache = app.metadataCache;
   const manager = app.fileManager;
   const isCacheClean: unknown = Reflect.get(cache, "isCacheClean");
@@ -287,7 +314,10 @@ interface Move {
  * rename went through, which moves nothing onto a file already there, and of
  * a file heard going from the checked path to the new one.
  */
-function watchMove(app: App, renaming: Renaming): Move {
+function watchMove<File extends VaultFile>(
+  app: RenameApp<File>,
+  renaming: Renaming<File>,
+): Move {
   const { file, from, to } = renaming;
   const ours = new Set([from.toLowerCase(), to.toLowerCase()]);
   const touches = (path: string): boolean => ours.has(path.toLowerCase());
@@ -420,9 +450,9 @@ function watchMove(app: App, renaming: Renaming): Move {
  * Obsidian's yet, and what Obsidian waits for, such as another rename's
  * question, can last any time.
  */
-async function renameSaved(
-  files: SymbolFiles,
-  renaming: Renaming,
+export async function renameSaved<File extends VaultFile>(
+  files: RenameFiles<NoInfer<File>>,
+  renaming: Renaming<File>,
   wait: RenameWait,
   starting: () => void = () => undefined,
 ): Promise<void> {
@@ -430,7 +460,7 @@ async function renameSaved(
   const { file } = renaming;
   const notes = notesLinking(app, file.path);
   let moved = false;
-  const reported = (changed: TAbstractFile): void => {
+  const reported = (changed: Changed): void => {
     if (changed === file || notes.has(changed.path)) moved = true;
   };
   const reports = [
@@ -441,12 +471,12 @@ async function renameSaved(
     notBeingRenamed(files, file);
     // Refuses what has changed already, without waiting. It does not stand in
     // for the check below, after which nothing waits before Obsidian's move.
-    confirmRenaming(app, renaming);
+    confirmRenaming(files, renaming);
     const waits = moveWaits(app);
     let saved = false;
     for (let pass = 0; pass < notePasses && !saved; pass++) {
       stillAlive(unloaded);
-      const unchanged = await saveOpenNotes(app, unloaded);
+      const unchanged = await files.saveOpenNotes(unloaded);
       // Saving a note sets Obsidian's index going again.
       while (waits?.clear() === false) {
         await unlessUnloaded(waits.settle(), unloaded);
@@ -461,7 +491,7 @@ async function renameSaved(
     // its waits be seen, so that nothing checked, the notes above included,
     // can change before it does.
     stillAlive(unloaded);
-    confirmRenaming(app, renaming);
+    confirmRenaming(files, renaming);
     notBeingRenamed(files, file);
     starting();
     files.beingRenamed.add(file);
@@ -496,23 +526,23 @@ async function renameSaved(
  * another file there has that name. What this finds holds only until something
  * waits, so {@link renameSaved} checks it again before the rename.
  */
-export function renamingOf(
-  app: App,
-  file: TFile,
+export function renamingOf<File extends VaultFile>(
+  places: SymbolPlaces,
+  file: File,
   name: NameChoice,
-): Renaming | undefined {
+): Renaming<File> | undefined {
   if (name.kind !== "name" || symbolStem(file.name) === name.name) {
     return undefined;
   }
   const from = file.path;
   const folder = parentPath(from);
-  claimName(app, folder, name.name, file);
+  claimName(places, folder, name.name, file);
   return {
     file,
     from,
     fileName: file.name,
     name: name.name,
-    to: pathIn(folder, `${name.name}${inkExtension}`),
+    to: places.pathIn(folder, `${name.name}${inkExtension}`),
   };
 }
 
@@ -524,14 +554,13 @@ export function renamingOf(
  * refuse a name before it writes anything else, and then rename the file that
  * was checked, from the path it was checked at, with {@link renameChecked}.
  */
-export function checkRename(
-  files: SymbolFiles,
-  file: TFile,
+export function checkRename<File extends VaultFile>(
+  files: RenameFiles<NoInfer<File>>,
+  file: File,
   typed: string,
-): Renaming | undefined {
-  const { app } = files;
-  stillSymbol(app.vault, file);
-  const renaming = renamingOf(app, file, chosen(typed, file));
+): Renaming<File> | undefined {
+  stillSymbol(files.app.vault, file);
+  const renaming = renamingOf(files, file, chosen(typed, file));
   if (renaming !== undefined) notBeingRenamed(files, file);
   return renaming;
 }
@@ -550,9 +579,9 @@ export function checkRename(
  * stops as well, as an editor's rename does, and at once if it is waiting for
  * Obsidian.
  */
-export function renameChecked(
-  files: SymbolFiles,
-  renaming: Renaming,
+export function renameChecked<File extends VaultFile>(
+  files: RenameFiles<NoInfer<File>>,
+  renaming: Renaming<File>,
   wait: RenameWait,
 ): SymbolWork {
   let stopped = false;
@@ -568,40 +597,4 @@ export function renameChecked(
       return !reached;
     },
   };
-}
-
-/**
- * Gives a symbol's file the path {@link renamingOf} found, through Obsidian, so
- * that the links to it follow as its settings say; returns whether the file has
- * that name now, or no rename was requested. The drawing is written by then, so
- * a rename that fails says so in a notice and leaves the file as it is, rather
- * than failing the save. A save that wrote to another file than the one
- * checked, as after that one was deleted, renames nothing: it is not the file
- * checked. Nothing is renamed once Inkline is disabled, which saving the notes
- * first leaves time for. A rename that something came between once Obsidian
- * had it, or that Obsidian failed with the file renamed, says what happened,
- * whatever the file's name now.
- */
-export async function rename(
-  files: SymbolFiles,
-  renaming: Renaming | undefined,
-  wait: RenameWait,
-): Promise<boolean> {
-  if (renaming === undefined) return true;
-  try {
-    await renameSaved(files, renaming, wait);
-    return true;
-  } catch (error) {
-    const { fileName } = renaming;
-    if (error instanceof RenameDisturbed) {
-      markNotice(new Notice(`${fileName} is saved, but ${error.message}`));
-      return error.renamed;
-    }
-    markNotice(
-      new Notice(
-        `${fileName} is saved, but could not be renamed: ${message(error)}`,
-      ),
-    );
-    return false;
-  }
 }

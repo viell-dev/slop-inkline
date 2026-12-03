@@ -8,8 +8,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   DraftStore,
-  drawingOf,
-  fingerprintOf,
   type CreatedFile,
   type Draft,
   type DraftTarget,
@@ -29,7 +27,11 @@ import {
 import { recoveredTarget } from "../../../src/editor/recovery.ts";
 import { DrawingSession } from "../../../src/editor/session.ts";
 import { StatusLine } from "../../../src/editor/status.ts";
-import { writeInkFile } from "../../../src/format/ink-file.ts";
+import {
+  drawingOf,
+  fingerprintOf,
+  writeInkFile,
+} from "../../../src/format/ink-file.ts";
 import { readChunks } from "../../../src/format/png.ts";
 import { imageHeight, type Stroke } from "../../../src/format/record.ts";
 import {

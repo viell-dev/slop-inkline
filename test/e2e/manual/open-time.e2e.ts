@@ -53,7 +53,7 @@ async function sizeOf(file: string): Promise<number> {
 /** Each step of reading `file`, alone and in a task of its own, in ms. */
 async function steps(file: string) {
   return browser.executeObsidian(async ({ app }, wanted) => {
-    const { canvas, drafts, inkFile, png, record, text } = window.inklineTest;
+    const { canvas, inkFile, png, record, text } = window.inklineTest;
     const found = app.vault.getFileByPath(wanted);
     if (found === null) throw new Error(`no ${wanted}`);
     const times: Record<string, number> = {};
@@ -70,7 +70,7 @@ async function steps(file: string) {
     const bytes = new Uint8Array(
       await timed("readBinary", () => app.vault.readBinary(found)),
     );
-    await timed("fingerprintOf", () => drafts.fingerprintOf(bytes));
+    await timed("fingerprintOf", () => inkFile.fingerprintOf(bytes));
     const chunks = await timed("readChunks", () => png.readChunks(bytes));
     await timed("readChunks without CRCs", () =>
       png.readChunks(bytes, () => false),

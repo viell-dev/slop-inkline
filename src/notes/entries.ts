@@ -1,8 +1,9 @@
 // Where a symbol in a note can be opened for editing from: the embed at the
 // cursor, for a command, and a symbol's image, for a right-click or a
-// double-click, wherever it is. editSymbol in symbols.ts opens it. Also the
-// clicks and keys that would open Obsidian's image viewer on a symbol, which
-// Inkline keeps shut: a symbol is read at the size of the text around it.
+// double-click, wherever it is. editSymbol in editor/symbols.ts opens it. Also
+// the clicks and keys that would open Obsidian's image viewer on a symbol,
+// which Inkline keeps shut: a symbol is read at the size of the text around
+// it.
 
 import {
   Component,

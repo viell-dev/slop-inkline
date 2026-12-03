@@ -1,10 +1,10 @@
 // Opening the editor on symbols: a new one at a note's cursor, one already in
 // the vault, one started from another, and a kept draft, from the list of
 // drafts or a symbol that does not open, with what each one's save does to the
-// vault and the note. Writing a symbol's file is in symbol-writes.ts, renaming
-// it in renames.ts, where a new one goes in symbol-paths.ts, and putting its
-// embed in a note in note-insertion.ts; this module puts them together, as the
-// editor's saves.
+// vault and the note. Writing a symbol's file is in src/notes/symbol-writes.ts,
+// renaming it in renames.ts there, where a new one goes in symbol-paths.ts and
+// symbol-folders.ts, and putting its embed in a note in note-insertion.ts; this
+// module puts them together, as the editor's saves.
 
 import {
   ConfirmationModal,
@@ -17,7 +17,7 @@ import {
   type App,
   type FuzzyMatch,
 } from "obsidian";
-import { isInkPath } from "../format/ink-file.ts";
+import { drawingOf, fingerprintOf, isInkPath } from "../format/ink-file.ts";
 import { toBase64 } from "../format/record.ts";
 import { readFileText, type SymbolText } from "../format/text.ts";
 import {
@@ -30,13 +30,11 @@ import {
 } from "../ink/canvas.ts";
 import { emptyDocument } from "../ink/document.ts";
 import {
-  drawingOf,
-  fingerprintOf,
   sameTarget,
   type CreatedFile,
   type Draft,
   type DraftStore,
-} from "../editor/drafts.ts";
+} from "./drafts.ts";
 import {
   createdFile,
   folderOf,
@@ -51,51 +49,49 @@ import {
   type AsNewSymbol,
   type FileState,
   type Listed,
-} from "../editor/recovery.ts";
+} from "./recovery.ts";
 import {
   InkEditorModal,
   type EditorOptions,
   type EditorTools,
   type SymbolCopy,
   type SymbolUses,
-} from "../editor/modal.ts";
-import { visibleWidth } from "../editor/view.ts";
-import type { InsertionPoint } from "./insertion.ts";
-import { embedFor } from "./embeds.ts";
+} from "./modal.ts";
+import { visibleWidth } from "./view.ts";
+import type { InsertionPoint } from "../notes/insertion.ts";
+import { embedFor } from "../notes/embeds.ts";
 import {
   CutShort,
   PathTaken,
+  RenameDisturbed,
   watchSave,
+  type RenameWait,
   type SaveWait,
-} from "./file-writes.ts";
-import type { SymbolFiles } from "./symbol-files.ts";
+} from "../notes/file-writes.ts";
+import type { SymbolFiles } from "../notes/symbol-files.ts";
 import {
   cutShortReason,
   NotListed,
-  parentPath,
-  present,
-  stillAlive,
   takenReason,
-  toBuffer,
-} from "./symbol-writes.ts";
+} from "../notes/symbol-writes.ts";
+import { parentPath, present, stillAlive, toBuffer } from "../notes/vault.ts";
 import { shownGuides, type Settings } from "../settings.ts";
-import { symbolStem, type NameChoice } from "./names.ts";
+import { symbolStem, type NameChoice } from "../notes/names.ts";
+import { makeFolder, newSymbolPath } from "../notes/symbol-folders.ts";
 import {
   chosen,
   claimName,
-  makeFolder,
   nameTaken,
-  newSymbolPath,
   symbolPathIn,
-} from "./symbol-paths.ts";
+} from "../notes/symbol-paths.ts";
 import {
   matchSymbols,
   renderSymbol,
   SymbolSearch,
   type SymbolMatch,
   type SymbolTexts,
-} from "./suggest.ts";
-import { isBlank } from "./text-fields.ts";
+} from "../notes/suggest.ts";
+import { isBlank } from "../notes/text-fields.ts";
 import { markNotice, message } from "../notices.ts";
 import {
   existingEmbed,
@@ -104,8 +100,8 @@ import {
   returnFocus,
   targetOf,
   type Target,
-} from "./note-insertion.ts";
-import { rename, renamingOf } from "./renames.ts";
+} from "../notes/note-insertion.ts";
+import { renameSaved, renamingOf, type Renaming } from "../notes/renames.ts";
 
 /**
  * How many numbers a new symbol's first save tries, as files keep coming to
@@ -203,7 +199,7 @@ async function makeNewSymbol(
         );
       }
       if (!(error instanceof PathTaken)) throw error;
-      if (name.kind === "name") claimName(app, parentPath(path), name.name);
+      if (name.kind === "name") claimName(host, parentPath(path), name.name);
       if (name.kind === "name" || tries >= attemptsToMake) {
         throw new PathTaken(await takenReason(app.vault, path));
       }
@@ -265,6 +261,42 @@ async function claimedFile(
     file.stat.size === size
     ? { file, fingerprint }
     : undefined;
+}
+
+/**
+ * Gives a symbol's file the path {@link renamingOf} found, through Obsidian, so
+ * that the links to it follow as its settings say; returns whether the file has
+ * that name now, or no rename was requested. The drawing is written by then, so
+ * a rename that fails says so in a notice and leaves the file as it is, rather
+ * than failing the save. A save that wrote to another file than the one
+ * checked, as after that one was deleted, renames nothing: it is not the file
+ * checked. Nothing is renamed once Inkline is disabled, which saving the notes
+ * first leaves time for. A rename that something came between once Obsidian
+ * had it, or that Obsidian failed with the file renamed, says what happened,
+ * whatever the file's name now.
+ */
+async function rename(
+  files: SymbolFiles,
+  renaming: Renaming<TFile> | undefined,
+  wait: RenameWait,
+): Promise<boolean> {
+  if (renaming === undefined) return true;
+  try {
+    await renameSaved(files, renaming, wait);
+    return true;
+  } catch (error) {
+    const { fileName } = renaming;
+    if (error instanceof RenameDisturbed) {
+      markNotice(new Notice(`${fileName} is saved, but ${error.message}`));
+      return error.renamed;
+    }
+    markNotice(
+      new Notice(
+        `${fileName} is saved, but could not be renamed: ${message(error)}`,
+      ),
+    );
+    return false;
+  }
 }
 
 /**
@@ -448,7 +480,7 @@ function newSymbol(
       // hash can yield to an external rename. An unchanged name keeps that
       // rename instead of taking the file back to its name before the save.
       let renaming =
-        made === undefined ? undefined : renamingOf(app, made.file, name);
+        made === undefined ? undefined : renamingOf(host, made.file, name);
       let named = true;
       const fingerprint = await fingerprintOf(bytes);
       if (made === undefined && claim !== undefined) {
@@ -457,7 +489,7 @@ function newSymbol(
           made = { ...claimed, previous: undefined };
           adopted = true;
           holds(claimed.fingerprint);
-          renaming = renamingOf(app, made.file, name);
+          renaming = renamingOf(host, made.file, name);
         } else {
           await waitForOwnPart(app, claim);
         }
@@ -467,7 +499,7 @@ function newSymbol(
         const file = await makeNewSymbol(
           host,
           () =>
-            newSymbolPath(app, note.path, name, host.settings().symbolFolder),
+            newSymbolPath(host, note.path, name, host.settings().symbolFolder),
           name,
           (path, left) => {
             // What a write that stopped part-way left, which the next save
@@ -974,7 +1006,7 @@ async function openEditor(
     file: () => host.writes.symbolFile(symbol.path),
     write: async (saved, _record, _keepDraft, holds, typed, check, wait) => {
       stillAlive(host.unloaded);
-      const renaming = renamingOf(app, symbol, chosen(typed, symbol));
+      const renaming = renamingOf(host, symbol, chosen(typed, symbol));
       symbol = await host.writes.save(symbol, saved, check, wait.told, holds);
       stillAlive(host.unloaded);
       return rename(host, renaming, wait);
@@ -1113,7 +1145,7 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
         : folderOf(created.path);
   const name = recoveredName(
     found,
-    (stem) => folder !== undefined && nameTaken(app, folder, stem),
+    (stem) => folder !== undefined && nameTaken(host, folder, stem),
   );
   /** The new symbol's file once made, or taken over. */
   let made: TFile | undefined;
@@ -1171,7 +1203,7 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
       }
       stillAlive(host.unloaded);
       if (made !== undefined) {
-        const renaming = renamingOf(app, made, chosen(typed, made));
+        const renaming = renamingOf(host, made, chosen(typed, made));
         made = await host.writes.save(made, bytes, check, wait.told, holds);
         stillAlive(host.unloaded);
         return rename(host, renaming, wait);
@@ -1186,9 +1218,9 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
           host,
           async () =>
             folder === undefined
-              ? newSymbolPath(app, path, choice, host.settings().symbolFolder)
+              ? newSymbolPath(host, path, choice, host.settings().symbolFolder)
               : symbolPathIn(
-                  app,
+                  host,
                   folder === "" ? "" : await makeFolder(app, folder),
                   choice,
                 ),

@@ -425,7 +425,7 @@ describe("The editor", function () {
 
   it("keeps an adopted file known when a restored draft's name collides", async function () {
     await browser.executeObsidian(async ({ app }) => {
-      const { canvas, drafts } = window.inklineTest;
+      const { canvas, drafts, inkFile } = window.inklineTest;
       const note = app.vault.getFileByPath("Editor.md");
       if (note === null) throw new Error("no Editor.md");
       const drawing = {
@@ -443,7 +443,7 @@ describe("The editor", function () {
           note: note.path,
           file: {
             path: "001.ink.png",
-            fingerprint: await drafts.fingerprintOf(bytes),
+            fingerprint: await inkFile.fingerprintOf(bytes),
           },
         },
         strokes: drawing.strokes,

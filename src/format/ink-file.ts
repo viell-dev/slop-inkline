@@ -1,11 +1,13 @@
 // Reading and writing symbol files: a PNG whose pixels show the symbol and
-// whose `inKL` chunk holds its version and its record.
+// whose `inKL` chunk holds its version and its record. Also the fingerprints
+// that tell whether a file changed, and whether its drawing did.
 
 import {
   deflate,
   imageHeader,
   inflate,
   maxChunks,
+  PngError,
   readChunks,
   writeChunksSliced,
   type Chunk,
@@ -21,7 +23,7 @@ import {
   serializedBytes,
   type InkRecord,
 } from "./record.ts";
-import { isTextChunk } from "./text.ts";
+import { isTextChunk, withoutText } from "./text.ts";
 
 /** The file name ending that marks a PNG in the vault as a symbol. */
 export const inkExtension = ".ink.png";
@@ -292,4 +294,29 @@ export async function writeInkFile(
     );
   }
   return writeChunksSliced(written, options);
+}
+
+/** A fingerprint of a file's bytes, to tell whether it changed: SHA-256. */
+export async function fingerprintOf(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes.slice());
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/**
+ * A fingerprint of everything in a file but its readings and translations, to
+ * tell a change to them from a change to its drawing; undefined for a file that
+ * is not a whole PNG, which has no text to leave out. Everything else counts,
+ * byte for byte, so that a change this does not see can only be to that text.
+ */
+export async function drawingOf(
+  bytes: Uint8Array,
+): Promise<string | undefined> {
+  try {
+    return await fingerprintOf(withoutText(bytes));
+  } catch (error) {
+    if (error instanceof PngError) return undefined;
+    throw error;
+  }
 }

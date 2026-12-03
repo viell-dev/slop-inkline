@@ -5,12 +5,16 @@
 // views are given. Each load has its own, so nothing of one load's writes
 // waits on, or is refused by, another's.
 
-import type { App, TFile } from "obsidian";
-import { pathIn } from "./symbol-paths.ts";
+import { normalizePath, type App, type TFile } from "obsidian";
+import { saveOpenNotes } from "./note-insertion.ts";
+import type { RenameFiles } from "./renames.ts";
 import { SymbolWrites } from "./symbol-writes.ts";
 
-/** What Inkline's writes and renames of symbol files share. */
-export interface SymbolFiles {
+/**
+ * What Inkline's writes and renames of symbol files share: what a rename is
+ * given, as {@link RenameFiles} says, and the line of writes.
+ */
+export interface SymbolFiles extends RenameFiles<TFile> {
   readonly app: App;
   /**
    * Aborts as the plugin unloads. What looks at it, and what then stops, is
@@ -46,6 +50,14 @@ export interface SymbolFiles {
 }
 
 /**
+ * The path of the file named `name` in `folder`, as the vault makes paths,
+ * with Obsidian's `normalizePath`.
+ */
+function pathIn(folder: string, name: string): string {
+  return normalizePath(folder === "" ? name : `${folder}/${name}`);
+}
+
+/**
  * The {@link SymbolFiles} of one load of the plugin: its `folder`, where a
  * save that makes a symbol's file writes it first, `unloaded`, which aborts as
  * the load ends, `refreshed`, which has the text index read a file a save
@@ -62,15 +74,17 @@ export function symbolFiles(
   return {
     app,
     unloaded,
-    writes: new SymbolWrites(
-      app.vault,
+    writes: new SymbolWrites({
+      vault: app.vault,
       folder,
       unloaded,
       refreshed,
       pathIn,
       stalledAfter,
-    ),
+    }),
     beingRenamed: new WeakSet(),
     stalledAfter,
+    pathIn,
+    saveOpenNotes: (signal) => saveOpenNotes(app, signal),
   };
 }

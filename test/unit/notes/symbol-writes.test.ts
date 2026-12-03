@@ -18,15 +18,17 @@ import {
 } from "../../../src/notes/file-writes.ts";
 import {
   NotListed,
-  parentPath,
   sweepStaged,
   SymbolWrites,
   takenReason,
+} from "../../../src/notes/symbol-writes.ts";
+import type { TextChanges } from "../../../src/notes/text-fields.ts";
+import {
+  parentPath,
   type SymbolDisk,
   type SymbolVault,
   type VaultFile,
-} from "../../../src/notes/symbol-writes.ts";
-import type { TextChanges } from "../../../src/notes/text-fields.ts";
+} from "../../../src/notes/vault.ts";
 
 const pinned = new Uint8Array(
   await readFile(
@@ -418,17 +420,17 @@ function writesOf(
   unloaded = new AbortController().signal,
   stalled: () => number = () => stalledAfter,
 ): SymbolWrites<Fake> {
-  return new SymbolWrites(
+  return new SymbolWrites({
     vault,
-    pluginFolder,
+    folder: pluginFolder,
     unloaded,
-    (file) => {
+    refreshed: (file) => {
       refreshed.push(file);
       return Promise.resolve();
     },
-    (folder, name) => (folder === "" ? name : `${folder}/${name}`),
-    stalled,
-  );
+    pathIn: (folder, name) => (folder === "" ? name : `${folder}/${name}`),
+    stalledAfter: stalled,
+  });
 }
 
 const said = (file: Fake): Promise<SymbolText> =>

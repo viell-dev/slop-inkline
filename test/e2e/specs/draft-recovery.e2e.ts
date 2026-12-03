@@ -551,10 +551,10 @@ describe("Draft recovery", function () {
       { timeoutMsg: "the save never made tower.ink.png" },
     );
     const made = await browser.executeObsidian(async ({ app }) => {
-      const { drafts } = window.inklineTest;
+      const { inkFile } = window.inklineTest;
       // Past the hold, which is on the vault's reads.
       const bytes = await app.vault.adapter.readBinary("tower.ink.png");
-      return drafts.fingerprintOf(new Uint8Array(bytes));
+      return inkFile.fingerprintOf(new Uint8Array(bytes));
     });
     await browser.waitUntil(
       async () => {
@@ -1026,9 +1026,9 @@ describe("Draft recovery", function () {
     await listedRows();
     await openListed();
     const held = await browser.executeObsidian(async ({ app }) => {
-      const { drafts } = window.inklineTest;
+      const { inkFile } = window.inklineTest;
       const bytes = await app.vault.adapter.readBinary("001.ink.png");
-      return drafts.fingerprintOf(new Uint8Array(bytes));
+      return inkFile.fingerprintOf(new Uint8Array(bytes));
     });
     await hold("write", "001.ink.png");
     await browser.keys(["Control", "s"]);

@@ -30,7 +30,7 @@ import {
   insertSymbol,
   recoverDrafts,
   type EditorHost,
-} from "./notes/symbols.ts";
+} from "./editor/symbols.ts";
 import { stalledAfter } from "./notes/file-writes.ts";
 import { symbolFiles, type SymbolFiles } from "./notes/symbol-files.ts";
 import { sweepStaged } from "./notes/symbol-writes.ts";
