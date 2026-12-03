@@ -654,11 +654,13 @@ export function unshownBase(
  * The question that offers `draft` back: that the symbol has unsaved changes
  * from `keptAt`, the time it was kept as the person reads times, and then, as
  * each applies, that the symbol was saved again since, so that its strokes
- * may not line up; that only the symbol's readings or translations changed,
- * when the draft would put text back that was typed; and that its base layer
- * cannot be read, when `readable` is false. `file` is the symbol's file as the
- * editor follows it, its fingerprints undefined for a new symbol, which has
- * no file to compare the draft's with.
+ * may not line up for a draft that takes its base layer from the file, which
+ * that save may have moved, and so that restoring puts any other draft's
+ * drawing in place of the saved one; that only the symbol's readings or
+ * translations changed, when the draft would put text back that was typed;
+ * and that its base layer cannot be read, when `readable` is false. `file` is
+ * the symbol's file as the editor follows it, its fingerprints undefined for a
+ * new symbol, which has no file to compare the draft's with.
  */
 export function offerQuestion(
   draft: Draft,
@@ -677,9 +679,14 @@ export function offerQuestion(
   // them where they were, and matters only to text the draft would put back.
   const textOnly =
     changed && draft.drawing !== undefined && draft.drawing === file.drawing;
+  // A draft restores its own base layer, or none, with its strokes as they
+  // were kept, so only one that takes its layer from the file can come back
+  // out of line with it (#520).
   const moved =
     changed && !textOnly
-      ? " The symbol was saved again since then, so its strokes may not line up."
+      ? draft.base.kind === "file"
+        ? " The symbol was saved again since then, so its strokes may not line up."
+        : " The symbol was saved again since then, so restoring puts this drawing in place of the saved one."
       : "";
   const retyped =
     textOnly && Object.keys(draft.text ?? {}).length > 0

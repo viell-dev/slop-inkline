@@ -40,7 +40,9 @@ import {
   symbolFiles,
   clickTop,
   topButton,
+  topText,
   waitForStatus,
+  waitForTop,
 } from "../support/editor.ts";
 import { createSquare } from "../support/vault-files.ts";
 
@@ -677,6 +679,14 @@ describe("The editor", function () {
     );
     expect(offsets).toHaveLength(2);
     await editFile("square.ink.png");
+    // The draft keeps its own base layer, so restoring cannot put its strokes
+    // out of line with it, and the question does not say they may be (#520).
+    await waitForTop("Restore");
+    const question = await topText();
+    expect(question).toContain(
+      "The symbol was saved again since then, so restoring puts this drawing in place of the saved one.",
+    );
+    expect(question).not.toContain("may not line up");
     await clickTop("Restore");
     await browser.keys(["Control", "Enter"]);
     await waitClosed();

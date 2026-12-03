@@ -29,6 +29,7 @@ import {
   storedDrafts,
   symbolFiles,
   topButton,
+  topText,
   undoStubs,
   waitForEditor,
   waitForHeld,
@@ -79,15 +80,6 @@ describe("Draft recovery", function () {
       if (file === null) throw new Error(`no ${filePath}`);
       await plugins.inkline.editSymbol(file);
     }, path);
-  }
-
-  /** The text of the topmost modal, as a question's. */
-  async function questionText(): Promise<string> {
-    return browser.execute(
-      () =>
-        [...document.querySelectorAll(".modal-container")].at(-1)
-          ?.textContent ?? "",
-    );
   }
 
   /**
@@ -194,7 +186,7 @@ describe("Draft recovery", function () {
       { timeoutMsg: "no question about the draft" },
     );
     await saveScreenshot("draft-recovery-question-unopened");
-    const question = await questionText();
+    const question = await topText();
     expect(question).toContain("Open the unsaved drawing as a new symbol?");
     expect(question).toMatch(
       /square\.ink\.png does not open: \S.*\S\. Inkline/,
@@ -605,7 +597,7 @@ describe("Draft recovery", function () {
       { timeoutMsg: "no question about the draft" },
     );
     await saveScreenshot("draft-recovery-question-gone");
-    const question = await questionText();
+    const question = await topText();
     expect(question).toContain(
       "tower.ink.png is no longer in the vault, but Inkline kept unsaved changes to it from",
     );
@@ -700,9 +692,7 @@ describe("Draft recovery", function () {
       async () => (await topButton("Open as new symbol")) !== undefined,
       { timeoutMsg: "no question about the draft" },
     );
-    expect(await questionText()).toContain(
-      "gate.ink.png is no longer in the vault",
-    );
+    expect(await topText()).toContain("gate.ink.png is no longer in the vault");
     await clickTop("Not now");
     expect(await editorOpen()).toBe(false);
     expect(await draftCount()).toBe(1);
@@ -822,7 +812,7 @@ describe("Draft recovery", function () {
       async () => (await topButton("Open as new symbol")) !== undefined,
       { timeoutMsg: "no question about the draft" },
     );
-    const question = await questionText();
+    const question = await topText();
     await clickTop("Open as new symbol");
     await waitForEditor();
     return question;
@@ -896,7 +886,7 @@ describe("Draft recovery", function () {
       { timeoutMsg: "no question about the draft" },
     );
     await saveScreenshot("draft-recovery-question-new-in-note");
-    const question = await questionText();
+    const question = await topText();
     expect(question).toContain(
       "Inkline kept the unsaved drawing of a new symbol started in Kept, from",
     );
@@ -1146,7 +1136,7 @@ describe("Draft recovery", function () {
       async () => (await topButton("Restore")) !== undefined,
       { timeoutMsg: "the draft was not offered" },
     );
-    expect(await questionText()).not.toContain("saved again since then");
+    expect(await topText()).not.toContain("saved again since then");
     await clickTop("Restore");
     await browser.keys(["Control", "Enter"]);
     await waitClosed();

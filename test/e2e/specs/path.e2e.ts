@@ -14,6 +14,7 @@ import {
   shiftClick,
   startOver,
   surface,
+  topText,
   waitForEditor,
   waitForNext,
   waitForStatus,
@@ -107,15 +108,6 @@ async function clickOutside(): Promise<void> {
     .down()
     .up()
     .perform();
-}
-
-/** The text of the topmost modal, as a question's. */
-async function questionText(): Promise<string> {
-  return browser.execute(
-    () =>
-      [...document.querySelectorAll(".modal-container")].at(-1)?.textContent ??
-      "",
-  );
 }
 
 /** Moves the mouse to a point on the surface, with no button down. */
@@ -990,7 +982,7 @@ describe("Path", function () {
         await waitForStatus("Flat ends is for freehand strokes and paths");
         await dismiss();
         await waitForTop("Keep drawing");
-        expect([how, await questionText()]).toEqual([
+        expect([how, await topText()]).toEqual([
           how,
           expect.stringContaining(
             "the path you are placing is not ink yet: saving makes it ink as it is",

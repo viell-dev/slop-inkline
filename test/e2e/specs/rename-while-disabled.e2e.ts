@@ -25,6 +25,7 @@ import {
   symbolFiles,
   clickTop,
   topButton,
+  topText,
   waitForStatus,
   waitForTop,
 } from "../support/editor.ts";
@@ -245,15 +246,6 @@ describe("The editor", function () {
         Reflect.deleteProperty(window, "inklineAtEnd-readsWhileOff");
         if (typeof go === "function") Reflect.apply(go, undefined, []);
       });
-    }
-
-    /** What the topmost modal says. */
-    async function topText(): Promise<string> {
-      return browser.execute(
-        () =>
-          [...document.querySelectorAll(".modal-container")].at(-1)
-            ?.textContent ?? "",
-      );
     }
 
     /**

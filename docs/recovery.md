@@ -94,12 +94,15 @@ had written the file, is one; Inkline 1.0.2 asks about it, and says that its
 strokes may not line up.
 
 If the symbol was saved again since the draft was kept, the question says that
-its strokes may not line up. A change to its readings or translations alone
-leaves the strokes where they were, so the question says nothing of them; if the
-draft holds text you typed, it says to look that over before saving. A draft not
-restored within 30 days is dropped. If the local storage refuses a draft, as
-when it is full, a notice says so, and the last draft kept stays; save the
-symbol to keep the changes.
+its strokes may not line up. **Unreleased:** it says so only when the draft
+takes its picture to draw over from the file, which that save may have moved;
+for a draft that keeps its own picture, or has none, it says that restoring puts
+the draft's drawing in place of the saved one. A change to its readings or
+translations alone leaves the strokes where they were, so the question says
+nothing of them; if the draft holds text you typed, it says to look that over
+before saving. A draft not restored within 30 days is dropped. If the local
+storage refuses a draft, as when it is full, a notice says so, and the last
+draft kept stays; save the symbol to keep the changes.
 
 A new symbol's first save that was cut short, or whose embed could not be
 inserted, is finished when you restore its draft: with the file it had made, if

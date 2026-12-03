@@ -15,6 +15,7 @@ import {
   storedDrafts,
   symbolFiles,
   topButton,
+  topText,
   waitForNext,
   waitForStatus,
 } from "../support/editor.ts";
@@ -133,11 +134,7 @@ describe("A symbol's readings and translations", function () {
         await browser.waitUntil(
           async () => (await topButton("Restore")) !== undefined,
         );
-        return browser.execute(
-          () =>
-            [...document.querySelectorAll(".modal-container")].at(-1)
-              ?.textContent ?? "",
-        );
+        return topText();
       }
 
       it("takes it in without asking, and leaves unsaved strokes alone", async function () {

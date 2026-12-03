@@ -1775,6 +1775,8 @@ describe("offerQuestion", () => {
   const asked = "This symbol has unsaved changes from 21/11/2026, 10:00:00.";
   const moved =
     " The symbol was saved again since then, so its strokes may not line up.";
+  const replaced =
+    " The symbol was saved again since then, so restoring puts this drawing in place of the saved one.";
   const retyped =
     " Its readings or translations changed since then, so look over what you typed before saving.";
   const unreadable =
@@ -1845,6 +1847,39 @@ describe("offerQuestion", () => {
         { fingerprint: "g", drawing: "e" },
       ),
     ).toBe(asked + moved);
+  });
+
+  // Such a draft restores its whole drawing as it was kept, as after a crash
+  // once a save it was kept during wrote the file (#520).
+  it("says that restoring replaces the saved drawing, not that its strokes may not line up, for a draft with its own base layer or none", () => {
+    const now = { fingerprint: "g", drawing: "e" };
+    for (const base of [
+      { kind: "kept", layer },
+      { kind: "none" },
+      { kind: "lost" },
+    ] as const) {
+      expect(content({ fingerprint: "f", drawing: "d", base }, now)).toBe(
+        asked + replaced,
+      );
+      expect(content({ fingerprint: "f", base }, now)).toBe(asked + replaced);
+    }
+    // Unless only the text changed, which moves nothing.
+    expect(
+      content(
+        {
+          fingerprint: "f",
+          drawing: "e",
+          base: { kind: "kept", layer },
+          text: { reading: "ka" },
+        },
+        now,
+      ),
+    ).toBe(asked + retyped);
+    // The editor offers a draft whose base layer cannot be read as one with
+    // none.
+    expect(
+      content({ fingerprint: "f", base: { kind: "none" } }, now, false),
+    ).toBe(asked + replaced + unreadable);
   });
 
   it("says to look over typed text when only the readings or translations changed", () => {
