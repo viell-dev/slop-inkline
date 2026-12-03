@@ -172,6 +172,18 @@ describe("listDrafts", () => {
         draft({ id: "same name", target: door, name: "door" }),
         draft({ id: "cleared", target: door, strokes: [] }),
         draft({ id: "typed", target: door, text: { reading: "dor" } }),
+        // Kept as a save began, which then moved the drawing across, by 3
+        // pixels, or by half of one, which no save does (#508).
+        draft({
+          id: "moved",
+          target: door,
+          strokes: [{ ...stroke, points: [-32, 32] }],
+        }),
+        draft({
+          id: "half",
+          target: door,
+          strokes: [{ ...stroke, points: [8, 32] }],
+        }),
       ],
       () => Promise.resolve(opens),
       () => false,
@@ -180,6 +192,7 @@ describe("listDrafts", () => {
       "named",
       "cleared",
       "typed",
+      "half",
     ]);
   });
 

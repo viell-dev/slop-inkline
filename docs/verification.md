@@ -521,6 +521,15 @@ must keep released files readable and looking the same, as
   readings or translations changed while text was typed, and that its base layer
   cannot be read, each only when so
   ([drafts.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/drafts.test.ts)).
+  **Unreleased:** a draft whose strokes and own picture the file holds moved
+  sideways by whole pixels, as a save moves them, dropped by the editor and left
+  out of the list of drafts, as is one kept as such a save began, after a
+  restart once that save wrote the file
+  ([drafts.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/drafts.test.ts),
+  [recovery.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/recovery.test.ts),
+  [drafts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drafts.e2e.ts),
+  and
+  [draft-recovery.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/draft-recovery.e2e.ts)).
 - A symbol whose file was cut short after its draft was kept does not open, and
   its notice says the draft is kept; a new symbol given its name, once the file
   is deleted, and moved into its folder, offers the draft, which brings back its
