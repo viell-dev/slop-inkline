@@ -309,8 +309,8 @@ export interface SymbolWritesOptions<File extends VaultFile> {
   /** Has the text index read a file that a save wrote. */
   readonly refreshed: (file: File) => Promise<void>;
   /**
-   * The path of the file named `name` in `folder`, as the vault makes paths:
-   * symbol-paths.ts's `pathIn`, with Obsidian's `normalizePath`.
+   * The path of the file named `name` in `folder`, as the vault makes paths,
+   * with Obsidian's `normalizePath`, as symbol-paths.ts's SymbolPlaces says.
    */
   readonly pathIn: (folder: string, name: string) => string;
   /**

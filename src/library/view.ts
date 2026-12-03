@@ -1022,7 +1022,7 @@ export class SymbolLibraryView extends ItemView {
       const was = given;
       const changes = fields.changes();
       const sent = fields.typed();
-      let checked: Renaming | undefined;
+      let checked: Renaming<TFile> | undefined;
       try {
         // Before anything is written, so that a refused name leaves the file
         // as it was. Only a name typed renames.
