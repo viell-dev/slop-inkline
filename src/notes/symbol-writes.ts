@@ -520,10 +520,10 @@ export class SymbolWrites<File extends VaultFile> {
    * otherwise refuse every save until the file was deleted.
    *
    * It does not look at the plugin's unload signal. What keeps it from writing
-   * once Inkline unloads is its callers in symbols.ts, which look at the signal
-   * before they call it, and the editor's `check`, which throws once unloading
-   * has closed the editor. A write that the check has let through goes to the
-   * vault, and can still finish.
+   * once Inkline unloads is its callers in editor/symbols.ts, which look at the
+   * signal before they call it, and the editor's `check`, which throws once
+   * unloading has closed the editor. A write that the check has let through
+   * goes to the vault, and can still finish.
    */
   save(
     file: File,
