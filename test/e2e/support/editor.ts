@@ -591,6 +591,15 @@ export async function topButton(
   return (await button.isExisting()) ? button : undefined;
 }
 
+/** The text of the topmost modal, such as a question's. */
+export async function topText(): Promise<string> {
+  return browser.execute(
+    () =>
+      [...document.querySelectorAll(".modal-container")].at(-1)?.textContent ??
+      "",
+  );
+}
+
 /** Clicks a button in the topmost modal, waiting for it to appear. */
 export async function clickTop(text: string): Promise<void> {
   await waitForTop(text);

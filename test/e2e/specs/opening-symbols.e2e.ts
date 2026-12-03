@@ -22,6 +22,7 @@ import {
   symbolFiles,
   clickTop,
   topButton,
+  topText,
   waitForStatus,
 } from "../support/editor.ts";
 import { bytesOfFile, createSquare } from "../support/vault-files.ts";
@@ -154,15 +155,6 @@ describe("The editor", function () {
     expect(await editorOpen()).toBe(false);
   });
 
-  /** The text of the topmost modal, as a question's. */
-  async function questionText(): Promise<string> {
-    return browser.execute(
-      () =>
-        [...document.querySelectorAll(".modal-container")].at(-1)
-          ?.textContent ?? "",
-    );
-  }
-
   it("asks about a symbol which does not open and has a draft, which a new symbol at its path offers back", async function () {
     // A picture to draw over, in a folder of its own, so that the draft
     // relies on the file for its base layer.
@@ -198,7 +190,7 @@ describe("The editor", function () {
       async () => (await topButton("Not now")) !== undefined,
       { timeoutMsg: "no question about the draft" },
     );
-    expect(await questionText()).toMatch(
+    expect(await topText()).toMatch(
       /square\.ink\.png does not open: \S.*\S\. Inkline kept unsaved changes to it from /,
     );
     // Not now keeps the draft, which draft-recovery.e2e.ts opens as a new
@@ -232,7 +224,7 @@ describe("The editor", function () {
     await browser.waitUntil(
       async () => (await topButton("Restore")) !== undefined,
     );
-    expect(await questionText()).toContain(
+    expect(await topText()).toContain(
       "The symbol was saved again since then, so its strokes may not line up.",
     );
     await clickTop("Restore");

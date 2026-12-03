@@ -20,6 +20,7 @@ import {
   symbolFiles,
   clickTop,
   topButton,
+  topText,
   waitForStatus,
 } from "../support/editor.ts";
 import {
@@ -194,13 +195,7 @@ describe("The editor", function () {
         async () => (await topButton("Restore")) !== undefined,
       );
       // The draft's own first save made the file; nothing saved it since.
-      expect(
-        await browser.execute(
-          () =>
-            [...document.querySelectorAll(".modal-container")].at(-1)
-              ?.textContent ?? "",
-        ),
-      ).not.toContain("saved again");
+      expect(await topText()).not.toContain("saved again");
       await clickTop("Restore");
       await draw([[0.5, 0.2]]);
       await browser.executeObsidian(({ app }) => {
