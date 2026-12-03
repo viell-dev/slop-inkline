@@ -69,15 +69,8 @@ import {
   type SaveWait,
 } from "./file-writes.ts";
 import type { SymbolFiles } from "./symbol-files.ts";
-import {
-  cutShortReason,
-  NotListed,
-  parentPath,
-  present,
-  stillAlive,
-  takenReason,
-  toBuffer,
-} from "./symbol-writes.ts";
+import { cutShortReason, NotListed, takenReason } from "./symbol-writes.ts";
+import { parentPath, present, stillAlive, toBuffer } from "./vault.ts";
 import { shownGuides, type Settings } from "../settings.ts";
 import { symbolStem, type NameChoice } from "./names.ts";
 import {

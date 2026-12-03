@@ -30,13 +30,8 @@ import { sameText } from "./insertion.ts";
 import { symbolStem, type NameChoice } from "./names.ts";
 import type { SymbolFiles } from "./symbol-files.ts";
 import { chosen, claimName, pathIn } from "./symbol-paths.ts";
-import {
-  parentPath,
-  present,
-  stillAlive,
-  stillSymbol,
-  type SymbolWork,
-} from "./symbol-writes.ts";
+import type { SymbolWork } from "./symbol-writes.ts";
+import { parentPath, present, stillAlive, stillSymbol } from "./vault.ts";
 
 /**
  * Throws if Obsidian is renaming `file` for Inkline, as

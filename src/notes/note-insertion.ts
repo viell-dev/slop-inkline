@@ -25,7 +25,7 @@ import {
   type InsertionPoint,
 } from "./insertion.ts";
 import { insertionAt } from "./links.ts";
-import { present } from "./symbol-writes.ts";
+import { present } from "./vault.ts";
 
 /**
  * How long, in milliseconds, to go on looking at an editor that a rename left

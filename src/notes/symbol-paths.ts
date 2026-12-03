@@ -18,7 +18,7 @@ import {
   symbolStem,
   type NameChoice,
 } from "./names.ts";
-import { namesIn, parentPath } from "./symbol-writes.ts";
+import { namesIn, parentPath } from "./vault.ts";
 
 /** The path of the file named `name` in `folder`. */
 export function pathIn(folder: string, name: string): string {
