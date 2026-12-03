@@ -53,6 +53,14 @@ even one a public release; earlier pre-releases carry a suffix such as
   symbol asked to restore that draft and said its strokes might not line up,
   though restoring it brought back the same drawing
   ([#508](https://github.com/viell-dev/slop-inkline/issues/508)).
+- **Restore the unsaved drawing?** said that a draft's strokes might not line up
+  whenever the symbol was saved again after the draft was kept, though only a
+  draft that takes its picture to draw over from the file can come back out of
+  line, as the save may have moved that picture. A draft that keeps its own
+  picture, or has none, comes back whole, as every draft kept while a save
+  writes does. For such a draft the question now says that restoring puts its
+  drawing in place of the saved one
+  ([#520](https://github.com/viell-dev/slop-inkline/issues/520)).
 
 ## 1.1.2 - 2026-11-28
 
