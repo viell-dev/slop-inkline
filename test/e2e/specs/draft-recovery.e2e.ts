@@ -1044,29 +1044,35 @@ describe("Draft recovery", function () {
     await waitClosed();
     expect(await strokeCount("001.ink.png")).toBe(2);
     // Obsidian stops as the write ends: the file holds the drawing, and local
-    // storage the draft kept before it, which is the file's. The list opens
-    // the symbol on it, rather than a new symbol, and restoring it there
-    // makes no other file.
+    // storage the draft kept before it, which is the file's, with the strokes
+    // where they were before the save moved them across. It brings back
+    // nothing the file lacks (#508), so the list leaves it out, where a new
+    // symbol's draft would be listed, and opening the symbol drops it without
+    // asking, which makes no other file.
     await obsidianPage.disablePlugin("inkline");
     await browser.executeObsidian(({ app }, stored) => {
       for (const [key, value] of stored) app.saveLocalStorage(key, value);
     }, kept);
     await restart();
     expect(await draftCount()).toBe(1);
-    await browser.executeObsidianCommand("inkline:recover-drafts");
-    const rows = await listedRows();
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.text).toMatch(
-      /^001Kept .+\. Opens the symbol, to restore its unsaved changes\.$/,
+    const [draft] = await storedDrafts();
+    const record = JSON.parse(await recordOf("001.ink.png")) as {
+      strokes: { points: number[] }[];
+    };
+    expect(draft?.strokes.map(({ points }) => points[0])).not.toEqual(
+      record.strokes.map(({ points }) => points[0]),
     );
-    await browser.keys(["Enter"]);
-    await waitForEditor();
-    await clickTop("Restore");
-    await browser.keys(["Control", "Enter"]);
+    await browser.executeObsidianCommand("inkline:recover-drafts");
+    await nothingListed();
+    await editFile("001.ink.png");
+    await browser.waitUntil(async () => (await draftCount()) === 0, {
+      timeoutMsg: "the draft was not dropped",
+    });
+    expect(await topButton("Restore")).toBeUndefined();
+    await browser.keys(["Escape"]);
     await waitClosed();
     expect(await symbolFiles()).toEqual(["001.ink.png"]);
     expect(await strokeCount("001.ink.png")).toBe(2);
-    expect(await draftCount()).toBe(0);
   });
 
   /** Writes `bytes` over the file at `path`, as sync or a backup would. */

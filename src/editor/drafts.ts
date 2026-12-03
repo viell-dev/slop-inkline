@@ -15,12 +15,13 @@ import {
   slicedBasePngProblem,
   toBase64,
   toBase64Sliced,
+  unitsPerPixel,
   type BaseLayer,
   type Stroke,
 } from "../format/record.ts";
 import { PngError } from "../format/png.ts";
 import { withoutText } from "../format/text.ts";
-import type { InkDocument } from "../ink/document.ts";
+import { moveDocument, type InkDocument } from "../ink/document.ts";
 import type { TypedText } from "../notes/text-fields.ts";
 
 /** A file a new symbol's first save made, or was making. */
@@ -560,6 +561,16 @@ export function restoreDraft(original: InkDocument, draft: Draft): InkDocument {
  * draft whose kept base layer can no longer be read always brings back
  * something, as what it held is not known. Its grid's origin does not count,
  * as it changes no drawing.
+ *
+ * Nor does a move across by whole pixels of a draft that keeps its own base
+ * layer or has none, with its strokes and that layer moved alike. A save moves
+ * the drawing so that its file starts at the ink's left edge, and the editor
+ * moves its own strokes the same way only once the write is done, so the
+ * draft kept before the write has them where they were: if Obsidian stops
+ * between, the file holds that drawing moved (#508). Saving it again would
+ * crop it to the same file. Up or down is part of the drawing, as it sits on
+ * the baseline. A draft that takes its base layer from the file is compared
+ * as it is, as that layer may have moved apart from its strokes.
  */
 export function restoresNothing(
   draft: Draft,
@@ -569,11 +580,28 @@ export function restoresNothing(
   if (draft.text !== undefined || draft.base.kind === "lost") return false;
   if (draft.name !== undefined && draft.name !== name) return false;
   const restored = restoreDraft(opened, draft);
+  const across = draft.base.kind === "file" ? 0 : acrossTo(restored, opened);
+  if (across === undefined) return false;
+  const moved = across === 0 ? restored : moveDocument(restored, across);
   return (
-    sameLayer(restored.base, opened.base) &&
-    JSON.stringify(recordValue({ strokes: restored.strokes })) ===
+    sameLayer(moved.base, opened.base) &&
+    JSON.stringify(recordValue({ strokes: moved.strokes })) ===
       JSON.stringify(recordValue({ strokes: opened.strokes }))
   );
+}
+
+/**
+ * How many whole pixels `from` would move across to lie where `to` does, by
+ * the first point of each one's first stroke, or for one with no stroke, its
+ * base layer; 0 when either has neither, and undefined for a move that is not
+ * by whole pixels, which no save makes.
+ */
+function acrossTo(from: InkDocument, to: InkDocument): number | undefined {
+  const start = from.strokes[0]?.points[0] ?? from.base?.x;
+  const end = to.strokes[0]?.points[0] ?? to.base?.x;
+  if (start === undefined || end === undefined) return 0;
+  const units = end - start;
+  return units % unitsPerPixel === 0 ? units / unitsPerPixel : undefined;
 }
 
 /**

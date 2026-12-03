@@ -44,6 +44,15 @@ even one a public release; earlier pre-releases carry a suffix such as
   in that window could stay too short for its text until the window the tab came
   from drew again, or for good once that window had closed
   ([#503](https://github.com/viell-dev/slop-inkline/issues/503)).
+- A symbol's draft whose drawing its file holds moved sideways is now dropped as
+  the symbol opens, and left out of **Inkline: Recover drafts**, as one that
+  brings back nothing. A save moves the drawing so that the file starts at the
+  ink's left edge, as after drawing left of the ink or erasing its leftmost
+  stroke, and the draft kept as the save began had the strokes where they were,
+  so that if Obsidian stopped once the save had written the file, opening the
+  symbol asked to restore that draft and said its strokes might not line up,
+  though restoring it brought back the same drawing
+  ([#508](https://github.com/viell-dev/slop-inkline/issues/508)).
 
 ## 1.1.2 - 2026-11-28
 
