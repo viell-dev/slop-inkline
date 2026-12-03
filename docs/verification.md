@@ -522,9 +522,9 @@ must keep released files readable and looking the same, as
   cannot be read, each only when so
   ([drafts.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/drafts.test.ts)).
   **Unreleased:** that the strokes may not line up only for a draft that takes
-  its base layer from the file, and otherwise that restoring puts its drawing in
-  place of the saved one, as after a restart once a save it was kept during
-  wrote the file
+  its base layer from the file, and for any other, such as one kept while a save
+  wrote the file and offered after a restart, that restoring puts its drawing in
+  place of the saved one
   ([drafts.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/drafts.test.ts)
   and
   [drafts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drafts.e2e.ts)).
