@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   isRecord,
   metadataProblems,
@@ -36,12 +36,26 @@ function guideCommands(): string[][] {
 let directory: string;
 
 function git(...args: readonly string[]): string {
+  return gitIn(directory, ...args);
+}
+
+/**
+ * Runs Git in the repository at `cwd`, and in no other. Git's own variables
+ * are left out of its environment, as one such as `GIT_DIR` chooses the
+ * repository ahead of `cwd`, and Git sets them for commands it runs itself:
+ * under `git rebase --exec` in a linked worktree, these commands reinitialised
+ * the checkout's own repository, committed there, and tagged it (#521).
+ */
+function gitIn(cwd: string, ...args: readonly string[]): string {
+  const own = Object.entries(process.env).filter(
+    ([name]) => !name.toUpperCase().startsWith("GIT_"),
+  );
   return execFileSync("git", args, {
-    cwd: directory,
+    cwd,
     encoding: "utf8",
     stdio: "pipe",
     env: {
-      ...process.env,
+      ...Object.fromEntries(own),
       GIT_AUTHOR_NAME: "Synthetic",
       GIT_AUTHOR_EMAIL: "synthetic@example.invalid",
       GIT_COMMITTER_NAME: "Synthetic",
@@ -136,7 +150,42 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   rmSync(directory, { recursive: true, force: true });
+});
+
+describe("the synthetic repository", () => {
+  let decoy: string;
+
+  beforeEach(() => {
+    decoy = mkdtempSync(join(tmpdir(), "inkline-rollback-decoy-"));
+    gitIn(decoy, "init", "--initial-branch=main");
+    gitIn(decoy, "commit", "--allow-empty", "--message", "The decoy");
+  });
+
+  afterEach(() => {
+    rmSync(decoy, { recursive: true, force: true });
+  });
+
+  // As `git rebase --exec` sets it in a linked worktree: `GIT_DIR` alone, with
+  // no `GIT_WORK_TREE`.
+  it("is the only one Git works on, whatever GIT_DIR names", () => {
+    const head = gitIn(decoy, "rev-parse", "HEAD");
+    vi.stubEnv("GIT_DIR", join(decoy, ".git"));
+    git("init", "--initial-branch=main");
+    writeFileSync(join(directory, "synthetic.txt"), "Synthetic.\n");
+    git("add", "--all");
+    git("commit", "--message", "The synthetic commit");
+    git("tag", "1.0.0");
+    vi.unstubAllEnvs();
+
+    expect(git("log", "--format=%s")).toBe("The synthetic commit");
+    expect(git("tag", "--list")).toBe("1.0.0");
+    expect(gitIn(decoy, "rev-parse", "HEAD")).toBe(head);
+    expect(gitIn(decoy, "tag", "--list")).toBe("");
+    expect(gitIn(decoy, "ls-files")).toBe("");
+    expect(gitIn(decoy, "rev-parse", "--is-bare-repository")).toBe("false");
+  });
 });
 
 describe.each([
