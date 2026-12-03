@@ -688,9 +688,11 @@ must keep released files readable and looking the same, as
   ([plugin.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/plugin.e2e.ts),
   [library-quick-edit.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-quick-edit.e2e.ts)
   for the change of readings, and
-  [rename-races.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/rename-races.e2e.ts)
+  [rename-races.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/rename-races.e2e.ts),
+  [renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/renaming.e2e.ts),
   and
-  [renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/renaming.e2e.ts)).
+  [renames.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/renames.test.ts)
+  for the renames).
 - Names and renames: what a file name cannot hold, names a folder already has,
   numbers a note still links to, read as Obsidian resolves links, renames that
   fail, names given elsewhere during saving or hashing, and the reported outcome
@@ -698,6 +700,8 @@ must keep released files readable and looking the same, as
   rename refused for a symbol renamed elsewhere while its drawing was written
   reads no open note first
   ([names.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/names.test.ts),
+  [symbol-paths.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/symbol-paths.test.ts),
+  [renames.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/renames.test.ts),
   [naming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/naming.e2e.ts),
   [renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/renaming.e2e.ts),
   and
@@ -837,6 +841,7 @@ must keep released files readable and looking the same, as
   same
   ([library-renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-renaming.e2e.ts),
   [renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/renaming.e2e.ts),
+  [renames.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/renames.test.ts),
   and
   [file-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/file-writes.test.ts)).
 - The wait before a save or a rename is said to wait is five seconds, which each
