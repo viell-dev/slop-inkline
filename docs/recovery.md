@@ -86,7 +86,12 @@ the unsaved drawing?**, with the time the draft was kept:
 
 A symbol's draft that would bring back nothing its file lacks, the same strokes,
 picture and name, with nothing typed in its readings and translations, is
-dropped as the symbol opens, without the question.
+dropped as the symbol opens, without the question. **Unreleased:** so is one
+whose drawing is the file's moved sideways, as a save moves it to start the file
+at the ink's left edge, after you draw left of the ink or erase its leftmost
+stroke. A draft kept as such a save began, when Obsidian stopped once the save
+had written the file, is one; Inkline 1.0.2 asks about it, and says that its
+strokes may not line up.
 
 If the symbol was saved again since the draft was kept, the question says that
 its strokes may not line up. A change to its readings or translations alone

@@ -611,20 +611,30 @@ describe("The editor", function () {
     await clickTop("Restore");
   });
 
-  it("keeps a draft in line through a restart while a save writes the file", async function () {
+  /**
+   * Draws far left over the square, so that the save crops and moves
+   * everything, and saves with the write held once the file is written, as a
+   * crash would leave it, with `meanwhile` done before Obsidian reloads.
+   * Returns the record the file holds, and the draft stored before the reload.
+   */
+  async function movedSaveThenReload(
+    meanwhile: () => Promise<void> = () => Promise.resolve(),
+  ): Promise<{
+    written: string;
+    draft: Awaited<ReturnType<typeof storedDrafts>>[number] | undefined;
+  }> {
     await createSquare();
     await editFile("square.ink.png");
-    // Far to the left, so that the save crops and moves everything.
     await draw([
       [0.05, 0.3],
       [0.1, 0.3],
     ]);
     await delayVault("modifyBinary", 60_000);
+    let written = "";
     let draft: Awaited<ReturnType<typeof storedDrafts>>[number] | undefined;
     try {
       await browser.keys(["Control", "s"]);
       // The file is written; the save has not finished.
-      let written = "";
       try {
         await browser.waitUntil(async () => {
           written = await recordOf("square.ink.png");
@@ -638,16 +648,34 @@ describe("The editor", function () {
           { cause: error },
         );
       }
+      await meanwhile();
       [draft] = await storedDrafts();
     } finally {
       // Ends the held save, as a crash would.
       await browser.reloadObsidian();
     }
-    expect(draft?.base).toBe("kept");
-    const offset =
-      (draft?.strokes[0]?.points[0] ?? Number.NaN) -
-      (draft?.baseX ?? Number.NaN);
     await loadModules();
+    return { written, draft };
+  }
+
+  it("keeps a draft in line through a restart while a save writes the file", async function () {
+    // A stroke drawn while the save writes, which the file lacks, so that the
+    // draft brings something back.
+    const { draft } = await movedSaveThenReload(async () => {
+      await draw([
+        [0.45, 0.8],
+        [0.55, 0.8],
+      ]);
+      await browser.waitUntil(
+        async () => (await storedDrafts())[0]?.strokes.length === 2,
+        { timeoutMsg: "the stroke drawn during the write was never kept" },
+      );
+    });
+    expect(draft?.base).toBe("kept");
+    const offsets = (draft?.strokes ?? []).map(
+      (stroke) => (stroke.points[0] ?? Number.NaN) - (draft?.baseX ?? 0),
+    );
+    expect(offsets).toHaveLength(2);
     await editFile("square.ink.png");
     await clickTop("Restore");
     await browser.keys(["Control", "Enter"]);
@@ -656,9 +684,34 @@ describe("The editor", function () {
       base: { x: number };
       strokes: { points: number[] }[];
     };
-    expect((restored.strokes[0]?.points[0] ?? 0) - restored.base.x).toBe(
-      offset,
-    );
+    expect(
+      restored.strokes.map(
+        (stroke) => (stroke.points[0] ?? 0) - restored.base.x,
+      ),
+    ).toEqual(offsets);
+  });
+
+  it("drops a draft kept as a save began once that save wrote the file, though it moved the drawing", async function () {
+    // #508: the draft keeps the strokes where they were before the save moved
+    // them, so that it did not match the file, and opening the symbol asked
+    // to restore it, saying that its strokes may not line up.
+    const { written, draft } = await movedSaveThenReload();
+    const saved = JSON.parse(written) as {
+      base: { x: number };
+      strokes: { points: number[] }[];
+    };
+    expect(draft?.base).toBe("kept");
+    expect(draft?.strokes).toHaveLength(1);
+    expect(draft?.strokes[0]?.points[0]).not.toBe(saved.strokes[0]?.points[0]);
+    expect(await draftCount()).toBe(1);
+    await editFile("square.ink.png");
+    await browser.waitUntil(async () => (await draftCount()) === 0, {
+      timeoutMsg: "the draft was not dropped",
+    });
+    expect(await topButton("Restore")).toBeUndefined();
+    await browser.keys(["Escape"]);
+    await waitClosed();
+    expect(await recordOf("square.ink.png")).toBe(written);
   });
 
   it("does not offer a note's draft once the new symbol was saved meanwhile", async function () {

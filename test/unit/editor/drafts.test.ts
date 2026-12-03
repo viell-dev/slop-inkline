@@ -1573,6 +1573,106 @@ describe("restoresNothing", () => {
     expect(changed({ text: {} })).toBe(false);
     expect(changed({ text: { reading: "" } })).toBe(false);
   });
+
+  describe("for a draft kept before a save moved the drawing across (#508)", () => {
+    /** `value` moved across by `pixels`, at 16 units a pixel. */
+    const across = <T extends { readonly points: readonly number[] }>(
+      value: T,
+      pixels: number,
+    ): T => ({
+      ...value,
+      points: value.points.map((point, index) =>
+        index % 2 === 0 ? point + pixels * 16 : point,
+      ),
+    });
+    const second = { ...stroke, points: [64, 48, 96, 80] };
+    const kept = (strokes: Draft["strokes"] = [stroke]): Draft =>
+      draft({ strokes, base: { kind: "kept", layer } });
+
+    it("is true when the file holds the drawing moved by whole pixels", () => {
+      for (const pixels of [3, -2, 216]) {
+        const movedLayer = { ...layer, x: pixels * 16 };
+        expect(
+          restoresNothing(
+            kept([stroke, second]),
+            {
+              strokes: [across(stroke, pixels), across(second, pixels)],
+              base: movedLayer,
+            },
+            "001",
+          ),
+        ).toBe(true);
+        // With no base layer, or no stroke to tell by but the base layer.
+        expect(
+          restoresNothing(
+            draft({ strokes: [stroke, second], base: { kind: "none" } }),
+            { strokes: [across(stroke, pixels), across(second, pixels)] },
+            "001",
+          ),
+        ).toBe(true);
+        expect(
+          restoresNothing(kept([]), { strokes: [], base: movedLayer }, "001"),
+        ).toBe(true);
+      }
+    });
+
+    it("is false for anything a move across by whole pixels does not explain", () => {
+      const moved = { ...layer, x: 48 };
+      const versus = (restored: Draft, opened: InkDocument): boolean =>
+        restoresNothing(restored, opened, "001");
+      // By part of a pixel, which no save moves it.
+      expect(
+        versus(kept(), {
+          strokes: [across(stroke, 0.5)],
+          base: { ...layer, x: 8 },
+        }),
+      ).toBe(false);
+      // Up or down, which is part of the drawing.
+      expect(
+        versus(kept(), {
+          strokes: [{ ...stroke, points: [16, 48] }],
+          base: { ...layer, y: 16 },
+        }),
+      ).toBe(false);
+      // The strokes without the base layer, or the base layer without them,
+      // or each by its own amount.
+      expect(
+        versus(kept(), { strokes: [across(stroke, 3)], base: layer }),
+      ).toBe(false);
+      expect(versus(kept(), { strokes: [stroke], base: moved })).toBe(false);
+      expect(
+        versus(kept(), {
+          strokes: [across(stroke, 2)],
+          base: moved,
+        }),
+      ).toBe(false);
+      // One stroke and not another.
+      expect(
+        versus(kept([stroke, second]), {
+          strokes: [across(stroke, 3), second],
+          base: moved,
+        }),
+      ).toBe(false);
+      // A move does not excuse what else restoring would bring back.
+      expect(
+        versus(kept([stroke, second]), {
+          strokes: [across(stroke, 3)],
+          base: moved,
+        }),
+      ).toBe(false);
+      expect(
+        versus(
+          { ...kept(), name: "gate" },
+          { strokes: [across(stroke, 3)], base: moved },
+        ),
+      ).toBe(false);
+      // A draft that takes its base layer from the file, which may have moved
+      // apart from its strokes.
+      expect(
+        versus(draft(), { strokes: [across(stroke, 3)], base: moved }),
+      ).toBe(false);
+    });
+  });
 });
 
 describe("draftOffer", () => {
