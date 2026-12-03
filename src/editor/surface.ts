@@ -12,6 +12,7 @@ import { documentSpan, type InkDocument } from "../ink/document.ts";
 import { lineBox } from "../ink/geometry.ts";
 import type { DrawableBase } from "../ink/render.ts";
 import { ownWindow } from "../windows.ts";
+import type { PictureKey } from "./buttons.ts";
 import {
   contrastBrushCursor,
   paintBrushCursor,
@@ -564,7 +565,7 @@ export class EditorSurface {
    * shows, for the left or right arrow key, unless a field has the focus.
    * Returns whether it did.
    */
-  panKey(name: string): boolean {
+  panKey(name: PictureKey): boolean {
     const view = this.#view;
     const direction =
       name === "ArrowLeft" ? -1 : name === "ArrowRight" ? 1 : undefined;

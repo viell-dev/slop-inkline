@@ -34,6 +34,7 @@ import {
   buttonStates,
   type ButtonLabels,
   type EditorCommands,
+  type PictureKey,
 } from "./buttons.ts";
 import { EditorControls, openHelp } from "./controls.ts";
 import { keepsArrows, typing } from "./focus.ts";
@@ -987,7 +988,7 @@ export class InkEditorModal extends Modal {
    * and right ones move a magnified view along it. Returns whether it did
    * anything.
    */
-  #arrowKey(name: string, shift: boolean): boolean {
+  #arrowKey(name: PictureKey, shift: boolean): boolean {
     const direction =
       name === "ArrowUp" ? -1 : name === "ArrowDown" ? 1 : undefined;
     if (direction === undefined) {

@@ -1,6 +1,11 @@
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { obsidianPage } from "wdio-obsidian-service";
+import type {
+  EditorSurface,
+  SurfaceHost,
+  SurfacePicture,
+} from "../../../src/editor/surface.ts";
 import { loadModules } from "../support/browser.ts";
 import {
   editFile,
@@ -118,6 +123,101 @@ describe("The editor", function () {
         .$('[data-inkline-button="eraser"]')
         .getAttribute("aria-pressed"),
     ).toBe("true");
+  });
+
+  it("draws no frame once its drawing area is disposed", async function () {
+    const drawn = await browser.execute(async () => {
+      const { document: ink, session, status, surface } = window.inklineTest;
+      const parent = activeDocument.body.createDiv();
+      /** Two frames, so that one asked for in the first has run as well. */
+      const frames = async (): Promise<void> => {
+        for (let frame = 0; frame < 2; frame++) {
+          await new Promise((resolve) =>
+            activeWindow.requestAnimationFrame(resolve),
+          );
+        }
+      };
+      /** A drawing area of its own, and how many frames it has drawn. */
+      const area = (
+        labelId: string,
+      ): { area: EditorSurface; drawn: () => number } => {
+        let drawn = 0;
+        const drawing = new session.DrawingSession(ink.emptyDocument);
+        const host: SurfaceHost = {
+          say: () => undefined,
+          updateControls: () => undefined,
+          changed: () => undefined,
+          shown: () => {
+            drawn++;
+            return { document: drawing.document, base: undefined };
+          },
+          guidesShown: () => true,
+          released: () => undefined,
+          pathWaits: () => undefined,
+          drop: () => undefined,
+          ended: () => false,
+          overflow: () => 0,
+          around: () => ({ above: [], below: [] }),
+          convertBarShown: () => undefined,
+          watchCss: () => () => undefined,
+        };
+        const picture: SurfacePicture = {
+          picture: undefined,
+          moving: false,
+          dragging: false,
+          startDrag: () => undefined,
+          dragTo: () => undefined,
+          endDrag: () => undefined,
+          scaleBy: () => undefined,
+        };
+        return {
+          area: new surface.EditorSurface(parent, {
+            host,
+            session: drawing,
+            line: new status.StatusLine(() => undefined),
+            picture,
+            labelId,
+            width: 576,
+            center: 288,
+            magnified: false,
+            guideLines: undefined,
+            gridCells: undefined,
+          }),
+          drawn: () => drawn,
+        };
+      };
+      const shown = area("inkline-test-shown");
+      const asked = area("inkline-test-asked");
+      try {
+        // Each draws a frame as it measures its font, too.
+        shown.area.render();
+        await frames();
+        const shownBefore = shown.drawn();
+        const askedBefore = asked.drawn();
+        // Asked for once it is disposed, with no frame of its own waiting.
+        shown.area.dispose();
+        shown.area.render();
+        // Asked for, and disposed of before its frame.
+        asked.area.render();
+        asked.area.dispose();
+        await frames();
+        return {
+          shown: [shownBefore, shown.drawn()],
+          asked: [askedBefore, asked.drawn()],
+        };
+      } finally {
+        shown.area.dispose();
+        asked.area.dispose();
+        parent.remove();
+      }
+    });
+    const [shownBefore] = drawn.shown;
+    const [askedBefore] = drawn.asked;
+    expect(shownBefore).toBeGreaterThan(0);
+    expect(drawn).toEqual({
+      shown: [shownBefore, shownBefore],
+      asked: [askedBefore, askedBefore],
+    });
   });
 
   it("undoes, redoes, and erases", async function () {
