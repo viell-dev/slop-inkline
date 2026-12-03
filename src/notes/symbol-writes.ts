@@ -295,6 +295,32 @@ export interface SymbolFileReading {
   read(): Promise<Uint8Array | undefined>;
 }
 
+/** What a {@link SymbolWrites} is made with, for one load of the plugin. */
+export interface SymbolWritesOptions<File extends VaultFile> {
+  readonly vault: SymbolVault<File>;
+  /** Inkline's own folder, where {@link SymbolWrites.make} stages a file. */
+  readonly folder: string;
+  /**
+   * Aborts as the plugin unloads. {@link SymbolWrites.writeText} looks at it
+   * before each read and write of its file, and writes nothing once it has;
+   * `save` and `make` do not, as they say.
+   */
+  readonly unloaded: AbortSignal;
+  /** Has the text index read a file that a save wrote. */
+  readonly refreshed: (file: File) => Promise<void>;
+  /**
+   * The path of the file named `name` in `folder`, as the vault makes paths:
+   * symbol-paths.ts's `pathIn`, with Obsidian's `normalizePath`.
+   */
+  readonly pathIn: (folder: string, name: string) => string;
+  /**
+   * How long {@link SymbolWrites.save} goes on before `waiting` hears that it
+   * waits for Obsidian: the plugin's wait, as file-writes.ts's `stalledAfter`
+   * says.
+   */
+  readonly stalledAfter: () => number;
+}
+
 /**
  * Every write over the files of the vault's symbols, from the library and the
  * editor alike, as one line, and the look an editor's save takes at its file.
@@ -304,27 +330,12 @@ export interface SymbolFileReading {
  * does not wait in the line, as that says.
  */
 export class SymbolWrites<File extends VaultFile> {
+  // What it was made with, as SymbolWritesOptions says.
   readonly #vault: SymbolVault<File>;
-  /** Inkline's own folder, where {@link SymbolWrites.make} stages a file. */
   readonly #folder: string;
-  /**
-   * Aborts as the plugin unloads. {@link SymbolWrites.writeText} looks at it
-   * before each read and write of its file, and writes nothing once it has;
-   * `save` and `make` do not, as they say.
-   */
   readonly #unloaded: AbortSignal;
-  /** Has the text index read a file that a save wrote. */
   readonly #refreshed: (file: File) => Promise<void>;
-  /**
-   * The path of the file named `name` in `folder`, as the vault makes paths:
-   * symbol-paths.ts's `pathIn`, with Obsidian's `normalizePath`.
-   */
   readonly #pathIn: (folder: string, name: string) => string;
-  /**
-   * How long {@link SymbolWrites.save} goes on before `waiting` hears that it
-   * waits for Obsidian: the plugin's wait, as file-writes.ts's `stalledAfter`
-   * says.
-   */
   readonly #stalledAfter: () => number;
 
   /**
@@ -359,14 +370,14 @@ export class SymbolWrites<File extends VaultFile> {
    */
   readonly #listedPaths = new Map<string, string>();
 
-  constructor(
-    vault: SymbolVault<File>,
-    folder: string,
-    unloaded: AbortSignal,
-    refreshed: (file: File) => Promise<void>,
-    pathIn: (folder: string, name: string) => string,
-    stalledAfter: () => number,
-  ) {
+  constructor({
+    vault,
+    folder,
+    unloaded,
+    refreshed,
+    pathIn,
+    stalledAfter,
+  }: SymbolWritesOptions<File>) {
     this.#vault = vault;
     this.#folder = folder;
     this.#unloaded = unloaded;

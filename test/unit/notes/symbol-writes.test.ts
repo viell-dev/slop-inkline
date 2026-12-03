@@ -420,17 +420,17 @@ function writesOf(
   unloaded = new AbortController().signal,
   stalled: () => number = () => stalledAfter,
 ): SymbolWrites<Fake> {
-  return new SymbolWrites(
+  return new SymbolWrites({
     vault,
-    pluginFolder,
+    folder: pluginFolder,
     unloaded,
-    (file) => {
+    refreshed: (file) => {
       refreshed.push(file);
       return Promise.resolve();
     },
-    (folder, name) => (folder === "" ? name : `${folder}/${name}`),
-    stalled,
-  );
+    pathIn: (folder, name) => (folder === "" ? name : `${folder}/${name}`),
+    stalledAfter: stalled,
+  });
 }
 
 const said = (file: Fake): Promise<SymbolText> =>

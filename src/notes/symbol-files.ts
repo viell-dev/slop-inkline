@@ -62,14 +62,14 @@ export function symbolFiles(
   return {
     app,
     unloaded,
-    writes: new SymbolWrites(
-      app.vault,
+    writes: new SymbolWrites({
+      vault: app.vault,
       folder,
       unloaded,
       refreshed,
       pathIn,
       stalledAfter,
-    ),
+    }),
     beingRenamed: new WeakSet(),
     stalledAfter,
   };
