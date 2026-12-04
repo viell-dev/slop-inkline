@@ -12,27 +12,46 @@
 //   {"move": [x, y]}                 move the pointer, no button down
 //   {"click": [x, y], "count": 2}    press and let go
 //   {"stroke": [[x, y], ...], "shift": [bool, ...]}   press, move through, let go
+//                                    "here" in place of the first point, or of
+//                                    the click's, presses where the pointer is
 //   {"key": "Mod+Shift+Z"}           a key, with its modifiers
 //   {"type": "text"}                 typed text
 //   {"wait": 300}                    milliseconds
 //   {"hand": {"speed": 600, "wobble": 1.2, "seed": 7}}   how the hand moves
+//   {"look": "file.png", "clip": [x, y, w, h], "scale": 2, "step": 10}
+//                                    a part, enlarged, with rulers outside it
+//   {"clipboard": "picture.png"}     puts a picture on the system clipboard,
+//                                    as copying it in another app would
+//   {"drop": "picture.png", "at": [x, y]}   drags a file in and drops it, as
+//                                    from a file manager
 //   {"eval": "expression"}           for setting up only, never for drawing
 //
 // Coordinates are CSS pixels from the window's top left corner.
+//
+// The hand keeps where the pointer is, its speed, its wobble, and its random
+// state from one run to the next, in HAND_STATE (/tmp/hand-state.json), as a
+// hand stays where it was put down. Each run is also appended to HAND_LOG
+// (/out/hand-log.jsonl), when its folder exists, to count what a symbol cost.
 
-import { readFile, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { Page } from "./cdp.mjs";
+
+const statePath = process.env.HAND_STATE ?? "/tmp/hand-state.json";
+const logPath = process.env.HAND_LOG ?? "/out/hand-log.jsonl";
 
 /** A seeded generator, so that a run can be repeated. */
 function mulberry32(seed) {
   let state = seed >>> 0;
-  return () => {
+  const next = () => {
     state = (state + 0x6d2b79f5) >>> 0;
     let t = state;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  next.state = () => state;
+  return next;
 }
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -53,9 +72,11 @@ const namedKeys = {
   ArrowRight: { code: "ArrowRight", vk: 39 },
   ArrowDown: { code: "ArrowDown", vk: 40 },
   Space: { code: "Space", vk: 32, key: " ", text: " " },
+  Minus: { code: "Minus", vk: 189, key: "-", text: "-" },
+  Plus: { code: "Equal", vk: 187, key: "+", text: "+" },
 };
 
-class Hand {
+export class Hand {
   #page;
   #at = [0, 0];
   #modifiers = 0;
@@ -73,6 +94,21 @@ class Hand {
     if (seed !== undefined) this.#random = mulberry32(seed);
   }
 
+  /** What carries over to the next run. */
+  get state() {
+    return {
+      at: this.#at,
+      speed: this.#speed,
+      wobble: this.#wobble,
+      random: this.#random.state(),
+    };
+  }
+
+  restore({ at, speed, wobble, random }) {
+    if (Array.isArray(at)) this.#at = at;
+    this.set({ speed, wobble, seed: random });
+  }
+
   async #mouse(type, [x, y], extra = {}) {
     await this.#page.send("Input.dispatchMouseEvent", {
       type,
@@ -86,59 +122,117 @@ class Hand {
   }
 
   /**
-   * Moves from where the pointer is to `to`, in steps about 8 ms apart, at
-   * the hand's speed, slower at each end, as a hand moves. With wobble, the
-   * path drifts to either side by about that many pixels, and comes back to
-   * the target at the end only as nearly as a hand does.
+   * Moves the pointer along a path, from where it is through each point, in
+   * steps about 8 ms apart, at the hand's speed, slower at the start and the
+   * end, as a hand moves. With wobble, the hand drifts off the path by up to
+   * about that many pixels, slowly, as a function of the distance it has
+   * gone, so that a curve given as many short pieces wobbles as much as one
+   * long piece, and it ends only as near its last point as the drift lets it.
+   * The drift grows over the first 60 pixels, so that a short move, as a hand
+   * nudging the pointer, lands nearly where it means to. `onPiece` is called
+   * with each point's index as the hand sets off towards it.
    */
-  async #glide(to, held) {
-    const from = this.#at;
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  async #travel(points, held, onPiece = async () => {}) {
+    if (points.length === 0) return;
+    const path = [this.#at, ...points];
+    const lengths = [0];
+    for (let index = 1; index < path.length; index++) {
+      const [x0, y0] = path[index - 1];
+      const [x1, y1] = path[index];
+      lengths.push(lengths[index - 1] + Math.hypot(x1 - x0, y1 - y0));
+    }
+    const length = lengths[lengths.length - 1];
     const steps = Math.max(1, Math.round((length / this.#speed) * 125));
-    const wobble = this.#wobble;
-    // A slow drift: a few waves of random phase, rather than noise at every
-    // step, which a hand's weight smooths out.
-    const waves = [0, 1, 2].map(() => ({
-      phase: this.#random() * Math.PI * 2,
-      turns: 0.5 + this.#random() * 2.5,
-      size: (this.#random() - 0.5) * 2,
-    }));
-    const miss = [
-      (this.#random() - 0.5) * 2 * wobble,
-      (this.#random() - 0.5) * 2 * wobble,
-    ];
-    const normal =
-      length === 0
-        ? [0, 0]
-        : [-(to[1] - from[1]) / length, (to[0] - from[0]) / length];
+    // A slow drift on each axis: a few waves along the distance gone, of
+    // random phase and wavelength, rather than noise at every step, which a
+    // hand's weight smooths out.
+    const waves = [0, 1].map(() =>
+      [0, 1, 2].map(() => ({
+        phase: this.#random() * Math.PI * 2,
+        wavelength: 80 + this.#random() * 240,
+        size: (this.#random() - 0.5) * 2 * 0.6,
+      })),
+    );
+    const drift = (distance) => {
+      const ramp = Math.min(1, distance / 60);
+      return waves.map(
+        (axis) =>
+          this.#wobble *
+          ramp *
+          axis.reduce(
+            (sum, wave) =>
+              sum +
+              wave.size *
+                Math.sin(
+                  wave.phase + (distance / wave.wavelength) * Math.PI * 2,
+                ),
+            0,
+          ),
+      );
+    };
+    const pointAt = (distance) => {
+      let piece = 1;
+      while (piece < lengths.length - 1 && lengths[piece] < distance) piece++;
+      const span = lengths[piece] - lengths[piece - 1];
+      const t = span === 0 ? 1 : (distance - lengths[piece - 1]) / span;
+      const [x0, y0] = path[piece - 1];
+      const [x1, y1] = path[piece];
+      return { piece, at: [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t] };
+    };
+    let piece = 0;
     for (let step = 1; step <= steps; step++) {
       const t = step / steps;
       // Slow in, slow out.
-      const eased = t * t * (3 - 2 * t);
-      let aside = 0;
-      for (const wave of waves) {
-        aside +=
-          wave.size * Math.sin(wave.phase + t * wave.turns * Math.PI * 2);
+      const distance = length * t * t * (3 - 2 * t);
+      const here = pointAt(distance);
+      // Every point is passed, and each piece announced, even a short one
+      // that a step jumps over.
+      while (piece < here.piece) {
+        piece++;
+        await onPiece(piece);
       }
-      // No drift at the start, where the hand already is.
-      const drift = wobble * aside * 0.6 * Math.min(1, t * 4);
-      const x = from[0] + (to[0] - from[0]) * eased + normal[0] * drift;
-      const y = from[1] + (to[1] - from[1]) * eased + normal[1] * drift;
+      const [dx, dy] = drift(distance);
       await this.#mouse(
         "mouseMoved",
-        [x + miss[0] * t, y + miss[1] * t],
+        [here.at[0] + dx, here.at[1] + dy],
         held ? { button: "left", buttons: 1 } : { button: "none", buttons: 0 },
       );
       await pause(8);
     }
+    while (piece < points.length) {
+      piece++;
+      await onPiece(piece);
+    }
+  }
+
+  async #glide(to, held) {
+    await this.#travel([to], held);
   }
 
   async move(to) {
     await this.#glide(to, false);
   }
 
+  async wheel(at, deltaY) {
+    await this.move(at);
+    await this.#mouse("mouseWheel", this.#at, { deltaX: 0, deltaY });
+    await pause(150);
+  }
+
+  async clipboard(file) {
+    await this.#page.evaluate(
+      ({ file }) => {
+        const { clipboard, nativeImage } = window.require("electron");
+        const image = nativeImage.createFromPath(file);
+        if (image.isEmpty()) throw new Error(`no picture at ${file}`);
+        clipboard.writeImage(image);
+      },
+      { file },
+    );
+  }
+
   async click(at, count = 1) {
-    await this.#glide(at, false);
+    if (at !== "here") await this.#glide(at, false);
     for (let press = 1; press <= count; press++) {
       await this.#mouse("mousePressed", this.#at, {
         button: "left",
@@ -176,7 +270,8 @@ class Hand {
    */
   async stroke(points, shift = []) {
     const [first, ...rest] = points;
-    await this.#glide(first, false);
+    // "here" presses where the pointer is, as after hovering to look.
+    if (first !== "here") await this.#glide(first, false);
     await this.#shift(shift[0] === true);
     await pause(30);
     await this.#mouse("mousePressed", this.#at, {
@@ -185,10 +280,11 @@ class Hand {
       clickCount: 1,
     });
     await pause(30);
-    for (const [index, point] of rest.entries()) {
-      await this.#shift(shift[index + 1] === true);
-      await this.#glide(point, true);
-    }
+    // One movement through every point, so that the drift runs on across
+    // them; Shift is set for each point as the hand sets off towards it.
+    await this.#travel(rest, true, async (index) => {
+      await this.#shift(shift[index] === true);
+    });
     await pause(30);
     await this.#mouse("mouseReleased", this.#at, {
       button: "left",
@@ -283,68 +379,186 @@ class Hand {
   }
 }
 
-async function shot(page, { shot: file, clip, scale = 1 }) {
-  const { data } = await page.send("Page.captureScreenshot", {
-    format: "png",
-    ...(clip === undefined
-      ? {}
-      : {
-          clip: {
-            x: clip[0],
-            y: clip[1],
-            width: clip[2],
-            height: clip[3],
-            scale,
-          },
-        }),
+/**
+ * Runs in the page: crops a window's screenshot and enlarges it, pixel by
+ * pixel, and with `step`, puts rulers in a margin around it whose numbers are
+ * the window's coordinates.
+ */
+const crop = async ({ base64, clip, scale, step }) => {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const bitmap = await createImageBitmap(new Blob([bytes]));
+  const [x0, y0, width, height] = clip;
+  const ratio = devicePixelRatio;
+  const margin = step === undefined ? 0 : 40;
+  const inner = [width, height].map((size) => Math.round(size * ratio * scale));
+  const canvas = new OffscreenCanvas(
+    inner[0] + margin * 2,
+    inner[1] + margin * 2,
+  );
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#fff8d0";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingEnabled = false;
+  context.drawImage(
+    bitmap,
+    x0 * ratio,
+    y0 * ratio,
+    width * ratio,
+    height * ratio,
+    margin,
+    margin,
+    inner[0],
+    inner[1],
+  );
+  if (step !== undefined) {
+    context.strokeStyle = "#000";
+    context.fillStyle = "#000";
+    context.lineWidth = 1;
+    context.font = "11px sans-serif";
+    const right = margin + inner[0];
+    const bottom = margin + inner[1];
+    const tick = (major) => (major ? 14 : 7);
+    for (let x = Math.ceil(x0 / step) * step; x <= x0 + width; x += step) {
+      // A tick marks the middle of its pixel.
+      const at = Math.round(margin + (x + 0.5 - x0) * ratio * scale) + 0.5;
+      const major = x % (step * 5) === 0;
+      context.beginPath();
+      context.moveTo(at, margin - tick(major));
+      context.lineTo(at, margin);
+      context.moveTo(at, bottom);
+      context.lineTo(at, bottom + tick(major));
+      context.stroke();
+      if (major) {
+        context.textAlign = "center";
+        context.textBaseline = "alphabetic";
+        context.fillText(String(x), at, margin - 17);
+        context.textBaseline = "top";
+        context.fillText(String(x), at, bottom + 17);
+      }
+    }
+    for (let y = Math.ceil(y0 / step) * step; y <= y0 + height; y += step) {
+      const at = Math.round(margin + (y + 0.5 - y0) * ratio * scale) + 0.5;
+      const major = y % (step * 5) === 0;
+      context.beginPath();
+      context.moveTo(margin - tick(major), at);
+      context.lineTo(margin, at);
+      context.moveTo(right, at);
+      context.lineTo(right + tick(major), at);
+      context.stroke();
+      if (major) {
+        context.textBaseline = "middle";
+        context.textAlign = "right";
+        context.fillText(String(y), margin - 2, at);
+        context.textAlign = "left";
+        context.fillText(String(y), right + 2, at);
+      }
+    }
+  }
+  const blob = await canvas.convertToBlob({ type: "image/png" });
+  const data = new Uint8Array(await blob.arrayBuffer());
+  let text = "";
+  for (const byte of data) text += String.fromCharCode(byte);
+  return btoa(text);
+};
+
+/**
+ * A screenshot of the window, or of a part of it, enlarged. The part is cut
+ * from a whole screenshot, as the protocol's own clip and scale render the
+ * page again at another size, which loses the brush's circle and moves it.
+ */
+export async function capture(page, { clip, scale = 1, step } = {}) {
+  const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+  if (clip === undefined) return data;
+  return page.evaluate(crop, { base64: data, clip, scale, step });
+}
+
+export async function shot(page, { shot, look, clip, scale, step = 10 }) {
+  const file = shot ?? look;
+  const data = await capture(page, {
+    clip,
+    scale: scale ?? (look === undefined ? 1 : 2),
+    step: look === undefined ? undefined : step,
   });
+  await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, Buffer.from(data, "base64"));
 }
 
-const argument = process.argv[2];
-if (argument === undefined) {
-  console.error("usage: node hand.mjs '<json actions>' | @file.json");
-  process.exit(2);
-}
-/** Everything on standard input, as text. */
-async function standardInput() {
-  const chunks = [];
-  for await (const chunk of process.stdin) chunks.push(chunk);
-  return Buffer.concat(chunks).toString("utf8");
-}
-const actions = JSON.parse(
-  argument === "-"
-    ? await standardInput()
-    : argument.startsWith("@")
-      ? await readFile(argument.slice(1), "utf8")
-      : argument,
-);
-const page = await Page.open();
-const hand = new Hand(page);
-const results = [];
-try {
-  for (const action of actions) {
-    if ("shot" in action) await shot(page, action);
-    else if ("move" in action) await hand.move(action.move);
-    else if ("click" in action) await hand.click(action.click, action.count);
-    else if ("stroke" in action) await hand.stroke(action.stroke, action.shift);
-    else if ("key" in action) await hand.key(action.key);
-    else if ("type" in action) await hand.type(action.type);
-    else if ("wait" in action) await pause(action.wait);
-    else if ("hand" in action) hand.set(action.hand);
-    else if ("eval" in action) {
-      const { result, exceptionDetails } = await page.send("Runtime.evaluate", {
-        expression: action.eval,
-        awaitPromise: true,
-        returnByValue: true,
-      });
-      if (exceptionDetails !== undefined) {
-        throw new Error(JSON.stringify(exceptionDetails));
-      }
-      results.push(result.value);
-    } else throw new Error(`unknown action ${JSON.stringify(action)}`);
+if (import.meta.main) {
+  const argument = process.argv[2];
+  if (argument === undefined) {
+    console.error("usage: node hand.mjs '<json actions>' | @file.json");
+    process.exit(2);
   }
-} finally {
-  page.close();
+  /** Everything on standard input, as text. */
+  async function standardInput() {
+    const chunks = [];
+    for await (const chunk of process.stdin) chunks.push(chunk);
+    return Buffer.concat(chunks).toString("utf8");
+  }
+  const actions = JSON.parse(
+    argument === "-"
+      ? await standardInput()
+      : argument.startsWith("@")
+        ? await readFile(argument.slice(1), "utf8")
+        : argument,
+  );
+  const page = await Page.open();
+  const hand = new Hand(page);
+  try {
+    hand.restore(JSON.parse(await readFile(statePath, "utf8")));
+  } catch {
+    // A first run starts with the defaults.
+  }
+  const started = Date.now();
+  const results = [];
+  try {
+    for (const action of actions) {
+      if ("shot" in action || "look" in action) await shot(page, action);
+      else if ("move" in action) await hand.move(action.move);
+      else if ("wheel" in action) await hand.wheel(action.wheel, action.deltaY);
+      else if ("click" in action) await hand.click(action.click, action.count);
+      else if ("stroke" in action)
+        await hand.stroke(action.stroke, action.shift);
+      else if ("key" in action) await hand.key(action.key);
+      else if ("type" in action) await hand.type(action.type);
+      else if ("wait" in action) await pause(action.wait);
+      else if ("hand" in action) hand.set(action.hand);
+      else if ("clipboard" in action) {
+        await hand.clipboard(action.clipboard);
+      } else if ("drop" in action) {
+        const [x, y] = action.at;
+        const data = { items: [], files: [action.drop], dragOperationsMask: 1 };
+        await hand.move([x, y]);
+        for (const type of ["dragEnter", "dragOver", "drop"]) {
+          await page.send("Input.dispatchDragEvent", { type, x, y, data });
+          await pause(60);
+        }
+      } else if ("eval" in action) {
+        results.push(await page.evaluate(action.eval));
+      } else throw new Error(`unknown action ${JSON.stringify(action)}`);
+    }
+  } finally {
+    page.close();
+    await writeFile(statePath, JSON.stringify(hand.state));
+    try {
+      await stat(path.dirname(logPath));
+      const counts = {};
+      for (const action of actions) {
+        const kind = Object.keys(action)[0];
+        counts[kind] = (counts[kind] ?? 0) + 1;
+      }
+      await appendFile(
+        logPath,
+        `${JSON.stringify({
+          at: new Date(started).toISOString(),
+          ms: Date.now() - started,
+          counts,
+          actions,
+        })}\n`,
+      );
+    } catch {
+      // No folder for the log: nothing is kept.
+    }
+  }
+  if (results.length > 0) console.log(JSON.stringify(results, null, 1));
 }
-if (results.length > 0) console.log(JSON.stringify(results, null, 1));
