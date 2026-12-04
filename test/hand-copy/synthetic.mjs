@@ -19,6 +19,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { crc32, deflateSync } from "node:zlib";
+import { mulberry32 } from "./random.mjs";
 
 const [out, ...flags] = process.argv.slice(2);
 if (out === undefined) {
@@ -32,19 +33,23 @@ const flag = (name, fallback) => {
 const seed = Number(flag("seed", 1));
 const each = Number(flag("each", 6));
 const size = Number(flag("size", 200));
-const kinds = flag("kinds", "blocks,lattice,dense,pixels,brush").split(",");
-
-/** A seeded generator, so that a set can be made again. */
-function mulberry32(start) {
-  let state = start >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const kinds = flag(
+  "kinds",
+  "blocks,lattice,dense,pixels,brush,marks,holes,gaps",
+).split(",");
+if (
+  !Number.isSafeInteger(seed) ||
+  !Number.isSafeInteger(each) ||
+  each < 1 ||
+  !Number.isSafeInteger(size) ||
+  size < 1 ||
+  kinds.some((kind) => ["marks", "holes", "gaps"].includes(kind) && size < 32)
+)
+  throw new Error(
+    "Expected an integer seed, positive integer each and size, and size at least 32 for marks, holes or gaps",
+  );
+if (new Set(kinds).size !== kinds.length)
+  throw new Error("Duplicate synthetic kind");
 
 /** A square of ink coverage, 0 to 1, drawn on with round-ended lines. */
 class Ink {
@@ -386,6 +391,58 @@ function brush(random, side) {
   return ink;
 }
 
+function marks(random, side) {
+  const slant = (random() - 0.5) * 0.12;
+  return ["plain", "dot", "1 tick", "2 ticks", "3 ticks"].map((feature, i) => {
+    const ink = new Ink(side);
+    const stroke = (x, y, a, b) =>
+      ink.line([x * side, y * side], [a * side, b * side], side * 0.028);
+    stroke(0.13, 0.13, 0.13, 0.87);
+    stroke(0.13, 0.87, 0.87, 0.87);
+    stroke(0.87, 0.87, 0.87, 0.13);
+    for (let row = 0; row < 6; row++) {
+      const y = 0.17 + row * 0.072;
+      stroke(0.13, y, 0.83, y + slant);
+    }
+    if (i === 1) stroke(0.38, 0.72, 0.38, 0.72);
+    for (let tick = 0; tick < i - 1; tick++) {
+      const x = 0.38 + tick * 0.12;
+      stroke(x, 0.67, x, 0.77);
+    }
+    return { ink, feature };
+  });
+}
+
+function holes(random, side) {
+  const y = 0.38 + 0.14 * random();
+  return ["plain", "small square hole", "notch open at the left"].map(
+    (feature, i) => {
+      const ink = new Ink(side);
+      ink.fill(0.13 * side, 0.13 * side, 0.87 * side, 0.87 * side);
+      if (i > 0) {
+        const x = i === 1 ? 0.46 : 0.13;
+        ink.fill(x * side, y * side, (x + 0.07) * side, (y + 0.07) * side, 0);
+      }
+      return { ink, feature };
+    },
+  );
+}
+
+function gaps(random, side) {
+  const y = (0.32 + 0.23 * random()) * side;
+  const middle = Math.floor(side / 2);
+  return [0.03, 0.065, 0.12].map((fraction) => {
+    const ink = new Ink(side);
+    const gap = Math.round(side * fraction);
+    const left = middle - Math.floor(gap / 2);
+    ink.fill(0.12 * side, 0.12 * side, 0.22 * side, 0.88 * side);
+    ink.fill(0.78 * side, 0.12 * side, 0.88 * side, 0.88 * side);
+    ink.fill(0.22 * side, y, left, y + 0.1 * side);
+    ink.fill(left + gap, y, 0.78 * side, y + 0.1 * side);
+    return { ink, feature: `${gap} px gap in the middle bar`, gap };
+  });
+}
+
 /** A PNG's bytes, for RGBA pixels. */
 function png(width, height, rgba) {
   const chunk = (type, data) => {
@@ -427,8 +484,23 @@ function symbolPng(ink) {
 }
 
 const made = [];
+const terms = { marks: "secondary mark", holes: "cut-out", gaps: "gap width" };
+const families = [];
+const maxColumns = Math.max(
+  ...kinds.map((kind) => ({ marks: 5, holes: 3, gaps: 3 })[kind] ?? each),
+);
 for (const [index, kind] of kinds.entries()) {
   const random = mulberry32(seed * 1000 + index);
+  const family = { marks, holes, gaps }[kind];
+  if (family) {
+    const members = family(random, size).map(({ ink, ...member }, at) => {
+      const name = `${kind}-${String(at + 1).padStart(2, "0")}`;
+      made.push({ name, ink, row: index, column: at });
+      return { file: `${name}.png`, ...member };
+    });
+    families.push({ kind, varies: terms[kind], members });
+    continue;
+  }
   let symbols;
   if (kind === "lattice") {
     // Families of three, so that look-alikes are in every set.
@@ -444,7 +516,12 @@ for (const [index, kind] of kinds.entries()) {
     symbols = Array.from({ length: each }, () => make(random, size));
   }
   for (const [at, ink] of symbols.entries()) {
-    made.push({ name: `${kind}-${String(at + 1).padStart(2, "0")}`, ink });
+    made.push({
+      name: `${kind}-${String(at + 1).padStart(2, "0")}`,
+      ink,
+      row: index,
+      column: at,
+    });
   }
 }
 
@@ -452,19 +529,23 @@ await mkdir(out, { recursive: true });
 for (const { name, ink } of made) {
   await writeFile(path.join(out, `${name}.png`), symbolPng(ink));
 }
+await writeFile(
+  path.join(out, "families.json"),
+  JSON.stringify({ seed, size, families }, null, 2) + "\n",
+);
 
 // The sheet: every symbol on a dark ground, a row to a kind.
 const gap = Math.round(size * 0.15);
 const cellSide = size + gap;
-const sheetWidth = each * cellSide + gap;
+const sheetWidth = maxColumns * cellSide + gap;
 const sheetHeight = kinds.length * cellSide + gap;
 const sheet = Buffer.alloc(sheetWidth * sheetHeight * 4);
 for (let at = 0; at < sheetWidth * sheetHeight; at++) {
   sheet.set([30, 30, 30, 255], at * 4);
 }
-for (const [index, { ink }] of made.entries()) {
-  const left = gap + (index % each) * cellSide;
-  const top = gap + Math.floor(index / each) * cellSide;
+for (const { ink, column, row } of made) {
+  const left = gap + column * cellSide;
+  const top = gap + row * cellSide;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const cover = ink.cover[y * size + x];
