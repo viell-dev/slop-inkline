@@ -19,8 +19,9 @@ In short: Inkline is a desktop Obsidian plugin for notating and reusing the
 symbols of a script the person cannot type, whether they are working one out or
 making one up. The ideas held in
 [#167](https://github.com/viell-dev/slop-inkline/issues/167), and pen input,
-wait for the owner, and growing Inkline beyond its agreed core is the owner's
-decision.
+wait for the owner's decision before they are built, and growing Inkline beyond
+its agreed core is the owner's decision. A held idea may be raised meanwhile as
+a feature request, with examples of a difficulty it would solve.
 
 ## Repository boundary
 

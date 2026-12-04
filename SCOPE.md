@@ -131,13 +131,21 @@ owner's decision.
 
 **Held ideas.** The owner collects ideas for Inkline's future in
 [#167](https://github.com/viell-dev/slop-inkline/issues/167), and adds to it.
-They are ideas only. Investigating whether one is possible is allowed, and
-nothing more: none is approved for any release, and none has a version or a
-date. An idea that fits the purpose is not approved by fitting it, and an idea
-that is held is not ruled out for good. The issue's comments, the agents'
-"vision" report among them, describe what Inkline could become, not what it is
-for or what is planned; [Vision](#vision) below is what the owner has said. Pen
-input is held as well: the owner took it out of the first stable release in
+They are ideas only: none is approved for any release, and none has a version or
+a date. Two things are allowed. One is investigating whether an idea is
+possible. The other is raising an idea as a feature request of its own when use
+or testing shows a difficulty it would solve, with concrete examples of the
+failure, as the owner decided in
+[#525](https://github.com/viell-dev/slop-inkline/issues/525#issuecomment-7425390265).
+Such examples are what show that a feature belongs in Inkline, as working out a
+game's script is one of the main uses it is made for, and the changes they lead
+to are made bit by bit. Raising a request approves nothing by itself: the idea
+is built only on the owner's decision. An idea that fits the purpose is not
+approved by fitting it, and an idea that is held is not ruled out for good. The
+issue's comments, the agents' "vision" report among them, describe what Inkline
+could become, not what it is for or what is planned; [Vision](#vision) below is
+what the owner has said. Pen input is held as well: the owner took it out of the
+first stable release in
 [#101](https://github.com/viell-dev/slop-inkline/issues/101), and its work is
 kept, unmerged, on [the pen-input branch](AGENTS.md#the-pen-input-branch) for
 the owner's decision.
@@ -147,7 +155,9 @@ the owner's decision.
 Ask three questions, in order. A yes to one is not a yes to the next.
 
 1. **Is it held?** An idea in #167, or one that depends on one, waits for the
-   owner, however well it fits. So does pen input.
+   owner's decision before it is built, however well it fits. It can be raised
+   meanwhile, with examples of a difficulty it would solve, as Held ideas under
+   [Scope](#scope) says. Pen input waits as well.
 2. **Does it serve the purpose?** It does when it makes notating or reusing a
    symbol easier or safer, in either direction.
 3. **Is it in the agreed scope, and worth its cost?** Until `1.0.0`, the agreed
