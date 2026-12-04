@@ -79,13 +79,25 @@ function fleiss(items) {
 /** The answer a reader gave for a slot: a sheet number and how sure. */
 function answerAt(lineAnswer, slot) {
   const item = lineAnswer?.symbols?.[slot];
-  if (item === undefined || item === null) return { n: 0, sure: 0 };
-  if (Array.isArray(item)) return { n: Number(item[0]), sure: Number(item[1]) };
-  return { n: Number(item.n ?? 0), sure: Number(item.sure ?? 0) };
+  const value = Array.isArray(item) ? { n: item[0], sure: item[1] } : item;
+  return {
+    n: Number.isSafeInteger(value?.n) && value.n >= 0 ? value.n : null,
+    sure:
+      Number.isInteger(value?.sure) && value.sure >= 1 && value.sure <= 5
+        ? value.sure
+        : null,
+  };
 }
 
-const percent = (part, whole) =>
-  whole === 0 ? "–" : `${String(Math.round((100 * part) / whole))}%`;
+function tally(groups, fields, right, all) {
+  const name = JSON.stringify(fields);
+  if (!groups.has(name))
+    groups.set(name, { fields, right: 0, all: 0, slots: 0 });
+  const result = groups.get(name);
+  result.right += right;
+  result.all += all;
+  result.slots++;
+}
 
 const rows = [];
 const conditionSummaries = [];
@@ -111,17 +123,25 @@ for (const condition of run.conditions) {
     symbols: { right: 0, all: 0 },
     control: { right: 0, all: 0 },
     codes: { right: 0, all: 0 },
-    sets: {},
-    copies: {},
-    agreement: [],
+    sets: new Map(),
+    unique: new Map(),
+    absent: new Map(),
+    clear: new Map(),
+    repeated: new Map(),
+    agreement: new Map(),
+    unshownControls: new Map(),
   };
+  const repeats = new Map();
   for (const line of shot.lines) {
+    if (line.type === "run") continue;
     const label = line.label;
     const setName = line.set ?? label;
     const set = key.sets[setName];
     if (!set && (!key.control || line.symbols.length > 0)) {
       throw new Error(`No scoring key for line ${label}`);
     }
+    if (set?.clearControl)
+      summary.unshownControls.set(setName, set.clearControl);
     const { line: truthIds, sheet } = set ?? key.control;
     const numberOf = Object.fromEntries(
       Object.entries(sheet).map(([number, id]) => [id, Number(number)]),
@@ -141,36 +161,66 @@ for (const condition of run.conditions) {
     const items = set === undefined ? line.characters : line.symbols;
     for (const [slot, measured] of items.entries()) {
       const truthId = measured.id ?? truthIds[slot];
-      const truth = numberOf[truthId];
+      const absent = set?.symbols[truthId]?.absent === true;
+      const clear = truthId === set?.clearControl && truthId !== undefined;
+      const truth = absent ? 0 : numberOf[truthId];
       if (truth === undefined)
         throw new Error(`No candidate for ${truthId} on line ${label}`);
       const answers = readers.map((reader) =>
         answerAt(reader.answers[label], slot),
       );
       const right = answers.filter(({ n }) => n === truth).length;
-      summary.agreement.push(answers.map(({ n }) => n));
+      const ratings = summary.agreement.get(set ? setName : "Font") ?? [];
+      if (answers.every(({ n }) => n !== null))
+        ratings.push(answers.map(({ n }) => n));
+      summary.agreement.set(set ? setName : "Font", ratings);
       if (set === undefined) {
         summary.control.right += right;
         summary.control.all += answers.length;
       } else {
-        summary.symbols.right += right;
-        summary.symbols.all += answers.length;
-        summary.sets[setName] ??= { right: 0, all: 0 };
-        summary.sets[setName].right += right;
-        summary.sets[setName].all += answers.length;
-        if (measured.method) {
-          const group = `${measured.method} ${measured.size}`;
-          summary.copies[group] ??= { right: 0, all: 0 };
-          summary.copies[group].right += right;
-          summary.copies[group].all += answers.length;
+        const group = [
+          setName,
+          measured.method ?? "unspecified",
+          measured.size ?? "unspecified",
+        ];
+        if (absent)
+          tally(summary.absent, [...group, truthId], right, answers.length);
+        else if (clear)
+          tally(summary.clear, [...group, truthId], right, answers.length);
+        else {
+          summary.symbols.right += right;
+          summary.symbols.all += answers.length;
+          tally(summary.sets, group, right, answers.length);
+          tally(summary.unique, [...group, truthId], right, answers.length);
         }
+        // Compare placements of the same saved copy with the same candidate sheet.
+        const identity = JSON.stringify([...group, measured.name, truthId]);
+        for (const previous of repeats.get(identity) ?? []) {
+          const same = answers.filter(
+            ({ n }, i) => n !== null && n === previous[i].n,
+          );
+          const answered = answers.filter(
+            ({ n }, i) => n !== null && previous[i].n !== null,
+          );
+          tally(
+            summary.repeated,
+            [...group, truthId, measured.name],
+            same.length,
+            answered.length,
+          );
+        }
+        const previous = repeats.get(identity) ?? [];
+        previous.push(answers);
+        repeats.set(identity, previous);
       }
       const taken = answers.map(({ n }) =>
-        n === truth
-          ? "="
-          : n === 0
-            ? "none"
-            : `${String(n)}:${sheet[n] ?? "?"}`,
+        n === null
+          ? "missing"
+          : n === truth
+            ? "="
+            : n === 0
+              ? "none"
+              : `${String(n)}:${sheet[n] ?? "?"}`,
       );
       const kind =
         set === undefined
@@ -187,17 +237,28 @@ for (const condition of run.conditions) {
         file: set === undefined ? truthId : set.symbols[truthId]?.file,
         kind,
         truth,
+        role: absent
+          ? "absent"
+          : clear
+            ? "clear control"
+            : set
+              ? "symbol"
+              : "font control",
         right,
         readers: answers.length,
         taken: taken.join(" "),
         sure: (
           answers.reduce((sum, { sure }) => sum + sure, 0) /
-          Math.max(1, answers.length)
+          Math.max(1, answers.filter(({ sure }) => sure !== null).length)
         ).toFixed(1),
         sureRight: answers.map(({ n, sure }) => [n === truth, sure]),
         inkHeight: measured.inkHeight,
         perX: measured.inkHeight / line.xHeight,
         perCap: measured.inkHeight / line.capHeight,
+        lineShare: measured.lineShare,
+        baselineTop: measured.inkAgainstGuides?.baseline.top,
+        baselineBottom: measured.inkAgainstGuides?.baseline.bottom,
+        narrowestGap: measured.narrowestGap,
         thinnest: measured.thinnest,
         expectedThinnest: measured.expected?.thinnest ?? null,
         median: measured.median,
@@ -214,10 +275,10 @@ for (const condition of run.conditions) {
       });
     }
   }
-  summary.kappa = fleiss(summary.agreement);
-  summary.unanimous = summary.agreement.filter(
-    (answers) => answers.length > 1 && answers.every((n) => n === answers[0]),
-  ).length;
+  for (const {
+    fields: [setName],
+  } of summary.clear.values())
+    summary.unshownControls.delete(setName);
   conditionSummaries.push(summary);
 }
 
@@ -233,6 +294,7 @@ const columns = [
   "file",
   "kind",
   "truth",
+  "role",
   "right",
   "readers",
   "taken",
@@ -240,6 +302,10 @@ const columns = [
   "inkHeight",
   "perX",
   "perCap",
+  "lineShare",
+  "baselineTop",
+  "baselineBottom",
+  "narrowestGap",
   "thinnest",
   "expectedThinnest",
   "median",
@@ -266,7 +332,7 @@ await writeFile(path.join(out, "slots.tsv"), `${tsv.join("\n")}\n`);
 // Which measurements tell misread symbols from read ones: for each, the
 // chance that a misread symbol's value is below a read one's (an AUC; 0.5
 // says nothing, near 1 says misread symbols measure low, near 0 high).
-const symbolRows = rows.filter((row) => row.kind !== "control");
+const symbolRows = rows.filter((row) => row.role === "symbol");
 const measures = [
   "inkHeight",
   "perCap",
@@ -320,70 +386,125 @@ const calibration = [1, 2, 3, 4, 5].map((sure) => {
   return { sure, right, all };
 });
 
-const labels = Object.keys(key.sets);
-/** A Markdown table row of these cells. */
-const tableRow = (cells) => `| ${cells.join(" | ")} |`;
-const header = [
-  "Condition",
-  "Readers",
-  "Symbols",
-  ...labels,
-  "Control script",
-  "Codes",
-  "Kappa",
-  "Unanimous",
-  "Notes",
+const tableRow = (cells) => "| " + cells.join(" | ") + " |";
+const table = (header, rows) => [
+  tableRow(header),
+  tableRow(header.map(() => "---")),
+  ...rows.map(tableRow),
+  "",
 ];
+const count = ({ right, all }) => String(right) + "/" + String(all);
+const groupHeader = ["Condition", "Set", "Method", "Drawn size"];
+function groups(title, key, extra, result, sightings = "Slots") {
+  return [
+    "## " + title,
+    "",
+    ...table(
+      [...groupHeader, ...extra, sightings, result, "Answers"],
+      conditionSummaries.flatMap((summary) =>
+        Array.from(summary[key].values(), (row) => [
+          summary.name,
+          ...row.fields,
+          row.slots,
+          row.right,
+          row.all,
+        ]),
+      ),
+    ),
+  ];
+}
 const lines = [
   "# Reading results",
   "",
-  "Private: names the examples' files. Each cell is answers right of answers",
-  "given, over all readers.",
+  "Counts include each requested answer. Missing answers count as incorrect.",
+  "Matching totals exclude the absent and clear-control items.",
   "",
   "## By condition",
   "",
-  tableRow(header),
-  tableRow(header.map(() => "---")),
-  ...conditionSummaries.map((s) =>
-    tableRow([
+  ...table(
+    [
+      "Condition",
+      "Readers",
+      "Symbols right",
+      "Font control right",
+      "Code characters right",
+      "Notes",
+    ],
+    conditionSummaries.map((s) => [
       s.name,
-      String(s.readers),
-      percent(s.symbols.right, s.symbols.all),
-      ...labels.map((l) =>
-        s.sets[l] ? percent(s.sets[l].right, s.sets[l].all) : "–",
-      ),
-      percent(s.control.right, s.control.all),
-      percent(s.codes.right, s.codes.all),
-      s.kappa === null ? "–" : s.kappa.toFixed(2),
-      `${String(s.unanimous)}/${String(s.agreement.length)}`,
+      s.readers,
+      count(s.symbols),
+      count(s.control),
+      count(s.codes),
       s.notes,
     ]),
   ),
+  ...groups("By unique symbol", "unique", ["Symbol"], "Right"),
+  ...groups("By set", "sets", [], "Right"),
+  ...groups("Absent items", "absent", ["Symbol"], "Answered 0"),
+  "## Clear control",
   "",
-  ...(conditionSummaries.some((s) => Object.keys(s.copies).length)
-    ? [
-        "## By copy method and drawn size",
-        "",
-        tableRow(["Condition", "Copy", "Right", "Answers"]),
-        tableRow(["---", "---", "---", "---"]),
-        ...conditionSummaries.flatMap((s) =>
-          Object.entries(s.copies).map(([group, copy]) =>
-            tableRow([
-              s.name,
-              group,
-              percent(copy.right, copy.all),
-              String(copy.all),
-            ]),
-          ),
-        ),
-        "",
-      ]
-    : []),
-  "## Sets",
+  ...table(
+    [...groupHeader, "Symbol", "Slots", "Found", "Answers", "Result"],
+    conditionSummaries.flatMap((s) => [
+      ...Array.from(s.clear.values(), ({ fields, slots, right, all }) => [
+        s.name,
+        ...fields,
+        slots,
+        right,
+        all,
+        all === 0 ? "Unscored" : right === all ? "Pass" : "Fail",
+      ]),
+      ...Array.from(s.unshownControls, ([set, symbol]) => [
+        s.name,
+        set,
+        "–",
+        "–",
+        symbol,
+        0,
+        0,
+        0,
+        "Missing from shot",
+      ]),
+    ]),
+  ),
   "",
-  ...labels.map((l) => `- **${l}**: ${key.sets[l].kind}`),
+  ...groups(
+    "Repeated copies",
+    "repeated",
+    ["Symbol", "Saved copy"],
+    "Same answer",
+    "Pairs",
+  ),
+  "Counts compare each pair of appearances for the same reader and sheet.",
+  "The answer count includes pairs with both answers given.",
   "",
-  "## What the measurements predict",
+  "## Sureness",
+  "",
+  ...table(
+    ["Sure (1–5)", "Right", "Answers"],
+    calibration.map((c) => [c.sure, c.right, c.all]),
+  ),
+  "## Descriptive only",
+  "",
+  "### Reader agreement",
+  "",
+  ...table(
+    ["Condition", "Sheet", "Kappa", "Unanimous", "Rated slots"],
+    conditionSummaries.flatMap((summary) =>
+      Array.from(summary.agreement, ([sheet, answers]) => {
+        const rated = answers.filter((item) => item.length > 1);
+        return [
+          summary.name,
+          sheet,
+          fleiss(rated)?.toFixed(2) ?? "–",
+          rated.filter((item) => item.every((n) => n === item[0])).length,
+          rated.length,
+        ];
+      }),
+    ),
+  ),
+  "### What the measurements predict",
   "",
   "AUC: the chance that a misread answer's symbol measures lower than a read",
   "one's. 0.5 predicts nothing; near 1, misread symbols measure low; near 0,",
@@ -407,14 +528,6 @@ const lines = [
     ]),
   ),
   "",
-  "## Sureness",
-  "",
-  tableRow(["Sure (1–5)", "Right", "Answers"]),
-  tableRow(["---", "---", "---"]),
-  ...calibration.map((c) =>
-    tableRow([String(c.sure), percent(c.right, c.all), String(c.all)]),
-  ),
-  "",
 ];
 await writeFile(path.join(out, "summary.md"), lines.join("\n"));
-console.log(lines.slice(6, 9 + conditionSummaries.length).join("\n"));
+console.log(lines.slice(6, 11 + conditionSummaries.length).join("\n"));

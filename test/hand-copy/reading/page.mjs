@@ -13,7 +13,7 @@
 // `condition` sets, from a JSON object, any of: fontSize (Obsidian's text
 // size, in CSS pixels), theme ("light" or "dark"), symbolScale (Inkline's
 // Symbol size, in percent), textColor (Inkline's Text colour, true or
-// false). Setting up goes through the page, never through a drawing.
+// false), and embedSize (explicit dimensions in the note).
 //
 // `shoot` sets the device pixel ratio for as long as it takes, waits for the
 // note to draw again, and writes:
@@ -28,6 +28,13 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Page } from "../cdp.mjs";
 import { capture } from "../hand.mjs";
+import {
+  pixelMethod,
+  position,
+  savedSymbols,
+  withMeasurement,
+} from "../pixels.mjs";
+import { sampleSlots } from "../random.mjs";
 
 const [command, argument, ...flags] = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -35,6 +42,7 @@ const flag = (name, fallback) => {
   return at === -1 ? fallback : flags[at + 1];
 };
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const layoutFile = "/out/reading-layout.json";
 
 const page = await Page.open();
 const evaluate = (code) => page.evaluate(code);
@@ -54,15 +62,11 @@ const settle = async (ms = 600) => {
 };
 
 /** Runs in the page: writes the note and opens it in Reading view. */
-const writeNote = async ({ path, lines, template }) => {
+const writeNote = async ({ path, lines, template, embedSize }) => {
   const vaultNames = app.vault.getFiles().map((file) => file.name);
-  const copies = {};
   const nameOf = (slot) => (typeof slot === "string" ? slot : slot.name);
   for (const line of lines) {
     if (!line.symbols) continue;
-    if (Object.hasOwn(copies, line.label))
-      throw new Error(`Repeated label ${line.label}`);
-    copies[line.label] = { slots: line.symbols, set: line.set };
     for (const slot of line.symbols) {
       const file = `${nameOf(slot)}.ink.png`;
       if (vaultNames.filter((name) => name === file).length !== 1) {
@@ -71,23 +75,38 @@ const writeNote = async ({ path, lines, template }) => {
       if (
         typeof slot !== "string" &&
         (typeof slot.id !== "string" ||
-          !["make-ink", "hand", "replay"].includes(slot.method) ||
-          !["letter", "line"].includes(slot.size))
+          (slot.method !== undefined &&
+            !["make-ink", "hand", "replay"].includes(slot.method)) ||
+          (slot.size !== undefined && !["letter", "line"].includes(slot.size)))
       )
         throw new Error(`Invalid reading slot for ${file}`);
     }
   }
   const text = lines
     .map((line) => {
+      const suffix = embedSize == null ? "" : `|${embedSize}`;
       const items = line.symbols
-        ? line.symbols.map((slot) => `![[${nameOf(slot)}.ink.png]]`)
+        ? line.symbols.map((slot) => `![[${nameOf(slot)}.ink.png${suffix}]]`)
         : Array.from(line.characters);
-      let out = template
+      const pattern =
+        line.type === "run"
+          ? line.template
+          : (template ??
+            "{label}. Code {code} reads " +
+              items.map((_, i) => `{${i + 1}}`).join(" ") +
+              " here.");
+      let out = pattern
         .replace("{label}", line.label)
         .replace("{code}", line.code);
+      if (line.type === "run") return out.replace("{run}", items.join(""));
       for (const [at, item] of items.entries()) {
-        out = out.replace(`{${String(at + 1)}}`, item);
+        const marker = `{${at + 1}}`;
+        if (!out.includes(marker))
+          throw new Error(`Line ${line.label} has no ${marker} placeholder`);
+        out = out.replace(marker, item);
       }
+      if (/\{\d+\}/.test(out))
+        throw new Error(`Line ${line.label} has unused slot placeholders`);
       return out;
     })
     .join("\n\n");
@@ -100,9 +119,43 @@ const writeNote = async ({ path, lines, template }) => {
   else await app.vault.modify(file, `${text}\n`);
   const leaf = app.workspace.getLeaf(false);
   await leaf.openFile(file, { state: { mode: "preview" } });
-  window.handCopyReadingLayout = { path, copies };
   return text;
 };
+
+function resolveLayout(layout) {
+  const labels = new Set();
+  for (const line of layout.lines) {
+    if (!/^[A-Z]$/.test(line.label) || labels.has(line.label))
+      throw new Error(`Invalid or repeated line label ${line.label}`);
+    labels.add(line.label);
+    if (line.sample) {
+      line.symbols = sampleSlots(line.symbols ?? [], line.sample);
+      if (
+        line.type !== "run" &&
+        line.symbols.some((slot) => typeof slot === "string")
+      )
+        throw new Error(
+          `Sampled matching line ${line.label} needs slot objects with IDs`,
+        );
+      delete line.sample;
+    }
+    if (line.type === "run") {
+      line.template ??=
+        "{label}. The caretaker crossed the courtyard in the early morning and stopped beside a low stone wall to look at the inscription. {run} The inscription continued along the wall until the path turned toward the river.";
+      if (!line.symbols?.length || !line.template.includes("{run}"))
+        throw new Error(
+          `Run line ${line.label} needs symbols and a {run} placeholder`,
+        );
+    }
+  }
+  return layout;
+}
+
+async function saveLayout(layout) {
+  const text = await call(writeNote, layout);
+  await writeFile(layoutFile, JSON.stringify(layout, null, 2) + "\n");
+  return text;
+}
 
 /** Runs in the page: sets the conditions given. */
 const setCondition = async (condition) => {
@@ -129,16 +182,13 @@ const setCondition = async (condition) => {
 };
 
 /** Runs in the page: where the lines, symbols, and codes are, in CSS px. */
-const locate = () => {
+const locate = (layout) => {
   const view = document.querySelector(
     ".workspace-leaf.mod-active .markdown-reading-view",
   );
   if (!view) throw new Error("Open a test note in Reading view");
-  const layout = window.handCopyReadingLayout;
-  const copies =
-    layout?.path === app.workspace.getActiveFile()?.path
-      ? layout?.copies
-      : undefined;
+  if (layout.path !== app.workspace.getActiveFile()?.path)
+    throw new Error(`Open ${layout.path} in Reading view`);
   const paragraphs = [...view.querySelectorAll(".markdown-preview-sizer p")];
   const rect = (r) => ({ x: r.x, y: r.y, w: r.width, h: r.height });
   const lines = paragraphs.map((p) => {
@@ -147,7 +197,7 @@ const locate = () => {
     const context = canvas.getContext("2d");
     context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const x = context.measureText("x").actualBoundingBoxAscent;
-    const capital = context.measureText("H").actualBoundingBoxAscent;
+    const capital = context.measureText("H");
     // The code: the run of text after "Code ".
     let code;
     const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
@@ -188,11 +238,14 @@ const locate = () => {
       box: rect(image.getBoundingClientRect()),
     }));
     const label = p.textContent.trim().slice(0, 1);
-    const copy = copies?.[label];
-    const slots = copy?.slots;
+    const copy = layout.lines.find((line) => line.label === label);
+    if (!copy) throw new Error(`Unexpected paragraph label ${label}`);
+    const slots = copy.symbols;
     if (slots) {
       if (symbols.length !== slots.length)
-        throw new Error(`Missing image on line ${label}`);
+        throw new Error(
+          `Expected ${slots.length} images on line ${label}, found ${symbols.length}`,
+        );
       for (const [i, slot] of slots.entries()) {
         const name = typeof slot === "string" ? slot : slot.name;
         if (symbols[i].name !== name)
@@ -207,17 +260,25 @@ const locate = () => {
       box: rect(p.getBoundingClientRect()),
       label,
       set: copy?.set,
+      type: copy.type,
       fontSize: parseFloat(style.fontSize),
       lineHeight: parseFloat(style.lineHeight),
       color: style.color,
       xHeight: x,
-      capHeight: capital,
+      capHeight: capital.actualBoundingBoxAscent,
+      ascent: capital.fontBoundingBoxAscent,
+      descent: capital.fontBoundingBoxDescent,
       code,
       characters,
       symbols,
     };
   });
-  return { lines, dpr: devicePixelRatio };
+  if (lines.length !== layout.lines.length)
+    throw new Error("The note's paragraphs do not match the saved layout");
+  const viewport = view
+    .querySelector(".markdown-preview-view")
+    .getBoundingClientRect();
+  return { lines, viewport: rect(viewport), dpr: devicePixelRatio };
 };
 
 /**
@@ -260,98 +321,6 @@ const measure = async ({ base64, regions, ground: given, enlarge }) => {
     return (hi + 0.05) / (lo + 0.05);
   };
 
-  /** Shapes in a binary mask: the stroke widths and the holes. */
-  const shapes = (mask, w, h) => {
-    const distance = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) distance[i] = mask[i] ? 1e9 : 0;
-    const at = (x, y) =>
-      x < 0 || y < 0 || x >= w || y >= h ? 0 : distance[y * w + x];
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = y * w + x;
-        if (!mask[i]) continue;
-        distance[i] = Math.min(
-          distance[i],
-          at(x - 1, y) + 1,
-          at(x, y - 1) + 1,
-          at(x - 1, y - 1) + Math.SQRT2,
-          at(x + 1, y - 1) + Math.SQRT2,
-        );
-      }
-    }
-    for (let y = h - 1; y >= 0; y--) {
-      for (let x = w - 1; x >= 0; x--) {
-        const i = y * w + x;
-        if (!mask[i]) continue;
-        distance[i] = Math.min(
-          distance[i],
-          at(x + 1, y) + 1,
-          at(x, y + 1) + 1,
-          at(x + 1, y + 1) + Math.SQRT2,
-          at(x - 1, y + 1) + Math.SQRT2,
-        );
-      }
-    }
-    const widths = [];
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const d = distance[y * w + x];
-        if (d === 0) continue;
-        let ridge = true;
-        for (let dy = -1; dy <= 1 && ridge; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            if ((dx !== 0 || dy !== 0) && at(x + dx, y + dy) > d) {
-              ridge = false;
-              break;
-            }
-          }
-        }
-        if (ridge) widths.push(2 * d - 1);
-      }
-    }
-    widths.sort((a, b) => a - b);
-    const quantile = (q) =>
-      widths.length === 0
-        ? 0
-        : widths[Math.min(widths.length - 1, Math.floor(q * widths.length))];
-    // Holes: ground not joined to the outside, 4-connected.
-    const seen = new Uint8Array(w * h);
-    const holes = [];
-    for (let start = 0; start < w * h; start++) {
-      if (mask[start] || seen[start]) continue;
-      const stack = [start];
-      seen[start] = 1;
-      let area = 0;
-      let outside = false;
-      while (stack.length > 0) {
-        const i = stack.pop();
-        area++;
-        const x = i % w;
-        const y = Math.floor(i / w);
-        if (x === 0 || y === 0 || x === w - 1 || y === h - 1) outside = true;
-        for (const [nx, ny] of [
-          [x - 1, y],
-          [x + 1, y],
-          [x, y - 1],
-          [x, y + 1],
-        ]) {
-          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-          const j = ny * w + nx;
-          if (mask[j] || seen[j]) continue;
-          seen[j] = 1;
-          stack.push(j);
-        }
-      }
-      if (!outside) holes.push(area);
-    }
-    holes.sort((a, b) => a - b);
-    return {
-      thinnest: quantile(0.1),
-      median: quantile(0.5),
-      holes,
-    };
-  };
-
   const results = regions.map((region) => {
     const x0 = Math.max(0, Math.floor(region.x));
     const y0 = Math.max(0, Math.floor(region.y));
@@ -378,53 +347,9 @@ const measure = async ({ base64, regions, ground: given, enlarge }) => {
         );
       }
     }
-    const mask = new Uint8Array(w * h);
-    let [left, top, right, bottom] = [w, h, -1, -1];
-    let inked = 0;
-    let faint = 0;
-    let some = 0;
-    let mass = 0;
-    for (let i = 0; i < w * h; i++) {
-      mass += share[i];
-      if (share[i] > 0.1) some++;
-      if (share[i] > 0.1 && share[i] < 0.5) faint++;
-      if (share[i] >= 0.5) {
-        mask[i] = 1;
-        inked++;
-        const x = i % w;
-        const y = Math.floor(i / w);
-        left = Math.min(left, x);
-        right = Math.max(right, x);
-        top = Math.min(top, y);
-        bottom = Math.max(bottom, y);
-      }
-    }
-    if (right < 0) {
-      return {
-        inkWidth: 0,
-        inkHeight: 0,
-        coverage: 0,
-        faint: some === 0 ? 0 : 1,
-        contrast: contrast(ink, ground),
-        thinnest: 0,
-        median: 0,
-        holes: [],
-      };
-    }
-    const bw = right - left + 1;
-    const bh = bottom - top + 1;
-    const { thinnest, median, holes } = shapes(mask, w, h);
     return {
-      inkWidth: bw,
-      inkHeight: bh,
-      inkTop: y0 + top - 1,
-      coverage: inked / (bw * bh),
-      mass: mass / (bw * bh),
-      faint: some === 0 ? 0 : faint / some,
+      ...measureMask(share, w, h, x0 - 1, y0 - 1),
       contrast: contrast(ink, ground),
-      thinnest,
-      median,
-      holes,
     };
   });
 
@@ -452,77 +377,48 @@ const measure = async ({ base64, regions, ground: given, enlarge }) => {
   };
 };
 
-/**
- * Runs in the page: a symbol file's own pixels, measured as `measure` does,
- * at the file's resolution, and its ink's colour.
- */
-const source = async ({ names }) => {
-  const out = {};
-  for (const name of names) {
-    const file = app.vault.getFiles().find((f) => f.name === `${name}.ink.png`);
-    if (file === undefined) continue;
-    const bytes = await app.vault.adapter.readBinary(file.path);
-    const bitmap = await createImageBitmap(new Blob([bytes]));
-    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-    const context = canvas.getContext("2d", { willReadFrequently: true });
-    context.drawImage(bitmap, 0, 0);
-    const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-    const colors = [];
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3] > 230) colors.push([data[i], data[i + 1], data[i + 2]]);
-    }
-    const middle = colors[Math.floor(colors.length / 2)] ?? [0, 0, 0];
-    out[name] = {
-      width: bitmap.width,
-      height: bitmap.height,
-      color: middle,
-      // The alpha as a picture of white ink on black, for `measure`.
-      base64: await (async () => {
-        const flat = new OffscreenCanvas(bitmap.width + 2, bitmap.height + 2);
-        const flatContext = flat.getContext("2d");
-        const image = flatContext.createImageData(flat.width, flat.height);
-        for (let y = 0; y < flat.height; y++) {
-          for (let x = 0; x < flat.width; x++) {
-            const o = (y * flat.width + x) * 4;
-            const inside =
-              x > 0 && y > 0 && x <= bitmap.width && y <= bitmap.height;
-            const a = inside
-              ? data[((y - 1) * bitmap.width + (x - 1)) * 4 + 3]
-              : 0;
-            image.data[o] = a;
-            image.data[o + 1] = a;
-            image.data[o + 2] = a;
-            image.data[o + 3] = 255;
-          }
-        }
-        flatContext.putImageData(image, 0, 0);
-        const blob = await flat.convertToBlob({ type: "image/png" });
-        const bytesOut = new Uint8Array(await blob.arrayBuffer());
-        let text = "";
-        for (const byte of bytesOut) text += String.fromCharCode(byte);
-        return btoa(text);
-      })(),
-    };
-  }
-  return out;
-};
-
 const parseColor = (text) =>
   (text.match(/[\d.]+/gu) ?? ["0", "0", "0"]).slice(0, 3).map(Number);
 
 try {
   if (command === "note") {
-    const layout = JSON.parse(await readFile(argument, "utf8"));
-    console.log(await call(writeNote, layout));
+    const layout = resolveLayout(JSON.parse(await readFile(argument, "utf8")));
+    console.log(await saveLayout(layout));
     await settle(1000);
   } else if (command === "condition") {
-    console.log(JSON.stringify(await call(setCondition, JSON.parse(argument))));
+    const condition = JSON.parse(argument);
+    if (condition.embedSize !== undefined) {
+      const size = condition.embedSize;
+      if (size !== null && !/^[1-9]\d*(x[1-9]\d*)?$/.test(String(size)))
+        throw new Error(
+          "embedSize must be a positive width, a widthxheight string, or null",
+        );
+      const layout = JSON.parse(await readFile(layoutFile, "utf8"));
+      await saveLayout({ ...layout, embedSize: size });
+    }
+    console.log(
+      JSON.stringify({
+        ...(await call(setCondition, condition)),
+        embedSize: condition.embedSize,
+      }),
+    );
     await settle(1000);
   } else if (command === "shoot") {
     const prefix = argument;
     const dpr = Number(flag("dpr", 1));
     const enlarge = Number(flag("enlarge", 3));
     const pad = Number(flag("pad", 12));
+    if (
+      !Number.isFinite(dpr) ||
+      dpr <= 0 ||
+      !Number.isSafeInteger(enlarge) ||
+      enlarge < 1 ||
+      !Number.isFinite(pad) ||
+      pad < 0
+    )
+      throw new Error(
+        "Expected a positive pixel ratio, integer enlargement, and nonnegative padding",
+      );
     const size = await evaluate("[innerWidth, innerHeight]");
     if (dpr !== 1) {
       await page.send("Emulation.setDeviceMetricsOverride", {
@@ -534,13 +430,18 @@ try {
     }
     try {
       await settle(1200);
-      const where = await call(locate, null);
+      const layout = JSON.parse(await readFile(layoutFile, "utf8"));
+      const where = await call(locate, layout);
       if (where.lines.length === 0)
         throw new Error("The note has no lines to measure");
-      const top = Math.min(...where.lines.map((l) => l.box.y)) - pad;
-      const bottom = Math.max(...where.lines.map((l) => l.box.y + l.box.h));
-      const left = Math.min(...where.lines.map((l) => l.box.x)) - pad;
-      const right = Math.max(...where.lines.map((l) => l.box.x + l.box.w));
+      const boxes = where.lines.flatMap((line) => [
+        line.box,
+        ...line.symbols.map(({ box }) => box),
+      ]);
+      const top = Math.min(...boxes.map((b) => b.y)) - pad;
+      const bottom = Math.max(...boxes.map((b) => b.y + b.h));
+      const left = Math.min(...boxes.map((b) => b.x)) - pad;
+      const right = Math.max(...boxes.map((b) => b.x + b.w));
       const clip = {
         x: Math.floor(left),
         y: Math.floor(top),
@@ -548,13 +449,15 @@ try {
         height: Math.ceil(bottom + pad - Math.floor(top)),
       };
       if (
-        clip.x < 0 ||
-        clip.y < 0 ||
-        clip.x + clip.width > size[0] ||
-        clip.y + clip.height > size[1]
+        clip.x < Math.max(0, Math.floor(where.viewport.x)) ||
+        clip.y < Math.max(0, Math.floor(where.viewport.y)) ||
+        clip.x + clip.width >
+          Math.min(size[0], Math.ceil(where.viewport.x + where.viewport.w)) ||
+        clip.y + clip.height >
+          Math.min(size[1], Math.ceil(where.viewport.y + where.viewport.h))
       ) {
         throw new Error(
-          "The shot does not fit on screen; widen the window or shorten the page",
+          "The page does not fit the window; widen or heighten the window or shorten the page",
         );
       }
       const data = await capture(page, {
@@ -568,7 +471,7 @@ try {
       const names = [
         ...new Set(where.lines.flatMap((l) => l.symbols.map((s) => s.name))),
       ];
-      const sources = await call(source, { names });
+      const sources = await savedSymbols(page, names);
       const regions = [];
       const toImage = (box) => ({
         x: (box.x - clip.x) * where.dpr,
@@ -594,7 +497,7 @@ try {
       }
       // The ground is read from the screenshot; stored-colour ink is drawn
       // over it.
-      const measured = await call(measure, {
+      const measured = await withMeasurement(page, measure, {
         base64: data,
         regions,
         enlarge,
@@ -605,41 +508,21 @@ try {
           Buffer.from(measured.enlarged, "base64"),
         );
       }
-      // Each symbol's own file, measured the same way.
-      const sourceShapes = {};
-      for (const [name, file] of Object.entries(sources)) {
-        const [result] = (
-          await call(measure, {
-            base64: file.base64,
-            regions: [
-              {
-                x: 1,
-                y: 1,
-                w: file.width,
-                h: file.height,
-                ink: [255, 255, 255],
-              },
-            ],
-            ground: [0, 0, 0],
-            enlarge: 1,
-          })
-        ).results;
-        sourceShapes[name] = {
-          width: file.width,
-          height: file.height,
-          color: file.color,
-          thinnest: result.thinnest,
-          median: result.median,
-          holes: result.holes.filter((area) => area >= 4),
-          inkHeight: result.inkHeight,
-          coverage: result.coverage,
-        };
-      }
       let next = 0;
       const lines = where.lines.map((line) => {
+        const lineHeight = line.lineHeight * where.dpr;
+        const metrics = (result, baseline, boxHeight = lineHeight) =>
+          position(result.inkBox, boxHeight, {
+            ascender: baseline - line.ascent * where.dpr,
+            cap: baseline - line.capHeight * where.dpr,
+            xheight: baseline - line.xHeight * where.dpr,
+            baseline,
+            descender: baseline + line.descent * where.dpr,
+          });
         const out = {
           label: line.label,
           set: line.set,
+          type: line.type,
           fontSize: line.fontSize,
           lineHeight: line.lineHeight,
           xHeight: line.xHeight * where.dpr,
@@ -648,15 +531,26 @@ try {
         if (line.code !== undefined) {
           out.code = { text: line.code.text, ...measured.results[next++] };
         }
-        out.characters = line.characters.map((character) => ({
-          character: character.character,
-          boxHeight: character.box.h * where.dpr,
-          ...measured.results[next++],
-        }));
+        out.characters = line.characters.map((character) => {
+          const result = measured.results[next++];
+          const box = toImage(character.box);
+          const baseline =
+            box.y + (box.h + (line.ascent - line.descent) * where.dpr) / 2;
+          return {
+            character: character.character,
+            box,
+            boxHeight: box.h,
+            ...result,
+            ...metrics(result, baseline),
+          };
+        });
         out.symbols = line.symbols.map((symbol, slot) => {
           const result = measured.results[next++];
-          const file = sourceShapes[symbol.name];
+          const file = sources[symbol.name];
+          const sourceHoles = file.holes.filter((area) => area >= 4);
           const scale = (symbol.box.h * where.dpr) / file.height;
+          const box = toImage(symbol.box);
+          const baseline = box.y + box.h * 0.75;
           return {
             slot: slot + 1,
             name: symbol.name,
@@ -665,29 +559,54 @@ try {
             size: symbol.size,
             boxWidth: symbol.box.w * where.dpr,
             boxHeight: symbol.box.h * where.dpr,
+            box,
             ...result,
+            ...metrics(result, baseline, box.h),
+            textLineShare: result.inkHeight / lineHeight,
             holes: result.holes.length,
             smallestHole: result.holes[0] ?? null,
             source: {
               thinnest: file.thinnest,
               median: file.median,
-              holes: file.holes.length,
-              smallestHole: file.holes[0] ?? null,
+              holes: sourceHoles.length,
+              smallestHole: sourceHoles[0] ?? null,
             },
             expected: {
               thinnest: file.thinnest * scale,
               median: file.median * scale,
               smallestHole:
-                file.holes[0] === undefined
+                sourceHoles[0] === undefined
                   ? null
-                  : file.holes[0] * scale * scale,
+                  : sourceHoles[0] * scale * scale,
             },
           };
         });
+        if (line.type === "run") {
+          out.neighbours = out.symbols.slice(1).map((next, i) => {
+            const previous = out.symbols[i];
+            const wraps =
+              Math.abs(previous.guides.baseline - next.guides.baseline) >
+              2 * where.dpr;
+            return {
+              from: previous.slot,
+              to: next.slot,
+              wraps,
+              gap:
+                wraps || !previous.inkBox || !next.inkBox
+                  ? null
+                  : next.inkBox.left - previous.inkBox.right,
+            };
+          });
+        }
         return out;
       });
       const record = {
-        condition: { ...condition, dpr: where.dpr },
+        pixelMethod,
+        condition: {
+          ...condition,
+          embedSize: layout.embedSize ?? null,
+          dpr: where.dpr,
+        },
         image: { width: measured.width, height: measured.height, clip },
         ground: measured.ground,
         lines,

@@ -24,24 +24,13 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Page } from "../cdp.mjs";
+import { mulberry32, sampleSlots } from "../random.mjs";
 
 const [command, ...rest] = process.argv.slice(2);
 const flag = (name, fallback) => {
   const at = rest.indexOf(`--${name}`);
   return at === -1 ? fallback : rest[at + 1];
 };
-
-/** A seeded generator, so that a sheet's order can be made again. */
-function mulberry32(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function shuffle(items, random) {
   const copy = [...items];
@@ -297,13 +286,29 @@ try {
       }
     }
     const key = { line: plan.line, sizes, sets: {} };
+    const listed = new Set(
+      plan.sets.flatMap((set) =>
+        [
+          ...set.symbols
+            .filter((symbol) => !symbol.absent)
+            .map(({ file }) => file),
+          ...set.distractors,
+        ].map((file) => path.resolve(plan.examples, set.folder, file)),
+      ),
+    );
     for (const set of plan.sets) {
+      if (!/^[A-Z]$/.test(set.name) || Object.hasOwn(key.sets, set.name))
+        throw new Error(`Invalid or repeated set name ${set.name}`);
       const folder = path.join(plan.examples, set.folder);
       const entries = [];
       for (const [at, symbol] of set.symbols.entries()) {
         const id = `${set.name}${String(at + 1)}`;
+        if (symbol.absent && listed.has(path.resolve(folder, symbol.file)))
+          throw new Error(
+            `${symbol.file} is marked absent but appears on a sheet`,
+          );
         await load(id, path.join(folder, symbol.file), set.ink ?? ink);
-        entries.push({ name: id, id, file: symbol.file });
+        entries.push({ name: id, id, ...symbol });
         for (const [size, box] of Object.entries(sizes)) {
           const suffix = plan.sizes ? `-${size}` : (plan.suffix ?? "");
           const data = await call(picture, {
@@ -322,7 +327,11 @@ try {
         await load(name, path.join(folder, file), set.ink ?? ink);
         entries.push({ name, id: null, file });
       }
-      const order = shuffle(entries, random);
+      const order = shuffle(
+        entries.filter((entry) => !entry.absent),
+        random,
+      );
+      if (!order.length) throw new Error(`Set ${set.name} needs candidates`);
       const data = await call(sheet, {
         entries: order.map(({ name }) => ({ name })),
         columns: Math.min(5, order.length),
@@ -332,15 +341,47 @@ try {
         path.join(out, "sheets", `${set.name}.png`),
         Buffer.from(data, "base64"),
       );
+      const clearControl = set.symbols[set.clearControl - 1];
+      if (
+        set.clearControl !== undefined &&
+        (!clearControl || clearControl.absent)
+      )
+        throw new Error(
+          `Set ${set.name}'s clearControl must name an on-sheet symbol`,
+        );
+      const include = [...(set.line?.include ?? [])];
+      if (clearControl && !include.includes(set.clearControl))
+        include.push(set.clearControl);
+      const line = Array.isArray(set.line)
+        ? set.line
+        : sampleSlots(
+            set.symbols.flatMap((symbol, i) =>
+              symbol.absent || i + 1 === set.clearControl ? [] : [i + 1],
+            ),
+            { seed: plan.seed ?? 1, ...set.line, include },
+          );
+      if (
+        line.some(
+          (index) => !Number.isInteger(index) || !set.symbols[index - 1],
+        ) ||
+        (clearControl && !line.includes(set.clearControl))
+      )
+        throw new Error(
+          `Invalid slot order or missing clear control in set ${set.name}`,
+        );
       key.sets[set.name] = {
         folder: set.folder,
         kind: set.kind,
         symbols: Object.fromEntries(
           entries
             .filter(({ id }) => id !== null)
-            .map(({ id, file }, at) => [
+            .map(({ id, file, kind, absent }) => [
               id,
-              { file, kind: set.symbols[at].kind ?? set.kind },
+              {
+                file,
+                kind: kind ?? set.kind,
+                ...(absent ? { absent: true } : {}),
+              },
             ]),
         ),
         sheet: Object.fromEntries(
@@ -349,7 +390,10 @@ try {
             id ?? `distractor:${file}`,
           ]),
         ),
-        line: set.line.map((at) => `${set.name}${String(at)}`),
+        line: line.map((at) => `${set.name}${String(at)}`),
+        clearControl: clearControl
+          ? `${set.name}${set.clearControl}`
+          : undefined,
       };
     }
     if (plan.control !== undefined) {

@@ -4,7 +4,7 @@
 // condition or the answers are. Plain Node.js, on the host.
 //
 //   node brief.mjs <note.png> <sheets dir> <reader dir>
-//       [--enlarged 3] [--layout <layout.json>]
+//       [--enlarged 3] [--layout <layout.json>] [--sealed]
 //
 // Prints the brief, and writes it to <reader dir>/brief.md, so that a reader
 // can be told only to read that file and follow it. The sheets directory
@@ -31,6 +31,7 @@ const flag = (name, fallback) => {
 };
 const enlarged = Number(flag("--enlarged", 1));
 const layoutPath = flag("--layout");
+const sealed = flags.includes("--sealed");
 
 async function inferLines() {
   const files = (await readdir(sheets)).filter((f) => f.endsWith(".png"));
@@ -46,12 +47,21 @@ async function inferLines() {
   return lines;
 }
 
-const lines =
+const lines = (
   layoutPath === undefined
     ? await inferLines()
-    : JSON.parse(await readFile(layoutPath, "utf8")).lines;
-const all = lines.map((line) => line.label);
-await mkdir(readerDir, { recursive: true });
+    : JSON.parse(await readFile(layoutPath, "utf8")).lines
+).filter((line) => line.type !== "run");
+if (!lines.length) throw new Error("No matching lines in the packet");
+const labels = new Set();
+for (const { label, set = label } of lines) {
+  if (!/^[A-Z]$/.test(label) || !/^[A-Z]$/.test(set) || labels.has(label))
+    throw new Error(`Invalid or repeated packet label ${label} for set ${set}`);
+  labels.add(label);
+}
+await mkdir(path.dirname(path.resolve(readerDir)), { recursive: true });
+await mkdir(readerDir, { recursive: !sealed });
+const displayPath = (file) => (sealed ? path.basename(file) : file);
 const notePath = path.resolve(readerDir, "note.png");
 await copyFile(note, notePath);
 const sheetLines = [];
@@ -59,10 +69,11 @@ for (const { label, set = label, symbols } of lines) {
   const from = symbols ? `${set}.png` : "control.png";
   const to = path.resolve(readerDir, `sheet-${label}.png`);
   await copyFile(path.join(sheets, from), to);
-  sheetLines.push(`- Line ${label}: ${to}`);
+  sheetLines.push(`- Line ${label}: ${displayPath(to)}`);
 }
-const view =
-  enlarged > 1
+const view = sealed
+  ? ""
+  : enlarged > 1
     ? `The screenshot is enlarged ${String(enlarged)} times. ` +
       `Each pixel is a ${String(enlarged)} by ${String(enlarged)} block. ` +
       "It shows no more detail than the screen did, only bigger, as when a " +
@@ -73,13 +84,9 @@ const template = await readFile(
   path.join(import.meta.dirname, "reader.md"),
   "utf8",
 );
-const labelText =
-  all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0];
 const brief = template
-  .replace("{NOTE}", notePath)
-  .replace("{VIEW}", view)
-  .replace("{LINES}", String(all.length))
-  .replace("{LABELS}", labelText)
+  .replace("{NOTE}", displayPath(notePath))
+  .replace("{VIEW}", view ? `\n\n${view}` : "")
   .replace("{SHEETS}", sheetLines.join("\n"));
 await writeFile(path.resolve(readerDir, "brief.md"), brief);
 console.log(brief);
