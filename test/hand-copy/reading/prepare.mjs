@@ -21,8 +21,10 @@
 // Everything it writes is made from the examples: keep it as private as they
 // are. key.json names the files; never show it to a reader.
 
+import { execFileSync } from "node:child_process";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fontGuides } from "../pixels.mjs";
 import { Page } from "../cdp.mjs";
 import { mulberry32, sampleSlots } from "../random.mjs";
 
@@ -114,7 +116,7 @@ const defineEncode = () => {
  * it to the drawing area's height, and its ink lies between `top` and
  * `bottom`, the cap height and the baseline as fractions of that height.
  */
-const picture = async ({ name, height, top, bottom }) => {
+const picture = async ({ name, height, top, bottom, pixelated }) => {
   const ink = window.prepInk.get(name);
   const inkHeight = (bottom - top) * height;
   const scale = inkHeight / ink.height;
@@ -126,7 +128,7 @@ const picture = async ({ name, height, top, bottom }) => {
   const context = canvas.getContext("2d");
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, height);
-  context.imageSmoothingEnabled = true;
+  context.imageSmoothingEnabled = !pixelated;
   context.imageSmoothingQuality = "high";
   context.drawImage(
     ink,
@@ -139,7 +141,7 @@ const picture = async ({ name, height, top, bottom }) => {
 };
 
 /** Runs in the page: a numbered sheet of entries, ink or characters. */
-const sheet = async ({ entries, columns, box, font }) => {
+const sheet = async ({ entries, columns, box, font, pixelated }) => {
   const cell = Math.round(box * 1.25);
   const label = 40;
   const rows = Math.ceil(entries.length / columns);
@@ -147,6 +149,7 @@ const sheet = async ({ entries, columns, box, font }) => {
   const context = canvas.getContext("2d");
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingEnabled = !pixelated;
   for (const [index, entry] of entries.entries()) {
     const left = (index % columns) * cell;
     const top = Math.floor(index / columns) * (cell + label);
@@ -232,6 +235,57 @@ const likeness = ({ names, size }) => {
   );
 };
 
+function syllabicsFonts() {
+  const fonts = execFileSync(
+    "fc-list",
+    [":lang=iu", "--format", "%{family}\\n"],
+    { encoding: "utf8" },
+  );
+  return [
+    ...new Set(
+      fonts
+        .trim()
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => line.split(",")[0]),
+    ),
+  ].sort(
+    (a, b) =>
+      Number(!a.includes("Canadian Aboriginal")) -
+        Number(!b.includes("Canadian Aboriginal")) || a.localeCompare(b, "en"),
+  );
+}
+
+async function sheetNumbers(file) {
+  const mapping = (data) => {
+    const [header, ...rows] = data
+      .trimEnd()
+      .split(/\r?\n/)
+      .map((line) => line.split("\t"));
+    const number = header.indexOf("number");
+    const filename = header.indexOf("file");
+    if (number < 0 || filename < 0) return null;
+    return new Map(rows.map((row) => [row[filename], row[number]]));
+  };
+  const names = mapping(await readFile(file, "utf8"));
+  if (names) return names;
+  const namesFile = path.join(path.dirname(file), "names.tsv");
+  const hidden = mapping(await readFile(namesFile, "utf8"));
+  if (!hidden)
+    throw new Error(`No filename mapping in ${file} or ${namesFile}`);
+  return hidden;
+}
+
+if (command === "fonts") {
+  const fonts = syllabicsFonts();
+  if (!fonts.length)
+    throw new Error(
+      "No installed font covers Canadian Aboriginal syllabics (iu)",
+    );
+  console.log(fonts.join("\n"));
+  process.exit(0);
+}
+
 const page = await Page.open();
 const call = (fn, value) => page.evaluate(fn, value);
 const load = async (name, file, ink) =>
@@ -251,17 +305,34 @@ try {
       .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
     for (const file of files) await load(file, path.join(folder, file), ink);
     const scores = await call(likeness, { names: files, size: 48 });
+    const index = flag("index");
+    const numbers = index === undefined ? null : await sheetNumbers(index);
+    if (numbers) console.log("file\tnumber\tother\tother number\tscore\tview");
     for (const [a, file] of files.entries()) {
       const near = files
         .map((other, b) => ({ other, ...scores[a][b] }))
         .filter(({ other }) => other !== file)
         .sort((x, y) => y.score - x.score)
-        .slice(0, top)
-        .map(
+        .slice(0, top);
+      if (numbers) {
+        for (const { other, score, view } of near)
+          console.log(
+            [
+              file,
+              numbers.get(file),
+              other,
+              numbers.get(other),
+              score.toFixed(2),
+              view,
+            ].join("\t"),
+          );
+      } else {
+        const ranked = near.map(
           ({ other, score, view }) =>
             `${other} ${score.toFixed(2)}${view === "" ? "" : ` ${view}`}`,
         );
-      console.log(`${file}\t${near.join("\t")}`);
+        console.log(`${file}\t${ranked.join("\t")}`);
+      }
     }
   } else if (command === "build") {
     const [planFile, out] = rest;
@@ -271,9 +342,24 @@ try {
     await call(defineEncode, null);
     await mkdir(path.join(out, "pictures"), { recursive: true });
     await mkdir(path.join(out, "sheets"), { recursive: true });
-    const sizes = plan.sizes ?? {
-      [plan.suffix ? "line" : "letter"]: plan.line,
-    };
+    let sizes = plan.sizes ?? { [plan.suffix ? "line" : "letter"]: plan.line };
+    if (Array.isArray(sizes)) {
+      if (
+        !sizes.length ||
+        new Set(sizes).size !== sizes.length ||
+        sizes.some((size) => !["letter", "line"].includes(size))
+      )
+        throw new Error("sizes must list letter, line, or both");
+      const { guides } = await page.evaluate(`(async () => {
+        await document.fonts.ready;
+        return (${fontGuides})(192);
+      })()`);
+      const box = {
+        letter: { top: guides.cap / 192, bottom: guides.baseline / 192 },
+        line: { top: guides.ascender / 192, bottom: guides.descender / 192 },
+      };
+      sizes = Object.fromEntries(sizes.map((size) => [size, box[size]]));
+    }
     for (const [size, box] of Object.entries(sizes)) {
       if (
         !["letter", "line"].includes(size) ||
@@ -285,7 +371,7 @@ try {
         );
       }
     }
-    const key = { line: plan.line, sizes, sets: {} };
+    const key = { seed: plan.seed ?? 1, line: plan.line, sizes, sets: {} };
     const listed = new Set(
       plan.sets.flatMap((set) =>
         [
@@ -301,6 +387,9 @@ try {
         throw new Error(`Invalid or repeated set name ${set.name}`);
       const folder = path.join(plan.examples, set.folder);
       const entries = [];
+      const pixelated =
+        rest.includes("--pixelated") ||
+        (set.pixelated ?? plan.pixelated ?? false);
       for (const [at, symbol] of set.symbols.entries()) {
         const id = `${set.name}${String(at + 1)}`;
         if (symbol.absent && listed.has(path.resolve(folder, symbol.file)))
@@ -314,6 +403,7 @@ try {
           const data = await call(picture, {
             name: id,
             height: plan.pictureHeight ?? 600,
+            pixelated,
             ...box,
           });
           await writeFile(
@@ -334,6 +424,7 @@ try {
       if (!order.length) throw new Error(`Set ${set.name} needs candidates`);
       const data = await call(sheet, {
         entries: order.map(({ name }) => ({ name })),
+        pixelated,
         columns: Math.min(5, order.length),
         box: 140,
       });
@@ -349,17 +440,23 @@ try {
         throw new Error(
           `Set ${set.name}'s clearControl must name an on-sheet symbol`,
         );
-      const include = [...(set.line?.include ?? [])];
-      if (clearControl && !include.includes(set.clearControl))
-        include.push(set.clearControl);
-      const line = Array.isArray(set.line)
-        ? set.line
-        : sampleSlots(
-            set.symbols.flatMap((symbol, i) =>
-              symbol.absent || i + 1 === set.clearControl ? [] : [i + 1],
-            ),
-            { seed: plan.seed ?? 1, ...set.line, include },
+      let line = set.line;
+      if (!Array.isArray(line)) {
+        const pool = set.symbols.flatMap((symbol, i) =>
+          symbol.absent || i + 1 === set.clearControl ? [] : [i + 1],
+        );
+        const include = new Set([...pool, ...(line?.include ?? [])]);
+        if (clearControl) include.add(set.clearControl);
+        if (line?.count < include.size)
+          throw new Error(
+            `Set ${set.name} needs a count of at least ${include.size} to show every required item`,
           );
+        line = sampleSlots(pool, {
+          seed: plan.seed ?? 1,
+          ...line,
+          include: [...include],
+        });
+      }
       if (
         line.some(
           (index) => !Number.isInteger(index) || !set.symbols[index - 1],
@@ -397,20 +494,22 @@ try {
       };
     }
     if (plan.control !== undefined) {
+      const font = plan.control.font ?? syllabicsFonts()[0];
+      if (!font) throw new Error("No installed font covers the control line");
       const characters = Array.from(plan.control.characters);
       const order = shuffle(characters, random);
       const data = await call(sheet, {
         entries: order.map((character) => ({ character })),
         columns: Math.min(5, order.length),
         box: 140,
-        font: plan.control.font,
+        font,
       });
       await writeFile(
         path.join(out, "sheets", "control.png"),
         Buffer.from(data, "base64"),
       );
       key.control = {
-        font: plan.control.font,
+        font,
         sheet: Object.fromEntries(
           order.map((character, at) => [String(at + 1), character]),
         ),
@@ -423,7 +522,7 @@ try {
     );
     console.log(`prepared ${String(plan.sets.length)} sets in ${out}`);
   } else {
-    console.error("usage: node prepare.mjs similar|build …");
+    console.error("usage: node prepare.mjs similar|build|fonts …");
     process.exitCode = 2;
   }
 } finally {

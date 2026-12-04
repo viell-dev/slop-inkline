@@ -14,7 +14,7 @@
 //   pixels   a small sign of pixels, with a mark at a fixed height
 //   brush    a few flowing strokes that swell and taper
 //
-// It also writes sheet.png, the set on a dark ground, to look at.
+// It also writes <out dir>-sheet.png, the set on a dark ground, to look at.
 
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -35,7 +35,7 @@ const each = Number(flag("each", 6));
 const size = Number(flag("size", 200));
 const kinds = flag(
   "kinds",
-  "blocks,lattice,dense,pixels,brush,marks,holes,gaps",
+  "blocks,lattice,dense,pixels,brush,marks,holes,gaps,frames,parts,cuts",
 ).split(",");
 if (
   !Number.isSafeInteger(seed) ||
@@ -43,10 +43,14 @@ if (
   each < 1 ||
   !Number.isSafeInteger(size) ||
   size < 1 ||
-  kinds.some((kind) => ["marks", "holes", "gaps"].includes(kind) && size < 32)
+  kinds.some(
+    (kind) =>
+      ["marks", "holes", "gaps", "frames", "parts", "cuts"].includes(kind) &&
+      size < 32,
+  )
 )
   throw new Error(
-    "Expected an integer seed, positive integer each and size, and size at least 32 for marks, holes or gaps",
+    "Expected an integer seed, positive integer each and size, and size at least 32 for the named families",
   );
 if (new Set(kinds).size !== kinds.length)
   throw new Error("Duplicate synthetic kind");
@@ -443,6 +447,82 @@ function gaps(random, side) {
   });
 }
 
+function frames(_random, side) {
+  return ["four crossing lines", "arrow", "diamond", "empty"].map(
+    (feature, i) => {
+      const ink = new Ink(side);
+      const stroke = (x, y, a, b) =>
+        ink.line([x * side, y * side], [a * side, b * side], side * 0.035);
+      stroke(0.13, 0.13, 0.87, 0.13);
+      stroke(0.87, 0.13, 0.87, 0.87);
+      stroke(0.87, 0.87, 0.13, 0.87);
+      stroke(0.13, 0.87, 0.13, 0.13);
+      if (i === 0) {
+        stroke(0.36, 0.5, 0.64, 0.5);
+        stroke(0.5, 0.36, 0.5, 0.64);
+        stroke(0.4, 0.4, 0.6, 0.6);
+        stroke(0.6, 0.4, 0.4, 0.6);
+      } else if (i === 1) {
+        stroke(0.36, 0.5, 0.64, 0.5);
+        stroke(0.55, 0.41, 0.64, 0.5);
+        stroke(0.64, 0.5, 0.55, 0.59);
+      } else if (i === 2) {
+        stroke(0.5, 0.36, 0.64, 0.5);
+        stroke(0.64, 0.5, 0.5, 0.64);
+        stroke(0.5, 0.64, 0.36, 0.5);
+        stroke(0.36, 0.5, 0.5, 0.36);
+      }
+      return { ink, feature };
+    },
+  );
+}
+
+function parts(_random, side) {
+  const size = Math.round(side * 0.27);
+  const top = Math.floor((side - size) / 2);
+  return [
+    ["square", "square"],
+    ["triangle", "triangle"],
+    ["square", "triangle"],
+  ].flatMap((shapes) =>
+    [0.03, 0.1, 0.19].map((fraction) => {
+      const ink = new Ink(side);
+      const gap = Math.round(side * fraction);
+      const left = Math.floor((side - 2 * size - gap) / 2);
+      for (const [part, shape] of shapes.entries()) {
+        const x = left + part * (gap + size);
+        if (shape === "square") ink.fill(x, top, x + size, top + size);
+        else {
+          for (let row = 0; row < size; row++) {
+            const inset = (size - 1 - row) / 2;
+            ink.fill(x + inset, top + row, x + size - inset, top + row + 1);
+          }
+        }
+      }
+      return { ink, feature: `${shapes.join(" and ")}, ${gap} px gap`, gap };
+    }),
+  );
+}
+
+function cuts(_random, side) {
+  return [1, 2, 3].map((count) => {
+    const ink = new Ink(side);
+    const min = Math.round(side * 0.13);
+    const max = side - min;
+    const width = Math.max(1, Math.round(side * 0.03));
+    ink.fill(min, min, max, max);
+    for (let cut = 1; cut <= count; cut++) {
+      const x = Math.round(min + ((max - min) * cut) / (count + 1) - width / 2);
+      ink.fill(x, min, x + width, max, 0);
+    }
+    return {
+      ink,
+      feature: `${count} cut-out ${count === 1 ? "line" : "lines"}`,
+      cuts: count,
+    };
+  });
+}
+
 /** A PNG's bytes, for RGBA pixels. */
 function png(width, height, rgba) {
   const chunk = (type, data) => {
@@ -484,14 +564,25 @@ function symbolPng(ink) {
 }
 
 const made = [];
-const terms = { marks: "secondary mark", holes: "cut-out", gaps: "gap width" };
+const terms = {
+  marks: "secondary mark",
+  holes: "cut-out",
+  gaps: "gap width",
+  frames: "inner mark",
+  parts: "shapes and gap width",
+  cuts: "number of cut-out lines",
+};
 const families = [];
 const maxColumns = Math.max(
-  ...kinds.map((kind) => ({ marks: 5, holes: 3, gaps: 3 })[kind] ?? each),
+  ...kinds.map(
+    (kind) =>
+      ({ marks: 5, holes: 3, gaps: 3, frames: 4, parts: 9, cuts: 3 })[kind] ??
+      each,
+  ),
 );
 for (const [index, kind] of kinds.entries()) {
   const random = mulberry32(seed * 1000 + index);
-  const family = { marks, holes, gaps }[kind];
+  const family = { marks, holes, gaps, frames, parts, cuts }[kind];
   if (family) {
     const members = family(random, size).map(({ ink, ...member }, at) => {
       const name = `${kind}-${String(at + 1).padStart(2, "0")}`;
@@ -557,8 +648,10 @@ for (const { ink, column, row } of made) {
     }
   }
 }
-await writeFile(
-  path.join(out, "sheet.png"),
-  png(sheetWidth, sheetHeight, sheet),
+const sheetPath = flag(
+  "sheet",
+  `${path.normalize(out).replace(/[\\/]$/, "")}-sheet.png`,
 );
+await mkdir(path.dirname(sheetPath), { recursive: true });
+await writeFile(sheetPath, png(sheetWidth, sheetHeight, sheet));
 console.log(`${String(made.length)} synthetic symbols in ${out}`);

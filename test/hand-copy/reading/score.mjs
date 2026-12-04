@@ -23,14 +23,62 @@
 import { readdir, readFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-const [runFile, out] = process.argv.slice(2);
+const [runFile, out, ...args] = process.argv.slice(2);
+if (runFile === "init") {
+  const [dir, ...flags] = args;
+  if (!out || !dir || flags.length < 2 || flags.length % 2 !== 0)
+    throw new Error(
+      "Usage: node score.mjs init <key.json> <dir> --condition <name>=<shot prefix> [...]",
+    );
+  JSON.parse(await readFile(out, "utf8"));
+  const names = new Set();
+  const relative = (file) =>
+    path
+      .relative(path.resolve(dir), path.resolve(file))
+      .split(path.sep)
+      .join("/");
+  const conditions = [];
+  for (let at = 0; at < flags.length; at += 2) {
+    const equals = flags[at + 1].indexOf("=");
+    const name = flags[at + 1].slice(0, equals);
+    const shot = flags[at + 1].slice(equals + 1);
+    if (
+      flags[at] !== "--condition" ||
+      equals < 1 ||
+      !/^[a-z0-9][a-z0-9_-]*$/i.test(name) ||
+      !shot ||
+      names.has(name.toLowerCase())
+    )
+      throw new Error(`Invalid or repeated --condition: ${flags[at + 1]}`);
+    names.add(name.toLowerCase());
+    conditions.push({
+      name,
+      shot: relative(path.resolve(dir, shot)),
+      answers: `answers/${name}`,
+    });
+  }
+  for (const { answers } of conditions) {
+    const folder = path.join(dir, answers);
+    await mkdir(folder, { recursive: true });
+    if ((await readdir(folder)).length !== 0)
+      throw new Error(`Answers folder is in use: ${folder}`);
+  }
+  const file = path.join(dir, "run.json");
+  await writeFile(
+    file,
+    JSON.stringify({ key: relative(out), conditions }, null, 2) + "\n",
+    { flag: "wx" },
+  );
+  console.log(file);
+  process.exit(0);
+}
 if (runFile === undefined || out === undefined) {
   console.error("usage: node score.mjs <run.json> <out dir>");
   process.exit(2);
 }
 const base = path.dirname(runFile);
 const run = JSON.parse(await readFile(runFile, "utf8"));
-const key = JSON.parse(await readFile(path.join(base, run.key), "utf8"));
+const key = JSON.parse(await readFile(path.resolve(base, run.key), "utf8"));
 
 /** Edit distance, for the codes read back. */
 function distance(a, b) {
@@ -100,12 +148,13 @@ function tally(groups, fields, right, all) {
 }
 
 const rows = [];
+const itemCounts = [];
 const conditionSummaries = [];
 for (const condition of run.conditions) {
   const shot = JSON.parse(
-    await readFile(path.join(base, `${condition.shot}.json`), "utf8"),
+    await readFile(path.resolve(base, `${condition.shot}.json`), "utf8"),
   );
-  const answerDir = path.join(base, condition.answers);
+  const answerDir = path.resolve(base, condition.answers);
   const readerFiles = (await readdir(answerDir))
     .filter((file) => file.endsWith(".json"))
     .sort();
@@ -159,6 +208,18 @@ for (const condition of run.conditions) {
       }
     }
     const items = set === undefined ? line.characters : line.symbols;
+    for (const reader of readers) {
+      const provided = reader.answers[label]?.symbols;
+      const actual = Array.isArray(provided) ? provided.length : 0;
+      if (actual !== items.length)
+        itemCounts.push([
+          condition.name,
+          reader.name,
+          label,
+          items.length,
+          actual,
+        ]);
+    }
     for (const [slot, measured] of items.entries()) {
       const truthId = measured.id ?? truthIds[slot];
       const absent = set?.symbols[truthId]?.absent === true;
@@ -439,6 +500,15 @@ const lines = [
       s.notes,
     ]),
   ),
+  "## Items counted",
+  "",
+  ...table(
+    ["Condition", "Reader", "Line", "Items shown", "Answers given"],
+    itemCounts,
+  ),
+  ...(itemCounts.length
+    ? []
+    : ["Every scored line had the expected number of answers.", ""]),
   ...groups("By unique symbol", "unique", ["Symbol"], "Right"),
   ...groups("By set", "sets", [], "Right"),
   ...groups("Absent items", "absent", ["Symbol"], "Answered 0"),

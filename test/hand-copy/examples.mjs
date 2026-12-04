@@ -33,6 +33,7 @@ const box = Number(flag("box", 240));
 const columns = Number(flag("columns", 6));
 const rows = Number(flag("rows", 4));
 const pixelated = flags.includes("--pixelated");
+const hideNames = flags.includes("--hide-names");
 const match = new RegExp(flag("match", ""), "u");
 const limit = Number(flag("limit", Infinity));
 
@@ -117,7 +118,10 @@ try {
     .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
     .slice(0, limit);
   const width = String(files.length).length;
-  const index = ["number\tfile\twidth\theight"];
+  const index = [
+    hideNames ? "number\twidth\theight" : "number\tfile\twidth\theight",
+  ];
+  const fileNames = ["number\tfile"];
   const names = [];
   for (const [at, file] of files.entries()) {
     const name = String(at + 1).padStart(Math.max(2, width), "0");
@@ -133,11 +137,14 @@ try {
       Buffer.from(flat.base64, "base64"),
     );
     index.push(
-      `${name}\t${file}\t${String(flat.width)}\t${String(flat.height)}`,
+      `${name}\t${hideNames ? "" : `${file}\t`}${String(flat.width)}\t${String(flat.height)}`,
     );
+    fileNames.push(`${name}\t${file}`);
     names.push(name);
   }
   await writeFile(path.join(out, "index.tsv"), `${index.join("\n")}\n`);
+  if (hideNames)
+    await writeFile(path.join(out, "names.tsv"), `${fileNames.join("\n")}\n`);
   const each = columns * rows;
   for (let first = 0; first < names.length; first += each) {
     const data = await call(sheet, {

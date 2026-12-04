@@ -27,14 +27,14 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Page } from "../cdp.mjs";
-import { capture } from "../hand.mjs";
+import { capture, Hand, movePointer } from "../hand.mjs";
 import {
   pixelMethod,
   position,
   savedSymbols,
   withMeasurement,
 } from "../pixels.mjs";
-import { sampleSlots } from "../random.mjs";
+import { mulberry32, sampleSlots } from "../random.mjs";
 
 const [command, argument, ...flags] = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -42,7 +42,66 @@ const flag = (name, fallback) => {
   return at === -1 ? fallback : flags[at + 1];
 };
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const layoutFile = "/out/reading-layout.json";
+const layoutFile = "/tmp/hand-reading-layout.json";
+const startFile = "/tmp/hand-reading-start.json";
+
+async function readJson(file, fallback) {
+  try {
+    return JSON.parse(await readFile(file, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT" && fallback !== undefined) return fallback;
+    throw error;
+  }
+}
+
+if (command === "layout") {
+  const [copyFile] = flags;
+  if (!argument || !copyFile)
+    throw new Error("layout needs a key and a copies file");
+  const key = await readJson(argument);
+  const copies = await readJson(copyFile);
+  const random = mulberry32(key.seed ?? 1);
+  const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const code = () =>
+    Array.from(
+      { length: 4 },
+      () => alphabet[Math.floor(random() * alphabet.length)],
+    ).join("");
+  const lines = Object.entries(key.sets).map(([label, set]) => ({
+    label,
+    set: label,
+    code: code(),
+    symbols: set.line.map((id) => {
+      if (
+        !Object.hasOwn(copies, id) ||
+        typeof copies[id]?.name !== "string" ||
+        copies[id].name.length === 0
+      )
+        throw new Error(`Missing saved copy for ${id}`);
+      return { ...copies[id], id };
+    }),
+  }));
+  if (key.control) {
+    const label = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ").find(
+      (id) => !Object.hasOwn(key.sets, id),
+    );
+    if (!label) throw new Error("No line label left for the font control");
+    lines.push({ label, code: code(), characters: key.control.line.join("") });
+  }
+  const output =
+    JSON.stringify({ path: "Reading test.md", lines }, null, 2) + "\n";
+  const out = flag("out");
+  if (out) {
+    await mkdir(path.dirname(out), { recursive: true });
+    await writeFile(out, output);
+  }
+  await new Promise((resolve, reject) => {
+    process.stdout.write(output, (error) =>
+      error ? reject(error) : resolve(),
+    );
+  });
+  process.exit(0);
+}
 
 const page = await Page.open();
 const evaluate = (code) => page.evaluate(code);
@@ -63,7 +122,7 @@ const settle = async (ms = 600) => {
 
 /** Runs in the page: writes the note and opens it in Reading view. */
 const writeNote = async ({ path, lines, template, embedSize }) => {
-  const vaultNames = app.vault.getFiles().map((file) => file.name);
+  const vaultNames = window.app.vault.getFiles().map((file) => file.name);
   const nameOf = (slot) => (typeof slot === "string" ? slot : slot.name);
   for (const line of lines) {
     if (!line.symbols) continue;
@@ -110,14 +169,14 @@ const writeNote = async ({ path, lines, template, embedSize }) => {
       return out;
     })
     .join("\n\n");
-  let file = app.vault.getFileByPath(path);
+  let file = window.app.vault.getFileByPath(path);
   const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
-  if (folder !== "" && app.vault.getFolderByPath(folder) === null) {
-    await app.vault.createFolder(folder);
+  if (folder !== "" && window.app.vault.getFolderByPath(folder) === null) {
+    await window.app.vault.createFolder(folder);
   }
-  if (file === null) file = await app.vault.create(path, `${text}\n`);
-  else await app.vault.modify(file, `${text}\n`);
-  const leaf = app.workspace.getLeaf(false);
+  if (file === null) file = await window.app.vault.create(path, `${text}\n`);
+  else await window.app.vault.modify(file, `${text}\n`);
+  const leaf = window.app.workspace.getLeaf(false);
   await leaf.openFile(file, { state: { mode: "preview" } });
   return text;
 };
@@ -153,7 +212,9 @@ function resolveLayout(layout) {
 
 async function saveLayout(layout) {
   const text = await call(writeNote, layout);
-  await writeFile(layoutFile, JSON.stringify(layout, null, 2) + "\n");
+  const json = JSON.stringify(layout, null, 2) + "\n";
+  await writeFile(layoutFile, json);
+  await writeFile("/out/reading-layout.json", json);
   return text;
 }
 
@@ -161,12 +222,14 @@ async function saveLayout(layout) {
 const setCondition = async (condition) => {
   if (condition.fontSize !== undefined) {
     // Obsidian keeps the text size per device, as Appearance sets it.
-    app.setBaseFontSize(condition.fontSize);
+    window.app.setBaseFontSize(condition.fontSize);
   }
   if (condition.theme !== undefined) {
-    app.changeTheme(condition.theme === "dark" ? "obsidian" : "moonstone");
+    window.app.changeTheme(
+      condition.theme === "dark" ? "obsidian" : "moonstone",
+    );
   }
-  const tab = app.plugins.plugins.inkline.settingTab;
+  const tab = window.app.plugins.plugins.inkline.settingTab;
   if (condition.symbolScale !== undefined) {
     await tab.setControlValue("symbolScale", condition.symbolScale);
   }
@@ -174,12 +237,88 @@ const setCondition = async (condition) => {
     await tab.setControlValue("textColor", condition.textColor);
   }
   return {
-    fontSize: app.getBaseFontSize(),
+    fontSize: window.app.getBaseFontSize(),
     theme: document.body.classList.contains("theme-dark") ? "dark" : "light",
     symbolScale: tab.getControlValue("symbolScale"),
     textColor: tab.getControlValue("textColor"),
   };
 };
+
+async function rememberStart() {
+  const layout = await readJson(layoutFile, {});
+  const before = {
+    ...(await call(setCondition, {})),
+    embedSize: layout.embedSize ?? null,
+  };
+  await writeFile(startFile, JSON.stringify(before), { flag: "wx" }).catch(
+    (error) => {
+      if (error.code !== "EEXIST") throw error;
+    },
+  );
+  return { before, layout };
+}
+
+const openForEdit = async (path) => {
+  const file = window.app.vault.getFileByPath(path);
+  if (!file || file.extension !== "md")
+    throw new Error(`No note named ${path}`);
+  const leaf = window.app.workspace.getLeaf(false);
+  await leaf.openFile(file, {
+    active: true,
+    state: { mode: "source", source: false },
+  });
+  const editor = leaf.view.editor;
+  if (!editor || leaf.view.getMode() !== "source")
+    throw new Error(`Could not open ${path} for editing`);
+  editor.setCursor(editor.offsetToPos(editor.getValue().length));
+  editor.focus();
+  return editor.getLine(editor.lastLine()) !== "";
+};
+
+const caretInNote = (path) => {
+  const leaf = window.app.workspace.activeLeaf;
+  const root = leaf?.view.containerEl;
+  if (leaf?.view.file?.path !== path || !root.querySelector(".is-live-preview"))
+    throw new Error(`Could not open ${path} in Live Preview`);
+  const line = root.querySelector(".cm-active.cm-line");
+  if (!line) throw new Error(`Could not locate the cursor in ${path}`);
+  const r = line.getBoundingClientRect();
+  return { path, at: [r.left + 5, r.top + r.height / 2] };
+};
+
+async function clearHover() {
+  const at = await call(() => {
+    const reading = document.querySelector(
+      ".workspace-leaf.mod-active .markdown-reading-view",
+    );
+    if (!reading) throw new Error("Open a test note in Reading view");
+    const { left, right, top, bottom } = reading.getBoundingClientRect();
+    for (const x of [left + 6, right - 18, (left + right) / 2]) {
+      for (const y of [bottom - 14, top + 8, (top + bottom) / 2]) {
+        const element = document.elementFromPoint(x, y);
+        if (
+          reading.contains(element) &&
+          !element.closest("p, a, button, img, [title], [aria-label]")
+        )
+          return [x, y];
+      }
+    }
+    throw new Error("No empty point in the reading view for the pointer");
+  });
+  await movePointer(page, at);
+  for (let i = 0; i < 30; i++) {
+    await pause(50);
+    const shown = await call(() =>
+      [...document.querySelectorAll(".tooltip")].some(
+        (tip) =>
+          tip.getBoundingClientRect().width > 0 &&
+          getComputedStyle(tip).opacity !== "0",
+      ),
+    );
+    if (!shown) return;
+  }
+  throw new Error("A hover label is still visible");
+}
 
 /** Runs in the page: where the lines, symbols, and codes are, in CSS px. */
 const locate = (layout) => {
@@ -187,7 +326,7 @@ const locate = (layout) => {
     ".workspace-leaf.mod-active .markdown-reading-view",
   );
   if (!view) throw new Error("Open a test note in Reading view");
-  if (layout.path !== app.workspace.getActiveFile()?.path)
+  if (layout.path !== window.app.workspace.getActiveFile()?.path)
     throw new Error(`Open ${layout.path} in Reading view`);
   const paragraphs = [...view.querySelectorAll(".markdown-preview-sizer p")];
   const rect = (r) => ({ x: r.x, y: r.y, w: r.width, h: r.height });
@@ -287,7 +426,10 @@ const locate = (layout) => {
  * to the ink's; then, on the pixels at least half ink, the ink's box, how
  * much of it is ink, the stroke widths, and the enclosed spaces.
  */
-const measure = async ({ base64, regions, ground: given, enlarge }) => {
+const measure = async (
+  { base64, regions, ground: given, enlarge },
+  measureMask,
+) => {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   const bitmap = await createImageBitmap(new Blob([bytes]));
   const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -386,26 +528,34 @@ const parseColor = (text) =>
 try {
   if (command === "note") {
     const layout = resolveLayout(JSON.parse(await readFile(argument, "utf8")));
+    await rememberStart();
     console.log(await saveLayout(layout));
     await settle(1000);
+  } else if (command === "edit") {
+    const file = argument ?? "Welcome.md";
+    if (await call(openForEdit, file)) await new Hand(page).key("Enter");
+    await settle(100);
+    console.log(JSON.stringify(await call(caretInNote, file)));
   } else if (command === "condition") {
-    const condition = JSON.parse(argument);
-    if (condition.embedSize !== undefined) {
-      const size = condition.embedSize;
+    const { before, layout } = await rememberStart();
+    const condition =
+      argument === "--reset" ? await readJson(startFile) : JSON.parse(argument);
+    const size = condition.embedSize;
+    if (size !== undefined && size !== before.embedSize) {
       if (size !== null && !/^[1-9]\d*(x[1-9]\d*)?$/.test(String(size)))
         throw new Error(
           "embedSize must be a positive width, a widthxheight string, or null",
         );
-      const layout = JSON.parse(await readFile(layoutFile, "utf8"));
+      if (!layout.lines)
+        throw new Error("Open a test note before setting embedSize");
       await saveLayout({ ...layout, embedSize: size });
     }
-    console.log(
-      JSON.stringify({
-        ...(await call(setCondition, condition)),
-        embedSize: condition.embedSize,
-      }),
-    );
+    const after = {
+      ...(await call(setCondition, condition)),
+      embedSize: size === undefined ? before.embedSize : size,
+    };
     await settle(1000);
+    console.log(JSON.stringify({ before, after }));
   } else if (command === "shoot") {
     const prefix = argument;
     const dpr = Number(flag("dpr", 1));
@@ -433,6 +583,7 @@ try {
     }
     try {
       await settle(1200);
+      await clearHover();
       const layout = JSON.parse(await readFile(layoutFile, "utf8"));
       const where = await call(locate, layout);
       if (where.lines.length === 0)
@@ -603,8 +754,31 @@ try {
         }
         return out;
       });
+      const wraps = lines.flatMap((line) =>
+        (line.neighbours ?? [])
+          .filter((pair) => pair.wraps)
+          .map(({ from, to }) => ({ line: line.label, from, to })),
+      );
+      const resolved = {
+        ...layout,
+        slots: lines.flatMap((line) =>
+          line.symbols.map((slot) => ({
+            line: line.label,
+            slot: slot.slot,
+            id: slot.id ?? null,
+            name: slot.name,
+            method: slot.method ?? null,
+            size: slot.size ?? null,
+          })),
+        ),
+      };
+      await writeFile(
+        `${prefix}.layout.json`,
+        JSON.stringify(resolved, null, 2) + "\n",
+      );
       const record = {
         pixelMethod,
+        wraps,
         condition: {
           ...condition,
           embedSize: layout.embedSize ?? null,
@@ -619,11 +793,15 @@ try {
         `${prefix}.png ${String(measured.width)}x${String(measured.height)} ` +
           `at ${String(where.dpr)}x`,
       );
+      for (const wrap of wraps)
+        console.log(
+          `Run line ${wrap.line} wrapped between items ${wrap.from} and ${wrap.to} (new row at item ${wrap.to}).`,
+        );
     } finally {
       if (dpr !== 1) await page.send("Emulation.clearDeviceMetricsOverride");
     }
   } else {
-    console.error("usage: node page.mjs note|condition|shoot …");
+    console.error("usage: node page.mjs layout|note|edit|condition|shoot …");
     process.exitCode = 2;
   }
 } finally {
