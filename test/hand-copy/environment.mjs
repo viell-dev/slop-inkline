@@ -70,7 +70,7 @@ async function renderedFonts(page, selector, appearance) {
 const page = await Page.open();
 try {
   const record = await page.evaluate(() => {
-    const plugin = app.plugins.plugins.inkline;
+    const plugin = window.app.plugins.plugins.inkline;
     if (!plugin) throw new Error("Inkline is not loaded");
     const keys = [
       "trigger",
@@ -95,8 +95,17 @@ try {
     const electron =
       globalThis.process?.versions?.electron ??
       navigator.userAgent.match(/Electron\/([^ ]+)/)?.[1];
+    const fontSource = getComputedStyle(document.body);
+    // Obsidian uses the literal family "??" for an unset override or theme.
+    const fontSetting = (key) => {
+      const value = fontSource.getPropertyValue(key).trim();
+      return value === '"??"' ? null : value || null;
+    };
+    const compiledFamily = text
+      ? style.fontFamily
+      : style.getPropertyValue("--font-text").trim();
     return {
-      dir: `${app.vault.adapter.getBasePath()}/${plugin.manifest.dir}`,
+      dir: `${window.app.vault.adapter.getBasePath()}/${plugin.manifest.dir}`,
       plugin: { version: plugin.manifest.version },
       obsidian: {
         version: navigator.userAgent.match(/Obsidian\/([^ ]+)/i)?.[1],
@@ -107,12 +116,14 @@ try {
         theme: document.body.classList.contains("theme-dark")
           ? "dark"
           : "light",
-        cssTheme: app.customCss?.theme ?? "",
-        baseTextSize: app.getBaseFontSize(),
-        textSize: text ? parseFloat(style.fontSize) : app.getBaseFontSize(),
-        fontFamily: text
-          ? style.fontFamily
-          : style.getPropertyValue("--font-text").trim(),
+        cssTheme: window.app.customCss?.theme ?? "",
+        baseTextSize: window.app.getBaseFontSize(),
+        textSize: text
+          ? parseFloat(style.fontSize)
+          : window.app.getBaseFontSize(),
+        fontFamily: compiledFamily.replace(/"\?\?",\s*/g, ""),
+        configuredFont: fontSetting("--font-text-override"),
+        themeFont: fontSetting("--font-text-theme"),
       },
       settings: Object.fromEntries(
         keys.map((key) => [key, plugin.settingTab.getControlValue(key)]),

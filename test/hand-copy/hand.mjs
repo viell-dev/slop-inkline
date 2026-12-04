@@ -33,9 +33,10 @@
 // hand stays where it was put down. Each run is also appended to HAND_LOG
 // (/out/hand-log.jsonl), when its folder exists, to count what a symbol cost.
 
-import { appendFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Page } from "./cdp.mjs";
+import { waitForScreen } from "./screen.mjs";
 
 const statePath = process.env.HAND_STATE ?? "/tmp/hand-state.json";
 const logPath = process.env.HAND_LOG ?? "/out/hand-log.jsonl";
@@ -483,6 +484,26 @@ export async function shot(page, { shot, look, clip, scale, step = 10 }) {
   await writeFile(file, Buffer.from(data, "base64"));
 }
 
+async function readState() {
+  try {
+    return JSON.parse(await readFile(statePath, "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    return null;
+  }
+}
+
+export async function movePointer(page, at) {
+  const state = await readState();
+  const hand = new Hand(page);
+  await page.send("Input.dispatchMouseEvent", {
+    type: "mouseMoved",
+    x: at[0],
+    y: at[1],
+  });
+  await writeFile(statePath, JSON.stringify({ ...hand.state, ...state, at }));
+}
+
 if (import.meta.main) {
   const argument = process.argv[2];
   if (argument === undefined) {
@@ -504,23 +525,71 @@ if (import.meta.main) {
   );
   const page = await Page.open();
   const hand = new Hand(page);
-  try {
-    hand.restore(JSON.parse(await readFile(statePath, "utf8")));
-  } catch {
-    // A first run starts with the defaults.
-  }
-  const started = Date.now();
+  const state = await readState();
+  if (state) hand.restore(state);
+  let label = state?.label ?? null;
+  let started = Date.now();
+  let completed = [];
+  let buttonUndos = 0;
+  const records = [];
   const results = [];
+  function record() {
+    const ended = Date.now();
+    const counts = {};
+    for (const action of completed) {
+      const kind = Object.keys(action)[0];
+      counts[kind] = (counts[kind] ?? 0) + 1;
+    }
+    if (buttonUndos) counts.undoButton = buttonUndos;
+    records.push({
+      label,
+      at: new Date(started).toISOString(),
+      ms: ended - started,
+      counts,
+      actions: completed,
+    });
+    started = ended;
+    completed = [];
+    buttonUndos = 0;
+  }
   try {
     for (const action of actions) {
+      if ("label" in action) {
+        if (
+          action.label !== null &&
+          (typeof action.label !== "string" ||
+            !action.label.trim() ||
+            /[\t\r\n]/.test(action.label) ||
+            action.label === "(none)")
+        )
+          throw new Error("label must be a nonempty single-line name or null");
+        if (completed.length > 0) record();
+        label = action.label;
+        started = Date.now();
+        continue;
+      }
       if ("shot" in action || "look" in action) await shot(page, action);
       else if ("move" in action) await hand.move(action.move);
       else if ("wheel" in action) await hand.wheel(action.wheel, action.deltaY);
-      else if ("click" in action) await hand.click(action.click, action.count);
-      else if ("stroke" in action)
+      else if ("click" in action) {
+        const at = action.click === "here" ? hand.state.at : action.click;
+        const undoButton = await page.evaluate(
+          ([x, y]) =>
+            Boolean(
+              document
+                .elementFromPoint(x, y)
+                ?.closest('button[data-inkline-button="undo"]:not(:disabled)'),
+            ),
+          at,
+        );
+        await hand.click(action.click, action.count);
+        if (undoButton) buttonUndos += action.count ?? 1;
+      } else if ("stroke" in action)
         await hand.stroke(action.stroke, action.shift);
       else if ("key" in action) await hand.key(action.key);
       else if ("type" in action) await hand.type(action.type);
+      else if ("waitFor" in action)
+        results.push(await waitForScreen(page, action.waitFor, action.timeout));
       else if ("wait" in action) await pause(action.wait);
       else if ("hand" in action) hand.set(action.hand);
       else if ("clipboard" in action) {
@@ -536,29 +605,18 @@ if (import.meta.main) {
       } else if ("eval" in action) {
         results.push(await page.evaluate(action.eval));
       } else throw new Error(`unknown action ${JSON.stringify(action)}`);
+      completed.push(action);
     }
   } finally {
+    record();
     page.close();
-    await writeFile(statePath, JSON.stringify(hand.state));
-    try {
-      await stat(path.dirname(logPath));
-      const counts = {};
-      for (const action of actions) {
-        const kind = Object.keys(action)[0];
-        counts[kind] = (counts[kind] ?? 0) + 1;
-      }
-      await appendFile(
-        logPath,
-        `${JSON.stringify({
-          at: new Date(started).toISOString(),
-          ms: Date.now() - started,
-          counts,
-          actions,
-        })}\n`,
-      );
-    } catch {
-      // No folder for the log: nothing is kept.
-    }
+    await writeFile(statePath, JSON.stringify({ ...hand.state, label }));
+    await appendFile(
+      logPath,
+      records.map((entry) => JSON.stringify(entry)).join("\n") + "\n",
+    ).catch((error) => {
+      if (error.code !== "ENOENT") throw error;
+    });
   }
   if (results.length > 0) console.log(JSON.stringify(results, null, 1));
 }

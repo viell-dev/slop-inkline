@@ -28,16 +28,10 @@ npx obsidian-launcher launch --copy \
   "$vault" -- \
   --remote-debugging-port=9222 --no-sandbox --disable-dev-shm-usage
 
-# The launcher returns once Obsidian is started, so wait for its window, and
-# then stay up for as long as the container does.
-tries=0
-until node -e 'fetch("http://127.0.0.1:9222/json/list").then(async (r) => process.exit((await r.json()).some((t) => t.type === "page" && t.url.startsWith("app://")) ? 0 : 1), () => process.exit(1))'; do
-  tries=$((tries + 1))
-  if [ "$tries" -gt 120 ]; then
-    echo "Obsidian did not open a window" >&2
-    exit 1
-  fi
-  sleep 0.5
-done
+# Bound the whole wait, including a stalled debugging connection.
+timeout 90s node /hc/ready.mjs || {
+  echo "Timed out waiting for Obsidian's window and the loaded Inkline plugin" >&2
+  exit 1
+}
 echo "hand session ready"
 exec sleep infinity

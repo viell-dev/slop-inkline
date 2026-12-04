@@ -1,34 +1,40 @@
-// Copies every symbol saved in the session's vault to a folder under /out,
-// so that the copies outlive the session.
+// Copies saved symbols and notes before the disposable vault goes away.
 //
 //   node keep.mjs [<out dir>]        (default /out/symbols)
 //
-// Prints the copied files, one a line, relative to the vault.
 import { cp, mkdir, readdir } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { Page } from "./cdp.mjs";
 
 const outDir = process.argv[2] ?? "/out/symbols";
 
-const symbolFiles = async (dir) => {
+const filesIn = async (dir) => {
   const found = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     if (entry.name.startsWith(".")) continue;
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) found.push(...(await symbolFiles(path)));
-    else if (entry.name.endsWith(".ink.png")) found.push(path);
+    const file = join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...(await filesIn(file)));
+    else if (entry.isFile() && /(?:\.ink\.png|\.md)$/i.test(entry.name))
+      found.push(file);
   }
   return found;
 };
 
 const page = await Page.open();
-const vault = await page.evaluate("app.vault.adapter.getBasePath()");
-await page.close();
+let vault;
+try {
+  vault = await page.evaluate("app.vault.adapter.getBasePath()");
+} finally {
+  page.close();
+}
 
-for (const file of await symbolFiles(vault)) {
+const counts = { symbols: 0, notes: 0 };
+for (const file of await filesIn(vault)) {
   const name = relative(vault, file);
-  const target = join(outDir, name);
+  const kind = /\.md$/i.test(file) ? "notes" : "symbols";
+  const target = join(kind === "notes" ? "/out/notes" : outDir, name);
   await mkdir(dirname(target), { recursive: true });
   await cp(file, target);
-  console.log(name);
+  counts[kind]++;
 }
+console.log(`Copied ${counts.symbols} symbols and ${counts.notes} notes.`);

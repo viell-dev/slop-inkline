@@ -26,12 +26,33 @@ import path from "node:path";
 const [command, name, ...rest] = process.argv.slice(2);
 if (command === undefined || name === undefined) {
   console.error(
-    "usage: node session.mjs start|env|hand|examples|run|stop <name> …",
+    "usage: node session.mjs start|env|geometry|hand|examples|run|stop <name> …",
   );
   process.exit(2);
 }
 const container = `inkline-hand-${name}`;
 const here = import.meta.dirname;
+
+// MSYS rewrites absolute container paths before Windows Node receives them.
+// Only arguments bound for Docker exec need to be restored.
+const gitRoot = (process.env.EXEPATH || process.env.MSYSTEM_PREFIX)
+  ?.replaceAll("\\", "/")
+  .replace(/\/$/, "")
+  .replace(/\/(?:bin|mingw64|mingw32|ucrt64|clang64|usr)$/i, "");
+function containerArg(arg) {
+  if (process.platform !== "win32" || !process.env.MSYSTEM || !gitRoot)
+    return arg;
+  const normalized = arg.replaceAll("\\", "/");
+  const prefix = /^(?:@|[^=/]+=)/.exec(normalized)?.[0] ?? "";
+  if (
+    normalized
+      .slice(prefix.length)
+      .toLowerCase()
+      .startsWith(gitRoot.toLowerCase() + "/")
+  )
+    return prefix + normalized.slice(prefix.length + gitRoot.length);
+  return arg;
+}
 
 const docker = (args, options = {}) => {
   const result = spawnSync("docker", args, { stdio: "inherit", ...options });
@@ -96,7 +117,7 @@ if (command === "start") {
   ];
   let status = docker(args, { stdio: ["ignore", "ignore", "inherit"] });
   if (status !== 0) process.exit(status);
-  // The session says when Obsidian's window is there.
+  // The entrypoint reports readiness only after Inkline has loaded.
   const until = Date.now() + 180_000;
   for (;;) {
     const logs = spawnSync("docker", ["logs", container], { encoding: "utf8" });
@@ -106,13 +127,15 @@ if (command === "start") {
       ["inspect", "--format", "{{.State.Running}}", container],
       { encoding: "utf8" },
     );
-    if (state.stdout.trim() !== "true" || Date.now() > until) {
-      console.error(`${container} did not get ready:`);
+    if (state.stdout?.trim() !== "true" || Date.now() > until) {
+      console.error(
+        `${container} did not get ready within 180 seconds or exited before Inkline loaded:`,
+      );
       console.error(`${logs.stdout}${logs.stderr}`);
       status = 1;
       break;
     }
-    spawnSync("docker", ["exec", container, "sleep", "1"]);
+    await new Promise((resolve) => setTimeout(resolve, 750));
   }
   if (status === 0) console.log(`${container} is ready; /out is ${outDir}`);
   process.exit(status);
@@ -155,6 +178,12 @@ if (command === "env") {
   process.exit(0);
 }
 
+if (command === "geometry") {
+  process.exit(
+    docker(["exec", container, "node", "/hc/geometry.mjs", ...rest]),
+  );
+}
+
 if (command === "hand") {
   const source = rest[0];
   if (source === undefined) throw new Error("hand needs a file or -");
@@ -180,7 +209,7 @@ if (command === "examples") {
       "/hc/examples.mjs",
       folder === "." ? "/examples" : `/examples/${folder}`,
       `/out/${outName}`,
-      ...flags,
+      ...flags.map(containerArg),
     ]),
   );
 }
@@ -196,7 +225,7 @@ if (command === "run") {
       "--workdir",
       "/hc",
       container,
-      ...args,
+      ...args.map(containerArg),
     ]),
   );
 }
