@@ -4,10 +4,6 @@ These tools run Inkline in a disposable Obsidian vault. They send pointer and
 key input, prepare example pictures, replay drawings, and measure symbols in
 notes. They require Node.js 24 and Docker. The tools use Node's built-ins.
 
-Keep example pictures and anything made from them in a private output folder.
-Draw and save through the editor with pointer and key input. Use page evaluation
-for setup and measurements.
-
 ## session.mjs
 
 Run this launcher on the host. Build the base image from the repository root.
@@ -22,6 +18,9 @@ node test/hand-copy/session.mjs start <name> --out <dir> --examples <dir>
   tools read-only at `/hc`. Edits to the tools are live.
 - `--examples <dir>` mounts a folder read-only at `/examples`.
 - `--image <tag>` selects the image. Default is `inkline-hand:base`.
+- `--plugin <dir>` mounts a built plugin read-only and loads it into the vault.
+  The folder must contain `main.js`, `manifest.json`, and `styles.css`. Without
+  this flag the session uses the build in the image.
 - `--screen <width>x<height>x<depth>` sets the virtual display. Default is
   `1600x1000x24`, which gives a 1594 by 976 CSS-pixel window at pixel ratio 1.
 - `hand <name> <file.json>` sends a host action file to `hand.mjs`. Use `-` to
@@ -30,6 +29,12 @@ node test/hand-copy/session.mjs start <name> --out <dir> --examples <dir>
   subfolder and writes to `/out/<output>`. Use `.` for `/examples`.
 - `run <name> [--stdin] <command> [args...]` runs in `/hc` inside the session.
   Use `--stdin` before the command to pipe input into it.
+- `env <name> [--out <file>]` prints JSON and optionally writes it to a host
+  file. It records the tool checkout's commit and dirty status, image tag and
+  ID, the loaded Inkline version and SHA-256 of every file in its vault plugin
+  directory, Obsidian and Electron versions, window size in CSS pixels and pixel
+  ratio, theme, text size, computed font family, actual fonts rendered in a
+  sample from the active note, and Inkline's settings.
 - `stop <name>` removes the container and its temporary vault. The mounted
   output remains on the host.
 
@@ -138,11 +143,16 @@ node test/hand-copy/synthetic.mjs <out dir> [flags]
 ```
 
 - `--seed` sets the random seed (default 1).
-- `--each` sets the number of pictures of each kind (default 6).
+- `--each` sets the number of pictures for the five original kinds (default 6).
+  Each of the other kinds produces one complete family.
 - `--size` sets the side of each square PNG in pixels (default 200).
-- `--kinds` takes a comma-separated list. The default contains all five kinds:
+- `--kinds` takes a comma-separated list. The default contains all eight kinds:
   `blocks` (cut-outs), `lattice` (related line shapes), `dense` (many strokes),
-  `pixels` (small pixel shapes), and `brush` (tapered strokes).
+  `pixels` (small pixel shapes), `brush` (tapered strokes), `marks` (thin lines
+  with no mark, a dot, or one to three ticks), `holes` (a block with no cut-out,
+  a small hole, or a notch), and `gaps` (one gap at three widths). The last
+  three need a side of at least 32 px. `families.json` records the seed and
+  size, their members, and which feature changes.
 
 ## replay.mjs
 
@@ -202,22 +212,66 @@ the surface's centre and y zero at the baseline. Positive y goes up. Tools are
 `"fill": true`. A pen or eraser needs at least one point. `{"undo": true}`
 undoes a preceding stroke. A plan must leave ink to save.
 
-The condition sets the seed, positive wobble, positive speed, Grid on or off,
+The condition sets the seed, nonnegative wobble, positive speed, Grid on or off,
 Grid size from 2 to 10, and Zoom on or off. Optional `brush` (`S`, `M`, `L`,
-`XL`) and `shift` override each stroke's choice.
+`XL`) and `shift` override each stroke's choice. Wobble 0 is the steady-hand
+control.
 
 Optional `place` is `"letter"` (cap to baseline), `"line"` (ascender to
 descender), or `{"top": "xheight", "bottom": "baseline"}`. Custom guide names
 are `ascender`, `cap`, `xheight`, `baseline`, and `descender`, in that order.
-Replay fits the plan box to those rows with one scale for both axes. The plan
-keeps its horizontal centre and the brush keeps its size. Omit `box` to use the
-highest and lowest points. Omit `place` for the original x-height coordinates. A
-placed box needs a top above its bottom.
+Replay fits the outer outlines of the retained pen and ellipse strokes to the
+guide span, using each brush's radius and one scale for both axes. The plan
+keeps its horizontal centre and the brush keeps its size. Omit `box` to use
+those strokes' highest and lowest points. An explicit box must enclose the
+points and can reserve extra space. The box needs a top above its bottom. Omit
+`place` for the original x-height coordinates. Replay rejects a target that
+cannot fit with the brush or whose stroke envelopes can leave the drawing area.
+Snapping, flat ends, erasure, and wobble can change the measured result.
 
-Each attempt gets `/out/<name>/record.json`, with settings, measured guides,
-placement and scale, gesture targets, elapsed time, and status. A saved attempt
-includes `editor.png` and `note.png`. On an error during replay, the runner
-records the failure, tries to write `failure.png`, and stops.
+Each attempt gets `/out/<name>/record.json` with settings, measured guides,
+placement and scale, gesture targets, elapsed time, and status. The actual ink
+box uses canvas pixels at half opacity once the guides and grid are hidden. The
+record gives all four edges in window CSS pixels and surface fractions, plus top
+and bottom as fractions of the target span. The drawing crop `editor.png` shows
+the guides as configured for replay. A saved attempt also includes `note.png`.
+On an error during replay, the runner records the failure, tries to write
+`failure.png`, and stops.
+
+## measure.mjs
+
+```sh
+node test/hand-copy/session.mjs run demo node measure.mjs \
+  symbol-a symbol-b --out /out/measurements.json
+```
+
+Prints JSON for saved symbols found by unique filename, with or without the
+`.ink.png` suffix. Optional `--out <file>` also writes the JSON in the
+container. Measurements use the PNG's alpha at its own resolution. The ink box
+and its width and height use pixels at least half opaque, with the right and
+bottom edges exclusive. The record reports the fraction of the full drawing line
+occupied and the top and bottom offsets from each guide. The baseline is at 75%
+of the image height. The other guides use the active note's font metrics, since
+the PNG does not store a font.
+
+Stroke widths are estimates from local ridges in an eight-neighbour distance
+transform, reported as the minimum, tenth percentile, and median. The narrowest
+gap is the shortest horizontal or vertical run of ground with ink at both ends,
+or null when none exists. Corners or holes can set that minimum. A
+distinguishing stroke or gap can be elsewhere in the drawing.
+
+## diff.mjs
+
+```sh
+node test/hand-copy/session.mjs run demo node diff.mjs \
+  /out/first/editor.png /out/second/editor.png
+```
+
+Compares two PNGs of the same size in the session. Prints a JSON pixel count,
+the number of differing pixels, and the largest absolute difference in any
+decoded Canvas RGBA channel, from 0 to 255. Different image sizes are an error.
+The comparison uses decoded pixels and ignores PNG encoding and metadata. Canvas
+can discard RGB in fully transparent pixels.
 
 ## reading/prepare.mjs
 
@@ -244,9 +298,17 @@ node test/hand-copy/session.mjs run demo node reading/prepare.mjs \
   `suffix` for the picture names.
 - `sets` is an array. Each set has an uppercase one-letter `name`, a `folder`
   relative to `examples`, a `kind` description, a `symbols` array of objects
-  with `file` and optional `kind`, a `distractors` array of filenames, and
-  `line`, the slot order as one-based indices into `symbols`. A set may override
-  `ink`. The first symbol in set A is `A1`.
+  with `file` and optional `kind`, and a `distractors` array of filenames. A set
+  may override `ink`. The first symbol in set A is `A1`.
+- `line` takes one-based indices into `symbols`, or
+  `{"count": 6, "seed": 7, "include": [1, 3]}` to sample with replacement. The
+  seed defaults to the plan's seed. Required indices and draws are shuffled
+  together. The key records the resulting order.
+- A symbol's optional `"absent": true` prepares its picture and keeps it off
+  every candidate sheet. Its answer is 0. Sampled lines include it only when
+  specified in `include`. A set's optional `clearControl` is the one-based index
+  of a distinctly shaped on-sheet symbol. Sampled lines include it
+  automatically. An explicit order must include it.
 - Optional `control` has `characters` (candidate string), `line` (the characters
   in the note, as a string), and `font` for the sheet. Use Canadian Aboriginal
   syllabics (U+1400 to U+167F) for the pixel measurements.
@@ -269,39 +331,61 @@ extension. `--shots <dir>` keeps each Make ink preview.
 Use `session.mjs run <name> node reading/page.mjs <command> ...`.
 
 - `note <layout.json>` writes or replaces a vault note and opens it in Reading
-  view. The layout has a vault `path`, a `template` for each paragraph, and
-  `lines` in screen order. For compatibility with the reader brief, use this
-  template:
+  view. The layout has a vault `path`, optional paragraph `template`, and
+  `lines` in screen order. The default puts the code after "Code" and the items
+  between "reads" and "here". A six-slot template can use:
 
   ```text
   {label}. Code {code} reads {1} {2} {3} and {4} {5} {6} here.
   ```
 
-  Each line has a one-letter `label` matching its set and a `code` of letters
-  and digits. Give it six `symbols` or a control `characters` string. The
-  control label follows the last set. A symbol slot can be a saved name without
-  `.ink.png`, in the order recorded by the key. To put copies side by side or
-  change the order, supply the example ID, saved name, copy method (`make-ink`,
-  `hand`, or `replay`), and drawn size (`letter` or `line`) per slot.
+  Each line has a unique uppercase one-letter `label`, an optional `set`
+  (defaults to the label), and a `code` of letters and digits. Give it `symbols`
+  or a font-control `characters` string. A symbol slot can be a saved name
+  without `.ink.png`, in the order recorded by the key. To change the order or
+  group copies, supply the ID, saved name, optional copy method (`make-ink`,
+  `hand`, or `replay`), and drawn size (`letter` or `line`).
 
   ```json
   { "name": "saved-copy", "id": "A1", "method": "hand", "size": "letter" }
   ```
 
-  Names must exist unambiguously in the vault. Slot metadata is held for the
-  active test note in the session window until another layout is loaded or the
-  window reloads. Run `note` again after a reload.
+  A line's optional `sample` takes `count`, `seed` (default 1), and an optional
+  `include` array of required slots. Draws come from that line's `symbols` with
+  replacement. Required slots and draws are shuffled together. Sampled matching
+  lines require slot objects with IDs.
+
+  A `"type": "run"` line places consecutive embeds without spaces in a paragraph
+  of ordinary text that can wrap. A per-line `template` can set the prose with
+  `{label}` and `{run}` placeholders. Run lines are omitted from scoring and
+  have no candidate sheet.
+
+  Names must exist unambiguously in the vault. Resolved slots and embed size are
+  stored in `/out/reading-layout.json` and survive a window reload.
 
 - `condition '<json>'` sets any of `fontSize` (CSS pixels), `theme` (`light` or
   `dark`), `symbolScale` (percent, such as 100, 150, or 200), and `textColor`
-  (Boolean). It prints the actual settings.
+  (Boolean). It prints the actual settings. `embedSize` rewrites the current
+  test note's embeds as `![[name.ink.png|62]]` for a width of 62 CSS px, or
+  `![[name.ink.png|64x72]]` for explicit width and height. Set it to null to
+  restore unsized embeds. Use `symbolScale` for the global Symbol size setting.
+  The [note guide][notes] says Inkline honours explicit embed sizes and keeps
+  baseline alignment. Obsidian shrinks an embed proportionally if it is too wide
+  for the space. An explicit size can exceed the 200% Symbol size limit.
 - `shoot <out prefix> [--dpr 2] [--enlarge 3] [--pad 12]` writes `<prefix>.png`
   at native size, `<prefix>-x<n>.png` if enlargement is above 1, and
   `<prefix>.json` with settings and per-slot measurements. The options set the
   temporary pixel ratio (default 1), enlargement (default 3), and crop padding
-  in CSS pixels (default 12). The page must fit the window. Measurements include
-  ink size, stroke widths, coverage, faint ink, contrast, and holes, with pixel
-  units at the shot's ratio.
+  in CSS pixels (default 12). A page that does not fit the window is an error.
+  Each slot has the embed and ink boxes in screenshot pixels, the ink height as
+  a share of the rendered line box (the embed height) and of the text's CSS line
+  height, and ink offsets from the symbol's baseline (75% down the embed) and
+  font guides. Stroke, gap, coverage, faint ink, contrast, and hole measurements
+  use the screenshot's pixels. Run lines report each neighbouring pair's
+  horizontal ink-to-ink distance, or null across a wrap or when an item has no
+  visible ink. A negative distance means the boxes overlap horizontally.
+
+[notes]: ../../docs/notes.md#how-symbols-show
 
 ## reading/brief.mjs
 
@@ -312,13 +396,17 @@ node test/hand-copy/reading/brief.mjs <note.png> <sheets dir> <reader dir>
 Runs on the host or in the session. Copies the image and the set sheets to the
 reader's folder under neutral names and writes and prints `brief.md`. With
 `--enlarged <n>`, it describes the supplied image as enlarged n times. Supply
-the enlarged PNG itself.
+the enlarged PNG itself. `--layout <file>` maps paragraph labels to sheets and
+omits run lines. Without it, sheets map to lines by label, with the font control
+sheet last. `--sealed` requires a new output directory and writes a complete
+packet with relative, neutral file names and no description of the condition or
+enlargement. It does not invoke a reader.
 
 ## reading/reader.md
 
 Template filled by `brief.mjs`. It names the files and asks for one JSON object
-keyed by line label, with the read `code` and six `symbols` answers. Each answer
-has candidate number `n` (0 for no match) and `sure` from 1 to 5.
+keyed by line label, with the read `code` and one `symbols` answer per item.
+Each answer has candidate number `n` (0 for no match) and `sure` from 1 to 5.
 
 ## reading/score.mjs
 
@@ -341,9 +429,13 @@ reader, and optional `notes`.
 ```
 
 Writes `slots.tsv` with the identities, copy names, reader answers, and
-measurements for each slot. `summary.md` reports scores by condition, set, copy
-method and drawn size where given, control scores, reader agreement, sureness,
-and which measurements predict misreading.
+measurements for each scored slot. `summary.md` reports raw counts for each
+condition, then each unique symbol and set by copy method and drawn size.
+Separate tables report 0 answers for absent items, whether the clear control was
+found, and agreement within a reader on pairs of appearances of the same saved
+copy from the same sheet. Missing answers do not count as 0. The final
+descriptive-only section contains between-reader agreement and the table of
+measurements associated with misreading.
 
 ## os/Dockerfile
 
