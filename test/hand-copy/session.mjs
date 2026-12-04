@@ -6,7 +6,7 @@
 //       [--image inkline-hand:base] [--screen 1600x1000x24]
 //   node test/hand-copy/session.mjs hand <name> <actions.json | ->
 //   node test/hand-copy/session.mjs examples <name> <subfolder> <out name> [flags]
-//   node test/hand-copy/session.mjs run <name> <command> [args...]
+//   node test/hand-copy/session.mjs run <name> [--stdin] <command> [args...]
 //   node test/hand-copy/session.mjs stop <name>
 //
 // `start` mounts this checkout's test/hand-copy at /hc, <out> at /out, and
@@ -127,7 +127,19 @@ if (command === "examples") {
 }
 
 if (command === "run") {
-  process.exit(docker(["exec", "--workdir", "/hc", container, ...rest]));
+  const interactive = rest[0] === "--stdin";
+  const args = interactive ? rest.slice(1) : rest;
+  if (args.length === 0) throw new Error("run needs a command");
+  process.exit(
+    docker([
+      "exec",
+      ...(interactive ? ["--interactive"] : []),
+      "--workdir",
+      "/hc",
+      container,
+      ...args,
+    ]),
+  );
 }
 
 if (command === "stop") {
