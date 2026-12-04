@@ -9,7 +9,7 @@
 // `similar` ranks, for each picture of a folder, the others that look most
 // like it, to choose distractors: the nearest look-alikes are the hard case.
 //
-// `build` reads a plan (see ../README.md) and writes, under <out dir>:
+// `build` reads a plan (see ../TOOLS.md) and writes, under <out dir>:
 //   pictures/<id>.png   each symbol as dark ink on white, placed between the
 //                       line's cap height and baseline, to paste into the
 //                       editor for Make ink

@@ -7,7 +7,7 @@
 //   node page.mjs condition '<json>'
 //   node page.mjs shoot <out prefix> [--dpr 2] [--enlarge 3] [--pad 12]
 //
-// `note` writes the note that layout.json describes (see ../README.md) and
+// `note` writes the note that layout.json describes (see ../TOOLS.md) and
 // opens it in Reading view.
 //
 // `condition` sets, from a JSON object, any of: fontSize (Obsidian's text

@@ -4,7 +4,7 @@
 //
 //   node score.mjs <run.json> <out dir>
 //
-// run.json names the key and the conditions (see ../README.md):
+// run.json names the key and the conditions (see ../TOOLS.md):
 //   { "key": "prep/key.json",
 //     "conditions": [ { "name": "c16", "shot": "shots/c16",
 //                       "answers": "answers/c16", "notes": "…" } ] }
