@@ -6,6 +6,9 @@ import { Hand, shot } from "./hand.mjs";
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sizes = ["S", "M", "L", "XL"];
+// Inkline's four brush diameters are multiples of 6 drawing pixels.
+const brushRadius = (brush, rect) =>
+  ((sizes.indexOf(brush) + 1) * 3 * rect.height) / 192;
 const tools = { pen: "Pen (", eraser: "Eraser (", ellipse: "Ellipse:" };
 const guideStyles = {
   ascender: "ascender",
@@ -236,7 +239,7 @@ function validate(plan, condition, name) {
     plan.strokes.length === 0 ||
     !Number.isInteger(condition.seed) ||
     !Number.isFinite(condition.wobble) ||
-    condition.wobble <= 0 ||
+    condition.wobble < 0 ||
     !Number.isFinite(condition.speed) ||
     condition.speed <= 0 ||
     typeof condition.zoom !== "boolean" ||
@@ -280,7 +283,7 @@ function validate(plan, condition, name) {
   if (strokes === 0) throw new Error("Plan ends with no strokes");
 }
 
-function placementFor(plan, place) {
+function placementFor(plan, place, brush) {
   if (place === undefined) return null;
   const target =
     typeof place === "string" && Object.hasOwn(placements, place)
@@ -293,7 +296,15 @@ function placementFor(plan, place) {
     throw new Error("place must name two guides in top-to-bottom order");
   }
 
-  const points = plan.strokes.flatMap((step) => step.points ?? []);
+  const kept = [];
+  for (const step of plan.strokes) {
+    if (step.undo) kept.pop();
+    else kept.push(step);
+  }
+  const pen = kept.filter((step) => step.tool !== "eraser");
+  const points = pen.flatMap((step) => step.points);
+  if (!points.length)
+    throw new Error("Placement needs a retained pen or ellipse");
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
   const box = plan.box ?? { top: Math.max(...ys), bottom: Math.min(...ys) };
@@ -304,21 +315,88 @@ function placementFor(plan, place) {
   ) {
     throw new Error("Plan box must have a finite top greater than its bottom");
   }
-  return { target, box, centerX: (Math.min(...xs) + Math.max(...xs)) / 2 };
+  if (ys.some((y) => y < box.bottom || y > box.top))
+    throw new Error("Plan box excludes retained stroke points");
+  const ends = pen.map((step) => ({
+    top: Math.max(...step.points.map(([, y]) => y)),
+    bottom: Math.min(...step.points.map(([, y]) => y)),
+    brush: brush ?? step.brush,
+  }));
+  return {
+    target,
+    box,
+    ends,
+    centerX: (Math.min(...xs) + Math.max(...xs)) / 2,
+  };
 }
 
 function calibratePlacement(placement, rect, guides, unit) {
   if (placement === null) return { scale: 1, cssPxPerUnit: unit };
+  const { box, ends, ...target } = placement;
   const topCssPx = rect.y + guides[placement.target.top] * rect.height;
   const bottomCssPx = rect.y + guides[placement.target.bottom] * rect.height;
-  const cssPxPerUnit =
-    (bottomCssPx - topCssPx) / (placement.box.top - placement.box.bottom);
+  const height = bottomCssPx - topCssPx;
+  const extents = ends.map((end) => ({
+    ...end,
+    radius: brushRadius(end.brush, rect),
+  }));
+  const outer = (scale) => ({
+    top: Math.min(
+      0,
+      ...extents.map((end) => (box.top - end.top) * scale - end.radius),
+    ),
+    bottom: Math.max(
+      (box.top - box.bottom) * scale,
+      ...extents.map((end) => (box.top - end.bottom) * scale + end.radius),
+    ),
+  });
+  let low = 0;
+  let high = height / (box.top - box.bottom);
+  const smallest = outer(low);
+  if (smallest.bottom - smallest.top >= height)
+    throw new Error(
+      "Placement cannot fit: the brush is as tall as the guide span or taller",
+    );
+  for (let i = 0; i < 48; i++) {
+    const middle = (low + high) / 2;
+    const edges = outer(middle);
+    if (edges.bottom - edges.top <= height) low = middle;
+    else high = middle;
+  }
   return {
-    ...placement,
+    ...target,
+    box,
     topCssPx,
     bottomCssPx,
-    cssPxPerUnit,
-    scale: cssPxPerUnit / unit,
+    centerlineTopCssPx: topCssPx - outer(low).top,
+    cssPxPerUnit: low,
+    scale: low / unit,
+  };
+}
+
+function surfaceInk() {
+  const canvas = document.querySelector(".modal .inkline-surface");
+  const { width, height } = canvas;
+  const { data } = canvas.getContext("2d").getImageData(0, 0, width, height);
+  let left = width;
+  let top = height;
+  let right = 0;
+  let bottom = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] < 128) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x + 1);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y + 1);
+    }
+  }
+  if (!right) throw new Error("No ink at half opacity on the drawing surface");
+  return {
+    left: left / width,
+    right: right / width,
+    top: top / height,
+    bottom: bottom / height,
   };
 }
 
@@ -442,7 +520,34 @@ async function replay(page, hand, trial, dir, plan, condition, record) {
   const centerX = placement.centerX ?? 0;
   const planTop = placement.box?.top ?? 0;
   const windowTop =
-    placement.topCssPx ?? rect.y + guides.baseline * rect.height;
+    placement.centerlineTopCssPx ?? rect.y + guides.baseline * rect.height;
+
+  const pointsFor = (step) =>
+    step.points.map(([x, y]) => [
+      rect.x +
+        rect.width / 2 +
+        centerX * unit +
+        (x - centerX) * placement.cssPxPerUnit,
+      windowTop + (planTop - y) * placement.cssPxPerUnit,
+    ]);
+  const margin = 1 + condition.wobble * 1.8;
+  for (const [index, step] of plan.strokes.entries()) {
+    if (step.undo) continue;
+    const reach = margin + brushRadius(condition.brush ?? step.brush, rect);
+    if (
+      pointsFor(step).some(
+        ([x, y]) =>
+          x < Math.max(rect.left, 0) + reach ||
+          x > Math.min(rect.right, rect.viewportWidth) - reach ||
+          y < Math.max(rect.top, 0) + reach ||
+          y > Math.min(rect.bottom, rect.viewportHeight) - reach,
+      )
+    ) {
+      throw new Error(
+        `Stroke ${index + 1} cannot fit inside the visible surface with its brush and wobble`,
+      );
+    }
+  }
 
   for (const [index, step] of plan.strokes.entries()) {
     hand.set({ wobble: 0 });
@@ -463,32 +568,13 @@ async function replay(page, hand, trial, dir, plan, condition, record) {
 
     const shift = condition.shift ?? step.shift;
     const r = await page.evaluate(surfaceRect);
-    if (!r || r.height !== rect.height || r.width !== rect.width) {
-      throw new Error("Drawing area changed size after calibration");
-    }
-    const points = step.points.map(([x, y]) => [
-      r.x +
-        r.width / 2 +
-        centerX * unit +
-        (x - centerX) * placement.cssPxPerUnit,
-      windowTop + (planTop - y) * placement.cssPxPerUnit,
-    ]);
-    // The hand's drift is bounded by three waves of 0.6 wobble per axis.
-    // Leave room for it while allowing targets on the outer guides.
-    const margin = 1 + condition.wobble * 1.8;
     if (
-      points.some(
-        ([x, y]) =>
-          x < Math.max(r.left, 0) + margin ||
-          x > Math.min(r.right, r.viewportWidth) - margin ||
-          y < Math.max(r.top, 0) + margin ||
-          y > Math.min(r.bottom, r.viewportHeight) - margin,
-      )
+      !r ||
+      ["height", "width", "x", "y"].some((key) => r[key] !== rect[key])
     ) {
-      throw new Error(
-        `Stroke ${index + 1} is too close to the visible surface edge`,
-      );
+      throw new Error("Drawing area moved or changed size after calibration");
     }
+    const points = pointsFor(step);
     hand.set({
       speed: condition.speed,
       wobble: condition.wobble,
@@ -502,6 +588,7 @@ async function replay(page, hand, trial, dir, plan, condition, record) {
       index,
       tool: step.tool,
       brush,
+      brushDiameterCssPx: 2 * brushRadius(brush, rect),
       shift,
       fill: step.fill ?? false,
       intent: step.points,
@@ -511,7 +598,39 @@ async function replay(page, hand, trial, dir, plan, condition, record) {
   }
 
   await hand.move([rect.x - 12, Math.max(rect.y - 12, 10)]);
-  await shot(page, { shot: path.join(dir, "editor.png") });
+  await shot(page, {
+    shot: path.join(dir, "editor.png"),
+    clip: [
+      Math.ceil(rect.x),
+      Math.ceil(rect.y),
+      Math.floor(rect.width) - 1,
+      Math.floor(rect.height) - 1,
+    ],
+  });
+  await button("Guides (", false);
+  await button("Grid:", false);
+  await pause(120);
+  const ink = await page.evaluate(surfaceInk);
+  const windowCssPx = {
+    left: rect.x + ink.left * rect.width,
+    right: rect.x + ink.right * rect.width,
+    top: rect.y + ink.top * rect.height,
+    bottom: rect.y + ink.bottom * rect.height,
+  };
+  const top = placement.topCssPx ?? rect.top;
+  const bottom = placement.bottomCssPx ?? rect.bottom;
+  record.ink = {
+    alphaThreshold: 128,
+    windowCssPx,
+    surfaceFractions: ink,
+    guideSpanFractions: {
+      top: (windowCssPx.top - top) / (bottom - top),
+      bottom: (windowCssPx.bottom - top) / (bottom - top),
+    },
+    lineShare: ink.bottom - ink.top,
+    touchesSurfaceEdge:
+      ink.left === 0 || ink.top === 0 || ink.right === 1 || ink.bottom === 1,
+  };
   await click(page, hand, ".modal input.inkline-name");
   await hand.type(trial);
   await hand.key("Mod+Enter");
@@ -546,7 +665,7 @@ async function runAttempt(
   const source = await readFile(path.join(out, planFile), "utf8");
   const plan = JSON.parse(source);
   validate(plan, condition, name);
-  const placement = placementFor(plan, condition.place);
+  const placement = placementFor(plan, condition.place, condition.brush);
   const dir = path.join(out, name);
   await mkdir(dir);
   const record = {
