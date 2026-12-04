@@ -4,7 +4,10 @@
 // are white on transparency, which shows as nothing on a white ground.
 //
 //   node examples.mjs <examples dir> <out dir> [--ground #1e1e1e] [--box 240]
-//       [--columns 6] [--rows 4] [--pixelated]
+//       [--columns 6] [--rows 4] [--pixelated] [--match <regex>] [--limit <n>]
+//
+// --match keeps the files whose names match, and --limit the first n of
+// those, for a folder with more pictures than a run uses.
 //
 // It writes <out>/<number>.png for each picture, <out>/sheet-<n>.png, and
 // <out>/index.tsv, which maps the numbers to the file names. The pictures are
@@ -30,6 +33,8 @@ const box = Number(flag("box", 240));
 const columns = Number(flag("columns", 6));
 const rows = Number(flag("rows", 4));
 const pixelated = flags.includes("--pixelated");
+const match = new RegExp(flag("match", ""), "u");
+const limit = Number(flag("limit", Infinity));
 
 /** Runs in the page: flattens one picture, and keeps it for the sheets. */
 const flatten = async ({ name, base64, ground, box, pixelated }) => {
@@ -108,8 +113,9 @@ const call = async (fn, argument) => {
 try {
   await mkdir(out, { recursive: true });
   const files = (await readdir(source))
-    .filter((file) => file.toLowerCase().endsWith(".png"))
-    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+    .filter((file) => file.toLowerCase().endsWith(".png") && match.test(file))
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+    .slice(0, limit);
   const width = String(files.length).length;
   const index = ["number\tfile\twidth\theight"];
   const names = [];

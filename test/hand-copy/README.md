@@ -91,7 +91,9 @@ node test/hand-copy/session.mjs examples <name> "<subfolder>" ex \
 ```
 
 It writes `/out/ex/<number>.png`, `/out/ex/sheet-<n>.png`, and
-`/out/ex/index.tsv`, which maps the numbers to the file names.
+`/out/ex/index.tsv`, which maps the numbers to the file names. `--match <regex>`
+keeps the files whose names match, and `--limit <n>` the first n of those, for a
+folder with more pictures than a run uses.
 
 ## Rules for every run
 
