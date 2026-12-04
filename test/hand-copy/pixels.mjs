@@ -144,6 +144,7 @@ function measureMask(share, w, h, x = 0, y = 0) {
       inkWidth: 0,
       inkHeight: 0,
       coverage: 0,
+      weight: 0,
       faint: some === 0 ? 0 : 1,
       thinnest: 0,
       median: 0,
@@ -170,8 +171,60 @@ function measureMask(share, w, h, x = 0, y = 0) {
     mass: mass / (bw * bh),
     faint: some === 0 ? 0 : faint / some,
     ...shape,
+    weight: shape.median / bh,
     narrowestGap: narrowestGap(mask, w, h),
   };
+}
+
+function localMeasurements(share, width, height, { row, column, box }) {
+  const scan = (length, inkAt, offset = 0) => {
+    const ink = [];
+    const ground = [];
+    let start = 0;
+    for (let i = 1; i <= length; i++) {
+      if (i < length && inkAt(i) === inkAt(start)) continue;
+      (inkAt(start) ? ink : ground).push({
+        start: start + offset,
+        end: i + offset,
+        width: i - start,
+      });
+      start = i;
+    }
+    return { ink, ground };
+  };
+  if (
+    (row !== undefined && (row < 0 || row >= height)) ||
+    (column !== undefined && (column < 0 || column >= width))
+  )
+    throw new Error(`Row or column is outside the ${width} × ${height} image`);
+  const result = {};
+  const inkAt = (x, y) => share[y * width + x] >= 0.5;
+  if (row !== undefined)
+    result.row = { y: row, ...scan(width, (x) => inkAt(x, row)) };
+  if (column !== undefined)
+    result.column = { x: column, ...scan(height, (y) => inkAt(column, y)) };
+  if (box) {
+    const [x0, y0, x1, y1] = box;
+    if (x0 < 0 || y0 < 0 || x1 > width || y1 > height || x0 >= x1 || y0 >= y1)
+      throw new Error(
+        `Expected a nonempty box inside the ${width} × ${height} image`,
+      );
+    let narrowestGap = null;
+    const search = (direction, begin, end, start, length, point) => {
+      for (let at = begin; at < end; at++) {
+        const { ground } = scan(length, (i) => point(at, i + start), start);
+        for (const gap of ground) {
+          if (gap.start === start || gap.end === start + length) continue;
+          if (!narrowestGap || gap.width < narrowestGap.width)
+            narrowestGap = { direction, at, ...gap };
+        }
+      }
+    };
+    search("horizontal", y0, y1, x0, x1 - x0, (y, x) => inkAt(x, y));
+    search("vertical", x0, x1, y0, y1 - y0, inkAt);
+    result.box = { bounds: box, narrowestGap };
+  }
+  return result;
 }
 
 export function position(box, lineHeight, guides) {
@@ -192,16 +245,20 @@ export function position(box, lineHeight, guides) {
 
 // Use the same functions on file and screenshot pixels in Obsidian.
 export function withMeasurement(page, fn, argument) {
-  const helpers = [narrowestGap, shapes, measureMask].join("\n");
+  const helpers = [
+    narrowestGap,
+    shapes,
+    measureMask,
+    localMeasurements,
+    fontGuides,
+  ].join("\n");
   return page.evaluate(
-    `(() => {${helpers}\nreturn (${fn})(${JSON.stringify(argument)});})()`,
+    `(() => {${helpers}\nreturn (${fn})(${JSON.stringify(argument)}, measureMask);})()`,
   );
 }
 
-async function source({ names }) {
-  await document.fonts.ready;
-  const context = new OffscreenCanvas(1, 1).getContext("2d");
-  const text = document.querySelector(
+export function fontGuides(height, text) {
+  text ??= document.querySelector(
     ".workspace-leaf.mod-active .markdown-reading-view p, " +
       ".workspace-leaf.mod-active .cm-line",
   );
@@ -209,8 +266,27 @@ async function source({ names }) {
   const family = text
     ? style.fontFamily
     : style.getPropertyValue("--font-text").trim();
+  const context = new OffscreenCanvas(1, 1).getContext("2d");
+  const usableFamily = family.replace(/"\?\?",\s*/g, "");
+  context.font = `${style.fontStyle} ${style.fontWeight} ${height / 1.5}px ${usableFamily}`;
+  const baseline = 0.75 * height;
+  const cap = context.measureText("H");
+  return {
+    font: context.font,
+    guides: {
+      ascender: baseline - cap.fontBoundingBoxAscent,
+      cap: baseline - cap.actualBoundingBoxAscent,
+      xheight: baseline - context.measureText("x").actualBoundingBoxAscent,
+      baseline,
+      descender: baseline + cap.fontBoundingBoxDescent,
+    },
+  };
+}
+
+async function source({ names, selection }) {
+  await document.fonts.ready;
   const out = Object.create(null);
-  const files = app.vault.getFiles();
+  const files = window.app.vault.getFiles();
   for (const name of names) {
     const matches = files.filter(
       (f) => f.name.toLowerCase() === `${name.toLowerCase()}.ink.png`,
@@ -220,7 +296,7 @@ async function source({ names }) {
         `Expected one vault symbol named ${name}.ink.png, found ${matches.length}`,
       );
     const file = matches[0];
-    const bytes = await app.vault.adapter.readBinary(file.path);
+    const bytes = await window.app.vault.adapter.readBinary(file.path);
     const bitmap = await createImageBitmap(new Blob([bytes]));
     const { width, height } = bitmap;
     const canvas = new OffscreenCanvas(width, height);
@@ -239,35 +315,76 @@ async function source({ names }) {
         peak = share[i];
       }
     }
-    const baseline = 0.75 * height;
-    context.font = `${style.fontStyle} ${style.fontWeight} ${height / 1.5}px ${family}`;
-    const cap = context.measureText("H");
-    const guides = {
-      ascender: baseline - cap.fontBoundingBoxAscent,
-      cap: baseline - cap.actualBoundingBoxAscent,
-      xheight: baseline - context.measureText("x").actualBoundingBoxAscent,
-      baseline,
-      descender: baseline + cap.fontBoundingBoxDescent,
-    };
+    const { font, guides } = fontGuides(height);
     out[name] = {
       path: file.path,
       width,
       height,
       color: color ?? [0, 0, 0],
       guides,
-      font: context.font,
+      font,
       ...measureMask(share, width, height),
+      ...localMeasurements(share, width, height, selection),
     };
   }
   return out;
 }
 
-export async function savedSymbols(page, names) {
-  const symbols = await withMeasurement(page, source, { names });
+export async function savedSymbols(page, names, selection = {}) {
+  const symbols = await withMeasurement(page, source, { names, selection });
   return Object.fromEntries(
     Object.entries(symbols).map(([name, file]) => [
       name,
       { ...file, ...position(file.inkBox, file.height, file.guides) },
     ]),
   );
+}
+
+async function picture({ base64, ink, selection }) {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const bitmap = await createImageBitmap(new Blob([bytes]));
+  const { width, height } = bitmap;
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext("2d");
+  context.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  const { data } = context.getImageData(0, 0, width, height);
+  const share = new Float32Array(width * height);
+  for (let i = 0; i < share.length; i++) {
+    const j = i * 4;
+    const light =
+      (0.2126 * data[j] + 0.7152 * data[j + 1] + 0.0722 * data[j + 2]) / 255;
+    share[i] = ((ink === "dark" ? 1 - light : light) * data[j + 3]) / 255;
+  }
+  return {
+    width,
+    height,
+    ...measureMask(share, width, height),
+    ...localMeasurements(share, width, height, selection),
+  };
+}
+
+export async function picturePixels(page, base64, ink, selection) {
+  const result = await withMeasurement(page, picture, {
+    base64,
+    ink,
+    selection,
+  });
+  const shares = Object.fromEntries(
+    Object.entries(result.inkBox ?? {}).map(([edge, value]) => [
+      edge,
+      value / result.height,
+    ]),
+  );
+  return {
+    ...result,
+    lineShare: result.inkHeight / result.height,
+    heightShares: {
+      inkBox: result.inkBox ? shares : null,
+      width: result.inkWidth / result.height,
+      height: result.inkHeight / result.height,
+      thinnest: result.thinnest / result.height,
+      median: result.median / result.height,
+    },
+  };
 }
