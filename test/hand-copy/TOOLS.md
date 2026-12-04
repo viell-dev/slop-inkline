@@ -261,6 +261,16 @@ gap is the shortest horizontal or vertical run of ground with ink at both ends,
 or null when none exists. Corners or holes can set that minimum. A
 distinguishing stroke or gap can be elsewhere in the drawing.
 
+## keep.mjs
+
+```sh
+node test/hand-copy/session.mjs run demo node keep.mjs /out/symbols
+```
+
+Copies every `.ink.png` file in the session's vault to a folder in the
+container, keeping its path in the vault, and prints each one. The default
+folder is `/out/symbols`. The vault itself goes when the session stops.
+
 ## diff.mjs
 
 ```sh

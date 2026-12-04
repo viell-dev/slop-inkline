@@ -333,7 +333,10 @@ Write `<out>/report.md` with these parts:
 
 ## 10. Stop
 
+The vault goes when the session stops. Keep the saved copies first, then stop:
+
 ```sh
+node test/hand-copy/session.mjs run copy node keep.mjs /out/symbols
 node test/hand-copy/session.mjs stop copy
 ```
 
