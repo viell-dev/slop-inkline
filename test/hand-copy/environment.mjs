@@ -20,6 +20,53 @@ async function fileHashes(dir, prefix = "") {
   return files;
 }
 
+async function renderedFonts(page, selector, appearance) {
+  await page.send("DOM.enable");
+  await page.send("CSS.enable");
+  const { root } = await page.send("DOM.getDocument");
+  const fontsFor = async (selector) => {
+    const { nodeId } = await page.send("DOM.querySelector", {
+      nodeId: root.nodeId,
+      selector,
+    });
+    return nodeId
+      ? (await page.send("CSS.getPlatformFontsForNode", { nodeId })).fonts
+      : [];
+  };
+  const fonts = await fontsFor(selector);
+  if (fonts.length) return { renderedFonts: fonts, fontSample: "active note" };
+
+  const id = `hand-copy-font-${process.pid}`;
+  try {
+    await page.evaluate(
+      async ({ id, selector, appearance }) => {
+        const sample = document.createElement("span");
+        const text = document.querySelector(selector);
+        const style = getComputedStyle(text ?? document.body);
+        sample.id = id;
+        sample.textContent = text?.textContent.trim() || "Hax 018";
+        Object.assign(sample.style, {
+          position: "fixed",
+          left: "-10000px",
+          fontFamily: appearance.fontFamily,
+          fontSize: `${appearance.textSize}px`,
+          fontStyle: style.fontStyle,
+          fontWeight: style.fontWeight,
+        });
+        document.body.append(sample);
+        await document.fonts.ready;
+      },
+      { id, selector, appearance },
+    );
+    return {
+      renderedFonts: await fontsFor(`#${id}`),
+      fontSample: "text font probe",
+    };
+  } finally {
+    await page.evaluate((id) => document.getElementById(id)?.remove(), id);
+  }
+}
+
 const page = await Page.open();
 try {
   const record = await page.evaluate(() => {
@@ -78,16 +125,10 @@ try {
     throw new Error(
       "Could not read the running Obsidian and Electron versions",
     );
-  await page.send("DOM.enable");
-  await page.send("CSS.enable");
-  const { root } = await page.send("DOM.getDocument");
-  const { nodeId } = await page.send("DOM.querySelector", {
-    nodeId: root.nodeId,
-    selector,
-  });
-  out.appearance.renderedFonts = nodeId
-    ? (await page.send("CSS.getPlatformFontsForNode", { nodeId })).fonts
-    : [];
+  Object.assign(
+    out.appearance,
+    await renderedFonts(page, selector, out.appearance),
+  );
   out.plugin.files = await fileHashes(dir);
   for (const file of ["main.js", "manifest.json", "styles.css"]) {
     if (!out.plugin.files[file])

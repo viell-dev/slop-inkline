@@ -506,9 +506,9 @@ const lines = [
   ),
   "### What the measurements predict",
   "",
-  "AUC: the chance that a misread answer's symbol measures lower than a read",
-  "one's. 0.5 predicts nothing; near 1, misread symbols measure low; near 0,",
-  "high.",
+  "AUC is the chance that a misread answer's symbol measures lower than a",
+  "read one's, with ties counting half. Near 1, misread symbols measure low.",
+  "Near 0, they measure high. At 0.5, the groups are tied on average.",
   "",
   tableRow([
     "Measure",

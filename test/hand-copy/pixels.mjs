@@ -1,8 +1,8 @@
 export const pixelMethod = {
-  bounds: "At least half ink; right and bottom edges are exclusive.",
+  bounds: "At least half ink. Right and bottom edges are exclusive.",
   stroke:
     "Diameter on local ridges of an 8-neighbour chamfer distance transform (2d - 1). Reports minimum, tenth percentile and median.",
-  gap: "Shortest horizontal or vertical run of ground bounded by ink at both ends; null if no such run. Corners and holes can set the minimum.",
+  gap: "Shortest horizontal or vertical run of ground bounded by ink at both ends. Null if there is no such run. Corners and holes can set the minimum.",
 };
 
 function narrowestGap(mask, width, height) {

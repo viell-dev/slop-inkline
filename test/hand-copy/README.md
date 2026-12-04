@@ -33,8 +33,9 @@ node test/hand-copy/session.mjs start <name> --out <dir> --examples <dir>
   file. It records the tool checkout's commit and dirty status, image tag and
   ID, the loaded Inkline version and SHA-256 of every file in its vault plugin
   directory, Obsidian and Electron versions, window size in CSS pixels and pixel
-  ratio, theme, text size, computed font family, actual fonts rendered in a
-  sample from the active note, and Inkline's settings.
+  ratio, theme, text size, computed font family, rendered fonts, and Inkline's
+  settings. It samples the active note or a probe in the same font style when
+  the note has no available font sample.
 - `stop <name>` removes the container and its temporary vault. The mounted
   output remains on the host.
 

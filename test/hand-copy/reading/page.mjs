@@ -322,10 +322,13 @@ const measure = async ({ base64, regions, ground: given, enlarge }) => {
   };
 
   const results = regions.map((region) => {
-    const x0 = Math.max(0, Math.floor(region.x));
-    const y0 = Math.max(0, Math.floor(region.y));
-    const x1 = Math.min(bitmap.width, Math.ceil(region.x + region.w));
-    const y1 = Math.min(bitmap.height, Math.ceil(region.y + region.h));
+    // At a fractional edge, the pixel centre assigns a shared column to
+    // one neighbour. Taking both floor and ceil would count it twice.
+    const edge = (value) => Math.ceil(value - 0.5);
+    const x0 = Math.max(0, edge(region.x));
+    const y0 = Math.max(0, edge(region.y));
+    const x1 = Math.min(bitmap.width, edge(region.x + region.w));
+    const y1 = Math.min(bitmap.height, edge(region.y + region.h));
     // One pixel of ground around the box, so that holes are told apart from
     // the outside.
     const w = x1 - x0 + 2;
