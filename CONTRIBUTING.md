@@ -42,8 +42,12 @@ owner, or the maintaining agents themselves.
 
 Some ideas are held, and that comes first. The owner collects ideas for later in
 [#167](https://github.com/viell-dev/slop-inkline/issues/167). They may be
-investigated, and none is approved for any release, so a request for one of them
-waits for the owner's decision, however well it fits.
+investigated, and none is approved for any release. A request for one of them is
+welcome when it shows a difficulty the idea would solve, with examples from use
+or from testing: such examples are what show that the idea belongs in Inkline.
+The request stays open as the record of that difficulty and of the solutions
+suggested for it, and whether it is built waits for the owner's decision,
+however well it fits.
 
 For any other request, two questions decide it, and it needs a yes to both:
 
