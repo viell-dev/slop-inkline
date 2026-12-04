@@ -3,7 +3,8 @@
 // under a virtual display, which hand.mjs and examples.mjs then drive.
 //
 //   node test/hand-copy/session.mjs start <name> --out <dir> [--examples <dir>]
-//       [--image inkline-hand:base] [--screen 1600x1000x24]
+//       [--image inkline-hand:base] [--screen 1600x1000x24] [--plugin <dir>]
+//   node test/hand-copy/session.mjs env <name> [--out <file>]
 //   node test/hand-copy/session.mjs hand <name> <actions.json | ->
 //   node test/hand-copy/session.mjs examples <name> <subfolder> <out name> [flags]
 //   node test/hand-copy/session.mjs run <name> [--stdin] <command> [args...]
@@ -19,13 +20,13 @@
 //   docker build --file test/e2e/Dockerfile --tag inkline-hand:base .
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const [command, name, ...rest] = process.argv.slice(2);
 if (command === undefined || name === undefined) {
   console.error(
-    "usage: node session.mjs start|hand|examples|run|stop <name> …",
+    "usage: node session.mjs start|env|hand|examples|run|stop <name> …",
   );
   process.exit(2);
 }
@@ -40,13 +41,26 @@ const docker = (args, options = {}) => {
 
 const flag = (flagName, fallback) => {
   const at = rest.indexOf(`--${flagName}`);
-  return at === -1 ? fallback : rest[at + 1];
+  if (at === -1) return fallback;
+  const value = rest[at + 1];
+  if (!value || value.startsWith("--"))
+    throw new Error(`--${flagName} requires a value`);
+  return value;
 };
 
 if (command === "start") {
   const out = flag("out");
   if (out === undefined) throw new Error("start needs --out <dir>");
   const examples = flag("examples");
+  const plugin = flag("plugin");
+  if (plugin !== undefined) {
+    for (const file of ["main.js", "manifest.json", "styles.css"]) {
+      if (
+        !statSync(path.join(plugin, file), { throwIfNoEntry: false })?.isFile()
+      )
+        throw new Error(`--plugin requires ${file} in ${plugin}`);
+    }
+  }
   const outDir = path.resolve(out);
   mkdirSync(outDir, { recursive: true });
   const args = [
@@ -67,6 +81,14 @@ if (command === "start") {
     ...(examples === undefined
       ? []
       : ["--volume", `${path.resolve(examples)}:/examples:ro`]),
+    ...(plugin === undefined
+      ? []
+      : [
+          "--volume",
+          `${path.resolve(plugin)}:/hand-plugin:ro`,
+          "--env",
+          "E2E_PLUGIN_DIR=/hand-plugin",
+        ]),
     "--entrypoint",
     "sh",
     flag("image", "inkline-hand:base"),
@@ -94,6 +116,43 @@ if (command === "start") {
   }
   if (status === 0) console.log(`${container} is ready; /out is ${outDir}`);
   process.exit(status);
+}
+
+if (command === "env") {
+  const output = (program, args) => {
+    const result = spawnSync(program, args, {
+      encoding: "utf8",
+      maxBuffer: 8 * 1024 * 1024,
+    });
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw new Error(result.stderr.trim());
+    return result.stdout.trim();
+  };
+  const state = JSON.parse(
+    output("docker", ["inspect", "--format", "{{json .}}", container]),
+  );
+  const record = {
+    tools: {
+      commit: output("git", ["-C", here, "rev-parse", "HEAD"]),
+      dirty:
+        output("git", [
+          "-C",
+          here,
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+        ]) !== "",
+    },
+    image: { tag: state.Config.Image, id: state.Image },
+    ...JSON.parse(
+      output("docker", ["exec", container, "node", "/hc/environment.mjs"]),
+    ),
+  };
+  const json = `${JSON.stringify(record, null, 2)}\n`;
+  const out = flag("out");
+  if (out !== undefined) writeFileSync(out, json);
+  process.stdout.write(json);
+  process.exit(0);
 }
 
 if (command === "hand") {
