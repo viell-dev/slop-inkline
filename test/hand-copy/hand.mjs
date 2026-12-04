@@ -5,6 +5,7 @@
 //
 //   node hand.mjs '<json array of actions>'
 //   node hand.mjs @actions.json
+//   node hand.mjs -            the actions on standard input
 //
 // Actions, each an object with one key:
 //   {"shot": "file.png", "clip": [x, y, w, h], "scale": 2}   screenshot
@@ -225,7 +226,9 @@ class Hand {
     const vk = named?.vk ?? upper.charCodeAt(0);
     // Text only where the key alone would type something.
     const plain = (modifiers & ~modifierBits.Shift) === 0;
-    const text = plain ? (named?.text ?? (letter ? key : undefined)) : undefined;
+    const text = plain
+      ? (named?.text ?? (letter ? key : undefined))
+      : undefined;
     const held = [];
     for (const [modifier, bit] of Object.entries(modifierBits)) {
       if ((modifiers & bit) === 0) continue;
@@ -303,8 +306,18 @@ if (argument === undefined) {
   console.error("usage: node hand.mjs '<json actions>' | @file.json");
   process.exit(2);
 }
+/** Everything on standard input, as text. */
+async function standardInput() {
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+  return Buffer.concat(chunks).toString("utf8");
+}
 const actions = JSON.parse(
-  argument.startsWith("@") ? await readFile(argument.slice(1), "utf8") : argument,
+  argument === "-"
+    ? await standardInput()
+    : argument.startsWith("@")
+      ? await readFile(argument.slice(1), "utf8")
+      : argument,
 );
 const page = await Page.open();
 const hand = new Hand(page);

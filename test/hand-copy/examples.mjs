@@ -126,7 +126,9 @@ try {
       path.join(out, `${name}.png`),
       Buffer.from(flat.base64, "base64"),
     );
-    index.push(`${name}\t${file}\t${String(flat.width)}\t${String(flat.height)}`);
+    index.push(
+      `${name}\t${file}\t${String(flat.width)}\t${String(flat.height)}`,
+    );
     names.push(name);
   }
   await writeFile(path.join(out, "index.tsv"), `${index.join("\n")}\n`);
