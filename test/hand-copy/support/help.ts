@@ -1,7 +1,9 @@
 // Help takes precedence over parsing arguments or doing the command's work.
 
-export async function showHelp(usage: string): Promise<void> {
-  const args = process.argv.slice(2);
+export async function showHelp(
+  usage: string,
+  args: readonly string[] = process.argv.slice(2),
+): Promise<void> {
   if (!args.includes("--help") && !args.includes("-h")) return;
 
   // Wait for stdout to finish writing, including when it goes to a pipe.

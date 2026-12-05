@@ -113,6 +113,15 @@ export function examplesArgs(
   ];
 }
 
+/**
+ * The launcher's own arguments. After `run <name>` and a flag of its own, the
+ * rest is the command it passes on, and so is a `--help` among them.
+ */
+export function ownArgs(args: readonly string[]): readonly string[] {
+  if (args[0] !== "run") return args;
+  return args.slice(0, args[2]?.startsWith("-") === true ? 3 : 2);
+}
+
 /** The arguments of `docker exec` for `run`, in /hc. */
 export function runArgs(
   container: string,

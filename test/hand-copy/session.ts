@@ -27,6 +27,7 @@ import {
   geometryArgs,
   handArgs,
   inspectedImage,
+  ownArgs,
   recordArgs,
   runArgs,
   sessionStart,
@@ -42,7 +43,7 @@ const usage = `usage: node test/hand-copy/session.ts start <name> --out <dir> [-
        node test/hand-copy/session.ts examples <name> <subfolder> <out name> ${exampleFlags}
        node test/hand-copy/session.ts run <name> [--stdin] <command> [args...]
        node test/hand-copy/session.ts stop <name>`;
-await showHelp(usage);
+await showHelp(usage, ownArgs(process.argv.slice(2)));
 
 const [command, name, ...rest] = process.argv.slice(2);
 if (command === undefined || name === undefined) {

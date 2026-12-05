@@ -7,6 +7,7 @@ import {
   gitRoot,
   handArgs,
   inspectedImage,
+  ownArgs,
   recordArgs,
   runArgs,
   sessionStart,
@@ -202,6 +203,32 @@ describe("the commands run in the session", () => {
     expect(() => runArgs("c", ["--stdin"], gitBash)).toThrow(
       "run needs a command",
     );
+  });
+});
+
+describe("ownArgs", () => {
+  it("leaves the flags of a command that run passes on to that command", () => {
+    expect(ownArgs(["run", "c", "node", "measure.ts", "--help"])).toEqual([
+      "run",
+      "c",
+    ]);
+    expect(ownArgs(["run", "c", "--stdin", "cat", "-h"])).toEqual([
+      "run",
+      "c",
+      "--stdin",
+    ]);
+  });
+
+  it("keeps a flag where the command would begin, and every other call", () => {
+    expect(ownArgs(["run", "c", "--help"])).toEqual(["run", "c", "--help"]);
+    expect(ownArgs(["run"])).toEqual(["run"]);
+    expect(ownArgs(["examples", "c", ".", "sheets", "--help"])).toEqual([
+      "examples",
+      "c",
+      ".",
+      "sheets",
+      "--help",
+    ]);
   });
 });
 
