@@ -23,13 +23,13 @@ hand the packets over with your report; do not answer them yourself.
    Give a reader the packet under a folder name that says nothing, such as a
    random word, and keep the list of which is which to yourself.
 2. **Collect** each reader's answer, one JSON file a reader, in the answers
-   folder that `reading/score.mjs init` made for that condition. Name the file
+   folder that `reading/score.ts init` made for that condition. Name the file
    after the reader's model, such as `opus-1.json`, so that the scorer's table
    of readers shows the models apart.
 3. **Score** them:
 
    ```sh
-   node test/hand-copy/reading/score.mjs <out>/readers/run.json \
+   node test/hand-copy/reading/score.ts <out>/readers/run.json \
      <out>/readers/results
    ```
 
@@ -106,7 +106,7 @@ training: call it an untold agent, not a newcomer.
 
 When a feature is missing at text size, compare three things shown at the same
 ink height: the source picture, a copy converted with **Make ink**
-(`reading/ink.mjs` makes it through the editor's own controls), and the hand
+(`reading/ink.ts` makes it through the editor's own controls), and the hand
 copy. If the source loses it too, the size is the limit. If only the conversion
 loses it, the conversion is: it can widen a stroke, soften an edge, or take the
 wrong side of a cut-out, as `docs/drawing.md` says. If only the hand copy loses

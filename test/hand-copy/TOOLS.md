@@ -4,21 +4,33 @@ These tools run Inkline in a disposable Obsidian vault. They send pointer and
 key input, prepare example pictures, and measure symbols in notes. They require
 Node.js 24 and Docker. The tools use Node's built-ins.
 
-## session.mjs
+Each tool is a TypeScript file that Node.js runs as it is. A command reads its
+arguments, its files, and the connection to Obsidian. The logic it uses is in
+[support/](#support), with unit tests in `test/unit/hand-copy/`.
+`npm run typecheck`, `npm run lint`, and `npm test` cover the tools. No check
+starts a session: run one, as the recipe does, after a change to code that runs
+in Obsidian. A tool refuses a flag it does not know.
+
+## session.ts
 
 Run this launcher on the host. Build the base image from the repository root.
 
 ```sh
 docker build --file test/e2e/Dockerfile --tag inkline-hand:base .
-node test/hand-copy/session.mjs start <name> --out <dir> --examples <dir>
+node test/hand-copy/session.ts start <name> --out <dir> --examples <dir>
 ```
 
 - `start <name> --out <dir>` creates the output folder if needed and starts
   `inkline-hand-<name>`. It mounts the output at `/out` and this checkout's
   tools read-only at `/hc`. Edits to the tools are live. Start waits for
   Obsidian and Inkline to load before returning. It prints the UTC ready time
-  and writes it as `startedAt` in `session.json`, with `name` and `imageId`.
-  Start the copying hour at this time.
+  and writes it as `startedAt` in `session.json`, with `name` and `imageId`. The
+  recipe's hour starts at this time.
+- `clock <name>` prints the whole minutes since `startedAt` and those left of an
+  hour, as in
+  `12 min since the session came up at <time>; 48 min of the hour left`. After
+  the hour it gives the minutes since it ended. It reads `session.json` from the
+  session's `/out`.
 - `--examples <dir>` mounts a folder read-only at `/examples`.
 - `--image <tag>` selects the image. Default is `inkline-hand:base`.
 - `--plugin <dir>` mounts a built plugin read-only and loads it into the vault.
@@ -26,7 +38,7 @@ node test/hand-copy/session.mjs start <name> --out <dir> --examples <dir>
   this flag the session uses the build in the image.
 - `--screen <width>x<height>x<depth>` sets the virtual display. Default is
   `1600x1000x24`, which gives a 1594 by 976 CSS-pixel window at pixel ratio 1.
-- `hand <name> <file.json>` sends a host action file to `hand.mjs`. Use `-` to
+- `hand <name> <file.json>` sends a host action file to `hand.ts`. Use `-` to
   send JSON on standard input.
 - `examples <name> <subfolder> <output> [flags]` takes examples from the named
   subfolder and writes to `/out/<output>`. Use `.` for `/examples`.
@@ -43,7 +55,7 @@ node test/hand-copy/session.mjs start <name> --out <dir> --examples <dir>
   and in `warnings` if another window is open or the main window is smaller than
   its normal full-screen size.
 - `geometry <name> [--table]` reads the open Inkline editor. See
-  [geometry.mjs](#geometrymjs).
+  [geometry.ts](#geometryts).
 - `stop <name>` removes the container and its temporary vault. The mounted
   output remains on the host. On success it prints `stopped <name>`.
 
@@ -53,8 +65,8 @@ exec. For direct calls to other tools that pass container paths, use
 `MSYS_NO_PATHCONV=1` if Git Bash rewrites them.
 
 ```sh
-node test/hand-copy/session.mjs run demo ls /out
-node test/hand-copy/session.mjs hand demo actions.json
+node test/hand-copy/session.ts run demo ls /out
+node test/hand-copy/session.ts hand demo actions.json
 ```
 
 Paths in action JSON are always container paths. For example, `/out/look.png`
@@ -72,24 +84,36 @@ The container variables are `HAND_SCREEN`, `HAND_VAULT`, `E2E_PLUGIN_DIR`,
 `HAND_OBSIDIAN`, `HAND_INSTALLER`, and `OBSIDIAN_CACHE_DIR`. The app and
 installer versions default to `latest` and the cache path is `/cache`.
 
-## cdp.mjs
+## support/
 
-Shared connection to Obsidian's local Chrome DevTools Protocol. `Page.open()`
-connects to the app window. `Page.open(titlePrefix)` selects a window by title.
-`send(method, params)` calls the protocol. `evaluate(expression)` runs a page
-expression, and `evaluate(fn, arg)` calls a function with a JSON argument.
-`close()` closes the connection. `HAND_PORT` defaults to 9222.
+The modules the commands import. Importing one runs nothing.
 
-## hand.mjs
+- `cdp.ts` is the connection to Obsidian's local Chrome DevTools Protocol.
+  `Page.open()` connects to the app window. `Page.open(titlePrefix)` selects a
+  window by title. `send(method, params)` calls the protocol.
+  `evaluate(expression)` runs a page expression, and `evaluate(fn, arg)` calls a
+  function with a JSON argument. `close()` closes the connection. `HAND_PORT`
+  defaults to 9222. A function given to `evaluate` is sent as its source text
+  and runs in Obsidian's window, so it uses nothing from the module around it.
+- `hand.ts` has `Hand` for input, `capture` for PNG data, `shot` to write a PNG,
+  and `HandRun`, which carries out a list of actions. `actions.ts` checks the
+  actions. `log.ts` writes the hand's log and counts it.
+- `pixels.ts` measures the ink of pictures and saved symbols. `random.ts` has
+  the seeded generator and the sampling of a line's slots.
+- Each other module holds the logic of the command it is named after.
+
+## hand.ts
 
 Reads a JSON array and runs its actions in order. From inside the session use
-`node hand.mjs '<json>'`, `node hand.mjs @/out/actions.json`, or
-`node hand.mjs -`. From the host, use `session.mjs hand`.
+`node hand.ts '<json>'`, `node hand.ts @/out/actions.json`, or `node hand.ts -`.
+From the host, use `session.ts hand`. Anything but an array is refused. Each
+action is checked as its turn comes: one with a wrong field stops the run there,
+with a message that names it, after the actions before it have been carried out.
 
 In PowerShell, pipe a single-quoted JSON array to the launcher:
 
 ```powershell
-'[{"shot":"/out/window.png"}]' | node test/hand-copy/session.mjs hand demo -
+'[{"shot":"/out/window.png"}]' | node test/hand-copy/session.ts hand demo -
 ```
 
 Coordinates are CSS pixels from the window's top left. The examples below show
@@ -121,7 +145,8 @@ the fields each action takes.
 - `{"key": "Mod+Shift+Z"}` sends a key. Mod and Ctrl mean Control. Other
   modifiers are Alt, Meta, and Shift. Keys include single characters, Enter,
   Escape, Backspace, Delete, Tab, Home, End, ArrowLeft, ArrowUp, ArrowRight,
-  ArrowDown, Space, Minus, and Plus.
+  ArrowDown, Space, Minus, and Plus. One action is one press: repeat the action
+  to press again.
 - `{"type": "some text"}` enters text one character at a time.
 - `{"wait": 300}` waits in milliseconds.
 - `{"waitFor": "editor"}` waits for the editor to open and settle.
@@ -161,12 +186,12 @@ the fields each action takes.
 Command runs keep the pointer position, speed, wobble, random state, and label
 in `HAND_STATE` (default `/tmp/hand-state.json`). They append a record per label
 segment with the actions, counts, and elapsed time to `HAND_LOG` (default
-`/out/hand-log.jsonl`) if its directory exists. The module also exports `Hand`
-for input, `capture` for PNG data, and `shot` to write a PNG.
+`/out/hand-log.jsonl`) if its directory exists. Every record that one run writes
+carries the same `run` id, and runs differ in it.
 
-## costs.mjs
+## costs.ts
 
-`costs.mjs [--log <file>] [--attempts <file.tsv>]` prints a TSV from the hand
+`costs.ts [--log <file>] [--attempts <file.tsv>]` prints a TSV from the hand
 log. `--attempts` writes the same TSV to a file. `--out` also writes the TSV.
 The default input is `/out/hand-log.jsonl`. Rows follow the labels' first
 appearance. `(none)` collects unlabelled actions, such as opening a note.
@@ -175,39 +200,52 @@ count strokes, Undo key chords and button presses, ruled looks, plain shots, key
 actions, and clicks (including both clicks of a double click). The hand seconds
 sum time spent inside the label, including waits. First and last are UTC
 timestamps. The last column, `note`, carries the label's note, with tabs and
-newlines flattened to spaces.
+newlines flattened to spaces. A line of the log that is not a record of the
+hand's is refused, with its number.
 
-`shapes` counts finished polygons, ellipses, and paths. A filled shape counts
-once, and its intermediate placement clicks count only as clicks. `gestures` is
-strokes plus shapes. A look for these counts is a completed `look` or `shot`
-action in the hand log. `looksBefore` counts looks before the first gesture that
-ended their command: one log record is one command, and a look with a gesture
-after it in the same command was not seen before that gesture. `looksAfter`
-counts looks after the last gesture and before Mod+Enter, Mod+Shift+Enter,
-Escape, or a detected click on Save, Next, or the editor's close button. A click
-that closes or replaces the editor also counts, such as confirming a discard.
-Ctrl also counts as Mod. Escape counts even when it only drops a shape. Older
-logs can lack shape and button observations. `gesturesPerLook` divides by all
-looks, including any between gestures, and is blank without looks.
-`mostInOneCommand` is the largest number of strokes and shapes that one command
-sent. `blind` is `no`, or `yes:` with its reasons: no look before the first
-gesture, none after the last, or more than three gestures in one command. It is
-`n/a` for a label with no gestures. `setupClicks` and `setupKeys` count the
-clicks and key actions before the first stroke or finished shape that set
-something up: every key, and every click that is not on the drawing, such as one
-on a toolbar button. `setupTyped` counts the characters typed in that time, such
-as a command's name and the symbol's. The clicks that place a polygon's corners
-or a path's points are on the drawing and are not setup. Opening the editor and
-leaving the name field are keys, so an attempt in an editor opened afresh has
-two more setup keys than one that follows Next. For a label with no gesture they
-count every such click and key action. Logs made by an older hand do not mark
-clicks on the drawing, and count them as setup. The existing click and key
-columns give totals.
+`strokes` counts the strokes drawn, and each press of a click on the drawing,
+with no shape tool chosen, that changed the drawing: a clicked dot, or a tap of
+the eraser that erased. A double click that drew two dots counts two. `shapes`
+counts finished polygons, ellipses, and paths. A filled shape counts once, and
+its intermediate placement clicks count only as clicks. `gestures` is strokes
+plus shapes.
 
-## geometry.mjs
+A look for these counts is a completed `look` or `shot` action in the hand log.
+The pictures of one run of `hand.ts` can be opened only when the run has ended.
+A look therefore counts as seen only if no gesture follows it in the same run,
+whatever the gesture's label. The records of one run share their `run` id, so a
+label inside a run does not divide it. A record without an id, as an older hand
+wrote, is a run of its own.
+
+`looksBefore` counts the looks under the label, before its first gesture, that
+were seen. `looksAfter` counts looks after the last gesture and before
+Mod+Enter, Mod+Shift+Enter, Escape, or a detected click on Save, Next, or the
+editor's close button. A click that closes or replaces the editor also counts,
+such as confirming a discard. Ctrl also counts as Mod. Escape counts even when
+it only drops a shape. Older logs can lack shape and button observations.
+`gesturesPerLook` divides by all looks, including any between gestures, and is
+blank without looks. `mostBetweenLooks` is the most gestures of the label drawn
+between two looks that were seen. The runs are taken in the log's order. Each
+adds its gestures of the label to a count, and a run with a seen look, under any
+label, then sets every label's count back to zero. `blind` is `no`, or `yes:`
+with its reasons: `no look before`, `no look after`, or `<n> between looks` when
+`mostBetweenLooks` is over three. It is `n/a` for a label with no gestures.
+
+`setupClicks` and `setupKeys` count the clicks and key actions before the first
+stroke or finished shape that set something up: every key, and every click that
+is not on the drawing, such as one on a toolbar button. `setupTyped` counts the
+characters typed in that time, such as a command's name and the symbol's. The
+clicks that place a polygon's corners or a path's points are on the drawing and
+are not setup. Opening the editor and leaving the name field are keys, so an
+attempt in an editor opened afresh has two more setup keys than one that follows
+Next. For a label with no gesture they count every such click and key action.
+Logs made by an older hand do not mark clicks on the drawing, and count them as
+setup. The existing click and key columns give totals.
+
+## geometry.ts
 
 ```sh
-node test/hand-copy/session.mjs geometry demo --table
+node test/hand-copy/session.ts geometry demo --table
 ```
 
 Reads the editor without moving the hand. It prints JSON by default and exits
@@ -218,7 +256,7 @@ ink heights at 16 px and 12 px text and the vault's current Symbol size. At
 100%, the 192 px picture is 1.5 times the text size tall. `Brush weight` gives
 each brush's width as a share of the ink's height when the ink is letter-sized
 and when it is line-sized (`brushWeights` in JSON). It is the same measure as
-the `weight` that `measure.mjs` prints for an example, so the brush whose number
+the `weight` that `measure.ts` prints for an example, so the brush whose number
 is nearest the example's draws lines of about the example's thickness. The
 result gives the drawing and preview rectangles, font guide rows, visible
 saved-image edges, drawing scale, Zoom, tool, brush diameters, Grid size and
@@ -234,13 +272,13 @@ diameter inside the guide span. To make a vertical letter-height stroke with
 round ends, draw from the first `letter` y to the second at the same x. Measure
 the saved result to check its actual extent.
 
-## examples.mjs
+## examples.ts
 
 Flattens PNGs on a ground, numbers them, and lays out contact sheets. Run
-through `session.mjs examples` or inside the session as follows.
+through `session.ts examples` or inside the session as follows.
 
 ```sh
-node examples.mjs <source dir> <out dir> [flags]
+node examples.ts <source dir> <out dir> [flags]
 ```
 
 - `--ground` sets the background colour (default `#1e1e1e`).
@@ -250,7 +288,10 @@ node examples.mjs <source dir> <out dir> [flags]
 - `--columns` and `--rows` set each sheet's layout (default 6 by 4).
 - `--pixelated` uses nearest-neighbour scaling.
 - `--hide-names` puts the filename mapping in `names.tsv`. The `index.tsv` then
-  gives only numbers and sizes. Give the scribe the numbered pictures, sheets,
+  gives only numbers and sizes. The pictures are numbered in an order of the
+  seed's (`--seed`, default 1), since files named in an alphabet's order would
+  say by their numbers which symbol is which. Without the flag the numbers
+  follow the sorted filenames. Give the scribe the numbered pictures, sheets,
   index, and similarity ranking. Keep `names.tsv` with the scoring material so
   the scribe chooses by shape without meanings carried by names.
 - `--match <regex>` filters filenames. `--limit <n>` keeps the first n matches.
@@ -259,16 +300,19 @@ node examples.mjs <source dir> <out dir> [flags]
   intervals. Use `--sample` or `--limit`. The index records the selected
   pictures.
 
+`--box`, `--columns`, `--rows`, `--limit`, and `--seed` take whole numbers. The
+tool refuses any other value, and a third folder.
+
 Output includes `<number>.png`, `sheet-<n>.png`, and `index.tsv`.
 
-## synthetic.mjs
+## synthetic.ts
 
 Runs on the host and generates seeded white-on-transparent PNGs and a
 `<out dir>-sheet.png` showing them on dark ground. Specify `--sheet <file>` to
 choose the sheet path.
 
 ```sh
-node test/hand-copy/synthetic.mjs <out dir> [flags]
+node test/hand-copy/synthetic.ts <out dir> [flags]
 ```
 
 - `--seed` sets the random seed (default 1).
@@ -289,13 +333,13 @@ node test/hand-copy/synthetic.mjs <out dir> [flags]
   agent given the folder chooses by eye.
 
 ```powershell
-node test/hand-copy/synthetic.mjs ./invented --kinds blocks,brush,marks
+node test/hand-copy/synthetic.ts ./invented --kinds blocks,brush,marks
 ```
 
-## measure.mjs
+## measure.ts
 
 ```sh
-node test/hand-copy/session.mjs run demo node measure.mjs \
+node test/hand-copy/session.ts run demo node measure.ts \
   symbol-a symbol-b --out /out/measurements.json
 ```
 
@@ -337,11 +381,12 @@ and weights luminance by alpha. Set `--ink` explicitly when needed. It gives the
 same measurements, plus bounds, dimensions, and stroke widths divided by the
 full picture height.
 
-`--zoom <file.png>` writes one measured picture at 4× by pixel repetition. The
-top and left rulers give the original picture coordinates. The command creates
-the output folder if needed. A saved symbol is 192 pixels tall and cropped to
-its ink's width. Its zoom also shows faint font guide rows. Choose the saved
-symbol's row or column again on its zoom, using its own coordinates.
+`--zoom <file.png>` writes one measured picture at 4× by pixel repetition, and
+is refused with more than one saved name. The top and left rulers give the
+original picture coordinates. The command creates the output folder if needed. A
+saved symbol is 192 pixels tall and cropped to its ink's width. Its zoom also
+shows faint font guide rows. Choose the saved symbol's row or column again on
+its zoom, using its own coordinates.
 
 `--against <prepared.png>` compares each named saved symbol with one example.
 For different examples, repeat `--pair '<saved name>=<prepared picture>'`
@@ -358,13 +403,13 @@ and holes on the zoomed pictures.
 In PowerShell, quote coordinate lists or pass four separate values.
 
 ```powershell
-node test/hand-copy/session.mjs run demo node measure.mjs mark --box 4 8 20 48
+node test/hand-copy/session.ts run demo node measure.ts mark --box 4 8 20 48
 ```
 
-## keep.mjs
+## keep.ts
 
 ```sh
-node test/hand-copy/session.mjs run demo node keep.mjs /out/symbols
+node test/hand-copy/session.ts run demo node keep.ts /out/symbols
 ```
 
 Copies `.ink.png` files to the given folder (default `/out/symbols`) and `.md`
@@ -372,14 +417,14 @@ notes to `/out/notes`, whatever folder is given, keeping their paths within the
 vault. Each run adds or replaces files and prints a count for each kind. It can
 run repeatedly before the vault disappears at session stop.
 
-## reading/prepare.mjs
+## reading/prepare.ts
 
 `similar <folder> [--ink light|dark] [--top n]` prints ranked look-alikes to
 standard output as tab-separated rows. Pass the output folder from
-`session.mjs examples demo . examples --hide-names` like this:
+`session.ts examples demo . examples --hide-names` like this:
 
 ```sh
-node test/hand-copy/session.mjs run demo node reading/prepare.mjs \
+node test/hand-copy/session.ts run demo node reading/prepare.ts \
   similar /out/examples
 ```
 
@@ -398,7 +443,7 @@ Readers can reverse the two items in a mirror pair.
 for Inuktitut. The first is the default control font.
 
 ```sh
-node test/hand-copy/session.mjs run demo node reading/prepare.mjs \
+node test/hand-copy/session.ts run demo node reading/prepare.ts \
   build /out/reading-plan.json /out/prep
 ```
 
@@ -452,10 +497,10 @@ fields are:
   in the note, as a string), and optional `font` for the sheet. Use Canadian
   Aboriginal syllabics (U+1400 to U+167F) for the pixel measurements.
 
-## reading/ink.mjs
+## reading/ink.ts
 
 ```sh
-node test/hand-copy/session.mjs run demo node reading/ink.mjs \
+node test/hand-copy/session.ts run demo node reading/ink.ts \
   /out/prep/pictures --note Symbols.md --shots /out/ink-shots
 ```
 
@@ -478,13 +523,13 @@ another path. The console prints one line per item with its name and `ok`,
 `corrected`, or `failed`. A failed comparison gives a nonzero exit status.
 
 ```powershell
-$session = 'test/hand-copy/session.mjs'
-node $session run demo node reading/ink.mjs /out/prep/pictures --only A1,B2
+$session = 'test/hand-copy/session.ts'
+node $session run demo node reading/ink.ts /out/prep/pictures --only A1,B2
 ```
 
-## reading/page.mjs
+## reading/page.ts
 
-Use `session.mjs run <name> node reading/page.mjs <command> ...`.
+Use `session.ts run <name> node reading/page.ts <command> ...`.
 
 - `layout <key.json> <copies.json> [--out <layout.json>]` prints the layout for
   `Reading test.md`, with codes from the key's seed. It takes each slot's ID and
@@ -524,7 +569,7 @@ Use `session.mjs run <name> node reading/page.mjs <command> ...`.
   ```
 
 - `note <layout.json>` writes or replaces a vault note and opens it in Reading
-  view and prints a reminder to use `page.mjs edit` to return to Live Preview.
+  view and prints a reminder to use `page.ts edit` to return to Live Preview.
   The layout has a vault `path`, optional paragraph `template`, and `lines` in
   screen order. The default puts the code after "Code" and the items between
   "reads" and "here". A six-slot template can use:
@@ -586,7 +631,7 @@ Use `session.mjs run <name> node reading/page.mjs <command> ...`.
   The options set the temporary pixel ratio (default 1), enlargement by pixel
   repetition (default 3), and crop padding in CSS pixels (default 12). The
   command reports wraps in coded paragraphs and run lines. It leaves the note in
-  Reading view and prints a reminder to use `page.mjs edit`.
+  Reading view and prints a reminder to use `page.ts edit`.
 
 The `shoot` measurement record has these fields:
 
@@ -652,16 +697,16 @@ In PowerShell 7, put JSON in single quotes. To pass a file instead, use
 `condition '@/out/condition.json'`.
 
 ```powershell
-$session = 'test/hand-copy/session.mjs'
-node $session run demo node reading/page.mjs condition '{"embedHeight":96}'
+$session = 'test/hand-copy/session.ts'
+node $session run demo node reading/page.ts condition '{"embedHeight":96}'
 ```
 
 [notes]: ../../docs/notes.md#how-symbols-show
 
-## reading/brief.mjs
+## reading/brief.ts
 
 ```sh
-node test/hand-copy/reading/brief.mjs <note.png> <sheets dir> <reader dir>
+node test/hand-copy/reading/brief.ts <note.png> <sheets dir> <reader dir>
 ```
 
 Runs on the host or in the session. Copies the image and the set sheets to the
@@ -675,17 +720,17 @@ enlargement. It does not invoke a reader.
 
 ## reading/reader.md
 
-Template filled by `brief.mjs`. It names the files and asks for one JSON object
+Template filled by `brief.ts`. It names the files and asks for one JSON object
 keyed by line label, with the read `code` and one `symbols` answer per item.
 Each answer has candidate number `n` (0 for no match) and `sure` from 1 to 5.
 
-## reading/score.mjs
+## reading/score.ts
 
 ```sh
-node test/hand-copy/reading/score.mjs <run.json> <out dir>
+node test/hand-copy/reading/score.ts <run.json> <out dir>
 ```
 
-Use `score.mjs init <key.json> <dir> --condition <name>=<shot prefix>` to write
+Use `score.ts init <key.json> <dir> --condition <name>=<shot prefix>` to write
 `<dir>/run.json` and an empty answers folder for that condition. Repeat
 `--condition` for each shot. The input paths are relative to the current
 directory. Use `init --append` with the same key and new condition names to add
@@ -718,3 +763,10 @@ and counted in `Miscounted lines` by condition and set. With several readers,
 **By reader** shows each one's `Symbols right` and `Miscounted lines`, using
 answer filenames such as `opus-1.json` or `sol-1.json` for reader names. Missing
 answers do not count as 0.
+
+A place of the font control is scored against the character the capture found
+there, by that character's number on the control's sheet. The scorer refuses a
+capture whose control line holds a character the sheet does not, naming the line
+and the slot. It refuses a key whose candidate sheet holds the same source
+twice, or the same control character twice, naming the duplicates: two
+candidates that are one picture cannot both be the right answer.

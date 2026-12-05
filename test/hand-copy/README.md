@@ -86,7 +86,7 @@ results are reported apart.
   were given several scripts, each in a subfolder, run the recipe once for each,
   in a session and an output folder of its own, or say which you left out. If
   you have none, make invented ones with
-  `node test/hand-copy/synthetic.mjs <folder>` and use those: the run is then a
+  `node test/hand-copy/synthetic.ts <folder>` and use those: the run is then a
   trial of the recipe, and everything in it can be published.
 - An output folder outside the repository. Below it is `<out>`; inside the
   session it is `/out`, and the examples are `/examples`.
@@ -94,7 +94,7 @@ results are reported apart.
 [TOOLS.md](TOOLS.md) describes every tool, action, and flag. This recipe says
 what to do with them. Its commands are written for a POSIX shell; in PowerShell,
 write each on one line. [TOOLS.md](TOOLS.md) shows how lists and JSON are
-written there. A command that begins `session.mjs run copy node` runs its tool
+written there. A command that begins `session.ts run copy node` runs its tool
 inside the session, where Obsidian is: the tools that measure a picture or read
 the page fail with a refused connection when started on the host.
 
@@ -104,8 +104,8 @@ Build the image once, from the repository's root, and start a session:
 
 ```sh
 docker build --file test/e2e/Dockerfile --tag inkline-hand:base .
-node test/hand-copy/session.mjs start copy --out <out> --examples <folder>
-node test/hand-copy/session.mjs env copy --out <out>/environment.json
+node test/hand-copy/session.ts start copy --out <out> --examples <folder>
+node test/hand-copy/session.ts env copy --out <out>/environment.json
 ```
 
 To test a build of your own, add `--plugin <dir>` to `start`, naming a folder
@@ -121,7 +121,7 @@ you have been at it; do not work it out from two clocks, which may not be in the
 same time zone:
 
 ```sh
-node test/hand-copy/session.mjs clock copy
+node test/hand-copy/session.ts clock copy
 ```
 
 It prints the minutes since the session came up and the minutes left of an hour.
@@ -133,21 +133,21 @@ stop adding conditions, and report what you did not get to.
 Open the note you will draw into:
 
 ```sh
-node test/hand-copy/session.mjs run copy node reading/page.mjs edit
+node test/hand-copy/session.ts run copy node reading/page.ts edit
 ```
 
 It opens the **Welcome** note for editing, puts the cursor on an empty line at
 its end, and prints where. Take a screenshot with the hand's `shot` action and
 check that the note is in front; the cursor itself does not show in a
 screenshot. From here on, everything you do to a drawing goes through
-`session.mjs hand copy <file>`.
+`session.ts hand copy <file>`.
 
 ## 2. Choose six symbols, and say what each must keep
 
 Prepare the folder, so that you can look at it:
 
 ```sh
-node test/hand-copy/session.mjs examples copy . sheets
+node test/hand-copy/session.ts examples copy . sheets
 ```
 
 For a large folder, add `--sample <n>` to take that many pictures spread evenly
@@ -164,7 +164,7 @@ For a script cut out of a block, the block is the symbol: you will draw the
 block and cut its channels out of it, unless the folder's notes say otherwise.
 
 Choose **three pairs of near look-alikes**: two symbols that a reader could
-confuse. [TOOLS.md](TOOLS.md) gives the `reading/prepare.mjs similar` command
+confuse. [TOOLS.md](TOOLS.md) gives the `reading/prepare.ts similar` command
 that lists candidates by how much their ink overlaps; choose by eye, since
 overlap misses the small mark that carries the difference. Do not take two
 symbols that are mirror images of each other, which the command marks `mirror`:
@@ -207,9 +207,9 @@ before you draw anything. Measure on the prepared picture; do not guess.
   column down the middle misses what lies beside it.
 
   ```sh
-  node test/hand-copy/session.mjs run copy node measure.mjs \
+  node test/hand-copy/session.ts run copy node measure.ts \
     --picture /out/sheets/<number>.png --zoom /out/looks/<number>-zoom.png
-  node test/hand-copy/session.mjs run copy node measure.mjs \
+  node test/hand-copy/session.ts run copy node measure.ts \
     --picture /out/sheets/<number>.png --row <y> --brief
   ```
 
@@ -268,7 +268,7 @@ the same.
    to the drawing, and `Shift+G` shows the grid. Then:
 
    ```sh
-   node test/hand-copy/session.mjs geometry copy --table
+   node test/hand-copy/session.ts geometry copy --table
    ```
 
    It prints where the drawing area, the guides, and the controls are, how wide
@@ -341,7 +341,7 @@ the same.
    record the build's settings again:
 
    ```sh
-   node test/hand-copy/session.mjs env copy --out <out>/environment-fitted.json
+   node test/hand-copy/session.ts env copy --out <out>/environment-fitted.json
    ```
 
    It names the starting brush as `brushSizeName`. If the record carries a
@@ -410,7 +410,7 @@ positions off the rulers, not off the picture's own pixels, which the rulers'
 band and the enlargement shift.
 
 A stroke is as wide as its brush, so a stroke drawn along a guide reaches half a
-brush past it. `session.mjs geometry copy` gives, for the brush in use, the
+brush past it. `session.ts geometry copy` gives, for the brush in use, the
 centre lines that put the ink's outer edge on the guides for `letter` and for
 `line`. Run it again after you change the brush. A shape drawn with a shape
 tool, filled or not, reaches half its brush past its corners as well, so the
@@ -578,7 +578,7 @@ the grid, and is not a fault of the copy.
 table comes from it:
 
 ```sh
-node test/hand-copy/session.mjs run copy node costs.mjs \
+node test/hand-copy/session.ts run copy node costs.ts \
   --attempts /out/attempts.tsv
 ```
 
@@ -588,14 +588,14 @@ keys spent on setting up before the first stroke or shape (`setupClicks`,
 (`mostBetweenLooks`), the hand's time, and your note. The `blind` column says
 `yes`, with the reason, for an attempt that was not copied by eye:
 
-- no look ended a command before its first stroke (a look in the same command as
-  the stroke was not seen before the stroke was sent);
+- no look under its label ended a command before its first stroke (a look in the
+  same command as a stroke was not seen before the stroke was sent);
 - no look came between its last stroke and the closing of the editor;
 - more than three strokes or shapes were drawn between two looks that had been
   seen.
 
 Step 5 does not grade a blind attempt. Draw it again under a new label; that
-does not count among the three attempts. Run `costs.mjs` after your first two
+does not count among the three attempts. Run `costs.ts` after your first two
 attempts, so that a habit shows before it has cost twelve, and ask the clock
 then: two attempts say how long twelve will take. A row with no drawing in it,
 such as `settings`, has `n/a` there.
@@ -611,8 +611,8 @@ Copy the saved symbols out of the vault, so that you can look at the files, and
 measure them against their examples:
 
 ```sh
-node test/hand-copy/session.mjs run copy node keep.mjs /out/symbols
-node test/hand-copy/session.mjs run copy node measure.mjs --table \
+node test/hand-copy/session.ts run copy node keep.ts /out/symbols
+node test/hand-copy/session.ts run copy node measure.ts --table \
   --pair a1-letter-1=/out/sheets/<number>.png \
   --pair a2-letter-1=/out/sheets/<number>.png \
   --out /out/measurements.tsv
@@ -621,7 +621,7 @@ node test/hand-copy/session.mjs run copy node measure.mjs --table \
 Each `--pair` holds one saved attempt against its example's prepared picture;
 give as many as you have.
 
-Look at every saved attempt large (`measure.mjs <name> --zoom <file>`), and tick
+Look at every saved attempt large (`measure.ts <name> --zoom <file>`), and tick
 each feature of its contract as kept or lost. A look at the editor before saving
 is not the saved file. Then hold the numbers against the contract:
 
@@ -732,11 +732,11 @@ one of your pairs is made of separate parts, give it runs of its own as well.
 Then:
 
 ```sh
-node test/hand-copy/session.mjs run copy node reading/page.mjs \
+node test/hand-copy/session.ts run copy node reading/page.ts \
   note /out/layout.json
-node test/hand-copy/session.mjs run copy node reading/page.mjs \
+node test/hand-copy/session.ts run copy node reading/page.ts \
   condition '{"fontSize": 16}'
-node test/hand-copy/session.mjs run copy node reading/page.mjs \
+node test/hand-copy/session.ts run copy node reading/page.ts \
   shoot /out/shots/t16
 ```
 
@@ -768,9 +768,9 @@ put the conditions back and return to the note you draw in, here and after every
 later `note` or `shoot`:
 
 ```sh
-node test/hand-copy/session.mjs run copy node reading/page.mjs \
+node test/hand-copy/session.ts run copy node reading/page.ts \
   condition --reset
-node test/hand-copy/session.mjs run copy node reading/page.mjs edit
+node test/hand-copy/session.ts run copy node reading/page.ts edit
 ```
 
 ## 8. Rescue at most two failures
@@ -876,7 +876,7 @@ to show for that.
 2. **Prepare** the sheets and the key:
 
    ```sh
-   node test/hand-copy/session.mjs run copy node reading/prepare.mjs \
+   node test/hand-copy/session.ts run copy node reading/prepare.ts \
      build /out/reading-plan.json /out/prep
    ```
 
@@ -885,7 +885,7 @@ to show for that.
    of them. With three sets that is twelve:
 
    ```sh
-   node test/hand-copy/session.mjs run copy node reading/ink.mjs \
+   node test/hand-copy/session.ts run copy node reading/ink.ts \
      /out/prep/pictures --only A3-letter A4-letter A3-line A4-line \
      B3-letter B4-letter B3-line B4-line C3-letter C4-letter C3-line C4-line \
      --shots /out/ink-shots
@@ -916,12 +916,12 @@ to show for that.
    With three sets it has twelve entries. Then:
 
    ```sh
-   node test/hand-copy/session.mjs run copy node reading/page.mjs \
+   node test/hand-copy/session.ts run copy node reading/page.ts \
      layout /out/prep/key.json /out/copies-letter.json \
      --out /out/layout-letter.json
-   node test/hand-copy/session.mjs run copy node reading/page.mjs \
+   node test/hand-copy/session.ts run copy node reading/page.ts \
      note /out/layout-letter.json
-   node test/hand-copy/session.mjs run copy node reading/page.mjs \
+   node test/hand-copy/session.ts run copy node reading/page.ts \
      shoot /out/shots/read-letter
    ```
 
@@ -957,14 +957,14 @@ to show for that.
    with the rescued copy in the failed one's place, or the rescue's condition.
    The base captures keep the copy that failed.
 
-6. **Seal a packet** for each capture, from the repository's root. `brief.mjs`
-   and `score.mjs` run on your machine and not in the session, so they take the
+6. **Seal a packet** for each capture, from the repository's root. `brief.ts`
+   and `score.ts` run on your machine and not in the session, so they take the
    output folder's own path, written `<out>` here, where the session's commands
    had `/out`. Name a packet's folder by a number, never by what it shows, since
    its reader sees the name:
 
    ```sh
-   node test/hand-copy/reading/brief.mjs <out>/shots/read-letter.png \
+   node test/hand-copy/reading/brief.ts <out>/shots/read-letter.png \
      <out>/prep/sheets <out>/packets/1 --sealed \
      --layout <out>/shots/read-letter.layout.json
    ```
@@ -972,7 +972,7 @@ to show for that.
    Then make the scoring file once, with every condition you captured:
 
    ```sh
-   node test/hand-copy/reading/score.mjs init <out>/prep/key.json \
+   node test/hand-copy/reading/score.ts init <out>/prep/key.json \
      <out>/readers --condition letter=<out>/shots/read-letter \
      --condition line=<out>/shots/read-line \
      --condition line-200=<out>/shots/read-line-200 \
@@ -995,7 +995,7 @@ to show for that.
 A finding is worth reporting when you can show it without the examples. For each
 one that still stands after step 8, make an invented shape that shows the same
 thing: a ring too small to keep its hole, two bars a gap apart, a block with a
-notch. `synthetic.mjs` makes families of such shapes that differ in one feature;
+notch. `synthetic.ts` makes families of such shapes that differ in one feature;
 a shape you draw by hand in the editor does as well. Name invented symbols so
 that they can be told from the private copies, such as `inv-ring`; they are
 saved in the session's vault and kept with the run like the others. Say exactly
@@ -1062,8 +1062,8 @@ The vault goes when the session stops. Keep the saved copies and the notes
 first, then stop:
 
 ```sh
-node test/hand-copy/session.mjs run copy node keep.mjs /out/symbols
-node test/hand-copy/session.mjs stop copy
+node test/hand-copy/session.ts run copy node keep.ts /out/symbols
+node test/hand-copy/session.ts stop copy
 ```
 
 The output folder stays. It holds private material: treat it as the examples'
