@@ -128,7 +128,9 @@ It prints the minutes since the session came up and the minutes left of an hour.
 The hour is a limit, and no reason to stop early: a run that looks after every
 command draws its twelve copies in about a quarter of an hour, and is done in
 half an hour to an hour. Go on while the clock leaves time. When the hour is up,
-stop adding conditions, and report what you did not get to.
+stop adding conditions, and report what you did not get to. Time is a reason to
+leave a step out only when the clock gives it: run the clock before you leave
+one out, and put its line beside that step in the report.
 
 Open the note you will draw into:
 
@@ -471,6 +473,8 @@ again. Say which you chose for a symbol, and why.
   `pen, polygon` or `pen, freehand`. Before a freehand stroke that follows a
   shape, press the shape's key, and see in the look that the stroke came out as
   one.
+- Pen and Eraser each keep a brush size of their own. A size key sets the size
+  of the tool that is chosen then, so choose the tool first and its size after.
 - After Zoom (`Z`), press `F` and look: Zoom enlarges the middle of the view,
   and a symbol drawn at the left can be outside it until Fit brings it back.
 - A solid shape filled by scribbling with the Pen must be checked in an enlarged
@@ -519,12 +523,15 @@ an end that Shift put on a dot flush with the row through it. It cuts along rows
 only: the ends of a level stroke stay round. Shapes are never cut, so a polygon
 still reaches half a brush past its corners.
 
-**From one attempt to the next.** An editor opened with the command starts with
-the grid off, the freehand pen, and the brush of the settings. **Next**
-(`Mod+Shift+Enter`) saves the symbol, puts it in the note, and opens an editor
-for the following one that keeps the grid, Flat ends, the shape tool, Toggle
-fill, Zoom, and the brush. When the following attempt wants the same tools, end
-with Next, and begin the following attempt in the same command:
+**From one attempt to the next.** An editor opened with the command starts over:
+the grid off, the freehand pen, Toggle fill off, and Pen and Eraser at the brush
+of the settings. **Next** (`Mod+Shift+Enter`) saves the symbol, puts it in the
+note, and opens an editor for the following one that keeps the grid, Flat ends,
+the shape tool, Toggle fill, Zoom, and each tool's brush. So a switch that is
+not as you left it was most likely reset by an editor opened with the command,
+or pressed twice. Read the hand's log before you report it as a fault of
+Inkline. When the following attempt wants the same tools, end with Next, and
+begin the following attempt in the same command:
 
 ```json
 [
@@ -1040,8 +1047,9 @@ Write `<out>/report.md` with these parts:
   happened, how sure you are, and the invented drawing that shows it.
 - **Where a finding points**: if a failure would be solved by something Inkline
   does not do, say what, and what evidence you have that it would.
-- **Not done**: each step or part you left out, and why. A run that stopped
-  early is still worth its report, if the report says where it stopped.
+- **Not done**: each step or part you left out, and why, with the clock's line
+  for one left out for time. A run that stopped early is still worth its report,
+  if the report says where it stopped.
 
 Before you stop, see that the output folder holds what the steps asked for:
 
