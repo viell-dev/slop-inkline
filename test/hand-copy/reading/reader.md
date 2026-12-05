@@ -23,6 +23,6 @@ For each line:
    differ in colour or size.
 3. Say how sure you are of each item, from 1 (a guess) to 5 (certain).
 
-Return only a JSON object keyed by the line labels listed above. For each line,
-give its `code` as a string and `symbols` as an array of objects. Each object
-has integer fields `n` and `sure`.
+Return only a JSON object keyed by each line's letter, as `A` for line A. For
+each line, give its `code` as a string and `symbols` as an array of objects.
+Each object has integer fields `n` and `sure`.

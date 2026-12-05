@@ -342,7 +342,11 @@ export function parseAnswers(value: unknown, source: string): Answers {
   if (!isRecord(value))
     throw new Error(`${source} must hold an object of line answers`);
   const answers: Answers = new Map();
-  for (const [label, line] of Object.entries(value)) {
+  for (const [key, line] of Object.entries(value)) {
+    // The brief lists a line as "Line A", and some readers key it so.
+    const label = /^line\s+(\S+)$/i.exec(key.trim())?.[1] ?? key.trim();
+    if (answers.has(label))
+      throw new Error(`${source} answers line ${label} twice`);
     if (!isRecord(line) || (line.code != null && !isString(line.code)))
       throw new Error(`${source} has an invalid answer for line ${label}`);
     // Preserve the item count, even for invalid slots. A missing list has

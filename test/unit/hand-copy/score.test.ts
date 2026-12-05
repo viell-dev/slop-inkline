@@ -352,6 +352,17 @@ describe("scoreReading", () => {
 });
 
 describe("score inputs", () => {
+  it("takes a line keyed as the brief lists it, and refuses it twice", () => {
+    const line = { code: "K4T9", symbols: [{ n: 1, sure: 5 }] };
+    expect([...parseAnswers({ "Line A": line, b: line }, "a.json")]).toEqual([
+      ["A", { code: "K4T9", symbols: [{ n: 1, sure: 5 }] }],
+      ["b", { code: "K4T9", symbols: [{ n: 1, sure: 5 }] }],
+    ]);
+    expect(() => parseAnswers({ A: line, "line A": line }, "a.json")).toThrow(
+      "a.json answers line A twice",
+    );
+  });
+
   it("names the malformed JSON or answer file and line", () => {
     expect(() => parseJson("{", "broken.json")).toThrow(
       "broken.json is not JSON",

@@ -750,8 +750,10 @@ enlargement. It does not invoke a reader.
 ## reading/reader.md
 
 Template filled by `brief.ts`. It names the files and asks for one JSON object
-keyed by line label, with the read `code` and one `symbols` answer per item.
-Each answer has candidate number `n` (0 for no match) and `sure` from 1 to 5.
+keyed by each line's letter, with the read `code` and one `symbols` answer per
+item. Each answer has candidate number `n` (0 for no match) and `sure` from 1
+to 5. The scorer takes a line keyed `Line A` as line `A`, since the template
+lists the lines so, and refuses a file that answers one line under both keys.
 
 ## reading/score.ts
 
