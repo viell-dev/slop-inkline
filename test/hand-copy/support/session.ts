@@ -216,3 +216,72 @@ export function inspectedImage(json: string): { tag: string; id: string } {
     throw new Error("docker inspect gave no image for the session");
   return { tag, id };
 }
+
+/** The arguments of `docker exec` that list what the output folder holds. */
+export function listingArgs(container: string): string[] {
+  return [
+    "exec",
+    "--workdir",
+    "/out",
+    container,
+    "sh",
+    "-c",
+    "ls -1d * shots/* packets/* 2>/dev/null; true",
+  ];
+}
+
+/**
+ * What the recipe's steps leave in the output folder, as the table at the
+ * end of its step 11 lists them, each with its step. A packet's folder has a
+ * name of the run's choosing, so any one stands for step 9.
+ */
+const stepFiles: readonly (readonly [file: string | RegExp, step: number])[] = [
+  ["environment.json", 1],
+  ["contracts.md", 2],
+  ["settings.md", 3],
+  ["environment-fitted.json", 3],
+  ["friction.md", 4],
+  ["attempts.tsv", 4],
+  ["measurements.tsv", 5],
+  ["shots/t16.png", 7],
+  ["shots/t12.png", 7],
+  [/^packets\/[^/]+$/, 9],
+  ["report.md", 11],
+];
+
+/**
+ * The files the recipe's steps leave that a listing of the output folder
+ * lacks, each as `<file> (step <n>)`.
+ */
+export function missingFiles(listing: string): string[] {
+  const held = listing.split(/\r?\n/).map((line) => line.trim());
+  return stepFiles
+    .filter(([file]) =>
+      typeof file === "string"
+        ? !held.includes(file)
+        : !held.some((line) => file.test(line)),
+    )
+    .map(
+      ([file, step]) =>
+        `${typeof file === "string" ? file : "packets, with a packet"} (step ${String(step)})`,
+    );
+}
+
+/**
+ * Why `stop` does not stop a session yet, or null if it may: while the hour
+ * has time left, the output folder has to hold what the steps leave.
+ */
+export function stopRefusal(
+  start: Date,
+  now: Date,
+  listing: string,
+): string | null {
+  const left = hour - Math.floor((now.getTime() - start.getTime()) / 60_000);
+  const missing = missingFiles(listing);
+  if (left <= 0 || missing.length === 0) return null;
+  return [
+    `Not stopped: ${String(left)} min of the hour are left, and /out lacks what these steps leave:`,
+    ...missing.map((file) => `  ${file}`),
+    "Go on with those steps. To stop all the same, add --unfinished, and say in the report what was left out and why.",
+  ].join("\n");
+}

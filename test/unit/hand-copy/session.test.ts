@@ -7,11 +7,14 @@ import {
   gitRoot,
   handArgs,
   inspectedImage,
+  listingArgs,
+  missingFiles,
   ownArgs,
   recordArgs,
   runArgs,
   sessionStart,
   startArgs,
+  stopRefusal,
   type Shell,
 } from "../../hand-copy/support/session.ts";
 
@@ -296,5 +299,85 @@ describe("clock", () => {
 
   it("counts nothing for a clock that is behind the session's", () => {
     expect(clockLine(start, after(-3))).toContain("0 min since");
+  });
+});
+
+describe("what the steps leave", () => {
+  const start = new Date("2026-12-05T04:01:23.797Z");
+  const after = (minutes: number) =>
+    new Date(start.getTime() + minutes * 60_000);
+  const whole = [
+    "attempts.tsv",
+    "contracts.md",
+    "environment-fitted.json",
+    "environment.json",
+    "friction.md",
+    "looks",
+    "measurements.tsv",
+    "packets",
+    "report.md",
+    "settings.md",
+    "shots",
+    "shots/t12.png",
+    "shots/t16.png",
+    "packets/1",
+  ];
+
+  it("lists the output folder, its shots, and its packets, in the session", () => {
+    expect(listingArgs("inkline-hand-copy")).toEqual([
+      "exec",
+      "--workdir",
+      "/out",
+      "inkline-hand-copy",
+      "sh",
+      "-c",
+      "ls -1d * shots/* packets/* 2>/dev/null; true",
+    ]);
+  });
+
+  it("finds nothing missing in a folder that holds it all", () => {
+    expect(missingFiles(whole.join("\n"))).toEqual([]);
+    expect(missingFiles(whole.join("\r\n") + "\r\n")).toEqual([]);
+  });
+
+  it("names each file a listing lacks, with its step", () => {
+    expect(missingFiles("")).toEqual([
+      "environment.json (step 1)",
+      "contracts.md (step 2)",
+      "settings.md (step 3)",
+      "environment-fitted.json (step 3)",
+      "friction.md (step 4)",
+      "attempts.tsv (step 4)",
+      "measurements.tsv (step 5)",
+      "shots/t16.png (step 7)",
+      "shots/t12.png (step 7)",
+      "packets, with a packet (step 9)",
+      "report.md (step 11)",
+    ]);
+    // An empty folder of packets holds no packet.
+    const lacking = whole.filter(
+      (file) => file !== "packets/1" && file !== "shots/t12.png",
+    );
+    expect(missingFiles(lacking.join("\n"))).toEqual([
+      "shots/t12.png (step 7)",
+      "packets, with a packet (step 9)",
+    ]);
+  });
+
+  it("does not stop a session that lacks files while the hour has time left", () => {
+    const listing = whole.filter((file) => file !== "report.md").join("\n");
+    expect(stopRefusal(start, after(21), listing)).toBe(
+      [
+        "Not stopped: 39 min of the hour are left, and /out lacks what these steps leave:",
+        "  report.md (step 11)",
+        "Go on with those steps. To stop all the same, add --unfinished, and say in the report what was left out and why.",
+      ].join("\n"),
+    );
+  });
+
+  it("stops one that holds it all, and any once the hour is up", () => {
+    expect(stopRefusal(start, after(21), whole.join("\n"))).toBeNull();
+    expect(stopRefusal(start, after(60), "")).toBeNull();
+    expect(stopRefusal(start, after(59), "")).not.toBeNull();
   });
 });

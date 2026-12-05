@@ -127,14 +127,15 @@ same time zone:
 node test/hand-copy/session.ts clock copy
 ```
 
-It prints the minutes since the session came up and the minutes left of an hour.
-The hour is a limit, and no reason to stop early: a run that looks after every
-command draws its twelve copies in about a quarter of an hour, and is done in
-half an hour to an hour. Go on while the clock leaves time. When the hour is up,
-stop adding conditions, and report what you did not get to. Time is a reason to
-leave a step out only when the clock gives it: run the clock before you leave
-one out, and put its line beside that step in the report. A run that has done
-every step is finished, however much of the hour is left.
+It prints the minutes since the session came up and the minutes left of an hour,
+and names the files that the steps leave and your output folder does not hold
+yet, each with its step. The hour is a limit, and no reason to stop early: a run
+that looks after every command draws its twelve copies in about a quarter of an
+hour, and is done in half an hour to an hour. Go on while the clock leaves time.
+When the hour is up, stop adding conditions, and report what you did not get to.
+Time is a reason to leave a step out only when the clock gives it: run the clock
+before you leave one out, and put its line beside that step in the report. A run
+that has done every step is finished, however much of the hour is left.
 
 Open the note you will draw into:
 
@@ -1106,8 +1107,8 @@ memory, that it holds what the steps asked for:
 | `packets`, and the list of which is which     | 9         |
 | `report.md`                                   | 11        |
 
-Steps 6, 8, and 10 leave no file of their own: the report says what happened at
-each.
+`session.ts clock` names the files of this table that the folder lacks. Steps 6,
+8, and 10 leave no file of their own: the report says what happened at each.
 
 ## 12. Stop
 
@@ -1118,6 +1119,11 @@ first, then stop:
 node test/hand-copy/session.ts run copy node keep.ts /out/symbols
 node test/hand-copy/session.ts stop copy
 ```
+
+While the hour has time left, `stop` does not stop a session whose output folder
+lacks a file of step 11's table: it lists what is missing. Go on with those
+steps. If you must stop all the same, add `--unfinished`, and say in the report
+what was left out and why.
 
 The output folder stays. It holds private material: treat it as the examples'
 owner would.

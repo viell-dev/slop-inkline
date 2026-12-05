@@ -32,7 +32,9 @@ node test/hand-copy/session.ts start <name> --out <dir> --examples <dir>
   hour, as in
   `12 min since the session came up at <time>; 48 min of the hour left`. After
   the hour it gives the minutes since it ended. It reads `session.json` from the
-  session's `/out`.
+  session's `/out`. A second line, `Not in /out yet:`, names each file that the
+  recipe's steps leave and `/out` does not hold, with its step: the files of the
+  table at the end of the recipe's step 11, and any one folder in `packets`.
 - `--examples <dir>` mounts a folder read-only at `/examples`.
 - `--image <tag>` selects the image. Default is `inkline-hand:base`.
 - `--plugin <dir>` mounts a built plugin read-only and loads it into the vault.
@@ -58,8 +60,13 @@ node test/hand-copy/session.ts start <name> --out <dir> --examples <dir>
   its normal full-screen size.
 - `geometry <name> [--table]` reads the open Inkline editor. See
   [geometry.ts](#geometryts).
-- `stop <name>` removes the container and its temporary vault. The mounted
-  output remains on the host. On success it prints `stopped <name>`.
+- `stop <name> [--unfinished]` removes the container and its temporary vault.
+  The mounted output remains on the host. On success it prints `stopped <name>`.
+  While the hour has time left and `/out` lacks a file that `clock` would name,
+  it stops nothing, lists what is missing, and exits with status 1. With
+  `--unfinished` it stops all the same, as for a session that ran no recipe. A
+  session that cannot be asked, such as one that never came up, is removed
+  without the question.
 
 The launcher accepts container paths in PowerShell, Git Bash, and POSIX shells.
 In Git Bash it restores paths rewritten by MSYS in arguments passed to Docker

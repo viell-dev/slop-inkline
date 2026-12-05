@@ -27,11 +27,14 @@ import {
   geometryArgs,
   handArgs,
   inspectedImage,
+  listingArgs,
+  missingFiles,
   ownArgs,
   recordArgs,
   runArgs,
   sessionStart,
   startArgs,
+  stopRefusal,
   type Shell,
 } from "./support/session.ts";
 
@@ -42,7 +45,7 @@ const usage = `usage: node test/hand-copy/session.ts start <name> --out <dir> [-
        node test/hand-copy/session.ts hand <name> (<file.json> | -)
        node test/hand-copy/session.ts examples <name> <subfolder> <out name> ${exampleFlags}
        node test/hand-copy/session.ts run <name> [--stdin] <command> [args...]
-       node test/hand-copy/session.ts stop <name>`;
+       node test/hand-copy/session.ts stop <name> [--unfinished]`;
 await showHelp(usage, ownArgs(process.argv.slice(2)));
 
 const [command, name, ...rest] = process.argv.slice(2);
@@ -158,6 +161,8 @@ if (command === "start") {
 if (command === "clock") {
   const start = sessionStart(output("docker", recordArgs(container)));
   console.log(clockLine(start, new Date()));
+  const missing = missingFiles(output("docker", listingArgs(container)));
+  if (missing.length > 0) console.log(`Not in /out yet: ${missing.join(", ")}`);
   process.exit(0);
 }
 
@@ -219,6 +224,26 @@ if (command === "examples") {
 if (command === "run") process.exit(docker(runArgs(container, rest, shell)));
 
 if (command === "stop") {
+  const { values } = parseArgs({
+    args: rest,
+    options: { unfinished: { type: "boolean", default: false } },
+  });
+  if (!values.unfinished) {
+    let refusal: string | null = null;
+    try {
+      refusal = stopRefusal(
+        sessionStart(output("docker", recordArgs(container))),
+        new Date(),
+        output("docker", listingArgs(container)),
+      );
+    } catch {
+      // A session that cannot be asked, as one that never came up, just goes.
+    }
+    if (refusal !== null) {
+      console.error(refusal);
+      process.exit(1);
+    }
+  }
   const status = docker(["rm", "--force", container], {
     stdio: ["ignore", "ignore", "inherit"],
   });
