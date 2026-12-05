@@ -79,6 +79,9 @@ describe("exampleOptions", () => {
     expect(() => exampleOptions(["src", "out", "--columns", "0"])).toThrow(
       "--columns",
     );
+    expect(() =>
+      exampleOptions(["src", "out", "--hide-names", "--seed", "1.5"]),
+    ).toThrow("--seed needs a whole number, got 1.5");
     expect(() => exampleOptions(["src"])).toThrow("usage:");
     expect(() => exampleOptions(["a", "b", "c"])).toThrow("usage:");
   });

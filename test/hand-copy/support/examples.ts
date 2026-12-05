@@ -67,6 +67,9 @@ export function exampleOptions(args: readonly string[]): ExampleOptions {
     throw new Error(
       "--sample needs a positive integer and an integer seed; use either --sample or --limit",
     );
+  // The seed also orders the pictures whose names are hidden.
+  if (!Number.isSafeInteger(seed))
+    throw new Error(`--seed needs a whole number, got ${values.seed}`);
   return {
     source,
     out,
