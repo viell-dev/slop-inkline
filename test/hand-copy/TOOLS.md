@@ -99,7 +99,8 @@ The modules the commands import. Importing one runs nothing.
   and `HandRun`, which carries out a list of actions. `actions.ts` checks the
   actions. `log.ts` writes the hand's log and counts it.
 - `pixels.ts` measures the ink of pictures and saved symbols. `random.ts` has
-  the seeded generator and the sampling of a line's slots.
+  the seeded generator and the sampling of a line's slots. `json.ts` has the
+  first checks of what a tool reads from a file, an argument, or the page.
 - Each other module holds the logic of the command it is named after.
 
 ## hand.ts
@@ -463,7 +464,10 @@ fields are:
   height from its top. Use measured cap and baseline fractions for `letter`, and
   ascender and descender fractions for `line`. The prepared files are named
   `A1-letter.png` and `A1-line.png` for example. `pictureHeight` defaults to 600
-  px.
+  px. A prepared picture is as wide as its ink needs, up to three times its
+  height, which is the widest picture the editor shows whole at that height. A
+  symbol whose ink is wider at the size asked is refused, with its name and the
+  widest shape that fits. The ink's height is never reduced to make it fit.
 - For a single size, the original `line` box field also works, with optional
   `suffix` for the picture names.
 - `sets` is an array. Each set has an uppercase one-letter `name`, a `folder`
@@ -497,6 +501,12 @@ fields are:
   in the note, as a string), and optional `font` for the sheet. Use Canadian
   Aboriginal syllabics (U+1400 to U+167F) for the pixel measurements.
 
+A candidate sheet shows each picture once. The build refuses a set that names
+one source twice, as two symbols, two distractors, or one of each, and a control
+whose characters repeat, naming the duplicates: only one of two candidates that
+are the same picture could be the right answer. It refuses a control line with a
+character that the control's characters do not hold.
+
 ## reading/ink.ts
 
 ```sh
@@ -521,6 +531,10 @@ opened again, converted with **Light ink** switched by pointer, and checked
 again. Each invocation appends report lines. Use `--report <file>` to choose
 another path. The console prints one line per item with its name and `ok`,
 `corrected`, or `failed`. A failed comparison gives a nonzero exit status.
+
+The tool types and clicks in the editor it opened, so it refuses to start while
+an editor or dialog is open. When a symbol fails with its editor open, the tool
+closes that editor and discards its drawing before the next symbol.
 
 ```powershell
 $session = 'test/hand-copy/session.ts'
