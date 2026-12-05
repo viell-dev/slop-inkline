@@ -987,20 +987,17 @@ export class HandRun {
   }
 
   /**
-   * Why the rule of copying by eye refuses the action now, or null: all of
-   * it, or the `left` presses of a click that are still to come, after
-   * presses that drew `drawn` strokes and shapes, which the rule has not
-   * been told of yet.
+   * Why the rule of copying by eye refuses the action now, or null: a key,
+   * a drag, or the next press of a click, after presses that drew `drawn`
+   * strokes and shapes, which the rule has not been told of yet. A click is
+   * asked about one press at a time, and room is kept for no press beyond
+   * the next: what a press makes shows only once it is sent, as two presses
+   * on one spot end a polygon as one shape.
    */
-  #refusal(
-    action: Action,
-    editor: EditorState,
-    drawn = 0,
-    left = "click" in action ? action.count : 1,
-  ): string | null {
+  #refusal(action: Action, editor: EditorState, drawn = 0): string | null {
     const { label } = this.recorder;
     if (("stroke" in action || "click" in action) && editor.surface)
-      return this.#eye.beforeDrawing(label, left, drawn);
+      return this.#eye.beforeDrawing(label, drawn);
     const placing = this.#placing(editor);
     const command = commandOf(action, editor);
     if (savesDrawing(command))
@@ -1011,7 +1008,7 @@ export class HandRun {
     // it were let through, so this only stops one that Undo brought back
     // after it was dropped, under a label or after strokes that no look has
     // followed.
-    const refusal = this.#eye.beforeDrawing(label, 1, drawn);
+    const refusal = this.#eye.beforeDrawing(label, drawn);
     return (
       refusal &&
       `${refusal} A ${placing} is being placed, which this could make ink. Esc drops it.`
@@ -1131,13 +1128,14 @@ export class HandRun {
           this.dropped = gesture.dropped;
         }
         before = after;
-        // The rule was asked about the editor as the first press found it.
-        // That press, or one since, may have opened an editor, closed what
-        // lay over the drawing, or brought another drawing, so each press
-        // to come is asked about anew, of the editor as it is now.
+        // The rule was asked about the first press alone, of the editor as
+        // that press found it. That press, or one since, may have opened an
+        // editor, closed what lay over the drawing, brought another drawing,
+        // or drawn, so each press to come is asked about anew, of the editor
+        // as it is now and with what the presses before it drew.
         const refusal =
           left > 0 && after
-            ? this.#refusal(action, after, drawn.strokes + drawn.shapes, left)
+            ? this.#refusal(action, after, drawn.strokes + drawn.shapes)
             : null;
         if (refusal === null) return true;
         const presses = "click" in action ? (action.count ?? 1) : 1;

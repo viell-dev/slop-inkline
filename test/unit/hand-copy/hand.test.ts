@@ -445,21 +445,106 @@ describe("HandRun", () => {
     warned.mockRestore();
   });
 
-  it("refuses a click whose presses could draw past the third stroke", async () => {
+  it("stops a click before the press that would draw a fourth stroke", async () => {
     const { run, sent } = drawing(seen({ gestures: 2, sinceLook: 2 }));
-    await expect(run.perform([{ click: [10, 10], count: 2 }])).rejects.toThrow(
-      "Not drawn: 2 presses of a click can draw 2 strokes or shapes, and 1 more may be drawn before the next look that is seen. Action 1 of 1",
+    const click = { click: [10, 10], count: 2 };
+    const full =
+      "Not drawn: 3 strokes or shapes have been drawn since the last look that was seen.";
+    // The first press may draw, and draws the third dot: room is kept for
+    // no press beyond the next.
+    await expect(run.perform([click])).rejects.toThrow(
+      `${full} Action 1 of 1 stopped after 1 of its 2 presses. End a command with a look,`,
     );
-    expect(sent).toEqual([]);
-    // One press may, and draws a dot.
-    await run.perform([{ click: [10, 10] }]);
-    expect(run.finish()[0]?.actions.at(-1)).toMatchObject({
-      strokes: 1,
-      onDrawing: true,
-    });
+    const pressed = () =>
+      sent.filter(
+        ({ params }) => Reflect.get(params ?? {}, "type") === "mousePressed",
+      ).length;
+    expect(pressed()).toBe(1);
+    // After it, not one press may.
+    await expect(run.perform([click])).rejects.toThrow(
+      `${full} Action 1 of 1 was not carried out.`,
+    );
+    expect(pressed()).toBe(1);
+    expect(run.finish()[0]?.actions).toEqual([
+      { click: [10, 10], count: 1, strokes: 1, shapes: 0, onDrawing: true },
+      {
+        refused: `${full} The click stopped after 1 of its 2 presses.`,
+        action: click,
+      },
+      { refused: full, action: click },
+    ]);
     expect(run.state.seen).toEqual(
       seen({ gestures: 3, sinceLook: 3, mostBetweenLooks: 3 }),
     );
+  });
+
+  it("lets the two presses that end a polygon make one shape", async () => {
+    // Two dots since the look, and a polygon begun with one corner.
+    const begun = {
+      ...open,
+      shape: "polygon",
+      count: 3,
+      drawing: "a corner",
+      polygon: [200, 200],
+    };
+    // The first press places a corner, which is no shape yet. The second,
+    // on that corner, ends the polygon there, which leaves its points as
+    // they were.
+    const ended = {
+      ...begun,
+      drawing: "two corners",
+      polygon: [200, 200, 250, 250],
+    };
+    /** A click of `count` presses on the new corner's place. */
+    const clicking = async (count: number) => {
+      let read = 0;
+      const { page, sent } = recorder();
+      const run = new HandRun(
+        page,
+        {
+          label: "a1",
+          seen: seen({ gestures: 2, sinceLook: 2 }),
+          polygon: "d1",
+        },
+        () => Promise.resolve(read++ === 0 ? begun : ended),
+        take,
+      );
+      const outcome = await run.perform([{ click: [250, 250], count }]).then(
+        () => null,
+        (error: unknown) => error,
+      );
+      const presses = sent.filter(
+        ({ params }) => Reflect.get(params ?? {}, "type") === "mousePressed",
+      ).length;
+      const [record] = run.finish();
+      return { outcome, presses, record, state: run.state };
+    };
+    const twice = await clicking(2);
+    expect(twice.outcome).toBeNull();
+    expect(twice.record?.actions).toEqual([
+      { click: [250, 250], count: 2, strokes: 0, shapes: 1, onDrawing: true },
+    ]);
+    expect(twice.state.seen).toEqual(
+      seen({ gestures: 3, sinceLook: 3, mostBetweenLooks: 3 }),
+    );
+    expect(twice.state.polygon).toBeUndefined();
+    // That polygon is the third shape since the look, so a press more,
+    // which would begin another, is not sent.
+    const thrice = await clicking(3);
+    expect(thrice.outcome).toHaveProperty(
+      "message",
+      expect.stringContaining(
+        "Not drawn: 3 strokes or shapes have been drawn since the last look that was seen. Action 1 of 1 stopped after 2 of its 3 presses.",
+      ),
+    );
+    expect(thrice.presses).toBe(2);
+    expect(thrice.record?.actions[0]).toEqual({
+      click: [250, 250],
+      count: 2,
+      strokes: 0,
+      shapes: 1,
+      onDrawing: true,
+    });
   });
 
   it("counts the presses of the Undo button it clicked or pushed", async () => {
@@ -1220,14 +1305,31 @@ describe("HandRun", () => {
       strokes: 3,
       shapes: 0,
     });
-    const six = await clicking(looked, 6, null, null, empty);
+    const full =
+      "Not drawn: 3 strokes or shapes have been drawn since the last look that was seen.";
+    const six = await clicking(
+      looked,
+      6,
+      null,
+      null,
+      empty,
+      dots(1),
+      dots(2),
+      dots(3),
+    );
     expect(six.outcome).toHaveProperty(
       "message",
       expect.stringContaining(
-        "Not drawn: 4 presses of a click can draw 4 strokes or shapes, and 3 more may be drawn before the next look that is seen. Action 1 of 2 stopped after 2 of its 6 presses,",
+        `${full} Action 1 of 2 stopped after 5 of its 6 presses,`,
       ),
     );
-    expect(six.presses).toBe(2);
+    expect(six.presses).toBe(5);
+    expect(six.record?.actions[0]).toEqual({
+      click: at,
+      count: 5,
+      strokes: 3,
+      shapes: 0,
+    });
 
     // A press that closes a question over the drawing leaves the next one
     // on the drawing.
@@ -1241,8 +1343,8 @@ describe("HandRun", () => {
     );
     expect(answered.presses).toBe(1);
     expect(answered.record?.actions[0]).toEqual({ click: at, count: 1 });
-    // Two dots drawn since the last look leave room for one more press on
-    // the drawing, and not for two.
+    // Two dots drawn since the last look leave room for one more on the
+    // drawing: the press after the one that draws it is not sent.
     const two = seen({ gestures: 2, sinceLook: 2 });
     const room = await clicking(two, 2, asking, open, dots(2));
     expect(room.outcome).toBeNull();
@@ -1251,17 +1353,23 @@ describe("HandRun", () => {
     expect(none.outcome).toHaveProperty(
       "message",
       expect.stringContaining(
-        "Not drawn: 2 presses of a click can draw 2 strokes or shapes, and 1 more may be drawn before the next look that is seen. Action 1 of 2 stopped after 1 of its 3 presses,",
+        `${full} Action 1 of 2 stopped after 2 of its 3 presses,`,
       ),
     );
-    // What the presses before it drew counts for the one to come: a path
-    // that the first made ink is the third shape since the look.
+    expect(none.record?.actions[0]).toEqual({
+      click: at,
+      count: 2,
+      strokes: 1,
+      shapes: 0,
+    });
+    // What the presses before it made counts whatever made it: a path that
+    // the first made ink is the third shape since the look.
     const path = { ...open, surface: false, path: true, button: "finish" };
     const inked = await clicking(two, 2, path, dots(2));
     expect(inked.outcome).toHaveProperty(
       "message",
       expect.stringContaining(
-        "Not drawn: 3 strokes or shapes have been drawn since the last look that was seen. Action 1 of 2 stopped after 1 of its 2 presses,",
+        `${full} Action 1 of 2 stopped after 1 of its 2 presses,`,
       ),
     );
     expect(inked.record?.actions[0]).toEqual({

@@ -218,8 +218,7 @@ main window, with the editor open, it refuses:
 - a press or a drag on the drawing while no look under the current label has
   been seen;
 - a press or a drag on the drawing once three strokes or shapes have been drawn
-  under the label since the last look that was seen, and a click whose presses
-  could draw past the third, since each press can draw one;
+  under the label since the last look that was seen;
 - a save, when the label has drawn something and no look has been taken since
   with the editor open. A save is Mod+Enter, Mod+Shift+Enter, or Mod+S, with the
   modifiers in any order; a click on Save or Next, or Enter or Space while one
@@ -243,9 +242,13 @@ The hand asks the rule before each press of a click, of the editor as it reads
 it then, since a press can change what the next one reaches: the second press on
 a symbol in a note opens its editor, and a press on an answer of a question
 leaves the drawing under the pointer. What the earlier presses drew counts for
-the ones to come. So a click can stop between two of its presses, where the next
-would be refused. The presses before it stand, the log keeps the click with the
-`count` that was sent, and the refusal after it there ends with
+the ones to come, and room is kept for no press beyond the next, since a press
+need not draw: one that places a corner of a polygon makes no shape, and the two
+that end a polygon on its last corner make one. So a click can stop between two
+of its presses, where the next would be refused: a double click with the pen,
+after two strokes since the last look, draws the third as a dot and stops. The
+presses before the one refused stand, the log keeps the click with the `count`
+that was sent, and the refusal after it there ends with
 `The click stopped after <n> of its <m> presses.`
 
 A look, for the rule, is a `look` or a `shot` whose picture shows the drawing:

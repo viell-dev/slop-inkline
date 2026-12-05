@@ -463,19 +463,21 @@ lands beside the drawing and draws nothing; the hand warns when one began there.
 
 **The hand refuses to draw blind.** It does not touch the drawing until a
 command under the attempt's label has ended with a look. It stops at a fourth
-stroke or shape since the last look that ended a command; each press of a click
-can draw one, so a double click needs room for two. It does not save a drawing
-that has had no look since its last stroke: not by Save or Next, clicked or
-pushed with `Enter` or `Space` while one has the focus, not by their keys or
+stroke or shape since the last look that ended a command. It does not save a
+drawing that has had no look since its last stroke: not by Save or Next, clicked
+or pushed with `Enter` or `Space` while one has the focus, not by their keys or
 `Mod+S`, and not by the Save that the editor offers when you close it with
 changes. It names the action it refused, and carries out neither that one nor
 those after it in the command; what came before it stands, and the editor is as
 that left it. So a command that opens the editor and draws stops at its first
 stroke, with the editor open: open the look, and send the strokes in the next
-command. A click is asked about before each of its presses, as the second press
-on a symbol in a note opens its editor, and a third would draw there: the click
-stops before a press that the hand refuses. A refusal costs the command and
-nothing else, and the attempts table counts it.
+command. A click is asked about before each of its presses, and stops before one
+that the hand refuses, with the presses before it sent. The second press on a
+symbol in a note opens its editor, and a third would draw there. On the drawing,
+each press with the pen draws a dot, so a double click after two strokes draws
+the third and stops; the two presses that end a polygon on its last corner make
+one shape, and count as one. A refusal costs the command and nothing else, and
+the attempts table counts it.
 
 Two more refusals keep a look with the attempt it belongs to:
 

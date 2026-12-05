@@ -329,18 +329,17 @@ describe("Eye", () => {
     });
   });
 
-  it("counts every press of a click against what may be drawn", () => {
+  it("counts what the action under way has drawn against what may be drawn", () => {
+    const full =
+      "Not drawn: 3 strokes or shapes have been drawn since the last look that was seen.";
     const eye = looked();
-    expect(eye.beforeDrawing(label, 3)).toBeNull();
-    expect(eye.beforeDrawing(label, 4)).toBe(
-      "Not drawn: 4 presses of a click can draw 4 strokes or shapes, and 3 more may be drawn before the next look that is seen.",
-    );
+    // The earlier presses of a click, which it has not been told of yet.
+    expect(eye.beforeDrawing(label, 2)).toBeNull();
+    expect(eye.beforeDrawing(label, 3)).toBe(full);
     eye.saw(label, stroke);
     eye.saw(label, stroke);
-    expect(eye.beforeDrawing(label, 1)).toBeNull();
-    expect(eye.beforeDrawing(label, 2)).toBe(
-      "Not drawn: 2 presses of a click can draw 2 strokes or shapes, and 1 more may be drawn before the next look that is seen.",
-    );
+    expect(eye.beforeDrawing(label)).toBeNull();
+    expect(eye.beforeDrawing(label, 1)).toBe(full);
   });
 
   it("gives up on a label whose first stroke came before any look", () => {

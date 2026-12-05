@@ -864,12 +864,14 @@ export class Eye {
   }
 
   /**
-   * Why the hand may not touch the drawing now, or null if it may. A click
-   * can draw a stroke or a shape with each of its `presses`. `drawn` counts
-   * strokes and shapes that the action under way has drawn, of which `saw`
-   * has not been told yet: the earlier presses of a click.
+   * Why the hand may not touch the drawing now, or null if it may: with one
+   * press, or one drag. A click is asked about before each of its presses,
+   * as a press need not make a stroke or a shape: one that places a corner
+   * of a polygon makes none. `drawn` counts strokes and shapes that the
+   * action under way has drawn, of which `saw` has not been told yet: the
+   * earlier presses of a click.
    */
-  beforeDrawing(label: string | null, presses = 1, drawn = 0): string | null {
+  beforeDrawing(label: string | null, drawn = 0): string | null {
     const unknown = this.#unknown("drawn");
     if (unknown) return unknown;
     const sight = this.#sights.get(label) ?? unseen();
@@ -878,11 +880,9 @@ export class Eye {
         ? `Not drawn: no look ${under(label)}has been seen yet.`
         : `Not drawn: the first stroke or shape ${under(label)}came before any look was seen, which leaves the attempt drawn blind. Draw it again under another label.`;
     const sinceLook = sight.sinceLook + (this.#drawn.get(sight) ?? 0) + drawn;
-    if (sinceLook >= mostBetweenLooks)
-      return `Not drawn: ${String(sinceLook)} strokes or shapes have been drawn since the last look that was seen.`;
-    if (sinceLook + presses > mostBetweenLooks)
-      return `Not drawn: ${String(presses)} presses of a click can draw ${String(presses)} strokes or shapes, and ${String(mostBetweenLooks - sinceLook)} more may be drawn before the next look that is seen.`;
-    return null;
+    return sinceLook >= mostBetweenLooks
+      ? `Not drawn: ${String(sinceLook)} strokes or shapes have been drawn since the last look that was seen.`
+      : null;
   }
 
   /**

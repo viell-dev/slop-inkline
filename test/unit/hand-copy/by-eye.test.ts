@@ -13,6 +13,11 @@
 // nothing first, or more than three times between two pictures that someone
 // could have opened.
 //
+// The other way round, the hand must not refuse what the rule allows. So the
+// model keeps a second account, of what the hand can be sure of, and a press
+// or a drag on the drawing that this one allows has to be sent: the first
+// press of a click at least, whatever its later presses meet.
+//
 // The model's editor takes its time over a save at times, as the real one
 // can: it says that it is saving, and closes, or takes the next drawing,
 // only once the save has ended. Some saves outlast the hand's patience and
@@ -29,7 +34,7 @@
 // keys above all, has to be seen in a session with Obsidian.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Point } from "../../hand-copy/support/actions.ts";
+import { parseAction, type Point } from "../../hand-copy/support/actions.ts";
 import {
   HandRun,
   parseState,
@@ -154,6 +159,8 @@ class Editor {
   blindSaves = 0;
   /** How many pictures showed the drawing. */
   pictures = 0;
+  /** How many times the pointer was pressed in the window. */
+  presses = 0;
   /**
    * How long the next save takes: the times that the editor is read,
    * pictured, or sent a press or a key before the save ends, with 0 for at
@@ -195,6 +202,16 @@ class Editor {
   /** Whether a polygon or a path is being placed, which is not ink yet. */
   get shaping(): boolean {
     return this.open && this.#placed !== null;
+  }
+
+  /** Whether a save is running, which can close the editor when it ends. */
+  get saving(): boolean {
+    return this.#saving !== null;
+  }
+
+  /** Whether a press at a point is one on the drawing, as things stand. */
+  drawsAt(at: Point): boolean {
+    return this.open && !this.#asking && !this.saving && onSurface(at);
   }
 
   /**
@@ -322,6 +339,7 @@ class Editor {
       if (params.type === "mousePressed") {
         this.#pass();
         this.#pressed = at;
+        this.presses++;
       }
       if (params.type !== "mouseReleased" || !this.#pressed) return;
       this.#release(this.#pressed, at, Number(params.clickCount));
@@ -982,13 +1000,40 @@ class Watcher {
     return { shown: this.#shown.has(label), since };
   }
 
-  /** The command ends, and its pictures can be opened. */
-  end(): void {
-    if (this.#pictured.size === 0) return;
-    for (const label of this.#pictured) this.#shown.add(label);
-    this.#pictured.clear();
-    this.#since.clear();
+  /**
+   * Whether the rule lets the label draw now: it has been shown the drawing,
+   * and has made ink fewer than three times since a picture could last be
+   * opened.
+   */
+  mayDraw(label: string | null): boolean {
+    return this.#shown.has(label) && (this.#since.get(label) ?? 0) < 3;
   }
+
+  /**
+   * The command ends, and its pictures can be opened, unless they are not
+   * `counted` on. Says whether there was one to open.
+   */
+  end(counted = true): boolean {
+    const opened = counted && this.#pictured.size > 0;
+    if (opened) {
+      for (const label of this.#pictured) this.#shown.add(label);
+      this.#since.clear();
+    }
+    this.#pictured.clear();
+    return opened;
+  }
+}
+
+/** Where an action first presses the pointer, if it names the place. */
+function pressedAt(value: unknown): Point | undefined {
+  const action = parseAction(value);
+  const at =
+    "stroke" in action
+      ? action.stroke[0]
+      : "click" in action
+        ? action.click
+        : undefined;
+  return at === "here" ? undefined : at;
 }
 
 /** A run's records up to its first `actions` actions. */
@@ -1014,7 +1059,9 @@ function upTo(records: readonly LogRecord[], actions: number): LogRecord[] {
  * shapes the model has seen become ink, once each run has ended, and `saved`
  * the log up to each save, with the labels that drew in the drawing it
  * saved. All the while, the model's own account of the rule has to hold, as
- * {@link Watcher} and the model keep it.
+ * {@link Watcher} and the model keep it, and the hand has to send what a
+ * stricter account of the same kind allows. Gives how many presses and drags
+ * that account allowed.
  */
 async function session(
   seed: number,
@@ -1026,6 +1073,17 @@ async function session(
   const random = () => generator.next();
   const editor = new Editor();
   const watcher = new Watcher();
+  /**
+   * What the hand can be sure of, which is less than what happened: it
+   * counts on no picture taken while a save ran, which can close the editor
+   * under one, and on none of a command that ended with an action whose
+   * effect it does not know. After such a command it knows nothing of the
+   * drawing until a picture of a later one can be opened. What this account
+   * allows, the rule gives the hand no reason to refuse.
+   */
+  const sure = new Watcher();
+  let lost = false;
+  let allowances = 0;
   /** A window: the main one, whose input the editor takes, or another. */
   const windowOf = (main: boolean): RunPage => ({
     send: (method, params) => {
@@ -1072,9 +1130,23 @@ async function session(
     run.patience = 100;
     /** The saves of the run: those labels, and the actions up to each. */
     const saves: { labels: (string | null)[]; actions: number }[] = [];
+    /** Whether the hand is in the main window, where every command begins. */
+    let inMain = true;
+    /** Whether the command ended with an action whose effect is not known. */
+    let gaveUp = false;
     for (const [index, action] of (coming.shift() ?? []).entries()) {
-      const { saves: before, draft, inked, pictures } = editor;
+      const { saves: before, draft, inked, pictures, presses } = editor;
       const { label: from } = run.recorder;
+      /** Whether a save is running, which can end under whatever comes. */
+      const { saving } = editor;
+      const at = pressedAt(action);
+      /** Whether this is a press or a drag on the drawing that may draw. */
+      const allowed =
+        inMain &&
+        !lost &&
+        at !== undefined &&
+        editor.drawsAt(at) &&
+        sure.mayDraw(from);
       /** Whether the drawing holds what its label has still to be shown. */
       const waits = editor.unshown > 0 || editor.shaping;
       const where = `seed ${String(seed)}, command ${String(count + 1)}, action ${String(index + 1)}`;
@@ -1095,6 +1167,10 @@ async function session(
       }
       // The hand knows a polygon that is being placed from one that is ink.
       expect(run.polygon !== undefined, where).toBe(editor.placing);
+      // What the rule allows is sent: a drag, or the first press of a
+      // click, which may still stop before a later one.
+      if (allowed) expect(editor.presses, where).toBeGreaterThan(presses);
+      allowances += Number(allowed);
       const { label } = run.recorder;
       // The model's own account of the rule: nothing is saved, and no label
       // changes, with ink that no picture has shown or a shape that is not
@@ -1102,12 +1178,19 @@ async function session(
       // opened, and three times at most before the next.
       expect(editor.blindSaves, where).toBe(0);
       if (label !== from) expect(waits, where).toBe(false);
-      if (editor.pictures > pictures) watcher.picture(label);
+      if (editor.pictures > pictures) {
+        watcher.picture(label);
+        if (!saving) sure.picture(label);
+      }
       if (editor.inked > inked) {
         const { shown, since } = watcher.ink(label, editor.inked - inked);
         expect(shown, where).toBe(true);
         expect(since, where).toBeLessThanOrEqual(3);
+        sure.ink(label, editor.inked - inked);
       }
+      const { window } = isRecord(action) ? action : {};
+      if (window !== undefined && !ended)
+        inMain = window === null || window === "main";
       // A save that the hand gave up waiting for is logged as an action
       // that failed, after which the table takes no look for having
       // followed its label's strokes: there it errs towards blind.
@@ -1115,10 +1198,13 @@ async function session(
         saves.push({ labels: [...drawers.add(label)], actions: index + 1 });
       if (!editor.open || editor.draft !== draft) drawers.clear();
       else if (editor.inked > inked) drawers.add(label);
+      gaveUp = ended === "not known";
       if (ended) break;
     }
     const records = run.finish();
     watcher.end();
+    if (gaveUp) lost = true;
+    if (sure.end(!gaveUp)) lost = false;
     for (const { labels, actions } of saves)
       saved([...log, ...upTo(records, actions)], labels);
     log.push(...records);
@@ -1127,7 +1213,7 @@ async function session(
     if (state === null) throw new Error("the hand kept no state");
     after(log, state, editor.inked);
   }
-  return editor.saves;
+  return allowances;
 }
 
 describe("the hand and the table", () => {
@@ -1169,8 +1255,9 @@ describe("the hand and the table", () => {
 
   it("count every stroke and shape that became ink, and no other", async () => {
     let counted = 0;
+    let allowed = 0;
     for (const seed of seeds)
-      await session(
+      allowed += await session(
         seed,
         runs,
         (log, _state, inked) => {
@@ -1184,8 +1271,9 @@ describe("the hand and the table", () => {
         },
         () => undefined,
       );
-    // The sessions do draw.
+    // The sessions do draw, and mostly where the rule allows it.
     expect(counted).toBeGreaterThan(30);
+    expect(allowed).toBeGreaterThan(1000);
   });
 
   it("call nothing blind that the hand let be saved", async () => {
