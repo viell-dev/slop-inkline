@@ -333,13 +333,13 @@ describe("Eye", () => {
     const eye = looked();
     expect(eye.beforeDrawing(label, 3)).toBeNull();
     expect(eye.beforeDrawing(label, 4)).toBe(
-      "Not drawn: a click of 4 presses can draw 4 strokes or shapes, and 3 more may be drawn before the next look that is seen.",
+      "Not drawn: 4 presses of a click can draw 4 strokes or shapes, and 3 more may be drawn before the next look that is seen.",
     );
     eye.saw(label, stroke);
     eye.saw(label, stroke);
     expect(eye.beforeDrawing(label, 1)).toBeNull();
     expect(eye.beforeDrawing(label, 2)).toBe(
-      "Not drawn: a click of 2 presses can draw 2 strokes or shapes, and 1 more may be drawn before the next look that is seen.",
+      "Not drawn: 2 presses of a click can draw 2 strokes or shapes, and 1 more may be drawn before the next look that is seen.",
     );
   });
 

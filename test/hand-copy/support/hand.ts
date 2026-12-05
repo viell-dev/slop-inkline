@@ -355,10 +355,15 @@ export class Hand {
     );
   }
 
+  /**
+   * Presses and lets go `count` times at a point. `afterPress` is asked after
+   * each press, with how many are still to come, whether the click goes on:
+   * it ends there if not.
+   */
   async click(
     at: Pointer,
     count = 1,
-    afterPress?: () => Promise<void>,
+    afterPress?: (left: number) => Promise<boolean>,
     shift = false,
   ): Promise<void> {
     if (at !== "here") await this.#glide(at, false);
@@ -380,7 +385,7 @@ export class Hand {
         await this.#shift(false);
       }
       await pause(60);
-      if (afterPress) await afterPress();
+      if (afterPress && !(await afterPress(count - press))) return;
     }
   }
 
@@ -718,6 +723,15 @@ interface WindowResult {
   closed?: string;
 }
 
+/**
+ * Why the rule of copying by eye refused an action: all of it, or what was
+ * left of a click after `sent` of its presses.
+ */
+interface Refusal {
+  reason: string;
+  sent?: number;
+}
+
 /** What a run needs of a window, beyond the hand's own needs of it. */
 export type RunPage = PageCalls & Pick<Page, "exists" | "close" | "size">;
 
@@ -874,19 +888,30 @@ export class HandRun {
    * Carries out the actions, each checked as it comes. Stops with `Refused`
    * at one that would draw or save without the looks that copying by eye
    * takes, or take a drawing that no look followed to another label, leaving
-   * it and those after it undone.
+   * it and those after it undone. A click stops between two of its presses
+   * in the same way, when the press to come would do so where the one before
+   * it did not.
    */
   async perform(actions: readonly unknown[]): Promise<void> {
     for (const [index, value] of actions.entries()) {
       const action = parseAction(value);
       const refusal = await this.#perform(action);
       if (refusal === null) continue;
-      this.recorder.add({ refused: refusal, action });
-      const left = actions.length - index;
+      const { reason, sent } = refusal;
+      const later = actions.length - index - 1;
+      const stopped =
+        sent !== undefined && "click" in action
+          ? `stopped after ${String(sent)} of its ${String(action.count ?? 1)} presses`
+          : null;
+      this.recorder.add({
+        refused: stopped ? `${reason} The click ${stopped}.` : reason,
+        action,
+      });
+      const undone = stopped
+        ? `${stopped}${later ? `, and the ${String(later)} after it ${later > 1 ? "were" : "was"} not carried out` : ""}`
+        : `was not carried out${later ? `, nor the ${String(later)} after it` : ""}`;
       throw new Refused(
-        `${refusal} Action ${String(index + 1)} of ${String(actions.length)} was not carried out${
-          left > 1 ? `, nor the ${String(left - 1)} after it` : ""
-        }. End a command with a look, open its picture, and send the rest in the next command.`,
+        `${reason} Action ${String(index + 1)} of ${String(actions.length)} ${undone}. End a command with a look, open its picture, and send the rest in the next command.`,
       );
     }
   }
@@ -961,24 +986,32 @@ export class HandRun {
     return missed === null;
   }
 
-  /** Why the rule of copying by eye refuses the action now, or null. */
-  #refusal(action: Action, editor: EditorState): string | null {
+  /**
+   * Why the rule of copying by eye refuses the action now, or null: all of
+   * it, or the `left` presses of a click that are still to come, after
+   * presses that drew `drawn` strokes and shapes, which the rule has not
+   * been told of yet.
+   */
+  #refusal(
+    action: Action,
+    editor: EditorState,
+    drawn = 0,
+    left = "click" in action ? action.count : 1,
+  ): string | null {
     const { label } = this.recorder;
     if (("stroke" in action || "click" in action) && editor.surface)
-      return this.#eye.beforeDrawing(
-        label,
-        "click" in action ? action.count : 1,
-      );
+      return this.#eye.beforeDrawing(label, left, drawn);
     const placing = this.#placing(editor);
     const command = commandOf(action, editor);
-    if (savesDrawing(command)) return this.#eye.beforeSaving(label, placing);
+    if (savesDrawing(command))
+      return this.#eye.beforeSaving(label, placing, drawn);
     if (!placing || sparesShape(action, command, editor)) return null;
     // Any other click or key off the drawing can make a shape that is being
     // placed ink: Enter, Finish path, another tool. The presses that placed
     // it were let through, so this only stops one that Undo brought back
     // after it was dropped, under a label or after strokes that no look has
     // followed.
-    const refusal = this.#eye.beforeDrawing(label);
+    const refusal = this.#eye.beforeDrawing(label, 1, drawn);
     return (
       refusal &&
       `${refusal} A ${placing} is being placed, which this could make ink. Esc drops it.`
@@ -995,16 +1028,16 @@ export class HandRun {
   }
 
   /** Carries out one action, or gives the reason it is refused. */
-  async #perform(action: Action): Promise<string | null> {
+  async #perform(action: Action): Promise<Refusal | null> {
     const { recorder, hand } = this;
     if ("label" in action) {
       if (action.label !== recorder.label) {
         const editor = await this.#mainEditor();
-        const refusal = this.#eye.beforeRelabel(
+        const reason = this.#eye.beforeRelabel(
           recorder.label,
           editor ? this.#placing(editor) : undefined,
         );
-        if (refusal) return refusal;
+        if (reason) return { reason };
       }
       if (recorder.busy) recorder.record();
       recorder.label = action.label;
@@ -1027,6 +1060,8 @@ export class HandRun {
     if (windowTitle !== null && !(await this.page.exists()))
       await this.#returnToMain(windowTitle);
     let logged: LoggedAction = action;
+    /** A click that stopped between two of its presses, and why. */
+    const click: { stopped?: Required<Refusal> } = {};
     try {
       const pointer =
         "stroke" in action
@@ -1040,8 +1075,8 @@ export class HandRun {
         (pointer !== undefined || "key" in action) &&
         this.#windowTitle === null;
       const opened = input ? await this.#settled(at) : null;
-      const refusal = opened && this.#refusal(action, opened);
-      if (refusal) return refusal;
+      const reason = opened && this.#refusal(action, opened);
+      if (reason) return { reason };
       let before = opened;
       // What the input drew, which each look at the editor adds to.
       const drawn = { strokes: 0, shapes: 0, editorClosed: false };
@@ -1053,8 +1088,12 @@ export class HandRun {
         before !== null &&
         !before.surface &&
         before.button === undefined;
-      const observe = async () => {
-        if (!input) return;
+      /**
+       * Reads what the input did, and says whether a click may go on to the
+       * `left` presses it has still to send.
+       */
+      const observe = async (left = 0): Promise<boolean> => {
+        if (!input) return true;
         const after = await this.#settled(at);
         // A press tells nothing of an editor that the hand had not read:
         // one that opened as the pointer came, or another drawing that came
@@ -1067,29 +1106,43 @@ export class HandRun {
           (after.count > 0 || after.path) &&
           !(before && commandOf(action, before) === "next")
         ) {
-          this.polygon = after.polygon ? after.id : undefined;
+          // Nor does its draft tell a polygon that is being placed from one
+          // that is ink, as a draft opened again holds its polygons. The
+          // hand takes none for being placed: it would refuse to save one
+          // that is ink, and count it as a shape once a key ended it.
+          this.polygon = undefined;
           this.dropped = undefined;
           throw new NotKnown(
             "The editor that took the pointer is not the one the hand had read, and it holds strokes or a shape: what of them the action drew is not known.",
           );
         }
-        if (!before) {
-          before = after;
-          return;
+        if (before) {
+          const gesture = observeGesture(
+            action,
+            before,
+            after,
+            this.polygon,
+            this.dropped,
+          );
+          drawn.strokes += gesture.strokes;
+          drawn.shapes += gesture.shapes;
+          drawn.editorClosed ||= gesture.editorClosed;
+          this.polygon = gesture.polygon;
+          this.dropped = gesture.dropped;
         }
-        const gesture = observeGesture(
-          action,
-          before,
-          after,
-          this.polygon,
-          this.dropped,
-        );
-        drawn.strokes += gesture.strokes;
-        drawn.shapes += gesture.shapes;
-        drawn.editorClosed ||= gesture.editorClosed;
-        this.polygon = gesture.polygon;
-        this.dropped = gesture.dropped;
         before = after;
+        // The rule was asked about the editor as the first press found it.
+        // That press, or one since, may have opened an editor, closed what
+        // lay over the drawing, or brought another drawing, so each press
+        // to come is asked about anew, of the editor as it is now.
+        const refusal =
+          left > 0 && after
+            ? this.#refusal(action, after, drawn.strokes + drawn.shapes, left)
+            : null;
+        if (refusal === null) return true;
+        const presses = "click" in action ? (action.count ?? 1) : 1;
+        click.stopped = { reason: refusal, sent: presses - left };
+        return false;
       };
       try {
         if ("look" in action || "shot" in action)
@@ -1102,10 +1155,16 @@ export class HandRun {
         throw error;
       }
       const { strokes, shapes, editorClosed } = drawn;
+      // The log keeps a click that stopped by the presses that were sent.
+      const done: Action =
+        click.stopped && "click" in action
+          ? { ...action, count: click.stopped.sent }
+          : action;
+      if (done !== action) logged = done;
       // The Undo button, pressed or pushed with Enter or Space while it has
       // the focus. The table counts Mod+Z by its key.
       if (opened && commandOf(action, opened) === "undo") {
-        if ("click" in action) recorder.undoButton(action.count ?? 1);
+        if ("click" in done) recorder.undoButton(done.count ?? 1);
         else if ("key" in action && chordOf(action.key) !== "Mod+Z")
           recorder.undoButton(1);
       }
@@ -1120,7 +1179,7 @@ export class HandRun {
       const drew = strokes || shapes || onDrawing || "stroke" in action;
       if (drew || closing)
         logged = {
-          ...action,
+          ...done,
           ...(drew || editorClosed ? { strokes, shapes } : {}),
           ...(closing ? { editorClosed } : {}),
           ...(onDrawing ? { onDrawing } : {}),
@@ -1135,7 +1194,7 @@ export class HandRun {
       await this.#returnToMain(title);
     }
     this.#log(logged);
-    return null;
+    return click.stopped ?? null;
   }
 
   /** Logs an action, and lets the rule of copying by eye see it. */
@@ -1169,7 +1228,7 @@ export class HandRun {
   /** Carries out one action other than a label, a window, or a picture. */
   async #act(
     action: Exclude<Action, LookAction | ShotAction>,
-    afterPress: () => Promise<void>,
+    afterPress: (left: number) => Promise<boolean>,
   ) {
     const { hand, page } = this;
     if ("move" in action) await hand.move(action.move);

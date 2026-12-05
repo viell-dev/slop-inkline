@@ -18,6 +18,12 @@
 // only once the save has ended. Some saves outlast the hand's patience and
 // end under the next picture, which then shows the note and no drawing.
 //
+// An editor opens by a key, which the hand reads it after, or by the
+// pointer: a second press on a symbol in the note, whose later presses reach
+// the drawing; or a button that opens a draft which was kept, with ink in it
+// that the hand never saw made. And the question that closing asks lies over
+// the drawing, so that a press on its answer leaves the next on the drawing.
+//
 // The model is a second telling of the editor, so it can share a mistake
 // with the hand. What the hand makes of the real editor, its focus and its
 // keys above all, has to be seen in a session with Obsidian.
@@ -68,11 +74,18 @@ const isButton = (name: string): name is Button => Object.hasOwn(buttons, name);
 /** The window's close button, which is none of Inkline's. */
 const closeButton: Point = [190, 200];
 
-/** The answers of the question that closing an unsaved drawing asks. */
+/** In the note, with no editor open: the button that opens a kept draft. */
+const recover: Point = [210, 300];
+
+/**
+ * The answers of the question that closing an unsaved drawing asks. The
+ * question lies over the drawing, and the last of them on a place where a
+ * press draws once the question has gone.
+ */
 const answers = {
   Save: [10, 300],
   Discard: [30, 300],
-  "Keep drawing": [50, 300],
+  "Keep drawing": [50, 50],
 } satisfies Record<string, Point>;
 type Answer = keyof typeof answers;
 
@@ -311,7 +324,7 @@ class Editor {
         this.#pressed = at;
       }
       if (params.type !== "mouseReleased" || !this.#pressed) return;
-      this.#release(this.#pressed, at);
+      this.#release(this.#pressed, at, Number(params.clickCount));
       this.#pressed = null;
     } else if (
       method === "Input.dispatchKeyEvent" &&
@@ -338,6 +351,19 @@ class Editor {
     this.#focus = "surface";
     this.#saving = null;
     this.unshown = 0;
+  }
+
+  /**
+   * Opens on a draft that was kept: strokes that became ink before this
+   * session, the last of them a polygon, as a draft holds one whether it was
+   * ink or still being placed when it was kept. Here it is ink.
+   */
+  #recover() {
+    this.#start();
+    this.#strokes = [
+      { id: ++this.#ids, polygon: null },
+      { id: ++this.#ids, polygon: [10, 10, 30, 10] },
+    ];
   }
 
   #leave() {
@@ -511,8 +537,14 @@ class Editor {
     } else this.#switchShape(button);
   }
 
-  #release(from: Point, to: Point) {
-    if (!this.open) return;
+  #release(from: Point, to: Point, clicks: number) {
+    if (!this.open) {
+      // In the note: the button that opens a draft which was kept, and a
+      // symbol where the drawing comes to lie, which a second press opens.
+      if (same(from, recover) && same(to, recover)) this.#recover();
+      else if (clicks === 2 && onSurface(from) && same(from, to)) this.#start();
+      return;
+    }
     if (this.#asking) {
       const answer = named(answers, to);
       if (answer !== undefined && answer === named(answers, from))
@@ -640,6 +672,7 @@ function anyAction(random: () => number): unknown {
     () => click(pick(random, Object.values(buttons))),
     () => click(pick(random, [buttons.save, buttons.next, closeButton])),
     () => click(pick(random, Object.values(answers))),
+    () => click(recover),
     () => ({ stroke: [buttons.save, buttons.save] }),
     ...Array.from({ length: 3 }, () => () => ({
       key: pick(random, [
@@ -684,21 +717,61 @@ type Step = unknown[] | { commands: unknown[][]; lag: Editor["lag"] };
  * in: opening the editor and looking, drawing a little and looking, placing
  * a shape, or saving. Else it is a few actions of any kind, so that the hand
  * meets what no recipe asks. With no editor open, it mostly opens one, as a
- * person would. Every command begins in the main window, as every run of
- * the hand does.
+ * person would: by its key, by a second press on a symbol in the note, at
+ * times with presses to spare, or on a draft that was kept. Every command
+ * begins in the main window, as every run of the hand does.
  */
 function anyStep(random: () => number, open: boolean): Step {
   const any = () => anyAction(random);
   const look = { look: "look.png" };
   const label = () => ({ label: pick(random, ["a", "b", "c", "d", null]) });
-  if (!open && random() < 0.7)
-    return [...(random() < 0.5 ? [label()] : []), { key: "O" }, look];
-  if (random() < 0.4)
-    return Array.from({ length: 1 + Math.floor(random() * 7) }, any);
   const point = (): Point => [
     10 + 20 * Math.floor(random() * 3),
     10 + 20 * Math.floor(random() * 3),
   ];
+  /** A label that nothing has been shown to yet. */
+  const fresh = () => ({ label: `new ${String(Math.floor(random() * 1000))}` });
+  if (!open && random() < 0.7) {
+    const labelled = random() < 0.5 ? [label()] : [];
+    const how = random();
+    if (how < 0.5) return [...labelled, { key: "O" }, look];
+    // The presses after the second reach the drawing of the editor that it
+    // opened, under a label that has seen nothing of it, or too many.
+    if (how < 0.8)
+      return [
+        ...(random() < 0.5 ? [fresh()] : labelled),
+        { click: point(), count: pick(random, [2, 2, 3, 3, 4, 6]) },
+        look,
+      ];
+    // The hand has not read the editor that the press opens, nor seen its
+    // ink made: it gives the press up, and after a look goes on with a
+    // polygon there that is ink, whatever its draft looks like.
+    return {
+      lag: 0,
+      commands: [
+        [...labelled, { click: recover }],
+        [look],
+        [
+          pick(random, [
+            { key: "Enter" },
+            { key: "Y" },
+            { click: buttons.polygon },
+            { click: point() },
+          ]),
+          look,
+        ],
+        [
+          pick(random, [
+            { key: "Mod+Enter" },
+            { key: "Mod+S" },
+            { click: buttons.save },
+          ]),
+        ],
+      ],
+    };
+  }
+  if (random() < 0.4)
+    return Array.from({ length: 1 + Math.floor(random() * 7) }, any);
   const draws = () =>
     Array.from({ length: 1 + Math.floor(random() * 3) }, () =>
       random() < 0.5 ? { stroke: [point(), point()] } : { click: point() },
@@ -716,8 +789,6 @@ function anyStep(random: () => number, open: boolean): Step {
     click: pick(random, [buttons.ellipse, buttons.polygon, buttons.path]),
   });
   const tab = { key: "Tab" };
-  /** A label that nothing has been shown to yet. */
-  const fresh = () => ({ label: `new ${String(Math.floor(random() * 1000))}` });
   /** Actions in the window of the settings, and back to the drawing's. */
   const elsewhere = (...actions: unknown[]) => [
     { window: settings },
@@ -934,9 +1005,11 @@ function upTo(records: readonly LogRecord[], actions: number): LogRecord[] {
 
 /**
  * Runs of the hand on a model editor, each a command of a few actions that
- * stops where one is refused, or where the hand gives up on a save that does
- * not end, as hand.ts does, with the hand's state kept from one to the next
- * as its file keeps it. The editor takes its time over the saves of some
+ * stops where one is refused, whole or between two presses of a click, or
+ * where the hand gives up on an action whose end it cannot read, as hand.ts
+ * does, with the hand's state kept from one to the next as its file keeps
+ * it. What such an action did before it stopped is held to the model's
+ * account like any other. The editor takes its time over the saves of some
  * commands. `after` is given the log, the state, and how many strokes and
  * shapes the model has seen become ink, once each run has ended, and `saved`
  * the log up to each save, with the labels that drew in the drawing it
@@ -1005,16 +1078,20 @@ async function session(
       /** Whether the drawing holds what its label has still to be shown. */
       const waits = editor.unshown > 0 || editor.shaping;
       const where = `seed ${String(seed)}, command ${String(count + 1)}, action ${String(index + 1)}`;
+      /** How the command ended at this action, if it did. */
+      let ended: "refused" | "not known" | undefined;
       try {
         await run.perform([action]);
       } catch (error) {
-        // A save that did not end: the hand has sent nothing since.
-        if (error instanceof NotKnown) break;
-        if (!(error instanceof Refused)) throw error;
-        // What can make no ink is never refused, so that a shape which may
-        // not become ink can always be dropped or left as it is.
-        expect(sparing, where).not.toContainEqual(action);
-        break;
+        // A save that did not end, or a press into an editor that the hand
+        // had not read: it has sent nothing since.
+        if (error instanceof NotKnown) ended = "not known";
+        else if (error instanceof Refused) {
+          // What can make no ink is never refused, so that a shape which
+          // may not become ink can always be dropped or left as it is.
+          expect(sparing, where).not.toContainEqual(action);
+          ended = "refused";
+        } else throw error;
       }
       // The hand knows a polygon that is being placed from one that is ink.
       expect(run.polygon !== undefined, where).toBe(editor.placing);
@@ -1031,10 +1108,14 @@ async function session(
         expect(shown, where).toBe(true);
         expect(since, where).toBeLessThanOrEqual(3);
       }
-      if (editor.saves > before)
+      // A save that the hand gave up waiting for is logged as an action
+      // that failed, after which the table takes no look for having
+      // followed its label's strokes: there it errs towards blind.
+      if (editor.saves > before && ended !== "not known")
         saves.push({ labels: [...drawers.add(label)], actions: index + 1 });
       if (!editor.open || editor.draft !== draft) drawers.clear();
       else if (editor.inked > inked) drawers.add(label);
+      if (ended) break;
     }
     const records = run.finish();
     watcher.end();
@@ -1060,7 +1141,7 @@ describe("the hand and the table", () => {
 
   const seeds = Array.from({ length: 40 }, (_, index) => index + 1);
   /** The commands of each session. */
-  const runs = 80;
+  const runs = 100;
   const unseen: Sight = {
     gestures: 0,
     looksBefore: 0,

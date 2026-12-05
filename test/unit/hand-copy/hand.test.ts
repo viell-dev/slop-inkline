@@ -448,7 +448,7 @@ describe("HandRun", () => {
   it("refuses a click whose presses could draw past the third stroke", async () => {
     const { run, sent } = drawing(seen({ gestures: 2, sinceLook: 2 }));
     await expect(run.perform([{ click: [10, 10], count: 2 }])).rejects.toThrow(
-      "Not drawn: a click of 2 presses can draw 2 strokes or shapes, and 1 more may be drawn before the next look that is seen. Action 1 of 1",
+      "Not drawn: 2 presses of a click can draw 2 strokes or shapes, and 1 more may be drawn before the next look that is seen. Action 1 of 1",
     );
     expect(sent).toEqual([]);
     // One press may, and draws a dot.
@@ -1073,10 +1073,41 @@ describe("HandRun", () => {
       ]);
       expect(run.state.seen).toEqual({ ...looked, lost: true });
     }
-    // A polygon in such an editor is taken for one that is being placed.
-    const placed = reading(null, { ...open, polygon: [10, 10] });
-    await expect(placed.perform([click])).rejects.toThrow(unknown);
-    expect(placed.polygon).toBe("d1");
+    // A polygon in such an editor may well be ink, as a draft that was
+    // opened again holds it, with the polygon tool as it was left. The hand
+    // takes it for none that is being placed: once a look has been seen,
+    // the drawing can be saved, and Enter on it makes no shape.
+    const recovered: EditorState = {
+      ...open,
+      shape: "polygon",
+      polygon: [10, 10, 30, 10],
+      surfaceFocused: true,
+    };
+    const found = reading(null, recovered);
+    await expect(found.perform([click])).rejects.toThrow(unknown);
+    found.finish();
+    expect(found.state.polygon).toBeUndefined();
+    const after = new HandRun(
+      recorder().page,
+      found.state,
+      () => Promise.resolve(recovered),
+      take,
+    );
+    await after.perform([{ look: "look.png" }]);
+    after.finish();
+    const going = new HandRun(
+      recorder().page,
+      after.state,
+      // A key is read at no point, and so at none on the drawing.
+      (_page, at) =>
+        Promise.resolve({ ...recovered, surface: at !== undefined }),
+      take,
+    );
+    await going.perform([{ key: "Enter" }, { key: "Mod+S" }]);
+    expect(going.finish()[0]?.actions).toEqual([
+      { key: "Enter", editorClosed: false },
+      { key: "Mod+S", editorClosed: false },
+    ]);
     // An editor that holds nothing took nothing in, as one that the click
     // opened. Each press after that is read against it.
     const empty = { ...open, count: 0, drawing: "none" };
@@ -1106,6 +1137,166 @@ describe("HandRun", () => {
       { ...click, strokes: 0, shapes: 0, editorClosed: true },
     ]);
     warned.mockRestore();
+  });
+
+  it("asks the rule again before each later press of a click", async () => {
+    const at = [10, 10];
+    const empty = { ...open, count: 0, drawing: "none" };
+    /** The drawing with `count` dots in it. */
+    const dots = (count: number) => ({
+      ...open,
+      count,
+      drawing: `${String(count)} dots`,
+    });
+    /**
+     * A click of `count` presses under a1, with the editor in each of
+     * `states` as it is read: before the click, then after each press.
+     */
+    const clicking = async (
+      seen: Seen,
+      count: number,
+      ...states: (EditorState | null)[]
+    ) => {
+      let read = 0;
+      const { page, sent } = recorder();
+      const run = new HandRun(
+        page,
+        { label: "a1", seen },
+        () =>
+          Promise.resolve(states[Math.min(read++, states.length - 1)] ?? null),
+        take,
+      );
+      const outcome = await run
+        .perform([{ click: at, count }, { key: "P" }])
+        .then(
+          () => null,
+          (error: unknown) => error,
+        );
+      const presses = sent.filter(
+        ({ params }) => Reflect.get(params ?? {}, "type") === "mousePressed",
+      ).length;
+      const [record] = run.finish();
+      return { outcome, presses, record, state: run.state };
+    };
+    const noLook = 'Not drawn: no look under the label "a1" has been seen yet.';
+
+    // A second press on a symbol in a note opens its editor, and the third
+    // would draw a dot in it, under a label that has seen nothing.
+    const opening = await clicking(nothing, 3, null, null, empty);
+    expect(opening.outcome).toBeInstanceOf(Refused);
+    expect(opening.outcome).toHaveProperty(
+      "message",
+      `${noLook} Action 1 of 2 stopped after 2 of its 3 presses, and the 1 after it was not carried out. End a command with a look, open its picture, and send the rest in the next command.`,
+    );
+    expect(opening.presses).toBe(2);
+    expect(opening.record?.counts).toEqual({ click: 1, refused: 1 });
+    expect(opening.record?.actions).toEqual([
+      // The log keeps the presses that were sent.
+      { click: at, count: 2 },
+      {
+        refused: `${noLook} The click stopped after 2 of its 3 presses.`,
+        action: { click: at, count: 3 },
+      },
+    ]);
+    expect(opening.state.seen).toEqual(nothing);
+
+    // Under a label that has looked, the presses to come may draw three
+    // dots before the next look, and no more.
+    const five = await clicking(
+      looked,
+      5,
+      null,
+      null,
+      empty,
+      dots(1),
+      dots(2),
+      dots(3),
+    );
+    expect(five.outcome).toBeNull();
+    expect(five.presses).toBe(5);
+    expect(five.record?.actions[0]).toEqual({
+      click: at,
+      count: 5,
+      strokes: 3,
+      shapes: 0,
+    });
+    const six = await clicking(looked, 6, null, null, empty);
+    expect(six.outcome).toHaveProperty(
+      "message",
+      expect.stringContaining(
+        "Not drawn: 4 presses of a click can draw 4 strokes or shapes, and 3 more may be drawn before the next look that is seen. Action 1 of 2 stopped after 2 of its 6 presses,",
+      ),
+    );
+    expect(six.presses).toBe(2);
+
+    // A press that closes a question over the drawing leaves the next one
+    // on the drawing.
+    const asking = { ...open, surface: false, asking: true, answer: "Cancel" };
+    const answered = await clicking(nothing, 2, asking, open);
+    expect(answered.outcome).toHaveProperty(
+      "message",
+      expect.stringContaining(
+        `${noLook} Action 1 of 2 stopped after 1 of its 2 presses,`,
+      ),
+    );
+    expect(answered.presses).toBe(1);
+    expect(answered.record?.actions[0]).toEqual({ click: at, count: 1 });
+    // Two dots drawn since the last look leave room for one more press on
+    // the drawing, and not for two.
+    const two = seen({ gestures: 2, sinceLook: 2 });
+    const room = await clicking(two, 2, asking, open, dots(2));
+    expect(room.outcome).toBeNull();
+    expect(room.record?.actions[0]).toMatchObject({ count: 2, strokes: 1 });
+    const none = await clicking(two, 3, asking, open, dots(2));
+    expect(none.outcome).toHaveProperty(
+      "message",
+      expect.stringContaining(
+        "Not drawn: 2 presses of a click can draw 2 strokes or shapes, and 1 more may be drawn before the next look that is seen. Action 1 of 2 stopped after 1 of its 3 presses,",
+      ),
+    );
+    // What the presses before it drew counts for the one to come: a path
+    // that the first made ink is the third shape since the look.
+    const path = { ...open, surface: false, path: true, button: "finish" };
+    const inked = await clicking(two, 2, path, dots(2));
+    expect(inked.outcome).toHaveProperty(
+      "message",
+      expect.stringContaining(
+        "Not drawn: 3 strokes or shapes have been drawn since the last look that was seen. Action 1 of 2 stopped after 1 of its 2 presses,",
+      ),
+    );
+    expect(inked.record?.actions[0]).toEqual({
+      click: at,
+      count: 1,
+      strokes: 0,
+      shapes: 1,
+    });
+
+    // A press that drew, after which the next would save: no look can have
+    // followed the dot.
+    const save = { ...dots(2), surface: false, button: "save" };
+    const saving = await clicking(looked, 2, open, save);
+    expect(saving.outcome).toHaveProperty(
+      "message",
+      expect.stringContaining(
+        "Not saved: no look has been taken since the last stroke or shape. Action 1 of 2 stopped after 1 of its 2 presses,",
+      ),
+    );
+    expect(saving.record?.actions[0]).toEqual({
+      click: at,
+      count: 1,
+      strokes: 1,
+      shapes: 0,
+      onDrawing: true,
+    });
+    // The Undo button counts the presses that were sent as well.
+    const undo = { ...open, surface: false, button: "undo" };
+    const undone = await clicking(nothing, 3, undo, undo, open);
+    expect(undone.presses).toBe(2);
+    expect(undone.record?.counts).toEqual({
+      click: 1,
+      refused: 1,
+      undoButton: 2,
+    });
   });
 
   it("keeps what a click drew before it failed, and takes nothing for seen", async () => {

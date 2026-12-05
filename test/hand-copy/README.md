@@ -472,8 +472,10 @@ changes. It names the action it refused, and carries out neither that one nor
 those after it in the command; what came before it stands, and the editor is as
 that left it. So a command that opens the editor and draws stops at its first
 stroke, with the editor open: open the look, and send the strokes in the next
-command. A refusal costs the command and nothing else, and the attempts table
-counts it.
+command. A click is asked about before each of its presses, as the second press
+on a symbol in a note opens its editor, and a third would draw there: the click
+stops before a press that the hand refuses. A refusal costs the command and
+nothing else, and the attempts table counts it.
 
 Two more refusals keep a look with the attempt it belongs to:
 
@@ -490,13 +492,16 @@ Two more refusals keep a look with the attempt it belongs to:
   editor without saving, and change the label after that; the table then shows
   that attempt as `blind`, which it is.
 
-The hand waits for a save to end before it goes on, so what follows a save finds
-the editor closed, or holding the next drawing. A command can also end with an
-error, where the hand cannot know what an action did: when a save has not ended
-after ten seconds, or when a press reached an editor that was not open yet as
-the hand read the window, which `{ "waitFor": "editor" }` before the first press
-prevents. The attempts table counts such an action as `failed`, and the hand
-draws, saves, and changes the label again only once a look has been seen.
+The hand waits for a save to end before it goes on, so what follows a Save and
+close, or a Save and next, that went through finds the editor closed, or holding
+the next drawing. `Mod+S` leaves the editor open, and so does a save that failed
+or that asks first. A command can also end with an error, where the hand cannot
+know what an action did: when a save has not ended after ten seconds, or when a
+press reached an editor that the hand had not read. That is one that was not
+open yet as the hand read the window, which `{ "waitFor": "editor" }` before the
+first press prevents, or one that opened on a draft that was kept, with strokes
+in it already. The attempts table counts such an action as `failed`, and the
+hand draws, saves, and changes the label again only once a look has been seen.
 
 A stroke is as wide as its brush, so a stroke drawn along a guide reaches half a
 brush past it. `session.ts geometry copy` gives, for the brush in use, the

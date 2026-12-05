@@ -865,9 +865,11 @@ export class Eye {
 
   /**
    * Why the hand may not touch the drawing now, or null if it may. A click
-   * can draw a stroke or a shape with each of its presses.
+   * can draw a stroke or a shape with each of its `presses`. `drawn` counts
+   * strokes and shapes that the action under way has drawn, of which `saw`
+   * has not been told yet: the earlier presses of a click.
    */
-  beforeDrawing(label: string | null, presses = 1): string | null {
+  beforeDrawing(label: string | null, presses = 1, drawn = 0): string | null {
     const unknown = this.#unknown("drawn");
     if (unknown) return unknown;
     const sight = this.#sights.get(label) ?? unseen();
@@ -875,32 +877,38 @@ export class Eye {
       return sight.gestures === 0
         ? `Not drawn: no look ${under(label)}has been seen yet.`
         : `Not drawn: the first stroke or shape ${under(label)}came before any look was seen, which leaves the attempt drawn blind. Draw it again under another label.`;
-    const sinceLook = sight.sinceLook + (this.#drawn.get(sight) ?? 0);
+    const sinceLook = sight.sinceLook + (this.#drawn.get(sight) ?? 0) + drawn;
     if (sinceLook >= mostBetweenLooks)
       return `Not drawn: ${String(sinceLook)} strokes or shapes have been drawn since the last look that was seen.`;
     if (sinceLook + presses > mostBetweenLooks)
-      return `Not drawn: a click of ${String(presses)} presses can draw ${String(presses)} strokes or shapes, and ${String(mostBetweenLooks - sinceLook)} more may be drawn before the next look that is seen.`;
+      return `Not drawn: ${String(presses)} presses of a click can draw ${String(presses)} strokes or shapes, and ${String(mostBetweenLooks - sinceLook)} more may be drawn before the next look that is seen.`;
     return null;
   }
 
   /**
    * Why the hand may not save the drawing now, or null if it may. Saving
    * makes a polygon or a path that is being placed ink, which is a shape
-   * that no look could follow.
+   * that no look could follow. `drawn` counts strokes and shapes that the
+   * action under way has drawn, of which `saw` has not been told yet: the
+   * earlier presses of a click.
    */
   beforeSaving(
     label: string | null,
     placing?: "polygon" | "path",
+    drawn = 0,
   ): string | null {
     if (placing)
       return `Not saved: the ${placing} being placed is not ink yet, and saving would make it ink with no look after it. ${ending}.`;
     const unknown = this.#unknown("saved");
     if (unknown) return unknown;
     const sight = this.#sights.get(label) ?? unseen();
+    const unlooked =
+      "Not saved: no look has been taken since the last stroke or shape.";
+    if (drawn > 0) return unlooked;
     if (sight.gestures === 0 || sight.looksAfter > 0) return null;
     return sight.editorClosed
       ? "Not saved: the editor closed before a look followed the last stroke or shape, which leaves the attempt drawn blind. Draw it again under another label."
-      : "Not saved: no look has been taken since the last stroke or shape.";
+      : unlooked;
   }
 
   /**

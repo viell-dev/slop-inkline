@@ -146,9 +146,10 @@ the fields each action takes.
   standard error when a side exceeds 2000 image pixels. Use `clip` or reduce
   `scale` to make the picture smaller.
 - `{"move": [x, y]}` moves without pressing. `{"click": [x, y]}` presses and
-  releases. Add `"count": 2` for a double click. Use `"click": "here"` to press
-  where the pointer is. Add `"shift": true` to hold Shift through the press and
-  release, as for a polygon corner or path point on the grid. A single
+  releases. Add `"count": 2` for a double click; a click of several presses can
+  stop between two of them, as the rule below says. Use `"click": "here"` to
+  press where the pointer is. Add `"shift": true` to hold Shift through the
+  press and release, as for a polygon corner or path point on the grid. A single
   Shift-click sends the same gesture as a one-point stroke with
   `"shift": [true]`.
 - `{"stroke": [[x, y], ...]}` presses at the first point, moves through the
@@ -238,6 +239,15 @@ main window, with the editor open, it refuses:
   one holds in whichever window the hand is, since the drawing waits in the main
   one.
 
+The hand asks the rule before each press of a click, of the editor as it reads
+it then, since a press can change what the next one reaches: the second press on
+a symbol in a note opens its editor, and a press on an answer of a question
+leaves the drawing under the pointer. What the earlier presses drew counts for
+the ones to come. So a click can stop between two of its presses, where the next
+would be refused. The presses before it stand, the log keeps the click with the
+`count` that was sent, and the refusal after it there ends with
+`The click stopped after <n> of its <m> presses.`
+
 A look, for the rule, is a `look` or a `shot` whose picture shows the drawing:
 taken in the main window with the editor open and no dialog over it, of the
 whole window or of a clip that holds the drawing's area or a part of it. A
@@ -309,9 +319,18 @@ while the pointer was on its way, or another drawing that came by itself, as at
 the end of a save. If that editor holds strokes, or a shape that is being
 placed, the press may have drawn them, with no rule asked and nothing to count
 them by. An editor that holds nothing took nothing in, and a click on Next
-brings the next drawing itself, so neither is an error. Wait for an editor with
-`waitFor` before the first press on it, as the recipe does, and this does not
-happen.
+brings the next drawing itself, so neither is an error.
+
+An editor that opens on a draft that was kept, as from the button that recovers
+one, holds that draft's strokes, which the hand cannot tell from strokes that
+the press drew: the press that opens it ends this way too. Look, and go on. A
+draft keeps a polygon that is being placed as it keeps one that is ink, so the
+hand takes a polygon in such an editor for ink: the drawing can be saved once a
+look has been seen, and a polygon that the press did begin is counted as a shape
+only if another corner follows. For an editor that the hand's own input opens,
+wait with `waitFor` before the first press on it, as the recipe does: the hand
+then reads the editor before it presses. That does not help where a drawing
+comes by itself later, or with the press that opens a kept draft.
 
 The state and the log are written when a command ends, the state first. A
 command that is killed before then, as by a shell's time limit, leaves no record
@@ -391,9 +410,11 @@ those that failed part of the way. A look from before a failed action does not
 count as one after the label's last stroke. Since the hand refuses what would
 make a copy blind, `blind` says `yes: no look after` only for an attempt that
 the hand did not save: one given up, whose editor closed with no look after the
-last stroke, or one whose drawing still waited for a look when the log ended. A
-log of an older hand can say more. The table counts what the hand's input drew
-and saved, so it says nothing of what `eval` did to a drawing.
+last stroke, or one whose drawing still waited for a look when the log ended.
+The one exception has `failed` beside it: a save that the hand gave up waiting
+for may have gone through, and the table takes no look for having followed that
+label's strokes. A log of an older hand can say more. The table counts what the
+hand's input drew and saved, so it says nothing of what `eval` did to a drawing.
 
 `setupClicks` and `setupKeys` count the clicks and key actions before the first
 stroke or finished shape that set something up: every key, and every click that
