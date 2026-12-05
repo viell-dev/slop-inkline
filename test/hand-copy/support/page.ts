@@ -268,6 +268,18 @@ export function parseLayoutKey(value: unknown, source: string): LayoutKey {
 }
 
 /**
+ * The label of the font control's line beside the lines of `sets`: the first
+ * letter that no set has.
+ */
+export function controlLabel(sets: readonly string[]): string {
+  const label = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ").find(
+    (letter) => !sets.includes(letter),
+  );
+  if (!label) throw new Error("No line label left for the font control");
+  return label;
+}
+
+/**
  * The layout of the test note for a key: a line for each set, its slots
  * the saved copies of its IDs in the key's order, then the font control,
  * each with a code drawn from the key's seed.
@@ -293,10 +305,7 @@ export function layoutFromKey(key: LayoutKey, copies: unknown): Layout {
     }),
   }));
   if (key.control) {
-    const label = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ").find(
-      (id) => !Object.hasOwn(key.sets, id),
-    );
-    if (!label) throw new Error("No line label left for the font control");
+    const label = controlLabel(Object.keys(key.sets));
     lines.push({ label, code: code(), characters: key.control.line.join("") });
   }
   return { path: "Reading test.md", lines };

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { isRecord } from "./json.ts";
+import { controlLabel } from "./page.ts";
 
 interface PacketLine {
   label: string;
@@ -43,16 +44,20 @@ export function parsePacketLayout(
   return lines;
 }
 
+/**
+ * The lines of a packet with no layout given, from the sheets' files: a line
+ * for each set's sheet, then the font control's under the label that the
+ * layout of a key gives it.
+ */
 export function inferPacketLines(files: readonly string[]): PacketLine[] {
   const labels = files
     .filter((file) => file.endsWith(".png") && file !== "control.png")
     .map((file) => file.slice(0, -4))
     .sort();
-  const last = labels.at(-1);
-  if (last === undefined) throw new Error("The sheets directory has no sets");
+  if (labels.length === 0) throw new Error("The sheets directory has no sets");
   const lines = labels.map((label) => ({ label, set: label, symbols: true }));
   if (files.includes("control.png")) {
-    const label = String.fromCharCode(last.charCodeAt(0) + 1);
+    const label = controlLabel(labels);
     lines.push({ label, set: label, symbols: false });
   }
   return lines;
