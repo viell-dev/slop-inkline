@@ -1,7 +1,7 @@
 #!/bin/sh
 # Starts a sandboxed Obsidian with the built plugin under a virtual display,
 # with its debugging port open on the container's own loopback, and stays up
-# until the container stops. hand.mjs then drives it, one command at a time.
+# until the container stops. hand.ts then drives it, one command at a time.
 set -eu
 
 screen="${HAND_SCREEN:-1600x1000x24}"
@@ -29,7 +29,7 @@ npx obsidian-launcher launch --copy \
   --remote-debugging-port=9222 --no-sandbox --disable-dev-shm-usage
 
 # Bound the whole wait, including a stalled debugging connection.
-timeout 90s node /hc/ready.mjs || {
+timeout 90s node /hc/ready.ts || {
   echo "Timed out waiting for Obsidian's window and the loaded Inkline plugin" >&2
   exit 1
 }

@@ -1,0 +1,171 @@
+// What session.ts asks Docker to do: the arguments of each command, and the
+// container paths that Git Bash rewrites on the way.
+
+/** The parts of the process that decide how a path reaches Docker. */
+export interface Shell {
+  platform: NodeJS.Platform;
+  env: Partial<Record<string, string>>;
+}
+
+/** Git for Windows' root, from Git Bash's environment, with forward slashes. */
+export function gitRoot({ env }: Shell): string | undefined {
+  // The first that is set and not empty.
+  return [env.EXEPATH, env.MSYSTEM_PREFIX]
+    .find(Boolean)
+    ?.replaceAll("\\", "/")
+    .replace(/\/$/, "")
+    .replace(/\/(?:bin|mingw64|mingw32|ucrt64|clang64|usr)$/i, "");
+}
+
+/**
+ * Gives back a container path that Git Bash rewrote. MSYS rewrites absolute
+ * container paths, such as /out/a.png into C:/Program Files/Git/out/a.png,
+ * before Windows Node receives them; only arguments bound for Docker exec
+ * need to be restored. A path after `@` or after `name=` is restored too.
+ */
+export function containerArg(arg: string, shell: Shell): string {
+  const root = gitRoot(shell);
+  if (shell.platform !== "win32" || !shell.env.MSYSTEM || !root) return arg;
+  const normalized = arg.replaceAll("\\", "/");
+  const prefix = /^(?:@|[^=/]+=)/.exec(normalized)?.[0] ?? "";
+  if (
+    normalized
+      .slice(prefix.length)
+      .toLowerCase()
+      .startsWith(root.toLowerCase() + "/")
+  )
+    return prefix + normalized.slice(prefix.length + root.length);
+  return arg;
+}
+
+/** The container's name for a session's name. */
+export function containerName(name: string): string {
+  return `inkline-hand-${name}`;
+}
+
+/** What `start` mounts and sets, with its paths resolved. */
+export interface StartOptions {
+  container: string;
+  /** The host folder mounted at /out. */
+  out: string;
+  /** The host folder of examples, mounted read-only at /examples. */
+  examples?: string | undefined;
+  /** A built plugin's folder, mounted read-only in place of the image's. */
+  plugin?: string | undefined;
+  screen: string;
+  image: string;
+  /** This checkout's test/hand-copy, mounted read-only at /hc. */
+  tools: string;
+  /** The volume that keeps Obsidian's downloads. */
+  cacheVolume: string;
+}
+
+/** The arguments of `docker run` that start a session. */
+export function startArgs(options: StartOptions): string[] {
+  const { container, out, examples, plugin, screen, image, tools } = options;
+  return [
+    "run",
+    "--detach",
+    "--name",
+    container,
+    "--init",
+    "--shm-size=1g",
+    "--env",
+    `HAND_SCREEN=${screen}`,
+    "--volume",
+    `${options.cacheVolume}:/cache`,
+    "--volume",
+    `${out}:/out`,
+    "--volume",
+    `${tools}:/hc:ro`,
+    ...(examples === undefined ? [] : ["--volume", `${examples}:/examples:ro`]),
+    ...(plugin === undefined
+      ? []
+      : [
+          "--volume",
+          `${plugin}:/hand-plugin:ro`,
+          "--env",
+          "E2E_PLUGIN_DIR=/hand-plugin",
+        ]),
+    "--entrypoint",
+    "sh",
+    image,
+    "/hc/session.sh",
+  ];
+}
+
+/** The arguments of `docker exec` for `examples`, its folders in /examples. */
+export function examplesArgs(
+  container: string,
+  folder: string,
+  outName: string,
+  flags: readonly string[],
+  shell: Shell,
+): string[] {
+  return [
+    "exec",
+    container,
+    "node",
+    "/hc/examples.ts",
+    folder === "." ? "/examples" : `/examples/${folder}`,
+    `/out/${outName}`,
+    ...flags.map((flag) => containerArg(flag, shell)),
+  ];
+}
+
+/** The arguments of `docker exec` for `run`, in /hc. */
+export function runArgs(
+  container: string,
+  rest: readonly string[],
+  shell: Shell,
+): string[] {
+  const interactive = rest[0] === "--stdin";
+  const args = interactive ? rest.slice(1) : rest;
+  if (args.length === 0) throw new Error("run needs a command");
+  return [
+    "exec",
+    ...(interactive ? ["--interactive"] : []),
+    "--workdir",
+    "/hc",
+    container,
+    ...args.map((arg) => containerArg(arg, shell)),
+  ];
+}
+
+/** The arguments of `docker exec` for `hand`, its actions on standard input. */
+export function handArgs(container: string): string[] {
+  return ["exec", "--interactive", container, "node", "/hc/hand.ts", "-"];
+}
+
+/** The arguments of `docker exec` for `geometry`. */
+export function geometryArgs(
+  container: string,
+  rest: readonly string[],
+): string[] {
+  return ["exec", container, "node", "/hc/geometry.ts", ...rest];
+}
+
+/** The arguments of `docker exec` for `env`'s reading inside the session. */
+export function environmentArgs(container: string): string[] {
+  return ["exec", container, "node", "/hc/environment.ts"];
+}
+
+/** The image a container runs, from `docker inspect`'s JSON. */
+export function inspectedImage(json: string): { tag: string; id: string } {
+  const state: unknown = JSON.parse(json);
+  const config =
+    typeof state === "object" && state !== null && "Config" in state
+      ? state.Config
+      : undefined;
+  const tag =
+    typeof config === "object" && config !== null && "Image" in config
+      ? config.Image
+      : undefined;
+  const id =
+    typeof state === "object" && state !== null && "Image" in state
+      ? state.Image
+      : undefined;
+  if (typeof tag !== "string" || typeof id !== "string")
+    throw new Error("docker inspect gave no image for the session");
+  return { tag, id };
+}

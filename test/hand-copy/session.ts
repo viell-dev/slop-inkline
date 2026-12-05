@@ -1,79 +1,84 @@
 // Starts, uses, and stops a hand session from the host, on any system with
 // Docker: a container that runs a sandboxed Obsidian with the built plugin
-// under a virtual display, which hand.mjs and examples.mjs then drive.
+// under a virtual display, which hand.ts and examples.ts then drive.
 //
-//   node test/hand-copy/session.mjs start <name> --out <dir> [--examples <dir>]
+//   node test/hand-copy/session.ts start <name> --out <dir> [--examples <dir>]
 //       [--image inkline-hand:base] [--screen 1600x1000x24] [--plugin <dir>]
-//   node test/hand-copy/session.mjs env <name> [--out <file>]
-//   node test/hand-copy/session.mjs hand <name> <actions.json | ->
-//   node test/hand-copy/session.mjs examples <name> <subfolder> <out name> [flags]
-//   node test/hand-copy/session.mjs run <name> [--stdin] <command> [args...]
-//   node test/hand-copy/session.mjs stop <name>
+//   node test/hand-copy/session.ts env <name> [--out <file>]
+//   node test/hand-copy/session.ts geometry <name> [--table]
+//   node test/hand-copy/session.ts hand <name> <actions.json | ->
+//   node test/hand-copy/session.ts examples <name> <subfolder> <out name> [flags]
+//   node test/hand-copy/session.ts run <name> [--stdin] <command> [args...]
+//   node test/hand-copy/session.ts stop <name>
 //
 // `start` mounts this checkout's test/hand-copy at /hc, <out> at /out, and
 // the examples, read-only, at /examples. `hand` passes a list of actions to
-// hand.mjs, from a file or from standard input. `examples` prepares
+// hand.ts, from a file or from standard input. `examples` prepares
 // /examples/<subfolder> into /out/<out name>. `run` runs any command in the
 // container, in /hc. The container is named inkline-hand-<name>.
 //
 // Build the image first, from the repository's root:
 //   docker build --file test/e2e/Dockerfile --tag inkline-hand:base .
 
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncOptions } from "node:child_process";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
+import { parseArgs } from "node:util";
+import {
+  containerName,
+  environmentArgs,
+  examplesArgs,
+  geometryArgs,
+  handArgs,
+  inspectedImage,
+  runArgs,
+  startArgs,
+  type Shell,
+} from "./support/session.ts";
 
 const [command, name, ...rest] = process.argv.slice(2);
 if (command === undefined || name === undefined) {
   console.error(
-    "usage: node session.mjs start|env|geometry|hand|examples|run|stop <name> …",
+    "usage: node session.ts start|env|geometry|hand|examples|run|stop <name> …",
   );
   process.exit(2);
 }
-const container = `inkline-hand-${name}`;
+const container = containerName(name);
 const here = import.meta.dirname;
+const shell: Shell = { platform: process.platform, env: process.env };
 
-// MSYS rewrites absolute container paths before Windows Node receives them.
-// Only arguments bound for Docker exec need to be restored.
-const gitRoot = (process.env.EXEPATH || process.env.MSYSTEM_PREFIX)
-  ?.replaceAll("\\", "/")
-  .replace(/\/$/, "")
-  .replace(/\/(?:bin|mingw64|mingw32|ucrt64|clang64|usr)$/i, "");
-function containerArg(arg) {
-  if (process.platform !== "win32" || !process.env.MSYSTEM || !gitRoot)
-    return arg;
-  const normalized = arg.replaceAll("\\", "/");
-  const prefix = /^(?:@|[^=/]+=)/.exec(normalized)?.[0] ?? "";
-  if (
-    normalized
-      .slice(prefix.length)
-      .toLowerCase()
-      .startsWith(gitRoot.toLowerCase() + "/")
-  )
-    return prefix + normalized.slice(prefix.length + gitRoot.length);
-  return arg;
-}
-
-const docker = (args, options = {}) => {
+const docker = (args: string[], options: SpawnSyncOptions = {}) => {
   const result = spawnSync("docker", args, { stdio: "inherit", ...options });
   if (result.error !== undefined) throw result.error;
   return result.status ?? 1;
 };
 
-const flag = (flagName, fallback) => {
-  const at = rest.indexOf(`--${flagName}`);
-  if (at === -1) return fallback;
-  const value = rest[at + 1];
-  if (!value || value.startsWith("--"))
-    throw new Error(`--${flagName} requires a value`);
-  return value;
+/** A program's standard output, trimmed, or its error. */
+const output = (program: string, args: string[]) => {
+  const result = spawnSync(program, args, {
+    encoding: "utf8",
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(result.stderr.trim());
+  if (result.stderr) process.stderr.write(result.stderr);
+  return result.stdout.trim();
 };
 
 if (command === "start") {
-  const out = flag("out");
+  const { values } = parseArgs({
+    args: rest,
+    options: {
+      out: { type: "string" },
+      examples: { type: "string" },
+      plugin: { type: "string" },
+      screen: { type: "string", default: "1600x1000x24" },
+      image: { type: "string", default: "inkline-hand:base" },
+    },
+  });
+  const { out, examples, plugin } = values;
   if (out === undefined) throw new Error("start needs --out <dir>");
-  const examples = flag("examples");
-  const plugin = flag("plugin");
   if (plugin !== undefined) {
     for (const file of ["main.js", "manifest.json", "styles.css"]) {
       if (
@@ -84,37 +89,17 @@ if (command === "start") {
   }
   const outDir = path.resolve(out);
   mkdirSync(outDir, { recursive: true });
-  const args = [
-    "run",
-    "--detach",
-    "--name",
+  const args = startArgs({
     container,
-    "--init",
-    "--shm-size=1g",
-    "--env",
-    `HAND_SCREEN=${flag("screen", "1600x1000x24")}`,
-    "--volume",
-    `${process.env.INKLINE_OBSIDIAN_CACHE_VOLUME ?? "inkline-obsidian-cache"}:/cache`,
-    "--volume",
-    `${outDir}:/out`,
-    "--volume",
-    `${here}:/hc:ro`,
-    ...(examples === undefined
-      ? []
-      : ["--volume", `${path.resolve(examples)}:/examples:ro`]),
-    ...(plugin === undefined
-      ? []
-      : [
-          "--volume",
-          `${path.resolve(plugin)}:/hand-plugin:ro`,
-          "--env",
-          "E2E_PLUGIN_DIR=/hand-plugin",
-        ]),
-    "--entrypoint",
-    "sh",
-    flag("image", "inkline-hand:base"),
-    "/hc/session.sh",
-  ];
+    out: outDir,
+    examples: examples === undefined ? undefined : path.resolve(examples),
+    plugin: plugin === undefined ? undefined : path.resolve(plugin),
+    screen: values.screen,
+    image: values.image,
+    tools: here,
+    cacheVolume:
+      process.env.INKLINE_OBSIDIAN_CACHE_VOLUME ?? "inkline-obsidian-cache",
+  });
   let status = docker(args, { stdio: ["ignore", "ignore", "inherit"] });
   if (status !== 0) process.exit(status);
   // The entrypoint reports readiness only after Inkline has loaded.
@@ -127,7 +112,7 @@ if (command === "start") {
       ["inspect", "--format", "{{.State.Running}}", container],
       { encoding: "utf8" },
     );
-    if (state.stdout?.trim() !== "true" || Date.now() > until) {
+    if (state.stdout.trim() !== "true" || Date.now() > until) {
       console.error(
         `${container} did not get ready within 180 seconds or exited before Inkline loaded:`,
       );
@@ -135,7 +120,7 @@ if (command === "start") {
       status = 1;
       break;
     }
-    await new Promise((resolve) => setTimeout(resolve, 750));
+    await pause(750);
   }
   if (status === 0) {
     const inspected = spawnSync(
@@ -165,19 +150,15 @@ if (command === "start") {
 }
 
 if (command === "env") {
-  const output = (program, args) => {
-    const result = spawnSync(program, args, {
-      encoding: "utf8",
-      maxBuffer: 8 * 1024 * 1024,
-    });
-    if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error(result.stderr.trim());
-    if (result.stderr) process.stderr.write(result.stderr);
-    return result.stdout.trim();
-  };
-  const state = JSON.parse(
-    output("docker", ["inspect", "--format", "{{json .}}", container]),
+  const { values } = parseArgs({
+    args: rest,
+    options: { out: { type: "string" } },
+  });
+  const inside: unknown = JSON.parse(
+    output("docker", environmentArgs(container)),
   );
+  if (typeof inside !== "object" || inside === null || Array.isArray(inside))
+    throw new Error("environment.ts gave no record");
   const record = {
     tools: {
       commit: output("git", ["-C", here, "rev-parse", "HEAD"]),
@@ -190,30 +171,25 @@ if (command === "env") {
           "--untracked-files=all",
         ]) !== "",
     },
-    image: { tag: state.Config.Image, id: state.Image },
-    ...JSON.parse(
-      output("docker", ["exec", container, "node", "/hc/environment.mjs"]),
+    image: inspectedImage(
+      output("docker", ["inspect", "--format", "{{json .}}", container]),
     ),
+    ...inside,
   };
   const json = `${JSON.stringify(record, null, 2)}\n`;
-  const out = flag("out");
-  if (out !== undefined) writeFileSync(out, json);
+  if (values.out !== undefined) writeFileSync(values.out, json);
   process.stdout.write(json);
   process.exit(0);
 }
 
-if (command === "geometry") {
-  process.exit(
-    docker(["exec", container, "node", "/hc/geometry.mjs", ...rest]),
-  );
-}
+if (command === "geometry") process.exit(docker(geometryArgs(container, rest)));
 
 if (command === "hand") {
   const source = rest[0];
   if (source === undefined) throw new Error("hand needs a file or -");
   const input = source === "-" ? readFileSync(0) : readFileSync(source);
   process.exit(
-    docker(["exec", "--interactive", container, "node", "/hc/hand.mjs", "-"], {
+    docker(handArgs(container), {
       input,
       stdio: ["pipe", "inherit", "inherit"],
     }),
@@ -225,34 +201,10 @@ if (command === "examples") {
   if (folder === undefined || outName === undefined) {
     throw new Error("examples needs a subfolder and a name for its output");
   }
-  process.exit(
-    docker([
-      "exec",
-      container,
-      "node",
-      "/hc/examples.mjs",
-      folder === "." ? "/examples" : `/examples/${folder}`,
-      `/out/${outName}`,
-      ...flags.map(containerArg),
-    ]),
-  );
+  process.exit(docker(examplesArgs(container, folder, outName, flags, shell)));
 }
 
-if (command === "run") {
-  const interactive = rest[0] === "--stdin";
-  const args = interactive ? rest.slice(1) : rest;
-  if (args.length === 0) throw new Error("run needs a command");
-  process.exit(
-    docker([
-      "exec",
-      ...(interactive ? ["--interactive"] : []),
-      "--workdir",
-      "/hc",
-      container,
-      ...args.map(containerArg),
-    ]),
-  );
-}
+if (command === "run") process.exit(docker(runArgs(container, rest, shell)));
 
 if (command === "stop") {
   const status = docker(["rm", "--force", container], {

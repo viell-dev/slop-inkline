@@ -1,3 +1,7 @@
+// Waits until Obsidian's window is up with Inkline loaded, for session.sh.
+//
+//   node ready.ts
+
 import { setTimeout as pause } from "node:timers/promises";
 import { Page } from "./support/cdp.ts";
 
@@ -5,9 +9,11 @@ for (;;) {
   try {
     const page = await Page.open();
     try {
+      // Throws while Obsidian has no app or plugins yet, as does Page.open
+      // before its debugging port is up: either way, try again.
       if (
         await page.evaluate(() =>
-          Boolean(window.app?.plugins?.plugins?.inkline?.settingTab),
+          Boolean(window.app.plugins.plugins.inkline?.settingTab),
         )
       )
         break;
