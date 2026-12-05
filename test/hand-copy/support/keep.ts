@@ -2,6 +2,22 @@
 
 import { readdir } from "node:fs/promises";
 import path from "node:path";
+import { parseArgs } from "node:util";
+
+/**
+ * The folder for the symbols, from keep.ts's arguments: the one given, or
+ * /out/symbols. A second is refused, as a flag is, and not passed over.
+ */
+export function symbolsDir(args: readonly string[]): string {
+  const {
+    positionals: [outDir = "/out/symbols", stray],
+  } = parseArgs({ args: [...args], allowPositionals: true });
+  if (stray !== undefined)
+    throw new TypeError(
+      `Unexpected argument '${stray}'. keep.ts takes one folder at most`,
+    );
+  return outDir;
+}
 
 /** The symbols and notes under a folder, skipping hidden files and folders. */
 export async function vaultFiles(dir: string): Promise<string[]> {

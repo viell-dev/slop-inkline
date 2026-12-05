@@ -42,3 +42,23 @@ describe("showHelp", () => {
     expect(result.stdout).toBe("Command ran\n");
   });
 });
+
+describe("a command that talks to Obsidian", () => {
+  // Without the check, each would go on to look for Obsidian, and fail for
+  // want of it, or wait for it without end.
+  it.each([
+    ["environment.ts", ["stray"]],
+    ["ready.ts", ["stray"]],
+    ["keep.ts", ["/out/one", "/out/two"]],
+    ["keep.ts", ["--force"]],
+  ])("refuses the arguments of %s %j before it connects", (command, args) => {
+    const result = spawnSync(
+      process.execPath,
+      [`test/hand-copy/${command}`, ...args],
+      { encoding: "utf8", timeout: 20_000 },
+    );
+    expect(result.error).toBeUndefined();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/Unexpected argument|Unknown option/);
+  });
+});

@@ -7,16 +7,13 @@
 
 import { cp, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { parseArgs } from "node:util";
 import { Page } from "./support/cdp.ts";
 import { showHelp } from "./support/help.ts";
-import { keptAt, vaultFiles } from "./support/keep.ts";
+import { keptAt, symbolsDir, vaultFiles } from "./support/keep.ts";
 
 await showHelp("usage: node keep.ts [<out dir>]");
 
-const {
-  positionals: [outDir = "/out/symbols"],
-} = parseArgs({ args: process.argv.slice(2), allowPositionals: true });
+const outDir = symbolsDir(process.argv.slice(2));
 
 const page = await Page.open();
 let vault: string;

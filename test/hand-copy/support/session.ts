@@ -226,14 +226,14 @@ export function listingArgs(container: string): string[] {
     container,
     "sh",
     "-c",
-    "ls -1d * shots/* packets/* 2>/dev/null; true",
+    "ls -1d * shots/* packets/*/brief.md 2>/dev/null; true",
   ];
 }
 
 /**
  * What the recipe's steps leave in the output folder, as the table at the
  * end of its step 11 lists them, each with its step. A packet's folder has a
- * name of the run's choosing, so any one stands for step 9.
+ * name of the run's choosing, so the brief of any one stands for step 9.
  */
 const stepFiles: readonly (readonly [file: string | RegExp, step: number])[] = [
   ["environment.json", 1],
@@ -245,7 +245,7 @@ const stepFiles: readonly (readonly [file: string | RegExp, step: number])[] = [
   ["measurements.tsv", 5],
   ["shots/t16.png", 7],
   ["shots/t12.png", 7],
-  [/^packets\/[^/]+$/, 9],
+  [/^packets\/[^/]+\/brief\.md$/, 9],
   ["report.md", 11],
 ];
 

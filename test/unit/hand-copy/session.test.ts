@@ -320,10 +320,10 @@ describe("what the steps leave", () => {
     "shots",
     "shots/t12.png",
     "shots/t16.png",
-    "packets/1",
+    "packets/1/brief.md",
   ];
 
-  it("lists the output folder, its shots, and its packets, in the session", () => {
+  it("lists the output folder, its shots, and its packets' briefs, in the session", () => {
     expect(listingArgs("inkline-hand-copy")).toEqual([
       "exec",
       "--workdir",
@@ -331,13 +331,21 @@ describe("what the steps leave", () => {
       "inkline-hand-copy",
       "sh",
       "-c",
-      "ls -1d * shots/* packets/* 2>/dev/null; true",
+      "ls -1d * shots/* packets/*/brief.md 2>/dev/null; true",
     ]);
   });
 
   it("finds nothing missing in a folder that holds it all", () => {
     expect(missingFiles(whole.join("\n"))).toEqual([]);
     expect(missingFiles(whole.join("\r\n") + "\r\n")).toEqual([]);
+  });
+
+  it("takes no folder without a brief, nor a file, for a packet", () => {
+    const held = whole.filter((file) => !file.startsWith("packets/"));
+    for (const entry of ["packets/1", "packets/brief.md", "1/brief.md"])
+      expect(missingFiles([...held, entry].join("\n"))).toEqual([
+        "packets, with a packet (step 9)",
+      ]);
   });
 
   it("names each file a listing lacks, with its step", () => {
@@ -356,7 +364,7 @@ describe("what the steps leave", () => {
     ]);
     // An empty folder of packets holds no packet.
     const lacking = whole.filter(
-      (file) => file !== "packets/1" && file !== "shots/t12.png",
+      (file) => file !== "packets/1/brief.md" && file !== "shots/t12.png",
     );
     expect(missingFiles(lacking.join("\n"))).toEqual([
       "shots/t12.png (step 7)",

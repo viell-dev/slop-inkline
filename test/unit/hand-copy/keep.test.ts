@@ -2,7 +2,11 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { keptAt, vaultFiles } from "../../hand-copy/support/keep.ts";
+import {
+  keptAt,
+  symbolsDir,
+  vaultFiles,
+} from "../../hand-copy/support/keep.ts";
 
 describe("vaultFiles", () => {
   let dir: string | undefined;
@@ -50,5 +54,19 @@ describe("keptAt", () => {
       kind: "notes",
       target: path.join("/out/notes", "Note.MD"),
     });
+  });
+});
+
+describe("symbolsDir", () => {
+  it("takes the folder given, or /out/symbols", () => {
+    expect(symbolsDir([])).toBe("/out/symbols");
+    expect(symbolsDir(["/out/kept"])).toBe("/out/kept");
+  });
+
+  it("refuses a second folder, and a flag", () => {
+    expect(() => symbolsDir(["/out/one", "/out/two"])).toThrow(
+      "Unexpected argument '/out/two'. keep.ts takes one folder at most",
+    );
+    expect(() => symbolsDir(["--force"])).toThrow("Unknown option '--force'");
   });
 });

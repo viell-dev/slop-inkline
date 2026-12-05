@@ -34,7 +34,8 @@ node test/hand-copy/session.ts start <name> --out <dir> --examples <dir>
   the hour it gives the minutes since it ended. It reads `session.json` from the
   session's `/out`. A second line, `Not in /out yet:`, names each file that the
   recipe's steps leave and `/out` does not hold, with its step: the files of the
-  table at the end of the recipe's step 11, and any one folder in `packets`.
+  table at the end of the recipe's step 11, and the `brief.md` of any one packet
+  in `packets`.
 - `--examples <dir>` mounts a folder read-only at `/examples`.
 - `--image <tag>` selects the image. Default is `inkline-hand:base`.
 - `--plugin <dir>` mounts a built plugin read-only and loads it into the vault.
@@ -459,7 +460,8 @@ node test/hand-copy/session.ts run demo node keep.ts /out/symbols
 Copies `.ink.png` files to the given folder (default `/out/symbols`) and `.md`
 notes to `/out/notes`, whatever folder is given, keeping their paths within the
 vault. Each run adds or replaces files and prints a count for each kind. It can
-run repeatedly before the vault disappears at session stop.
+run repeatedly before the vault disappears at session stop. It takes one folder
+at most, and refuses a second as it does a flag.
 
 ## reading/prepare.ts
 
