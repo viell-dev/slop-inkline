@@ -1,8 +1,8 @@
 # Hand-copy test tools
 
 These tools run Inkline in a disposable Obsidian vault. They send pointer and
-key input, prepare example pictures, replay drawings, and measure symbols in
-notes. They require Node.js 24 and Docker. The tools use Node's built-ins.
+key input, prepare example pictures, and measure symbols in notes. They require
+Node.js 24 and Docker. The tools use Node's built-ins.
 
 ## session.mjs
 
@@ -292,90 +292,6 @@ node test/hand-copy/synthetic.mjs <out dir> [flags]
 node test/hand-copy/synthetic.mjs ./invented --kinds blocks,brush,marks
 ```
 
-## replay.mjs
-
-Runs plans through the editor and saves each copy by its attempt name. It
-expects an open editable Live Preview note and a closed Inkline editor.
-
-```sh
-node test/hand-copy/session.mjs run demo node replay.mjs /out/attempts.json
-```
-
-The manifest is a JSON array of attempts. For example:
-
-```json
-[
-  {
-    "name": "sample-letter-s",
-    "planFile": "plan.json",
-    "condition": {
-      "place": "letter",
-      "brush": "S",
-      "seed": 7,
-      "wobble": 3,
-      "speed": 800,
-      "grid": false,
-      "gridCells": 5,
-      "zoom": false
-    }
-  }
-]
-```
-
-Names are lowercase letters, digits, or hyphens, start with a letter or digit,
-and have at most 41 characters. Use a fresh name for each attempt. `planFile` is
-relative to `/out`. A plan looks like this:
-
-```json
-{
-  "round": 1,
-  "box": { "top": 1, "bottom": 0 },
-  "strokes": [
-    {
-      "tool": "pen",
-      "brush": "S",
-      "shift": false,
-      "points": [
-        [0, 0],
-        [0.2, 1]
-      ]
-    }
-  ]
-}
-```
-
-`round` is a positive integer. Coordinates count x-height units, with x zero at
-the surface's centre and y zero at the baseline. Positive y goes up. Tools are
-`pen`, `eraser`, or `ellipse`. An ellipse needs two corner points and can set
-`"fill": true`. A pen or eraser needs at least one point. `{"undo": true}`
-undoes a preceding stroke. A plan must leave ink to save.
-
-The condition sets the seed, nonnegative wobble, positive speed, Grid on or off,
-Grid size from 2 to 10, and Zoom on or off. Optional `brush` (`S`, `M`, `L`,
-`XL`) and `shift` override each stroke's choice. Wobble 0 is the steady-hand
-control.
-
-Optional `place` is `"letter"` (cap to baseline), `"line"` (ascender to
-descender), or `{"top": "xheight", "bottom": "baseline"}`. Custom guide names
-are `ascender`, `cap`, `xheight`, `baseline`, and `descender`, in that order.
-Replay fits the outer outlines of the retained pen and ellipse strokes to the
-guide span, using each brush's radius and one scale for both axes. The plan
-keeps its horizontal centre and the brush keeps its size. Omit `box` to use
-those strokes' highest and lowest points. An explicit box must enclose the
-points and can reserve extra space. The box needs a top above its bottom. Omit
-`place` for the original x-height coordinates. Replay rejects a target that
-cannot fit with the brush or whose stroke envelopes can leave the drawing area.
-Snapping, flat ends, erasure, and wobble can change the measured result.
-
-Each attempt gets `/out/<name>/record.json` with settings, measured guides,
-placement and scale, gesture targets, elapsed time, and status. The actual ink
-box uses canvas pixels at half opacity once the guides and grid are hidden. The
-record gives all four edges in window CSS pixels and surface fractions, plus top
-and bottom as fractions of the target span. The drawing crop `editor.png` shows
-the guides as configured for replay. A saved attempt also includes `note.png`.
-On an error during replay, the runner records the failure, tries to write
-`failure.png`, and stops.
-
 ## measure.mjs
 
 ```sh
@@ -455,19 +371,6 @@ Copies `.ink.png` files to the given folder (default `/out/symbols`) and `.md`
 notes to `/out/notes`, whatever folder is given, keeping their paths within the
 vault. Each run adds or replaces files and prints a count for each kind. It can
 run repeatedly before the vault disappears at session stop.
-
-## diff.mjs
-
-```sh
-node test/hand-copy/session.mjs run demo node diff.mjs \
-  /out/first/editor.png /out/second/editor.png
-```
-
-Compares two PNGs of the same size in the session. Prints a JSON pixel count,
-the number of differing pixels, and the largest absolute difference in any
-decoded Canvas RGBA channel, from 0 to 255. Different image sizes are an error.
-The comparison uses decoded pixels and ignores PNG encoding and metadata. Canvas
-can discard RGB in fully transparent pixels.
 
 ## reading/prepare.mjs
 
@@ -634,8 +537,8 @@ Use `session.mjs run <name> node reading/page.mjs <command> ...`.
   (defaults to the label), and a `code` of letters and digits. Give it `symbols`
   or a font-control `characters` string. A symbol slot can be a saved name
   without `.ink.png`, in the order recorded by the key. To change the order or
-  group copies, supply the ID, saved name, optional copy method (`make-ink`,
-  `hand`, or `replay`), and drawn size (`letter` or `line`).
+  group copies, supply the ID, saved name, optional copy method (`make-ink` or
+  `hand`), and drawn size (`letter` or `line`).
 
   ```json
   { "name": "saved-copy", "id": "A1", "method": "hand", "size": "letter" }
@@ -814,42 +717,4 @@ gives `more` or `fewer`. Those reader-lines are excluded from positional scoring
 and counted in `Miscounted lines` by condition and set. With several readers,
 **By reader** shows each one's `Symbols right` and `Miscounted lines`, using
 answer filenames such as `opus-1.json` or `sol-1.json` for reader names. Missing
-answers do not count as 0. The final descriptive-only section contains
-between-reader agreement and the table of measurements associated with
-misreading.
-
-## os/Dockerfile
-
-Adds xdotool, ImageMagick, and xclip to the base image for Linux desktop input,
-screen capture, and the system clipboard.
-
-```sh
-docker build -f test/hand-copy/os/Dockerfile \
-  -t inkline-hand:os test/hand-copy/os
-node test/hand-copy/session.mjs start demo-os --out runs/demo-os \
-  --image inkline-hand:os
-```
-
-## os/os-hand.mjs
-
-Uses the virtual desktop at display `:99`. Coordinates are screen pixels,
-including the window frame. Run with a JSON action file as the only argument, or
-use `-` for standard input with `run --stdin`.
-
-```sh
-node test/hand-copy/session.mjs run demo-os node os/os-hand.mjs \
-  /out/actions.json
-```
-
-- `{"shot": "/out/screen.png"}` captures the desktop.
-- `{"crop": "/out/screen.png", "geometry": "200x100+30+40", "out": "a.png"}`
-  crops with ImageMagick's width, height, and offsets and enlarges to 200%.
-- `{"move": [x, y]}` moves the pointer.
-- `{"click": [x, y], "button": 1}` moves and clicks. Button 1 is the default.
-- `{"stroke": [[x, y], ...]}` drags from the first point through the rest,
-  adding a small seeded jitter. The seed resets on each command run.
-- `{"key": "ctrl+p"}` sends an xdotool key combination.
-- `{"type": "text"}` types text.
-- `{"wait": 300}` waits in milliseconds.
-
-Each successful action is logged to `/out/os-actions.jsonl` with elapsed time.
+answers do not count as 0.

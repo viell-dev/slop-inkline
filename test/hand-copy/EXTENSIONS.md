@@ -42,15 +42,17 @@ Read the result with care:
   seldom answer 0 for a symbol that resembles the candidates, which is why the
   absent item is one that does not.
 - Look at the count of items each reader gave for a line. A reader that gives
-  more items than the line holds has taken one symbol for several: a symbol made
-  of separate parts, standing closer to its neighbours than its parts stand to
-  each other. That is a finding about spacing, not a slip. Such a line cannot be
-  scored place by place: the scorer reports it as miscounted for that reader and
-  leaves it out of the totals.
-- A reader that gives fewer items than the line holds has skipped one, and that
-  is the reader's slip. In a trial 28 lines came back short, 22 of them from one
-  model, which returned seven for eight on every script it was shown. Report
-  such lines apart from those with too many.
+  more items than the line holds has usually taken one symbol for several: a
+  symbol made of separate parts, standing closer to its neighbours than its
+  parts stand to each other. Look at the line: where that is so, it is a finding
+  about spacing, not a slip. Such a line cannot be scored place by place: the
+  scorer reports it as miscounted for that reader and leaves it out of the
+  totals.
+- A reader that gives fewer items than the line holds has usually skipped one.
+  In a trial 28 lines came back short, 22 of them from one model, which returned
+  seven for eight on every script it was shown. Look at such a line before you
+  call it the reader's slip, since two symbols that touch can pass for one, and
+  report it apart from the lines with too many.
 - Readers differ. The scorer's table of readers shows by how much: in a trial,
   two sets of three readers given the same packet scored 49 and 53 of 54. A
   difference between two packets that is no larger than the difference between
@@ -63,9 +65,10 @@ Read the result with care:
   packet against another model's answers to the other.
 - Two symbols that mirror each other can be answered the wrong way round by a
   model even at a large size: in a trial two models did so at 96 pixels, where a
-  third had every place right. That is the model's left and right, not the
-  copies'. The recipe takes no such pair; if a script leaves you no other, say
-  so beside its score.
+  third had every place right. Where another model has every place right, the
+  copies can be told apart, and the fault is the model's left and right. The
+  recipe takes no such pair; if a script leaves you no other, say so beside its
+  score.
 - Count by symbol, not by answer. Six slots showing two symbols are two results.
   Three readers of one model show how steady that model is, not how three people
   would do.
@@ -99,20 +102,6 @@ that could help, and write it down. The finding is the smallest hint that got it
 moving at each point. Even so, the model may know Obsidian or Inkline from its
 training: call it an untold agent, not a newcomer.
 
-## Replay: what does one setting change?
-
-Write the best copy as a plan in units of the guides and replay it with
-`replay.mjs`. First replay it twice unchanged, with a wobble of 0, and compare
-the two pictures with `diff.mjs`: if they differ, find out why before reading
-anything into a small difference. Then change one thing at a time: the brush
-size, the grid and its size, Zoom, the wobble, or the size within the line
-(`"place": "letter"` or `"line"`, which fits the ink's outer edge between the
-guides and leaves the brush as it is). Measure each result with `measure.mjs`
-and in a shot of the note.
-
-A replay shows what a setting does to one drawing. It does not show what is
-hard: it never hesitates, looks for a tool, or decides to undo.
-
 ## Source, conversion, hand copy: where was a feature lost?
 
 When a feature is missing at text size, compare three things shown at the same
@@ -125,27 +114,9 @@ it, the drawing is. A converted copy is not the best possible copy: a hand copy
 with a widened gap can keep what a faithful conversion loses. Never count the
 source or the conversion as hand work.
 
-## A font's own script: is the eye good enough?
-
-To learn what the reader, or the screen, can resolve at all, show unfamiliar
-glyphs of a font that is installed in the session three ways at the same ink
-height: as live text, as a picture, and converted. Choose glyphs about as
-complex as your symbols. A font is drawn for small sizes, so it sets the bar a
-drawn symbol can be held against, not one it must reach.
-
-## The operating system's own input: does the whole journey work?
-
-`os/os-hand.mjs` sees only the screen and sends only what a desktop sends:
-pointer moves, clicks, and keys, through the virtual display. Use it for what
-the debugging hand cannot reach or should not skip: finding the command, focus
-after a dialog, the system's file chooser for a picture to trace, and a picture
-pasted from the clipboard. Build its image as [TOOLS.md](TOOLS.md) says. It is
-slower, so do one journey with it, not every drawing.
-
 ## Others
 
-Each of these changes one thing and repeats step 7 of the recipe: the light and
-dark themes; **Text colour** off, which shows the ink's stored colour; a pixel
-ratio of 2 (`shoot --dpr 2`), which stands in for a dense display and is not
-one; another text font; tracing over a picture, by hand, against copying from
-beside it.
+When a finding may depend on how a note is shown, change that one thing and
+repeat step 7 of the recipe: the theme, **Text colour** off, which shows the
+ink's stored colour, another text font, or a pixel ratio of 2 (`shoot --dpr 2`),
+which stands in for a dense display and is not one.

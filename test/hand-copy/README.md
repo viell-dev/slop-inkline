@@ -1073,6 +1073,5 @@ owner would.
 
 [EXTENSIONS.md](EXTENSIONS.md) holds further tests, each answering one question:
 how to run the readers and read their answers; two scripts in one vault; an
-agent told nothing about Inkline; one drawing replayed under changed settings; a
-comparison of the source, a converted copy, and a hand copy; and the whole
-journey through the operating system's own input.
+agent told nothing about Inkline; and a comparison of the source, a converted
+copy, and a hand copy.
