@@ -12,6 +12,7 @@ function state(fields: Partial<EditorState> = {}): EditorState {
   return {
     id: "d1",
     count: 0,
+    drawing: "empty",
     polygon: null,
     path: false,
     surface: true,
@@ -24,17 +25,60 @@ function state(fields: Partial<EditorState> = {}): EditorState {
 const click: Action = { click: [10, 10] };
 
 describe("observeGesture", () => {
-  it("counts a Shift-click on the drawing as a stroke", () => {
+  it("counts a click that drew a dot, with Shift or without", () => {
     const before = state();
-    const after = state({ count: 1 });
+    const after = state({ count: 1, drawing: "one dot" });
+    for (const action of [click, { ...click, shift: true }])
+      expect(observeGesture(action, before, after, undefined)).toEqual({
+        strokes: 1,
+        shapes: 0,
+        editorClosed: false,
+        polygon: undefined,
+      });
+  });
+
+  it("counts each press of a double click that drew", () => {
+    // The hand looks at the editor after each press, from the state the
+    // press before it left.
+    const double: Action = { click: [10, 10], count: 2 };
+    const states = [
+      state(),
+      state({ count: 1, drawing: "one dot" }),
+      state({ count: 2, drawing: "two dots" }),
+    ];
+    const presses = [0, 1].map(
+      (press) =>
+        observeGesture(
+          double,
+          states[press] ?? state(),
+          states[press + 1] ?? null,
+          undefined,
+        ).strokes,
+    );
+    expect(presses).toEqual([1, 1]);
+  });
+
+  it("counts an eraser's tap that erased, and not one that missed", () => {
+    const before = state({ count: 2, drawing: "two strokes" });
+    const erased = state({ count: 1, drawing: "one stroke" });
+    expect(observeGesture(click, before, erased, undefined).strokes).toBe(1);
+    expect(observeGesture(click, before, before, undefined).strokes).toBe(0);
+  });
+
+  it("counts no dot for a click that cannot draw", () => {
+    const after = state({ count: 1, drawing: "changed" });
+    // Off the drawing, as on a button.
     expect(
-      observeGesture({ click: [1, 1], shift: true }, before, after, undefined),
-    ).toEqual({
-      strokes: 1,
-      shapes: 0,
-      editorClosed: false,
-      polygon: undefined,
-    });
+      observeGesture(click, state({ surface: false }), after, undefined)
+        .strokes,
+    ).toBe(0);
+    // With a shape tool, which places a point instead.
+    expect(
+      observeGesture(click, state({ shape: "polygon" }), after, undefined)
+        .strokes,
+    ).toBe(0);
+    // When the editor closed.
+    expect(observeGesture(click, state(), null, undefined).strokes).toBe(0);
   });
 
   it("finds a click that closed the editor or put another symbol in it", () => {

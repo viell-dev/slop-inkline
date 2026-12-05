@@ -14,6 +14,12 @@ export interface EditorState {
   shape?: string | undefined;
   /** How many strokes the draft holds. */
   count: number;
+  /**
+   * A fingerprint of the draft's strokes, which changes when a stroke is
+   * drawn, erased, or split. The editor keeps its draft after every change,
+   * and drops it once the drawing is saved, which leaves it as without one.
+   */
+  drawing: string;
   /** The points of the draft's last stroke, if it is a polygon. */
   polygon: number[] | null;
   /** Whether a path is being placed, which Finish would end. */
@@ -56,11 +62,18 @@ export function editorGestureState(at: Point | undefined): EditorState | null {
   };
   const strokes = field(field(draft, "ink"), "strokes");
   const last: unknown = Array.isArray(strokes) ? strokes.at(-1) : undefined;
+  // FNV-1a over the strokes' JSON: a short text to compare, not the strokes.
+  let hash = 0x811c9dc5;
+  for (const character of JSON.stringify(strokes ?? [])) {
+    hash ^= character.charCodeAt(0);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
   const points = field(last, "points");
   return {
     id,
     shape,
     count: Array.isArray(strokes) ? strokes.length : 0,
+    drawing: hash.toString(16),
     polygon:
       field(last, "kind") === "polygon" &&
       Array.isArray(points) &&
@@ -137,7 +150,7 @@ export function finishedShape(
 
 /** What one observation of the editor found the input to have done. */
 export interface Gesture {
-  /** Strokes drawn: a clicked dot. */
+  /** Strokes drawn: a clicked dot, or a tap of the eraser that erased. */
   strokes: number;
   /** Shapes finished. */
   shapes: number;
@@ -149,7 +162,10 @@ export interface Gesture {
 
 /**
  * What input did, from the editor's states before and after it: after each
- * press of a click, and after any other input.
+ * press of a click, and after any other input. A press on the drawing with
+ * no shape tool chosen draws a dot, or erases, as a stroke does, so it counts
+ * as one when it changed the strokes: a press that could not draw, as with
+ * Move on or the eraser on bare ground, does not.
  */
 export function observeGesture(
   action: Action,
@@ -160,7 +176,13 @@ export function observeGesture(
   let strokes = 0;
   let editorClosed = false;
   if ("click" in action) {
-    if (action.shift === true && !before.shape && before.surface) strokes++;
+    if (
+      !before.shape &&
+      before.surface &&
+      after !== null &&
+      after.drawing !== before.drawing
+    )
+      strokes++;
     editorClosed =
       before.closeButton || after === null || after.id !== before.id;
   }
