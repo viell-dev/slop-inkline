@@ -110,6 +110,14 @@ the fields each action takes.
   identifies the screen that appeared.
 - `{"label": "a1-letter-1"}` labels subsequent log records across calls.
   `{"label": null}` clears the label.
+- `{"window": "Settings"}` sends the actions that follow in this command to the
+  window whose title starts with that text, once it is there. Obsidian opens its
+  settings in a window of their own. Optional `"timeout"` sets the wait in
+  milliseconds (default 5000). `{"window": "main"}` or `null` goes back to the
+  main window, where every command starts. Coordinates, shots, and page
+  evaluation are the chosen window's. If that window closes under the hand, as
+  Settings does on Escape, the hand goes back to the main window and the result
+  says so.
 - `{"hand": {"speed": 600, "wobble": 3, "seed": 7}}` sets any of those fields.
   Speed is in CSS pixels per second. Wobble is drift in CSS pixels. A new hand
   starts at speed 600, wobble 0, and seed 1. Within each stroke, drift continues

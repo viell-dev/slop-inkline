@@ -186,9 +186,12 @@ the same.
 
    `docs/settings.md` describes them.
 
-4. **Set them by hand**: close the editor, open Obsidian's settings (`Mod+,`),
-   choose **Inkline** in the list, and change each one, looking before each
-   click. Close the settings, and record the build's settings again:
+4. **Set them by hand.** Close the editor and press `Mod+,`. Obsidian opens its
+   settings in a window of their own, so begin each command that acts there with
+   `{ "window": "Settings" }`; coordinates and looks are then that window's.
+   Scroll the list on the left to **Inkline**, click it, and change each
+   setting, looking before each click. Press `Escape` to close the settings: the
+   hand goes back to the main window. Then record the build's settings again:
 
    ```sh
    node test/hand-copy/session.mjs env copy --out <out>/environment-fitted.json

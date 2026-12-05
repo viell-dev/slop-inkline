@@ -89,6 +89,11 @@ export class Hand {
     this.#page = page;
   }
 
+  /** Sends what follows to another window's page. */
+  use(page) {
+    this.#page = page;
+  }
+
   set({ speed, wobble, seed }) {
     if (speed !== undefined) this.#speed = speed;
     if (wobble !== undefined) this.#wobble = wobble;
@@ -523,8 +528,27 @@ if (import.meta.main) {
         ? await readFile(argument.slice(1), "utf8")
         : argument,
   );
-  const page = await Page.open();
+  let page = await Page.open();
   const hand = new Hand(page);
+  /** The title the hand's window starts with, or null for the main window. */
+  let windowTitle = null;
+  /** Points the hand at a window once it is there. */
+  async function useWindow(title, timeout = 5000) {
+    const deadline = Date.now() + timeout;
+    for (;;) {
+      try {
+        const next = await Page.open(title ?? undefined);
+        page.close();
+        page = next;
+        hand.use(page);
+        windowTitle = title;
+        return;
+      } catch (error) {
+        if (Date.now() > deadline) throw error;
+        await pause(100);
+      }
+    }
+  }
   const state = await readState();
   if (state) hand.restore(state);
   let label = state?.label ?? null;
@@ -568,43 +592,77 @@ if (import.meta.main) {
         started = Date.now();
         continue;
       }
-      if ("shot" in action || "look" in action) await shot(page, action);
-      else if ("move" in action) await hand.move(action.move);
-      else if ("wheel" in action) await hand.wheel(action.wheel, action.deltaY);
-      else if ("click" in action) {
-        const at = action.click === "here" ? hand.state.at : action.click;
-        const undoButton = await page.evaluate(
-          ([x, y]) =>
-            Boolean(
-              document
-                .elementFromPoint(x, y)
-                ?.closest('button[data-inkline-button="undo"]:not(:disabled)'),
-            ),
-          at,
-        );
-        await hand.click(action.click, action.count);
-        if (undoButton) buttonUndos += action.count ?? 1;
-      } else if ("stroke" in action)
-        await hand.stroke(action.stroke, action.shift);
-      else if ("key" in action) await hand.key(action.key);
-      else if ("type" in action) await hand.type(action.type);
-      else if ("waitFor" in action)
-        results.push(await waitForScreen(page, action.waitFor, action.timeout));
-      else if ("wait" in action) await pause(action.wait);
-      else if ("hand" in action) hand.set(action.hand);
-      else if ("clipboard" in action) {
-        await hand.clipboard(action.clipboard);
-      } else if ("drop" in action) {
-        const [x, y] = action.at;
-        const data = { items: [], files: [action.drop], dragOperationsMask: 1 };
-        await hand.move([x, y]);
-        for (const type of ["dragEnter", "dragOver", "drop"]) {
-          await page.send("Input.dispatchDragEvent", { type, x, y, data });
-          await pause(60);
-        }
-      } else if ("eval" in action) {
-        results.push(await page.evaluate(action.eval));
-      } else throw new Error(`unknown action ${JSON.stringify(action)}`);
+      if ("window" in action) {
+        const title =
+          action.window === null || action.window === "main"
+            ? null
+            : action.window;
+        if (title !== null && typeof title !== "string")
+          throw new Error('window must be a title\'s start, "main", or null');
+        await useWindow(title, action.timeout);
+        results.push({ window: windowTitle ?? "main" });
+        completed.push(action);
+        continue;
+      }
+      try {
+        if ("shot" in action || "look" in action) await shot(page, action);
+        else if ("move" in action) await hand.move(action.move);
+        else if ("wheel" in action)
+          await hand.wheel(action.wheel, action.deltaY);
+        else if ("click" in action) {
+          const at = action.click === "here" ? hand.state.at : action.click;
+          const undoButton = await page.evaluate(
+            ([x, y]) =>
+              Boolean(
+                document
+                  .elementFromPoint(x, y)
+                  ?.closest(
+                    'button[data-inkline-button="undo"]:not(:disabled)',
+                  ),
+              ),
+            at,
+          );
+          await hand.click(action.click, action.count);
+          if (undoButton) buttonUndos += action.count ?? 1;
+        } else if ("stroke" in action)
+          await hand.stroke(action.stroke, action.shift);
+        else if ("key" in action) await hand.key(action.key);
+        else if ("type" in action) await hand.type(action.type);
+        else if ("waitFor" in action)
+          results.push(
+            await waitForScreen(page, action.waitFor, action.timeout),
+          );
+        else if ("wait" in action) await pause(action.wait);
+        else if ("hand" in action) hand.set(action.hand);
+        else if ("clipboard" in action) {
+          await hand.clipboard(action.clipboard);
+        } else if ("drop" in action) {
+          const [x, y] = action.at;
+          const data = {
+            items: [],
+            files: [action.drop],
+            dragOperationsMask: 1,
+          };
+          await hand.move([x, y]);
+          for (const type of ["dragEnter", "dragOver", "drop"]) {
+            await page.send("Input.dispatchDragEvent", { type, x, y, data });
+            await pause(60);
+          }
+        } else if ("eval" in action) {
+          results.push(await page.evaluate(action.eval));
+        } else throw new Error(`unknown action ${JSON.stringify(action)}`);
+      } catch (error) {
+        // A window other than the main one can close under the hand, as
+        // Settings does on Escape. The hand goes back to the main window.
+        if (
+          windowTitle === null ||
+          !String(error?.message).includes("debugging connection closed")
+        )
+          throw error;
+        const closed = windowTitle;
+        await useWindow(null);
+        results.push({ window: "main", closed });
+      }
       completed.push(action);
     }
   } finally {

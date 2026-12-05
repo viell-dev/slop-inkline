@@ -47,6 +47,8 @@ export class Page {
   }
 
   send(method, params = {}) {
+    if (this.#socket.readyState !== WebSocket.OPEN)
+      return Promise.reject(new Error("Obsidian debugging connection closed"));
     const id = this.#next++;
     return new Promise((resolve, reject) => {
       this.#waiting.set(id, { resolve, reject });
