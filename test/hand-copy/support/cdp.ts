@@ -239,9 +239,14 @@ export type Screen =
   | { screen: "editor"; x: number; y: number; width: number; height: number }
   | { screen: "note"; path: string; mode: string };
 
-/** The parts of Obsidian's app that the tools read in the page. */
+/** The parts of Obsidian's app that the tools use in the page. */
 export interface ObsidianApp {
-  workspace: { activeLeaf: { view: ObsidianLeafView } | null };
+  workspace: {
+    activeLeaf: { view: ObsidianLeafView } | null;
+    activeEditor: { editor?: ObsidianEditor | undefined } | null;
+    getActiveFile(): { path: string } | null;
+    getLeaf(newLeaf: boolean): ObsidianLeaf;
+  };
   plugins: { plugins: Partial<Record<string, InklinePlugin>> };
   vault: {
     adapter: {
@@ -249,22 +254,68 @@ export interface ObsidianApp {
       readBinary(path: string): Promise<ArrayBuffer>;
     };
     getFiles(): { name: string; path: string }[];
+    getFileByPath(path: string): ObsidianFile | null;
+    getFolderByPath(path: string): object | null;
+    create(path: string, data: string): Promise<ObsidianFile>;
+    modify(file: ObsidianFile, data: string): Promise<void>;
+    createFolder(path: string): Promise<unknown>;
   };
+  commands: { executeCommandById(id: string): boolean };
   customCss?: { theme?: string };
   getBaseFontSize(): number;
+  setBaseFontSize(size: number): void;
+  changeTheme(theme: string): void;
   loadLocalStorage(key: string): unknown;
+}
+
+/** A file of the vault. */
+export interface ObsidianFile {
+  name: string;
+  path: string;
+  extension: string;
+}
+
+/** A place in a note's text. */
+export interface EditorPosition {
+  line: number;
+  ch: number;
+}
+
+/** A note's editor. */
+export interface ObsidianEditor {
+  focus(): void;
+  getValue(): string;
+  getLine(line: number): string;
+  lastLine(): number;
+  offsetToPos(offset: number): EditorPosition;
+  setCursor(position: EditorPosition): void;
+  replaceSelection(text: string): void;
 }
 
 interface ObsidianLeafView {
   getViewType(): string;
   getMode?: () => string;
   file?: { path: string } | null;
+  containerEl?: HTMLElement;
+  editor?: ObsidianEditor;
+}
+
+/** A tab of the workspace. */
+export interface ObsidianLeaf {
+  view: ObsidianLeafView;
+  openFile(
+    file: ObsidianFile,
+    state?: { active?: boolean; state?: Record<string, unknown> },
+  ): Promise<void>;
 }
 
 /** Inkline as Obsidian holds it. */
 export interface InklinePlugin {
   manifest: { dir: string; version: string };
-  settingTab: { getControlValue(key: string): unknown };
+  settingTab: {
+    getControlValue(key: string): unknown;
+    setControlValue(key: string, value: unknown): Promise<void>;
+  };
 }
 
 /** What Electron gives the page through `require`. */
