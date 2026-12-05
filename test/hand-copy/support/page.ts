@@ -14,7 +14,7 @@ import {
 import { mulberry32, parseSample, sampleSlots } from "./random.ts";
 
 /** How a copy was made. */
-export const copyMethods = ["make-ink", "hand", "replay"];
+export const copyMethods = ["make-ink", "hand"];
 
 /** A symbol of a line: a saved name, or one with its ID, method, and size. */
 export type Slot = string | SlotObject;

@@ -289,6 +289,7 @@ describe("checkSlots", () => {
     for (const slot of [
       { name: "a1" },
       { name: "a1", id: "A1", method: "pen" },
+      { name: "a1", id: "A1", method: "replay" },
       { name: "a1", id: "A1", size: "word" },
     ])
       expect(() => {
