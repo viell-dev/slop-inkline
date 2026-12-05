@@ -108,6 +108,18 @@ describe("selectExamples", () => {
     expect(selectExamples(files, { ...options, sample: 20 })).toEqual(files);
     expect(selectExamples([], { ...options, sample: 3 })).toEqual([]);
   });
+
+  it("numbers the pictures in a seeded order of its own when names are hidden", () => {
+    const hidden = { ...options, hideNames: true };
+    const order = selectExamples(files, hidden);
+    expect(order).not.toEqual(files);
+    expect([...order].sort()).toEqual([...files].sort());
+    expect(selectExamples(files, hidden)).toEqual(order);
+    expect(selectExamples(files, { ...hidden, seed: 2 })).not.toEqual(order);
+    // The same pictures as with their names shown, whatever the order.
+    const sampled = selectExamples(files, { ...hidden, sample: 3 });
+    expect([...sampled].sort()).toEqual(["s3.png", "s6.png", "s9.png"]);
+  });
 });
 
 describe("exampleNumber", () => {

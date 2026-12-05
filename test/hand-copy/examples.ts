@@ -9,6 +9,8 @@
 //
 // --match keeps the files whose names match, and --limit the first n of
 // those, for a folder with more pictures than a run uses.
+// --hide-names keeps the file names out of index.tsv, in names.tsv, and
+// numbers the pictures in an order of the seed's, not of the files'.
 //
 // It writes <out>/<number>.png for each picture, <out>/sheet-<n>.png, and
 // <out>/index.tsv, which maps the numbers to the file names. The pictures are

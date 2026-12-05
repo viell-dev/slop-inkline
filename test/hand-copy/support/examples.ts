@@ -85,24 +85,36 @@ export function exampleOptions(args: readonly string[]): ExampleOptions {
 }
 
 /**
- * The pictures to prepare, of a folder's files: the PNGs whose names match,
- * in natural order, the first `limit` of them, or with `sample`, up to that
- * many evenly spaced across them, all shifted by one seeded offset.
+ * The pictures to prepare, of a folder's files, in the order of their
+ * numbers: the PNGs whose names match, in natural order, the first `limit` of
+ * them, or with `sample`, up to that many evenly spaced across them, all
+ * shifted by one seeded offset. With names hidden, the order is a seeded one
+ * of its own: files named in an alphabet's order would otherwise say by their
+ * numbers which symbol is which.
  */
 export function selectExamples(
   files: readonly string[],
-  { match, limit, sample, seed }: ExampleOptions,
+  { match, limit, sample, seed, hideNames }: ExampleOptions,
 ): string[] {
   const sorted = files
     .filter((file) => file.toLowerCase().endsWith(".png") && match.test(file))
     .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
-  if (sample === undefined) return sorted.slice(0, limit);
-  const count = Math.min(sample, sorted.length);
-  const offset = mulberry32(seed)();
-  return Array.from(
-    { length: count },
-    (_, i) => sorted[Math.floor(((i + offset) * sorted.length) / count)] ?? "",
-  );
+  const random = mulberry32(seed);
+  let chosen = sorted.slice(0, limit);
+  if (sample !== undefined) {
+    const count = Math.min(sample, sorted.length);
+    const offset = random();
+    chosen = Array.from(
+      { length: count },
+      (_, i) =>
+        sorted[Math.floor(((i + offset) * sorted.length) / count)] ?? "",
+    );
+  }
+  if (!hideNames) return chosen;
+  return chosen
+    .map((file) => ({ file, key: random() }))
+    .sort((a, b) => a.key - b.key)
+    .map(({ file }) => file);
 }
 
 /** The number a picture is known by, with as many digits as the last's. */
