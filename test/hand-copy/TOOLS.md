@@ -15,7 +15,7 @@ node test/hand-copy/session.mjs start <name> --out <dir> --examples <dir>
 
 - `start <name> --out <dir>` creates the output folder if needed and starts
   `inkline-hand-<name>`. It mounts the output at `/out` and this checkout's
-  tools read-only at `/hc`. Edits to the tools are live. Start waits for\n
+  tools read-only at `/hc`. Edits to the tools are live. Start waits for
   Obsidian and Inkline to load before returning.
 - `--examples <dir>` mounts a folder read-only at `/examples`.
 - `--image <tag>` selects the image. Default is `inkline-hand:base`.
@@ -168,9 +168,9 @@ node examples.mjs <source dir> <out dir> [flags]
 - `--box` sets the longest side of a prepared picture (default 240 px).
 - `--columns` and `--rows` set each sheet's layout (default 6 by 4).
 - `--pixelated` uses nearest-neighbour scaling.
-- `--hide-names` puts the filename mapping in `names.tsv`. The `index.tsv`\n
-  then gives only numbers and sizes.\n- `--match <regex>` filters filenames.
-  `--limit <n>` keeps the first n matches.
+- `--hide-names` puts the filename mapping in `names.tsv`. The `index.tsv` then
+  gives only numbers and sizes.
+- `--match <regex>` filters filenames. `--limit <n>` keeps the first n matches.
 
 Output includes `<number>.png`, `sheet-<n>.png`, and `index.tsv` mapping numbers
 to source filenames.
@@ -178,8 +178,8 @@ to source filenames.
 ## synthetic.mjs
 
 Runs on the host and generates seeded white-on-transparent PNGs and a
-`<out dir>-sheet.png` showing them on dark ground. Specify `--sheet <file>`
-to\nchoose the sheet path.
+`<out dir>-sheet.png` showing them on dark ground. Specify `--sheet <file>` to
+choose the sheet path.
 
 ```sh
 node test/hand-copy/synthetic.mjs <out dir> [flags]
@@ -193,12 +193,12 @@ node test/hand-copy/synthetic.mjs <out dir> [flags]
   `blocks` (cut-outs), `lattice` (related line shapes), `dense` (many strokes),
   `pixels` (small pixel shapes), `brush` (tapered strokes), `marks` (thin lines
   with no mark, a dot, or one to three ticks), `holes` (a block with no cut-out,
-  a small hole, or a notch), `gaps` (one gap at three widths), `frames`\n (a
-  square frame with four inner marks including an empty variant), `parts`\n
-  (three pairs of solid squares or triangles with three gap widths each), and\n
-  `cuts` (a solid block with one, two, or three thin cuts). These six families\n
-  need a side of at least 32 px. `families.json` records the seed and size,
-  their members, and which feature changes.
+  a small hole, or a notch), `gaps` (one gap at three widths), `frames` (a
+  square frame with four inner marks including an empty variant), `parts` (three
+  pairs of solid squares or triangles with three gap widths each), and `cuts` (a
+  solid block with one, two, or three thin cuts). These six families need a side
+  of at least 32 px. `families.json` records the seed and size, their members,
+  and which feature changes.
 
 ## replay.mjs
 
@@ -293,8 +293,8 @@ node test/hand-copy/session.mjs run demo node measure.mjs \
 
 Prints JSON for saved symbols found by unique filename, with or without the
 `.ink.png` suffix. Optional `--out <file>` also writes the output in the
-container. `--table` gives one TSV\nline per symbol with its bounds, dimensions,
-line share, strokes, faint share,\nweight, and coverage. Measurements use the
+container. `--table` gives one TSV line per symbol with its bounds, dimensions,
+line share, strokes, faint share, weight, and coverage. Measurements use the
 PNG's alpha at its own resolution. The ink box and its width and height use
 pixels at least half opaque, with the right and bottom edges exclusive. The
 record reports the fraction of the full drawing line occupied and the top and
@@ -475,8 +475,8 @@ Use `session.mjs run <name> node reading/page.mjs <command> ...`.
   for the space. An explicit size can exceed the 200% Symbol size limit.
 - `shoot <out prefix> [--dpr 2] [--enlarge 3] [--pad 12]` writes `<prefix>.png`
   at native size, `<prefix>-x<n>.png` if enlargement is above 1, and
-  `<prefix>.json` with settings and per-slot measurements. It clears hover\n
-  labels before capture and writes `<prefix>.layout.json` with the resolved\n
+  `<prefix>.json` with settings and per-slot measurements. It clears hover
+  labels before capture and writes `<prefix>.layout.json` with the resolved
   slots. The options set the temporary pixel ratio (default 1), enlargement
   (default 3), and crop padding in CSS pixels (default 12). A page that does not
   fit the window is an error. Each slot has the embed and ink boxes in
@@ -519,13 +519,15 @@ Each answer has candidate number `n` (0 for no match) and `sure` from 1 to 5.
 node test/hand-copy/reading/score.mjs <run.json> <out dir>
 ```
 
-Use `score.mjs init <key.json> <dir> --condition <name>=<shot prefix>` to
-write\n`<dir>/run.json` and an empty answers folder for that condition.
-Repeat\n`--condition` for each shot. The input paths are relative to the
-current\ndirectory.\n\nScoring runs on the host or in the session. The run file
-points to the key and an array of conditions. Paths are relative to that file.
-Each condition has `name`, a `shot` prefix without `.json`, an `answers`
-directory with one JSON file per reader, and optional `notes`.
+Use `score.mjs init <key.json> <dir> --condition <name>=<shot prefix>` to write
+`<dir>/run.json` and an empty answers folder for that condition. Repeat
+`--condition` for each shot. The input paths are relative to the current
+directory.
+
+Scoring runs on the host or in the session. The run file points to the key and
+an array of conditions. Paths are relative to that file. Each condition has
+`name`, a `shot` prefix without `.json`, an `answers` directory with one JSON
+file per reader, and optional `notes`.
 
 ```json
 {
@@ -540,12 +542,11 @@ Writes `slots.tsv` with the identities, copy names, reader answers, and
 measurements for each scored slot. `summary.md` reports raw counts for each
 condition, then each unique symbol and set by copy method and drawn size.
 Separate tables report 0 answers for absent items, whether the clear control was
-found, and agreement within a reader on pairs of appearances of the same
-saved\ncopy from the same sheet. **Items counted** lists readers and lines
-where\nthe number of answers differs from the number of items shown. Missing
-answers do not count as 0. The final descriptive-only section contains
-between-reader agreement and the table of measurements associated with
-misreading.
+found, and agreement within a reader on pairs of appearances of the same saved
+copy from the same sheet. **Items counted** lists readers and lines where the
+number of answers differs from the number of items shown. Missing answers do not
+count as 0. The final descriptive-only section contains between-reader agreement
+and the table of measurements associated with misreading.
 
 ## os/Dockerfile
 
