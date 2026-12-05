@@ -36,6 +36,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { Page } from "../support/cdp.ts";
 import { capture, Hand, movePointer } from "../support/hand.ts";
+import { showHelp } from "../support/help.ts";
 import {
   caretInNote,
   checkSlots,
@@ -77,7 +78,13 @@ import {
 } from "../support/pixels.ts";
 import { parseJson } from "../support/json.ts";
 
-const usage = "usage: node page.ts layout|note|edit|condition|shoot …";
+const usage = `usage: node reading/page.ts layout <key.json> <copies.json> [--out <layout.json>]
+       node reading/page.ts note <layout.json>
+       node reading/page.ts edit [<note path>]
+       node reading/page.ts condition ('<json>' | '@<file>' | --reset)
+       node reading/page.ts shoot <out prefix> [--dpr <n>] [--enlarge <n>] [--pad <px>]`;
+await showHelp(usage);
+
 const { values, positionals } = parseArgs({
   args: process.argv.slice(2),
   allowPositionals: true,

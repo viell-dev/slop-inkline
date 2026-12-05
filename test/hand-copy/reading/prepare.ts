@@ -3,11 +3,6 @@
 // and the key that says which number is which. Runs in a hand session, and
 // draws with the running Obsidian's canvas, as examples.ts does.
 //
-//   node prepare.ts similar <examples dir> [--ink light|dark] [--top 5]
-//       [--index <index.tsv>] [--hide-names]
-//   node prepare.ts build <plan.json> <out dir> [--pixelated]
-//   node prepare.ts fonts
-//
 // `similar` ranks, for each picture of a folder, the others that look most
 // like it, to choose distractors: the nearest look-alikes are the hard case.
 //
@@ -39,6 +34,7 @@ import {
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { Page } from "../support/cdp.ts";
+import { showHelp } from "../support/help.ts";
 import {
   fontGuides,
   pictureMask,
@@ -73,7 +69,11 @@ import {
 import { mulberry32 } from "../support/random.ts";
 import { parseJson } from "../support/json.ts";
 
-const usage = "usage: node prepare.ts similar|build|fonts …";
+const usage = `usage: node reading/prepare.ts similar <folder> [--ink light|dark] [--top <n>] [--index <index.tsv>] [--hide-names]
+       node reading/prepare.ts build <plan.json> <out dir> [--pixelated]
+       node reading/prepare.ts fonts`;
+await showHelp(usage);
+
 const { values, positionals } = parseArgs({
   args: process.argv.slice(2),
   allowPositionals: true,

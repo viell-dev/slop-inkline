@@ -6,6 +6,10 @@
 import { parseArgs } from "node:util";
 import { mulberry32 } from "./random.ts";
 
+export const exampleFlags =
+  "[--ground <colour>] [--box <px>] [--columns <n>] [--rows <n>] [--pixelated] [--hide-names] [--match <regex>] [--limit <n> | --sample <n>] [--seed <n>]";
+export const examplesUsage = `usage: node examples.ts <examples dir> <out dir> ${exampleFlags}`;
+
 /** How examples.ts prepares a folder of pictures. */
 export interface ExampleOptions {
   source: string;
@@ -55,7 +59,7 @@ export function exampleOptions(args: readonly string[]): ExampleOptions {
   });
   const [source, out, ...extra] = positionals;
   if (source === undefined || out === undefined || extra.length > 0)
-    throw new Error("usage: node examples.ts <examples dir> <out dir> [flags]");
+    throw new Error(examplesUsage);
   const seed = Number(values.seed);
   if (
     values.sample !== undefined &&

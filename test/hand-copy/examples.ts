@@ -3,10 +3,6 @@
 // contact sheets of them all with a number under each. Many extracted symbols
 // are white on transparency, which shows as nothing on a white ground.
 //
-//   node examples.ts <examples dir> <out dir> [--ground #1e1e1e] [--box 240]
-//       [--columns 6] [--rows 4] [--pixelated] [--hide-names]
-//       [--match <regex>] [--limit <n> | --sample <n> [--seed <s>]]
-//
 // --match keeps the files whose names match, and --limit the first n of
 // those, for a folder with more pictures than a run uses.
 // --hide-names keeps the file names out of index.tsv, in names.tsv, and
@@ -25,19 +21,22 @@ import {
   exampleIndex,
   exampleNumber,
   exampleOptions,
+  examplesUsage,
   flatten,
   forgetExamples,
   selectExamples,
   sheet,
   type Example,
 } from "./support/examples.ts";
+import { showHelp } from "./support/help.ts";
+
+await showHelp(examplesUsage);
 
 let options;
 try {
   options = exampleOptions(process.argv.slice(2));
 } catch (error) {
-  if (!(error instanceof Error) || !error.message.startsWith("usage:"))
-    throw error;
+  if (!(error instanceof Error) || error.message !== examplesUsage) throw error;
   console.error(error.message);
   process.exit(2);
 }

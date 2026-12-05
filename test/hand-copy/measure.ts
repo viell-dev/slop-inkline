@@ -1,15 +1,10 @@
 // Measures saved symbols, or a picture, in Obsidian's window, and compares
 // saved symbols' weight with their examples'. See TOOLS.md for the flags.
-//
-//   node measure.ts <saved name>... [--against <file.png>] [--out <file>]
-//   node measure.ts --pair <name>=<file.png>... [--table] [--out <file.tsv>]
-//   node measure.ts --picture <file.png> [--ink light|dark]
-//       [--row <y> | --column <x> | --box <x0>,<y0>,<x1>,<y1>] [--brief]
-//       [--zoom <file.png>]
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Page } from "./support/cdp.ts";
+import { showHelp } from "./support/help.ts";
 import {
   briefRuns,
   compareWeights,
@@ -23,6 +18,15 @@ import {
   savedSymbols,
   type Picture,
 } from "./support/pixels.ts";
+
+const box = "--box <x0>,<y0>,<x1>,<y1> | --box <x0> <y0> <x1> <y1>";
+const local = `[--row <y>] [--column <x>] [${box}]`;
+const output = "[--table] [--out <file>] [--zoom <file.png> (one image)]";
+const pictureInput = "--picture <file.png> [--ink light|dark]";
+await showHelp(`usage: node measure.ts <name> [<name>...] [--against <file.png> [--ink light|dark]] ${local} ${output}
+       node measure.ts --pair <name>=<file.png> [--pair <name>=<file.png> ...] [--ink light|dark] ${local} ${output}
+       node measure.ts ${pictureInput} ${local} ${output}
+       node measure.ts (<name> | ${pictureInput}) --brief (--row <y> | --column <x> | ${box}) [--out <file>] [--zoom <file.png>]`);
 
 const request = measureRequest(process.argv.slice(2));
 const { picture, ink, against, zoom, comparing } = request;

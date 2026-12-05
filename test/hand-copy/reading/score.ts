@@ -2,8 +2,6 @@
 // pixels measured, and writes the result. Plain Node.js, on the host or in
 // a session.
 //
-//   node score.ts <run.json> <out dir>
-//
 // run.json names the key and the conditions (see ../TOOLS.md):
 //   { "key": "prep/key.json",
 //     "conditions": [ { "name": "c16", "shot": "shots/c16",
@@ -30,6 +28,7 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { showHelp } from "../support/help.ts";
 import { parseJson } from "../support/json.ts";
 import {
   newConditions,
@@ -40,6 +39,11 @@ import {
   relativeTo,
 } from "../support/score-input.ts";
 import { scoreReading } from "../support/score.ts";
+
+const scoreUsage = "node test/hand-copy/reading/score.ts <run.json> <out dir>";
+const initUsage =
+  "node test/hand-copy/reading/score.ts init <key.json> <dir> --condition <name>=<shot prefix> [--condition <name>=<shot prefix> ...] [--append]";
+await showHelp(`usage: ${scoreUsage}\n       ${initUsage}`);
 
 function fileError(error: unknown, code: string): boolean {
   return error instanceof Error && "code" in error && error.code === code;
@@ -68,9 +72,7 @@ async function init(args: string[]): Promise<void> {
     positionals.length !== 2 ||
     !specs?.length
   )
-    throw new Error(
-      "Usage: node score.ts init [--append] <key.json> <dir> --condition <name>=<shot prefix> [...]",
-    );
+    throw new Error(`Usage: ${initUsage}`);
   const file = path.join(dir, "run.json");
   const existing = await readFile(file, "utf8").catch((error: unknown) => {
     if (!fileError(error, "ENOENT")) throw error;
@@ -130,7 +132,7 @@ async function score(args: string[]): Promise<void> {
     positionals: [runFile, out],
   } = parseArgs({ args, allowPositionals: true });
   if (runFile === undefined || out === undefined) {
-    console.error("usage: node score.ts <run.json> <out dir>");
+    console.error(`usage: ${scoreUsage}`);
     process.exitCode = 2;
     return;
   }

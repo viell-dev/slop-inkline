@@ -3,9 +3,6 @@
 // their own, under neutral names, so that nothing in a path says what the
 // condition or the answers are. Plain Node.js, on the host.
 //
-//   node brief.ts <note.png> <sheets dir> <reader dir>
-//       [--enlarged 3] [--layout <layout.json>] [--sealed]
-//
 // Prints the brief, and writes it to <reader dir>/brief.md, so that a reader
 // can be told only to read that file and follow it. The sheets directory
 // holds <label>.png for each line and control.png for the control line, as
@@ -25,10 +22,15 @@ import {
   parsePacketLayout,
   planPacket,
 } from "../support/brief.ts";
+import { showHelp } from "../support/help.ts";
+
+const usage =
+  "usage: node test/hand-copy/reading/brief.ts <note.png> <sheets dir> <reader dir> [--enlarged <n>] [--layout <layout.json>] [--sealed]";
+await showHelp(usage);
 
 const [note, sheets, readerDir, ...flags] = process.argv.slice(2);
 if (note === undefined || sheets === undefined || readerDir === undefined) {
-  console.error("usage: node brief.ts <note.png> <sheets dir> <reader dir>");
+  console.error(usage);
   process.exit(2);
 }
 const { values } = parseArgs({

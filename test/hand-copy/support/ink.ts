@@ -14,7 +14,8 @@ export interface InkOptions {
   report: string;
 }
 
-export const inkUsage = "usage: node ink.ts <pictures dir> [--note <path>]";
+export const inkUsage =
+  "usage: node reading/ink.ts <pictures dir> [--note <path>] [--only <name>[,<name>...] | --only <name> [<name>...]] [--shots <dir>] [--report <file>]";
 
 /**
  * Reads ink.ts's arguments. `--only` takes names separated by commas, or by

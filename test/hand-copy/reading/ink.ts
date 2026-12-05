@@ -5,9 +5,6 @@
 // set beside the source and beside a hand's copy: a hand that widens a gap
 // can keep what a faithful conversion loses. Runs in a hand session.
 //
-//   node ink.ts <pictures dir> [--note "Symbols.md"] [--only A1,B2]
-//       [--shots <dir>] [--report <file>]
-//
 // Each <name>.png in the directory becomes the symbol <name>, embedded in
 // the note, which is made if it is missing. With --shots, an enlarged copy
 // of the saved symbol is kept for each, to check the ink.
@@ -28,6 +25,7 @@ import path from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { Page } from "../support/cdp.ts";
 import { Hand } from "../support/hand.ts";
+import { showHelp } from "../support/help.ts";
 import {
   compareInk,
   findButton,
@@ -44,6 +42,8 @@ import {
   savedSymbols,
   type SavedSymbol,
 } from "../support/pixels.ts";
+
+await showHelp(inkUsage);
 
 let options;
 try {

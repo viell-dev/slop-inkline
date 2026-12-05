@@ -8,7 +8,10 @@
 import { cp, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { Page } from "./support/cdp.ts";
+import { showHelp } from "./support/help.ts";
 import { keptAt, vaultFiles } from "./support/keep.ts";
+
+await showHelp("usage: node keep.ts [<out dir>]");
 
 const outDir = process.argv[2] ?? "/out/symbols";
 

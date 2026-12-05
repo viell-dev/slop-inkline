@@ -3,10 +3,6 @@
 // screenshots. One run carries out a list of actions and exits; Obsidian keeps
 // its state between runs.
 //
-//   node hand.ts '<json array of actions>'
-//   node hand.ts @actions.json
-//   node hand.ts -             the actions on standard input
-//
 // Actions, each an object with one key:
 //   {"shot": "file.png", "clip": [x, y, w, h], "scale": 2}   screenshot
 //   {"move": [x, y]}                 move the pointer, no button down
@@ -38,12 +34,16 @@ import { actionList } from "./support/actions.ts";
 import { Page } from "./support/cdp.ts";
 import { isRecord } from "./support/json.ts";
 import { HandRun, readState, statePath } from "./support/hand.ts";
+import { showHelp } from "./support/help.ts";
+
+const usage = `usage: node hand.ts '<json actions>' | @<file.json> | -`;
+await showHelp(usage);
 
 const logPath = process.env.HAND_LOG ?? "/out/hand-log.jsonl";
 
 const argument = process.argv[2];
 if (argument === undefined) {
-  console.error("usage: node hand.ts '<json actions>' | @file.json");
+  console.error(usage);
   process.exit(2);
 }
 

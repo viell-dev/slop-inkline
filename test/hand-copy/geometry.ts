@@ -7,6 +7,9 @@
 import { parseArgs } from "node:util";
 import { Page, windowStatus } from "./support/cdp.ts";
 import { editorGeometry, geometryTable } from "./support/geometry.ts";
+import { showHelp } from "./support/help.ts";
+
+await showHelp("usage: node geometry.ts [--table]");
 
 const { values } = parseArgs({ options: { table: { type: "boolean" } } });
 const page = await Page.open();

@@ -2,16 +2,6 @@
 // Docker: a container that runs a sandboxed Obsidian with the built plugin
 // under a virtual display, which hand.ts and examples.ts then drive.
 //
-//   node test/hand-copy/session.ts start <name> --out <dir> [--examples <dir>]
-//       [--image inkline-hand:base] [--screen 1600x1000x24] [--plugin <dir>]
-//   node test/hand-copy/session.ts clock <name>
-//   node test/hand-copy/session.ts env <name> [--out <file>]
-//   node test/hand-copy/session.ts geometry <name> [--table]
-//   node test/hand-copy/session.ts hand <name> <actions.json | ->
-//   node test/hand-copy/session.ts examples <name> <subfolder> <out name> [flags]
-//   node test/hand-copy/session.ts run <name> [--stdin] <command> [args...]
-//   node test/hand-copy/session.ts stop <name>
-//
 // `start` mounts this checkout's test/hand-copy at /hc, <out> at /out, and
 // the examples, read-only, at /examples. `clock` prints the minutes since the
 // session came up and those left of an hour. `hand` passes a list of actions to
@@ -27,6 +17,8 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { parseArgs } from "node:util";
+import { exampleFlags } from "./support/examples.ts";
+import { showHelp } from "./support/help.ts";
 import {
   clockLine,
   containerName,
@@ -42,11 +34,19 @@ import {
   type Shell,
 } from "./support/session.ts";
 
+const usage = `usage: node test/hand-copy/session.ts start <name> --out <dir> [--examples <dir>] [--image <tag>] [--screen <width>x<height>x<depth>] [--plugin <dir>]
+       node test/hand-copy/session.ts clock <name>
+       node test/hand-copy/session.ts env <name> [--out <file>]
+       node test/hand-copy/session.ts geometry <name> [--table]
+       node test/hand-copy/session.ts hand <name> (<file.json> | -)
+       node test/hand-copy/session.ts examples <name> <subfolder> <out name> ${exampleFlags}
+       node test/hand-copy/session.ts run <name> [--stdin] <command> [args...]
+       node test/hand-copy/session.ts stop <name>`;
+await showHelp(usage);
+
 const [command, name, ...rest] = process.argv.slice(2);
 if (command === undefined || name === undefined) {
-  console.error(
-    "usage: node session.ts start|clock|env|geometry|hand|examples|run|stop <name> …",
-  );
+  console.error(usage);
   process.exit(2);
 }
 const container = containerName(name);

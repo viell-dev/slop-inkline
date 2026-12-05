@@ -9,7 +9,8 @@ arguments, its files, and the connection to Obsidian. The logic it uses is in
 [support/](#support), with unit tests in `test/unit/hand-copy/`.
 `npm run typecheck`, `npm run lint`, and `npm test` cover the tools. No check
 starts a session: run one, as the recipe does, after a change to code that runs
-in Obsidian. A tool refuses a flag it does not know.
+in Obsidian. Each command prints its usage with `--help`. A tool refuses a flag
+it does not know.
 
 ## session.ts
 

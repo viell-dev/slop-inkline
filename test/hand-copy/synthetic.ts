@@ -4,9 +4,6 @@
 // gives the same set anywhere. They are white on transparency, as symbols
 // extracted from a game usually are.
 //
-//   node test/hand-copy/synthetic.ts <out dir> [--seed 1] [--each 6]
-//       [--size 200] [--kinds blocks,lattice,dense,pixels,brush]
-//
 // The kinds:
 //   blocks   a symbol cut out of a solid square, on a coarse grid of cells
 //   lattice  thin lines on a lattice, in families that differ by one line
@@ -19,6 +16,7 @@
 
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { showHelp } from "./support/help.ts";
 import {
   makeSynthetic,
   parseSyntheticFlags,
@@ -26,12 +24,14 @@ import {
   symbolPng,
 } from "./support/synthetic.ts";
 
+const usage =
+  "usage: node test/hand-copy/synthetic.ts <out dir> [--seed <n>] [--each <n>] [--size <px>] [--kinds <kind>[,<kind>...] | --kinds <kind> [<kind>...]] [--sheet <file>]";
+await showHelp(usage);
+
 const [out, ...flags] = process.argv.slice(2);
-// A first argument that is a flag, as `--help` is, would name the folder.
+// Refuse a flag where the output folder should be.
 if (out === undefined || out.startsWith("-")) {
-  console.error(
-    "usage: node synthetic.ts <out dir> [--seed 1] [--each 6] [--size 200] [--kinds blocks,lattice,dense,pixels,brush]",
-  );
+  console.error(usage);
   process.exit(2);
 }
 const options = parseSyntheticFlags(flags);

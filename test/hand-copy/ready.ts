@@ -1,9 +1,10 @@
 // Waits until Obsidian's window is up with Inkline loaded, for session.sh.
-//
-//   node ready.ts
 
 import { setTimeout as pause } from "node:timers/promises";
 import { Page } from "./support/cdp.ts";
+import { showHelp } from "./support/help.ts";
+
+await showHelp("usage: node ready.ts");
 
 for (;;) {
   try {

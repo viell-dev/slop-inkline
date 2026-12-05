@@ -2,8 +2,6 @@
 // each of its files, Obsidian's and Electron's versions, the window, the
 // appearance and fonts of notes, and Inkline's settings. session.ts env runs
 // it in the session and adds what the host knows.
-//
-//   node environment.ts
 
 import { Page, windowStatus } from "./support/cdp.ts";
 import {
@@ -11,6 +9,9 @@ import {
   pageRecord,
   renderedFonts,
 } from "./support/environment.ts";
+import { showHelp } from "./support/help.ts";
+
+await showHelp("usage: node environment.ts");
 
 const page = await Page.open();
 try {
