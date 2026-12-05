@@ -235,6 +235,11 @@ export class Page {
     return reply.result.value;
   }
 
+  /** The window's size, in its CSS pixels. */
+  size(): Promise<{ width: number; height: number }> {
+    return this.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  }
+
   close(): void {
     this.#socket.close();
   }

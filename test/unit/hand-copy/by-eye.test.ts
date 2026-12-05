@@ -4,6 +4,15 @@
 // table's, nothing the hand let be saved may count as drawn blind, and the
 // log has to count every stroke and shape that the model saw become ink.
 //
+// The hand and the table share the code of the rule, so both can be wrong
+// together about what a look is or about what a key did. The model therefore
+// keeps the rule's point for itself, from what happens in it and not from
+// the log: which pictures showed its drawing, and what became ink since. By
+// that, the hand must never let a drawing be saved, or its label change,
+// with ink that no picture has shown, or let a label draw that was shown
+// nothing first, or more than three times between two pictures that someone
+// could have opened.
+//
 // The model is a second telling of the editor, so it can share a mistake
 // with the hand. What the hand makes of the real editor, its focus and its
 // keys above all, has to be seen in a session with Obsidian.
@@ -77,8 +86,12 @@ function named<Name extends string>(
   return namesOf(places).find((name) => same(places[name], at));
 }
 
+/** The model's window, and that of the settings, in CSS pixels. */
+const windowSize = { width: 220, height: 400 };
+
 /** The drawing is the top of the window, above the buttons. */
-const onSurface = ([, y]: Point) => y < 100;
+const drawingHeight = 100;
+const onSurface = ([, y]: Point) => y < drawingHeight;
 
 /** A stroke of ink, with its points if it is a polygon. */
 interface Stroke {
@@ -113,8 +126,15 @@ class Editor {
   draft = 0;
   /** How many strokes and shapes became ink, which Undo and Redo add none to. */
   inked = 0;
-  /** Changes with every change to the drawing. */
-  version = 0;
+  /**
+   * Strokes and shapes that became ink in the drawing the editor holds, and
+   * that no picture has shown since.
+   */
+  unshown = 0;
+  /** Saves of a drawing with such ink, or with a shape still being placed. */
+  blindSaves = 0;
+  /** How many pictures showed the drawing. */
+  pictures = 0;
   #strokes: Stroke[] = [];
   /** The drawings that Undo goes back to, and those Redo goes on to. */
   #earlier: Stroke[][] = [];
@@ -139,6 +159,37 @@ class Editor {
   /** Whether a polygon is being placed, which the draft does not say. */
   get placing(): boolean {
     return this.open && Array.isArray(this.#placed);
+  }
+
+  /** Whether a polygon or a path is being placed, which is not ink yet. */
+  get shaping(): boolean {
+    return this.open && this.#placed !== null;
+  }
+
+  /**
+   * A picture is taken of the window, or of a part of it. If it shows the
+   * drawing or some of it, that has no ink left which nothing has shown. The
+   * question that closing asks lies over the drawing.
+   */
+  picture(clip: readonly number[] | undefined): void {
+    const [left = 0, top = 0, width = 0, height = 0] = clip ?? [
+      0,
+      0,
+      windowSize.width,
+      windowSize.height,
+    ];
+    const shows =
+      this.open &&
+      !this.#asking &&
+      width > 0 &&
+      height > 0 &&
+      left < windowSize.width &&
+      left + width > 0 &&
+      top < drawingHeight &&
+      top + height > 0;
+    if (!shows) return;
+    this.pictures++;
+    this.unshown = 0;
   }
 
   #enabled(button: Button): boolean {
@@ -204,6 +255,7 @@ class Editor {
         : undefined,
       asking: this.#asking,
       surfaceFocused: !this.#asking && this.#focus === "surface",
+      area: [0, 0, windowSize.width, drawingHeight],
     };
   }
 
@@ -235,16 +287,13 @@ class Editor {
     this.#asking = false;
     this.#saved = "[]";
     this.#focus = "surface";
+    this.unshown = 0;
   }
 
   #leave() {
     this.open = false;
     this.#asking = false;
-  }
-
-  /** After a change to the drawing. */
-  #changed() {
-    this.version++;
+    this.unshown = 0;
   }
 
   /** Puts another drawing in place of this one, as a step Undo takes back. */
@@ -253,12 +302,12 @@ class Editor {
     this.#later = [];
     this.#strokes = strokes;
     this.#dropped = null;
-    this.#changed();
   }
 
   /** A stroke or a shape becomes ink. */
   #ink(polygon: number[] | null) {
     this.inked++;
+    this.unshown++;
     this.#step([...this.#strokes, { id: ++this.#ids, polygon }]);
   }
 
@@ -272,6 +321,7 @@ class Editor {
 
   /** Saving makes a shape that is being placed ink as it is. */
   #save(then: "close" | "next" | "stay") {
+    if (this.unshown > 0 || this.#placed !== null) this.blindSaves++;
     this.#end();
     this.saves++;
     this.#asking = false;
@@ -301,7 +351,6 @@ class Editor {
     if (earlier === undefined) return;
     this.#later.push(this.#strokes);
     this.#strokes = earlier;
-    this.#changed();
   }
 
   /**
@@ -315,7 +364,6 @@ class Editor {
     if (Array.isArray(placed)) {
       placed.length -= 2;
       if (placed.length === 0) this.#placed = null;
-      this.#changed();
     } else if (placed !== null) {
       if (placed.ended) placed.ended = false;
       else if (--placed.points === 0) this.#placed = null;
@@ -324,7 +372,6 @@ class Editor {
       this.#dropped = null;
       if (dropped.cleared) this.#back();
       this.#placed = copyOf(dropped.placed);
-      this.#changed();
     } else this.#back();
   }
 
@@ -335,7 +382,6 @@ class Editor {
     this.#earlier.push(this.#strokes);
     this.#strokes = later;
     this.#dropped = null;
-    this.#changed();
   }
 
   /** Esc drops a shape that is being placed, for Undo to bring back. */
@@ -344,7 +390,6 @@ class Editor {
     if (placed === null) return;
     this.#dropped = { placed: copyOf(placed), cleared: false };
     this.#placed = null;
-    if (Array.isArray(placed)) this.#changed();
   }
 
   /**
@@ -384,7 +429,6 @@ class Editor {
     } else if (!Array.isArray(placed)) {
       this.#placed = [...to];
       this.#dropped = null;
-      this.#changed();
     } else {
       const [x = 0, y = 0] = placed;
       const [lastX = 0, lastY = 0] = placed.slice(-2);
@@ -393,7 +437,6 @@ class Editor {
       else {
         const closes = placed.length >= 6 && same([x, y], to);
         placed.push(...to);
-        this.#changed();
         if (closes) this.#end();
       }
     }
@@ -505,6 +548,21 @@ const sparing = ["Escape", "Delete", "Backspace", "Ctrl+Z", "Tab"].map(
   (key) => ({ key }),
 );
 
+/** The window of the settings, which holds no drawing. */
+const settings = "Settings";
+
+/** Pictures that show none of the drawing: its buttons, and beside it. */
+const misses = [
+  { look: "look.png", clip: [0, 150, windowSize.width, 100] },
+  { shot: "shot.png", clip: [windowSize.width, 0, 100, drawingHeight] },
+];
+
+/** Pictures of a part of the window that holds some of the drawing. */
+const parts = [
+  { look: "look.png", clip: [0, drawingHeight - 10, windowSize.width, 200] },
+  { shot: "shot.png", clip: [100, 0, 50, 50] },
+];
+
 /** An action at random: more often to look and to draw than the rest. */
 function anyAction(random: () => number): unknown {
   // A coarse grid, so that a polygon's points come again to end or close it.
@@ -519,6 +577,10 @@ function anyAction(random: () => number): unknown {
     ...Array.from({ length: 4 }, () => () => click(point())),
     () => ({ click: point(), count: pick(random, [2, 2, 3, 4]) }),
     () => ({ shot: "shot.png" }),
+    () => pick(random, parts),
+    () => pick(random, misses),
+    () => pick(random, misses),
+    () => ({ window: pick(random, [settings, settings, "main", null]) }),
     () => click(pick(random, Object.values(buttons))),
     () => click(pick(random, Object.values(buttons))),
     () => click(pick(random, [buttons.save, buttons.next, closeButton])),
@@ -562,7 +624,8 @@ function anyAction(random: () => number): unknown {
  * recipe, sometimes with another action thrown in: opening the editor and
  * looking, drawing a little and looking, placing a shape, or saving. Else it
  * is a few actions of any kind, so that the hand meets what no recipe asks.
- * With no editor open, it mostly opens one, as a person would.
+ * With no editor open, it mostly opens one, as a person would. Every command
+ * begins in the main window, as every run of the hand does.
  */
 function anyRun(random: () => number, open: boolean): unknown[] {
   const any = () => anyAction(random);
@@ -593,6 +656,14 @@ function anyRun(random: () => number, open: boolean): unknown[] {
     click: pick(random, [buttons.ellipse, buttons.polygon, buttons.path]),
   });
   const tab = { key: "Tab" };
+  /** A label that nothing has been shown to yet. */
+  const fresh = () => ({ label: `new ${String(Math.floor(random() * 1000))}` });
+  /** Actions in the window of the settings, and back to the drawing's. */
+  const elsewhere = (...actions: unknown[]) => [
+    { window: settings },
+    ...actions,
+    { window: "main" },
+  ];
   /** Tab from the drawing to a button, which Enter or Space then pushes. */
   const pushed = (button: keyof typeof buttons) => [
     ...Array.from(
@@ -652,7 +723,7 @@ function anyRun(random: () => number, open: boolean): unknown[] {
       tool(),
       ...draws(),
       { key: "Escape" },
-      { label: `new ${String(Math.floor(random() * 1000))}` },
+      fresh(),
       { key: "Ctrl+Z" },
       pick(random, sparing),
     ],
@@ -670,6 +741,41 @@ function anyRun(random: () => number, open: boolean): unknown[] {
       { click: point() },
       { key: "Ctrl+Z" },
       { key: "Ctrl+Z" },
+      save(),
+    ],
+    // A picture that shows none of the drawing, or one of another window,
+    // is no look at it: not after what was drawn, and not before it.
+    () => [...draws(), pick(random, misses), save()],
+    () => [...draws(), ...elsewhere(look), save()],
+    () => [...draws(), pick(random, parts), save()],
+    // Neither is one with the question that closing asks over the drawing.
+    () => [
+      ...draws(),
+      { click: closeButton },
+      look,
+      pick(random, [{ click: answers.Save }, { key: "Enter" }]),
+    ],
+    () => [fresh(), pick(random, misses)],
+    () => [fresh(), { window: settings }, look],
+    () => [fresh(), look],
+    // The label changes in another window, with the drawing as it was left:
+    // a polygon being placed, or strokes that nothing has shown.
+    () => [
+      { click: buttons.polygon },
+      { click: point() },
+      ...elsewhere(label()),
+      save(),
+    ],
+    () => [...draws(), ...elsewhere({ key: "Mod+Enter" }, label()), save()],
+    // The key of Save or of Next, which the question that closing asks takes
+    // for the button that has its focus: after one Tab that discards the
+    // drawing, and after two it keeps it, with nothing saved.
+    () => [
+      ...draws(),
+      { click: closeButton },
+      ...Array.from({ length: pick(random, [1, 2, 2]) }, () => tab),
+      { key: pick(random, ["Mod+Enter", "Mod+Shift+Enter"]) },
+      label(),
       save(),
     ],
   ];
@@ -693,6 +799,45 @@ const sightOf = (row: Sight): Sight => ({
 const table = (log: readonly LogRecord[]) =>
   countCosts(parseLog(log.map((entry) => JSON.stringify(entry)).join("\n")));
 
+/**
+ * What someone watching the model knows of each label: the pictures that
+ * showed it the drawing, and the ink it made, as they happened and not as
+ * the log tells them. Nobody has opened a picture before its command ends,
+ * and it shows nothing of ink that the command made after it.
+ */
+class Watcher {
+  /** The labels that a picture had shown the drawing when a command ended. */
+  #shown = new Set<string | null>();
+  /** In the command under way: the labels of pictures that no ink followed. */
+  #pictured = new Set<string | null>();
+  /** Each label's ink since a command last ended with such a picture. */
+  #since = new Map<string | null, number>();
+
+  /** A picture under the label showed the drawing. */
+  picture(label: string | null): void {
+    this.#pictured.add(label);
+  }
+
+  /**
+   * The label made ink. Whether it had been shown the drawing by then, and
+   * how much ink it has made since a picture could last be opened.
+   */
+  ink(label: string | null, count: number) {
+    this.#pictured.clear();
+    const since = (this.#since.get(label) ?? 0) + count;
+    this.#since.set(label, since);
+    return { shown: this.#shown.has(label), since };
+  }
+
+  /** The command ends, and its pictures can be opened. */
+  end(): void {
+    if (this.#pictured.size === 0) return;
+    for (const label of this.#pictured) this.#shown.add(label);
+    this.#pictured.clear();
+    this.#since.clear();
+  }
+}
+
 /** A run's records up to its first `actions` actions. */
 function upTo(records: readonly LogRecord[], actions: number): LogRecord[] {
   const kept: LogRecord[] = [];
@@ -711,7 +856,8 @@ function upTo(records: readonly LogRecord[], actions: number): LogRecord[] {
  * from one to the next as its file keeps it. `after` is given the log, the
  * state, and how many strokes and shapes the model has seen become ink, once
  * each run has ended, and `saved` the log up to each save, with the labels
- * that drew in the drawing it saved.
+ * that drew in the drawing it saved. All the while, the model's own account
+ * of the rule has to hold, as {@link Watcher} and the model keep it.
  */
 async function session(
   seed: number,
@@ -722,51 +868,78 @@ async function session(
   const generator = seededRandom(seed);
   const random = () => generator.next();
   const editor = new Editor();
-  const page: RunPage = {
+  const watcher = new Watcher();
+  /** A window: the main one, whose input the editor takes, or another. */
+  const windowOf = (main: boolean): RunPage => ({
     send: (method, params) => {
-      editor.send(method, params);
+      if (main) editor.send(method, params);
       return Promise.resolve(undefined);
     },
     evaluate: () => Promise.reject(new Error("no page in this test")),
     exists: () => Promise.resolve(true),
+    size: () => Promise.resolve(windowSize),
     close: () => undefined,
-  };
+  });
+  const page = windowOf(true);
+  const other = windowOf(false);
   const log: LogRecord[] = [];
   let state: SavedState | null = null;
-  /** The labels under which the drawing in the editor was changed. */
+  /** The labels that made ink in the drawing the editor holds. */
   const drawers = new Set<string | null>();
   for (let count = 0; count < runs; count++) {
     const run: HandRun = new HandRun(
       page,
       state,
-      (_page, at) => Promise.resolve(editor.read(at)),
-      (_page, { shot, look }) =>
-        Promise.resolve({ path: shot ?? look ?? "", width: 1, height: 1 }),
+      (from, at) => Promise.resolve(from === page ? editor.read(at) : null),
+      (from, { shot, look, clip }) => {
+        if (from === page) editor.picture(clip);
+        return Promise.resolve({
+          path: shot ?? look ?? "",
+          width: 1,
+          height: 1,
+        });
+      },
+      (title) => Promise.resolve(title === undefined ? page : other),
     );
     /** The saves of the run: those labels, and the actions up to each. */
     const saves: { labels: (string | null)[]; actions: number }[] = [];
     for (const [index, action] of anyRun(random, editor.open).entries()) {
-      const { saves: before, draft, version } = editor;
+      const { saves: before, draft, inked, pictures } = editor;
+      const { label: from } = run.recorder;
+      /** Whether the drawing holds what its label has still to be shown. */
+      const waits = editor.unshown > 0 || editor.shaping;
+      const where = `seed ${String(seed)}, command ${String(count + 1)}, action ${String(index + 1)}`;
       try {
         await run.perform([action]);
       } catch (error) {
         if (!(error instanceof Refused)) throw error;
         // What can make no ink is never refused, so that a shape which may
         // not become ink can always be dropped or left as it is.
-        expect(sparing, `seed ${String(seed)}`).not.toContainEqual(action);
+        expect(sparing, where).not.toContainEqual(action);
         break;
       }
       // The hand knows a polygon that is being placed from one that is ink.
-      expect(run.polygon !== undefined, `seed ${String(seed)}`).toBe(
-        editor.placing,
-      );
+      expect(run.polygon !== undefined, where).toBe(editor.placing);
       const { label } = run.recorder;
+      // The model's own account of the rule: nothing is saved, and no label
+      // changes, with ink that no picture has shown or a shape that is not
+      // ink yet; and a label draws only after a picture that it could have
+      // opened, and three times at most before the next.
+      expect(editor.blindSaves, where).toBe(0);
+      if (label !== from) expect(waits, where).toBe(false);
+      if (editor.pictures > pictures) watcher.picture(label);
+      if (editor.inked > inked) {
+        const { shown, since } = watcher.ink(label, editor.inked - inked);
+        expect(shown, where).toBe(true);
+        expect(since, where).toBeLessThanOrEqual(3);
+      }
       if (editor.saves > before)
         saves.push({ labels: [...drawers.add(label)], actions: index + 1 });
       if (!editor.open || editor.draft !== draft) drawers.clear();
-      else if (editor.version !== version) drawers.add(label);
+      else if (editor.inked > inked) drawers.add(label);
     }
     const records = run.finish();
+    watcher.end();
     for (const { labels, actions } of saves)
       saved([...log, ...upTo(records, actions)], labels);
     log.push(...records);

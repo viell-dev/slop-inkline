@@ -6,6 +6,7 @@ import {
   parseState,
   waypoints,
   type RunPage,
+  type SavedState,
 } from "../../hand-copy/support/hand.ts";
 import {
   Refused,
@@ -216,6 +217,7 @@ function recorder() {
     },
     evaluate: () => Promise.reject(new Error("no page in this test")),
     exists: () => Promise.resolve(true),
+    size: () => Promise.resolve({ width: 1600, height: 900 }),
     close: () => undefined,
   };
   return { page, sent };
@@ -268,6 +270,7 @@ describe("HandRun", () => {
     polygon: null,
     path: false,
     surface: true,
+    area: [325, 395, 944, 330],
   };
 
   /** What the label a1 has seen: a look, and what `sight` says besides. */
@@ -732,6 +735,191 @@ describe("HandRun", () => {
     ]);
   });
 
+  it("takes a picture for a look only if it shows the drawing", async () => {
+    /** What one picture is logged as, and what the label has seen by it. */
+    const pictured = async (
+      action: unknown,
+      editor: EditorState | null = open,
+    ) => {
+      const run = new HandRun(
+        recorder().page,
+        { label: "a1", seen: nothing },
+        () => Promise.resolve(editor),
+        take,
+      );
+      await run.perform([action]);
+      const [record] = run.finish();
+      return {
+        logged: record?.actions[0],
+        looksBefore: run.state.seen?.sights[0]?.[1].looksBefore ?? 0,
+      };
+    };
+    // The window shows the drawing from (325, 395), 944 wide and 330 tall.
+    for (const action of [
+      { look: "look.png" },
+      { shot: "shot.png" },
+      { look: "look.png", clip: [325, 395, 944, 330] },
+      { shot: "shot.png", clip: [1200, 700, 400, 200] },
+    ])
+      expect(await pictured(action)).toEqual({
+        logged: { ...action, shows: true },
+        looksBefore: 1,
+      });
+    const warned = vi.spyOn(console, "error").mockReturnValue();
+    // With no editor open, a picture is of something else, and none the
+    // worse for it.
+    const look = { look: "look.png" };
+    expect(await pictured(look, null)).toEqual({
+      logged: { ...look, shows: false },
+      looksBefore: 0,
+    });
+    expect(warned).not.toHaveBeenCalled();
+    // The toolbar alone, or the note beside the drawing, shows none of it,
+    // and neither does a picture with the drawing outside the window or
+    // under a dialog, as a question of the editor's. The hand says so of each.
+    for (const [action, editor, why] of [
+      [{ look: "look.png", clip: [325, 0, 944, 395] }, open, "its clip holds"],
+      [{ shot: "shot.png", clip: [0, 0, 325, 900] }, open, "its clip holds"],
+      [look, { ...open, area: undefined }, "the drawing lies outside"],
+      [look, { ...open, asking: true }, "a dialog lies over the drawing"],
+    ] as const) {
+      expect(await pictured(action, editor)).toEqual({
+        logged: { ...action, shows: false },
+        looksBefore: 0,
+      });
+      expect(warned).toHaveBeenLastCalledWith(
+        "Warning: %s is no look at the drawing, since %s.",
+        "look" in action ? action.look : action.shot,
+        expect.stringContaining(why),
+      );
+    }
+    expect(warned).toHaveBeenCalledTimes(4);
+    warned.mockRestore();
+  });
+
+  /** A run that can go to the window of the settings, which has no editor. */
+  function windowed(state: SavedState, editor: EditorState = open) {
+    const { page, sent } = recorder();
+    const settings = recorder();
+    const run = new HandRun(
+      page,
+      state,
+      (from) => Promise.resolve(from === page ? editor : null),
+      take,
+      (title) => Promise.resolve(title === undefined ? page : settings.page),
+    );
+    return { run, sent, typed: settings.sent };
+  }
+
+  it("takes no picture of another window for a look at the drawing", async () => {
+    const { run } = windowed({ label: "a1", seen: nothing });
+    await run.perform([{ window: "Settings" }, { look: "settings.png" }]);
+    expect(run.inMainWindow).toBe(false);
+    expect(run.results[0]).toEqual({
+      window: "Settings",
+      width: 1600,
+      height: 900,
+    });
+    expect(run.finish()[0]?.actions).toEqual([
+      { window: "Settings" },
+      { look: "settings.png", shows: false },
+    ]);
+    // Whatever that window holds: the hand watches the main window alone.
+    const { page } = recorder();
+    const popout = new HandRun(
+      page,
+      { label: "a1", seen: nothing },
+      () => Promise.resolve(open),
+      take,
+      () => Promise.resolve(recorder().page),
+    );
+    await popout.perform([{ window: "Editor" }, { look: "popout.png" }]);
+    expect(popout.finish()[0]?.actions[1]).toEqual({
+      look: "popout.png",
+      shows: false,
+    });
+    // The next run, back in the main window, has seen nothing to draw by.
+    const next = windowed(run.state);
+    await expect(next.run.perform([drag])).rejects.toThrow(
+      'Not drawn: no look under the label "a1" has been seen yet.',
+    );
+    // Nor does such a picture follow what was drawn.
+    const drawn = windowed({ label: "a1", seen: unlooked });
+    await expect(
+      drawn.run.perform([
+        { window: "Settings" },
+        { look: "settings.png" },
+        { window: "main" },
+        { key: "Mod+Enter" },
+      ]),
+    ).rejects.toThrow("Not saved: no look has been taken");
+  });
+
+  it("checks a label change in another window against the drawing", async () => {
+    // A key there reaches no editor, whatever it would do in one.
+    const drawn = windowed({ label: "a1", seen: unlooked });
+    await expect(
+      drawn.run.perform([
+        { window: "Settings" },
+        { key: "Mod+Enter" },
+        { label: "a2" },
+      ]),
+    ).rejects.toThrow(
+      'Not relabelled: the drawing under the label "a1" has had no look',
+    );
+    expect(drawn.sent).toEqual([]);
+    expect(drawn.typed.length).toBeGreaterThan(0);
+    expect(drawn.run.finish()[0]?.actions[1]).toEqual({
+      key: "Mod+Enter",
+      editorClosed: false,
+    });
+    // A polygon that is being placed in the main window is seen from there.
+    const placing = windowed(
+      { label: "a1", seen: looked, polygon: "d1" },
+      { ...open, shape: "polygon", polygon: [0, 0, 9, 0, 9, 9] },
+    );
+    await expect(
+      placing.run.perform([{ window: "Settings" }, { label: "a2" }]),
+    ).rejects.toThrow(
+      'Not relabelled: the polygon being placed under the label "a1" is not ink yet.',
+    );
+    // With nothing waiting in the drawing, the label changes there as here.
+    const idle = windowed({ label: "a1", seen: looked });
+    await idle.run.perform([{ window: "Settings" }, { label: "a2" }]);
+    expect(idle.run.recorder.label).toBe("a2");
+  });
+
+  it("takes a key of Save that a question took for no save and no closing", async () => {
+    // Closing asked about the drawing's changes, and Keep drawing has the
+    // focus there: Mod+Enter pushes it, and the editor stays as it was.
+    const kept = { ...open, surface: false };
+    const asked = { ...kept, asking: true, answer: "Keep drawing" };
+    let read = 0;
+    const run = new HandRun(
+      recorder().page,
+      { label: "a1", seen: unlooked },
+      () => Promise.resolve(read++ === 0 ? asked : kept),
+      take,
+    );
+    await run.perform([{ key: "Mod+Enter" }]);
+    // The drawing still waits for its look, under its own label.
+    await expect(run.perform([{ label: "a2" }])).rejects.toThrow(
+      'Not relabelled: the drawing under the label "a1" has had no look',
+    );
+    await expect(run.perform([{ key: "Mod+S" }])).rejects.toThrow(
+      "Not saved: no look has been taken since the last stroke or shape.",
+    );
+    // A look at it counts, as the editor is still open, and then it saves.
+    await run.perform([{ look: "look.png" }, { key: "Mod+S" }]);
+    const [record] = run.finish();
+    expect(record?.actions[0]).toEqual({
+      key: "Mod+Enter",
+      editorClosed: false,
+    });
+    expect(record?.counts).toEqual({ key: 2, refused: 2, look: 1 });
+    expect(run.state.seen).toEqual(seen({ gestures: 1, looksAfter: 1 }));
+  });
+
   it("keeps what a click drew before it failed, and takes nothing for seen", async () => {
     const warned = vi.spyOn(console, "error").mockReturnValue();
     let read = 0;
@@ -768,7 +956,9 @@ describe("HandRun", () => {
     const warned = vi.spyOn(console, "error").mockReturnValue();
     let read = 0;
     const { page } = recorder();
-    const reader = () => {
+    const reader: ConstructorParameters<typeof HandRun>[2] = (_page, at) => {
+      // A look or a key reads the editor at no point.
+      if (at === undefined) return Promise.resolve(open);
       // The press reaches the drawing, and the page is gone when it is read.
       if (read++ === 1) return Promise.reject(new Error("the page went away"));
       return Promise.resolve({ ...open, surface: read === 1 });

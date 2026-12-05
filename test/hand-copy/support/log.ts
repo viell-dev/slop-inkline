@@ -39,9 +39,43 @@ export interface EditorState {
    * or with no point, the one that has the focus.
    */
   answer?: string | undefined;
-  /** Whether such a question is open, which takes the keys from the editor. */
+  /**
+   * Whether such a question is open, or another dialog over the editor, as
+   * its Help: it takes the keys from the editor, and lies over the drawing.
+   */
   asking?: boolean | undefined;
   surfaceFocused?: boolean | undefined;
+  /**
+   * The part of the drawing that the window shows, in its CSS pixels: left,
+   * top, width, and height. Not given when none of it is in the window.
+   */
+  area?: Area | undefined;
+}
+
+/** A rectangle in a window's CSS pixels: left, top, width, and height. */
+export type Area = [x: number, y: number, width: number, height: number];
+
+/**
+ * Why a picture of the window, or of `clip` in it, shows none of the drawing
+ * that is open there, or null if it shows the drawing or a part of it. A
+ * picture that shows none is no look at the drawing: one of the toolbar
+ * alone, or of the note beside it, or one taken while another dialog is
+ * open, as a question of the editor's or its Help, which lies over the
+ * middle of the drawing.
+ */
+export function hiddenDrawing(
+  clip: readonly number[] | undefined,
+  editor: EditorState,
+): string | null {
+  if (editor.asking === true) return "a dialog lies over the drawing";
+  const { area } = editor;
+  if (!area) return "the drawing lies outside the window";
+  if (!clip) return null;
+  const [x = 0, y = 0, width = 0, height = 0] = clip;
+  return Math.min(x + width, area[0] + area[2]) > Math.max(x, area[0]) &&
+    Math.min(y + height, area[1] + area[3]) > Math.max(y, area[1])
+    ? null
+    : "its clip holds none of the drawing";
 }
 
 /**
@@ -82,6 +116,16 @@ export function editorGestureState(at: Point | undefined): EditorState | null {
   const points = field(last, "points");
   const pushed = (at ? hit : document.activeElement)?.closest("button");
   const modals = [...document.querySelectorAll(".modal")];
+  // The part of the drawing inside the window, which a picture can show.
+  const box = editor.querySelector(".inkline-surface")?.getBoundingClientRect();
+  const left = Math.max(box?.left ?? 0, 0);
+  const top = Math.max(box?.top ?? 0, 0);
+  const shown: Area = [
+    left,
+    top,
+    Math.min(box?.right ?? 0, innerWidth) - left,
+    Math.min(box?.bottom ?? 0, innerHeight) - top,
+  ];
   return {
     id,
     shape,
@@ -106,6 +150,7 @@ export function editorGestureState(at: Point | undefined): EditorState | null {
     ),
     surfaceFocused:
       document.activeElement?.classList.contains("inkline-surface"),
+    area: shown[2] > 0 && shown[3] > 0 ? shown : undefined,
   };
 }
 
@@ -339,6 +384,12 @@ export type LoggedAction =
       editorClosed?: boolean;
       /** A click on the drawing, which places ink and sets nothing up. */
       onDrawing?: boolean;
+      /**
+       * For a look or a shot: whether its picture shows the open drawing, or
+       * a part of it, in the main window. One that does not is no look at
+       * the drawing.
+       */
+      shows?: boolean;
     })
   | { refused: string; action: Action }
   | { failed: string; action: Action; strokes: number; shapes: number };
@@ -521,19 +572,24 @@ export interface Costs extends Sight {
 }
 
 /**
- * Whether a logged action closed the editor: it was seen to, or it is the
- * key of Save or of Next, whose saving may end after the hand has looked. An
- * older hand did not say what Esc did, which closes an editor with nothing
- * to ask about.
+ * Whether a logged action closed the editor, as the hand saw it: a key that
+ * a question of the editor's took for itself closed nothing, whatever the
+ * key. An older hand did not say what its keys did, and its keys of Save, of
+ * Next, and Esc count as closing.
  */
 function closesEditor(action: Record<string, unknown>): boolean {
+  if (typeof action.editorClosed === "boolean") return action.editorClosed;
   const command = keyCommands[chordOf(keyIn(action))];
-  return (
-    action.editorClosed === true ||
-    command === "save" ||
-    command === "next" ||
-    (action.editorClosed === undefined && command === "drop")
-  );
+  return command === "save" || command === "next" || command === "drop";
+}
+
+/**
+ * Whether a logged action is a look at the drawing: a look or a shot whose
+ * picture showed it. An older hand did not say what a picture showed, and
+ * each of its looks counts.
+ */
+function looksAtDrawing(action: Record<string, unknown>): boolean {
+  return ("look" in action || "shot" in action) && action.shows !== false;
 }
 
 /** The strokes and shapes an action drew, by what the logger found. */
@@ -702,7 +758,7 @@ export class Eye {
 
   /** Takes in one logged action under a label. */
   saw(label: string | null, action: Record<string, unknown>): void {
-    if ("look" in action || "shot" in action) this.#look(label);
+    if (looksAtDrawing(action)) this.#look(label);
     const { strokes, shapes } = gestures(action);
     this.#drew(label, strokes + shapes);
     if ("failed" in action) this.#failed(label);

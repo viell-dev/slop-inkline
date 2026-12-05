@@ -152,19 +152,51 @@ describe("countCosts", () => {
     expect(clicked?.looksAfter).toBe(1);
   });
 
-  it("takes a key for closing the editor when it was seen to, or saves", () => {
+  it("takes a key for closing the editor when it was seen to", () => {
     const after = (...actions: Record<string, unknown>[]) =>
       countCosts([record(0, "a", [look, stroke, ...actions, look])])[0]
         ?.looksAfter;
     // Esc that dropped a shape, or asked about the drawing's changes.
     expect(after({ key: "Escape", editorClosed: false })).toBe(1);
     expect(after({ key: "Escape", editorClosed: true })).toBe(0);
-    // An older hand did not say, and Esc is taken to have closed it.
-    expect(after({ key: "Escape" })).toBe(0);
     expect(after({ key: "Enter", editorClosed: true })).toBe(0);
     expect(after({ key: "Enter" })).toBe(1);
-    // A save closes it, whatever was seen right after the key.
-    expect(after({ key: "Mod+Shift+Enter", editorClosed: false })).toBe(0);
+    // The key of Save or of Next that a question took for itself saved
+    // nothing, and the drawing is still there to look at.
+    expect(after({ key: "Mod+Enter", editorClosed: false })).toBe(1);
+    expect(after({ key: "Mod+Shift+Enter", editorClosed: false })).toBe(1);
+    expect(after({ key: "Mod+Shift+Enter", editorClosed: true })).toBe(0);
+    // An older hand did not say, and its keys of Save, of Next, and Esc are
+    // taken to have closed it.
+    expect(after({ key: "Escape" })).toBe(0);
+    expect(after({ key: "Mod+Enter" })).toBe(0);
+    expect(after({ key: "shift+ctrl+enter" })).toBe(0);
+  });
+
+  it("takes a picture that did not show the drawing for no look at it", () => {
+    const away = { look: "/out/settings.png", shows: false };
+    const shown = { look: "/out/drawing.png", shows: true };
+    const [before] = countCosts([record(0, "a", [away])]);
+    expect(before).toMatchObject({ looks: 1, looksBefore: 0 });
+    const [after] = countCosts([
+      record(0, "a", [shown]),
+      record(1, "a", [stroke, away]),
+    ]);
+    expect(after).toMatchObject({ looks: 2, looksBefore: 1, looksAfter: 0 });
+    expect(after && blind(after)).toBe("yes: no look after");
+    // A picture of something else does not let more be drawn either.
+    const [many] = countCosts([
+      record(0, "a", [shown]),
+      record(1, "a", [stroke, stroke, away]),
+      record(2, "a", [stroke, stroke, shown]),
+    ]);
+    expect(many).toMatchObject({ mostBetweenLooks: 4 });
+    // An older hand did not say what a picture showed, and each counts.
+    const [older] = countCosts([
+      record(0, "a", [look]),
+      record(1, "a", [stroke, look]),
+    ]);
+    expect(older).toMatchObject({ looksBefore: 1, looksAfter: 1 });
   });
 
   it("counts what an action drew before it failed", () => {

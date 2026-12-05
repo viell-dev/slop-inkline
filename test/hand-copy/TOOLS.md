@@ -234,7 +234,21 @@ main window, with the editor open, it refuses:
   that placed a shape were let through, so this stops only one that Undo brought
   back after Esc dropped it;
 - a change of label while the label's drawing is open and has had no look since
-  its last stroke or shape, or while a polygon or a path is being placed.
+  its last stroke or shape, or while a polygon or a path is being placed. This
+  one holds in whichever window the hand is, since the drawing waits in the main
+  one.
+
+A look, for the rule, is a `look` or a `shot` whose picture shows the drawing:
+taken in the main window with the editor open and no dialog over it, of the
+whole window or of a clip that holds the drawing's area or a part of it. A
+picture of another window, as of Settings, of a note with no editor open, or of
+a clip beside the drawing, as of the toolbar alone, is taken like any other and
+is no look at the drawing. Neither is one taken while a question of the
+editor's, or its Help, is open: that is a dialog over the middle of the drawing.
+The log says which, with `"shows": true` or `false` on the action, and the hand
+warns on standard error, with the reason, of a picture of the editor's window
+that shows none of its drawing. A picture of a part of the drawing counts
+whichever part it is, so the part that was drawn on is for you to ask for.
 
 A look is seen once the run that took it has ended with no stroke or shape after
 it. Each label keeps what it has seen, as its row of the table does, so a label
@@ -250,10 +264,13 @@ actions. The hand knows a save by the editor's keys and buttons, as listed
 above, so the table calls nothing blind that the hand let be saved by one of
 them. The rule holds for the hand's input alone: a save that reaches the editor
 another way, as through `eval`, is not held back, and the table does not know of
-it either. The rule reads a click or a key as closing the editor when the editor
-is gone after it, or holds another drawing; a key's logged action says which, as
-`editorClosed`. The keys of Save and of Next count as closing it whatever was
-seen, since their saving can end after the hand has looked.
+it either. It holds in the main window alone as well: what the hand sends to
+another window is neither counted nor refused. The rule reads a click or a key
+as closing the editor when the editor is gone after it, or holds another
+drawing; a key's logged action says which, as `editorClosed`. That holds for the
+keys of Save and of Next too: one that a question of the editor's took for the
+button with its focus saved nothing and closed nothing, and the drawing still
+waits for its look.
 
 An action that fails part of the way, as when the page goes away between two
 presses of a click, is logged as
@@ -310,38 +327,42 @@ polygon whose only corner Undo took back is gone, and a shape that was still
 being placed when its editor closed without saving is not counted either.
 `gestures` is strokes plus shapes.
 
-A look for these counts is a completed `look` or `shot` action in the hand log.
-The pictures of one run of `hand.ts` can be opened only when the run has ended.
-A look therefore counts as seen only if no gesture follows it in the same run,
-whatever the gesture's label. The records of one run share their `run` id, so a
-label inside a run does not divide it. A record without an id, as an older hand
-wrote, is a run of its own.
+A look for these counts is a completed `look` or `shot` action in the hand log
+whose picture showed the drawing, as the hand logged it with `shows`. The
+columns of ruled looks and plain shots count every such action, whatever it
+showed. The pictures of one run of `hand.ts` can be opened only when the run has
+ended. A look therefore counts as seen only if no gesture follows it in the same
+run, whatever the gesture's label. The records of one run share their `run` id,
+so a label inside a run does not divide it. A record without an id, as an older
+hand wrote, is a run of its own.
 
 `looksBefore` counts the looks under the label, before its first gesture, that
 were seen. `looksAfter` counts looks after the last gesture and before the
-editor closed: before Mod+Enter or Mod+Shift+Enter, or a click or a key after
-which the editor was gone or held another drawing, such as confirming a discard.
-Ctrl also counts as Mod, and a key's modifiers can stand in any order. Mod+S
+editor closed: before a click or a key after which the editor was gone or held
+another drawing, such as a save that closed it or confirming a discard. Mod+S
 saves and leaves the editor open, so a look after it counts. So does one after
 Escape, or a click on the close button, that only drops a shape or asks about
-the drawing's changes. A log of an older hand does not say what Escape did, and
-there it counts as closing; such logs can lack shape and button observations
-too. `gesturesPerLook` divides by all looks, including any between gestures, and
-is blank without looks. `mostBetweenLooks` is the most gestures of the label
-drawn between two looks that were seen. The runs are taken in the log's order.
-Each adds its gestures of the label to a count, and a run with a seen look,
-under any label, then sets every label's count back to zero. `blind` is `no`, or
-`yes:` with its reasons: `no look before`, `no look after`, or
-`<n> between looks` when `mostBetweenLooks` is over three. It is `n/a` for a
-label with no gestures. `refused` counts the actions that the hand refused under
-the label, and `failed` those that failed part of the way. A look from before a
-failed action does not count as one after the label's last stroke. Since the
-hand refuses what would make a copy blind, `blind` says `yes: no look after`
-only for an attempt that the hand did not save: one given up, whose editor
-closed with no look after the last stroke, or one whose drawing still waited for
-a look when the log ended. A log of an older hand can say more. The table counts
-what the hand's input drew and saved, so it says nothing of what `eval` did to a
-drawing.
+the drawing's changes, and one after a key that such a question took for itself.
+A log of an older hand does not say what its keys did or what its pictures
+showed. There Escape, Mod+Enter, and Mod+Shift+Enter count as closing, with Ctrl
+for Mod and the modifiers in any order, and every `look` and `shot` counts as a
+look at the drawing; such logs can lack shape and button observations too.
+`gesturesPerLook` divides by all `look` and `shot` actions, including any
+between gestures and any that did not show the drawing, and is blank without
+them. `mostBetweenLooks` is the most gestures of the label drawn between two
+looks that were seen. The runs are taken in the log's order. Each adds its
+gestures of the label to a count, and a run with a seen look, under any label,
+then sets every label's count back to zero. `blind` is `no`, or `yes:` with its
+reasons: `no look before`, `no look after`, or `<n> between looks` when
+`mostBetweenLooks` is over three. It is `n/a` for a label with no gestures.
+`refused` counts the actions that the hand refused under the label, and `failed`
+those that failed part of the way. A look from before a failed action does not
+count as one after the label's last stroke. Since the hand refuses what would
+make a copy blind, `blind` says `yes: no look after` only for an attempt that
+the hand did not save: one given up, whose editor closed with no look after the
+last stroke, or one whose drawing still waited for a look when the log ended. A
+log of an older hand can say more. The table counts what the hand's input drew
+and saved, so it says nothing of what `eval` did to a drawing.
 
 `setupClicks` and `setupKeys` count the clicks and key actions before the first
 stroke or finished shape that set something up: every key, and every click that

@@ -4,6 +4,7 @@ import {
   chordOf,
   commandOf,
   finishedShape,
+  hiddenDrawing,
   observeGesture,
   Recorder,
   type EditorState,
@@ -96,6 +97,47 @@ describe("commandOf", () => {
       commandOf({ type: "s" }, { ...off, button: "save" }),
     ).toBeUndefined();
     expect(commandOf({ look: "a.png" }, off)).toBeUndefined();
+  });
+});
+
+describe("hiddenDrawing", () => {
+  // The window shows the drawing from (300, 400), 900 wide and 300 tall.
+  const editor = state({ area: [300, 400, 900, 300] });
+  const beside = "its clip holds none of the drawing";
+
+  it("finds the drawing in a picture of the whole window", () => {
+    expect(hiddenDrawing(undefined, editor)).toBeNull();
+    expect(hiddenDrawing(undefined, { ...editor, asking: false })).toBeNull();
+  });
+
+  it("finds it in a part of the window that holds some of it", () => {
+    expect(hiddenDrawing([300, 400, 900, 300], editor)).toBeNull();
+    expect(hiddenDrawing([0, 0, 301, 401], editor)).toBeNull();
+    expect(hiddenDrawing([1199, 699, 400, 200], editor)).toBeNull();
+    expect(hiddenDrawing([500, 500, 10, 10], editor)).toBeNull();
+  });
+
+  it("finds none of it in a part beside it, as its toolbar or the note", () => {
+    // Up to its edges on each side, and not over them.
+    expect(hiddenDrawing([0, 400, 300, 300], editor)).toBe(beside);
+    expect(hiddenDrawing([1200, 400, 400, 300], editor)).toBe(beside);
+    expect(hiddenDrawing([300, 0, 900, 400], editor)).toBe(beside);
+    expect(hiddenDrawing([300, 700, 900, 200], editor)).toBe(beside);
+    // A clip that is cut short has no size.
+    expect(hiddenDrawing([500, 500], editor)).toBe(beside);
+  });
+
+  it("finds none of a drawing that lies outside the window", () => {
+    const outside = "the drawing lies outside the window";
+    expect(hiddenDrawing(undefined, state())).toBe(outside);
+    expect(hiddenDrawing([300, 400, 900, 300], state())).toBe(outside);
+  });
+
+  it("finds none of it under a question of the editor's, or its Help", () => {
+    const asking = { ...editor, asking: true };
+    const under = "a dialog lies over the drawing";
+    expect(hiddenDrawing(undefined, asking)).toBe(under);
+    expect(hiddenDrawing([300, 400, 900, 300], asking)).toBe(under);
   });
 });
 

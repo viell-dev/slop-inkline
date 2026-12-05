@@ -449,7 +449,12 @@ saved. The label comes before the look, or the look is counted for the attempt
 before. The clip is the drawing area with a margin, as `geometry --table` gave
 it; a smaller one around the part you are working on does as well. A look of the
 whole window, enlarged twice as looks are, is a picture of 3188 by 1952 pixels:
-ask for the area you need.
+ask for the area you need. A look counts for the rules above when its picture
+holds the drawing or a part of it, in the main window with the editor open. One
+of the toolbar alone, of a note, or of the Settings window is taken, and counts
+for nothing; neither does one with a question of the editor's, or its Help, over
+the drawing. The hand warns when a picture of the editor shows none of its
+drawing.
 
 A look has rulers along its edges, numbered in window coordinates: read
 positions off the rulers, not off the picture's own pixels, which the rulers'

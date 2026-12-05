@@ -25,6 +25,7 @@ import {
   parseSeen,
   Recorder,
   Refused,
+  hiddenDrawing,
   savesDrawing,
   unknownSeen,
   type EditorState,
@@ -715,7 +716,7 @@ interface WindowResult {
 }
 
 /** What a run needs of a window, beyond the hand's own needs of it. */
-export type RunPage = PageCalls & Pick<Page, "exists" | "close">;
+export type RunPage = PageCalls & Pick<Page, "exists" | "close" | "size">;
 
 /** Reads the editor's state in a window, with what is under a point. */
 export type EditorReader = (
@@ -725,6 +726,9 @@ export type EditorReader = (
 
 const readEditor: EditorReader = (page, at) =>
   page.evaluate(editorGestureState, at);
+
+/** Opens a window of Obsidian's by the start of its title, or the main one. */
+export type WindowOpener = (title?: string) => Promise<RunPage>;
 
 /**
  * Whether the input can only leave a shape that is being placed as it is, or
@@ -752,8 +756,8 @@ function sparesShape(
  * One run of the hand: carries out actions in order, in the main window or
  * the one a `window` action chose, and records what they did for the log.
  * `page` is the window in use, which the caller closes at the end. The
- * editor's state is read with `editor`, and a look or a shot is taken with
- * `take`, both of which a test replaces.
+ * editor's state is read with `editor`, a look or a shot is taken with
+ * `take`, and a window is opened with `open`, all of which a test replaces.
  */
 export class HandRun {
   page: RunPage;
@@ -768,6 +772,7 @@ export class HandRun {
   #windowTitle: string | null = null;
   #editor: EditorReader;
   #take: typeof shot;
+  #open: WindowOpener;
   #eye: Eye;
   /** What each label has seen, once the run has finished. */
   #seen: Seen | undefined;
@@ -777,10 +782,12 @@ export class HandRun {
     state: SavedState | null,
     editor: EditorReader = readEditor,
     take: typeof shot = shot,
+    open: WindowOpener = (title) => Page.open(title),
   ) {
     this.page = page;
     this.#editor = editor;
     this.#take = take;
+    this.#open = open;
     this.hand = new Hand(page);
     if (state) this.hand.restore(state);
     this.recorder = new Recorder(
@@ -827,7 +834,7 @@ export class HandRun {
     const deadline = Date.now() + timeout;
     for (;;) {
       try {
-        const next = await Page.open(title ?? undefined);
+        const next = await this.#open(title ?? undefined);
         this.page.close();
         this.page = next;
         this.hand.use(next);
@@ -843,10 +850,7 @@ export class HandRun {
   async #windowResult(closed?: string): Promise<WindowResult> {
     return {
       window: this.#windowTitle ?? "main",
-      ...(await this.page.evaluate(() => ({
-        width: innerWidth,
-        height: innerHeight,
-      }))),
+      ...(await this.page.size()),
       ...(closed ? { closed } : {}),
     };
   }
@@ -877,6 +881,39 @@ export class HandRun {
         }. End a command with a look, open its picture, and send the rest in the next command.`,
       );
     }
+  }
+
+  /**
+   * The editor's state in the main window, where the drawing is, whichever
+   * window the hand is in.
+   */
+  async #mainEditor(): Promise<EditorState | null> {
+    if (this.#windowTitle === null) return this.#editor(this.page, undefined);
+    const main = await this.#open();
+    try {
+      return await this.#editor(main, undefined);
+    } finally {
+      main.close();
+    }
+  }
+
+  /**
+   * Whether a look or a shot shows the drawing: taken in the main window,
+   * of a part of it that holds the open drawing or some of it. With an
+   * editor open there, a picture that shows none of its drawing is warned
+   * of, since it will not count for the rule.
+   */
+  async #shows(picture: string, clip: readonly number[] | undefined) {
+    if (this.#windowTitle !== null) return false;
+    const editor = await this.#editor(this.page, undefined);
+    const hidden = editor && hiddenDrawing(clip, editor);
+    if (hidden)
+      console.error(
+        "Warning: %s is no look at the drawing, since %s.",
+        picture,
+        hidden,
+      );
+    return editor !== null && hidden === null;
   }
 
   /** Why the rule of copying by eye refuses the action now, or null. */
@@ -917,10 +954,7 @@ export class HandRun {
     const { recorder, hand } = this;
     if ("label" in action) {
       if (action.label !== recorder.label) {
-        const editor =
-          this.#windowTitle === null
-            ? await this.#editor(this.page, undefined)
-            : null;
+        const editor = await this.#mainEditor();
         const refusal = this.#eye.beforeRelabel(
           recorder.label,
           editor ? this.#placing(editor) : undefined,
@@ -991,6 +1025,11 @@ export class HandRun {
         this.dropped = gesture.dropped;
         before = after;
       };
+      // What a picture shows is read as it is taken.
+      if ("look" in action || "shot" in action) {
+        const picture = "look" in action ? action.look : action.shot;
+        logged = { ...action, shows: await this.#shows(picture, action.clip) };
+      }
       try {
         await this.#act(action, observe);
         if (!("click" in action)) await observe();
