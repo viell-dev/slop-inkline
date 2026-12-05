@@ -122,20 +122,128 @@ export interface HandState {
   random: number;
 }
 
+/** A place the pointer is sent to on its way along a path. */
+export interface Waypoint {
+  at: Point;
+  /** The index, from 1, of the point the hand is on its way to here. */
+  towards: number;
+  /** Whether a step of time ends here: a point passed within one does not. */
+  timed: boolean;
+}
+
+/**
+ * The places a pointer goes through from `from` through each of `points`: a
+ * place for each step of time about 8 ms long at `speed` pixels a second,
+ * slower at the start and the end, as a hand moves, and every point itself,
+ * also one that a step of time passes, so that a short piece keeps its
+ * corner. With wobble, the hand drifts off the path by up to about that many
+ * pixels, slowly, as a function of the distance it has gone, so that a curve
+ * given as many short pieces wobbles as much as one long piece, and it ends
+ * only as near its last point as the drift lets it. The drift grows over the
+ * first 60 pixels, so that a short move, as a hand nudging the pointer,
+ * lands nearly where it means to.
+ */
+export function waypoints(
+  from: Point,
+  points: readonly Point[],
+  {
+    speed,
+    wobble,
+    random,
+  }: { speed: number; wobble: number; random: Pick<SeededRandom, "next"> },
+): Waypoint[] {
+  if (points.length === 0) return [];
+  const route: Point[] = [from, ...points];
+  const corner = (index: number): Point => route[index] ?? from;
+  const lengths = [0];
+  for (let index = 1; index < route.length; index++) {
+    const [x0, y0] = corner(index - 1);
+    const [x1, y1] = corner(index);
+    lengths.push((lengths[index - 1] ?? 0) + Math.hypot(x1 - x0, y1 - y0));
+  }
+  const lengthAt = (index: number) => lengths[index] ?? 0;
+  const length = lengthAt(lengths.length - 1);
+  const steps = Math.max(1, Math.round((length / speed) * 125));
+  // A slow drift on each axis: a few waves along the distance gone, of
+  // random phase and wavelength, rather than noise at every step, which a
+  // hand's weight smooths out.
+  const waves = [0, 1].map(() =>
+    [0, 1, 2].map(() => ({
+      phase: random.next() * Math.PI * 2,
+      wavelength: 80 + random.next() * 240,
+      size: (random.next() - 0.5) * 2 * 0.6,
+    })),
+  );
+  const drift = (distance: number) => {
+    const ramp = Math.min(1, distance / 60);
+    return waves.map(
+      (axis) =>
+        wobble *
+        ramp *
+        axis.reduce(
+          (sum, wave) =>
+            sum +
+            wave.size *
+              Math.sin(wave.phase + (distance / wave.wavelength) * Math.PI * 2),
+          0,
+        ),
+    );
+  };
+  const pointAt = (distance: number) => {
+    let piece = 1;
+    while (piece < lengths.length - 1 && lengthAt(piece) < distance) piece++;
+    const span = lengthAt(piece) - lengthAt(piece - 1);
+    const t = span === 0 ? 1 : (distance - lengthAt(piece - 1)) / span;
+    const [x0, y0] = corner(piece - 1);
+    const [x1, y1] = corner(piece);
+    const at: Point = [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+    return { piece, at };
+  };
+  const way: Waypoint[] = [];
+  let gone = 0;
+  const add = (
+    [x, y]: Point,
+    distance: number,
+    towards: number,
+    timed: boolean,
+  ) => {
+    const [dx = 0, dy = 0] = drift(distance);
+    way.push({ at: [x + dx, y + dy], towards, timed });
+    gone = distance;
+  };
+  let piece = 1;
+  for (let step = 1; step <= steps; step++) {
+    const t = step / steps;
+    // Slow in, slow out.
+    const distance = length * t * t * (3 - 2 * t);
+    const here = pointAt(distance);
+    // The points this step of time passes: the pointer goes through each,
+    // unless the step before it ended there.
+    for (; piece < here.piece; piece++)
+      if (lengthAt(piece) > gone)
+        add(corner(piece), lengthAt(piece), piece, false);
+    add(here.at, distance, here.piece, true);
+  }
+  return way;
+}
+
+/** What the hand needs of a window: the protocol, and code run in the page. */
+export type HandPage = Pick<Page, "send" | "evaluate">;
+
 export class Hand {
-  #page: Page;
+  #page: HandPage;
   #at: Point = [0, 0];
   #modifiers = 0;
   #speed = 600;
   #wobble = 0;
   #random: SeededRandom = seededRandom(1);
 
-  constructor(page: Page) {
+  constructor(page: HandPage) {
     this.#page = page;
   }
 
   /** Sends what follows to another window's page. */
-  use(page: Page): void {
+  use(page: HandPage): void {
     this.#page = page;
   }
 
@@ -177,15 +285,10 @@ export class Hand {
   }
 
   /**
-   * Moves the pointer along a path, from where it is through each point, in
-   * steps about 8 ms apart, at the hand's speed, slower at the start and the
-   * end, as a hand moves. With wobble, the hand drifts off the path by up to
-   * about that many pixels, slowly, as a function of the distance it has
-   * gone, so that a curve given as many short pieces wobbles as much as one
-   * long piece, and it ends only as near its last point as the drift lets it.
-   * The drift grows over the first 60 pixels, so that a short move, as a hand
-   * nudging the pointer, lands nearly where it means to. `onPiece` is called
-   * with each point's index as the hand sets off towards it.
+   * Moves the pointer along a path, from where it is through each point, as
+   * {@link waypoints} lays it out, a step of time about 8 ms after the last.
+   * `onPiece` is called with each point's index as the hand sets off towards
+   * it.
    */
   async #travel(
     points: readonly Point[],
@@ -193,73 +296,23 @@ export class Hand {
     onPiece?: (index: number) => Promise<void>,
   ) {
     if (points.length === 0) return;
-    const route: Point[] = [this.#at, ...points];
-    const corner = (index: number): Point => route[index] ?? this.#at;
-    const lengths = [0];
-    for (let index = 1; index < route.length; index++) {
-      const [x0, y0] = corner(index - 1);
-      const [x1, y1] = corner(index);
-      lengths.push((lengths[index - 1] ?? 0) + Math.hypot(x1 - x0, y1 - y0));
-    }
-    const lengthAt = (index: number) => lengths[index] ?? 0;
-    const length = lengthAt(lengths.length - 1);
-    const steps = Math.max(1, Math.round((length / this.#speed) * 125));
-    // A slow drift on each axis: a few waves along the distance gone, of
-    // random phase and wavelength, rather than noise at every step, which a
-    // hand's weight smooths out.
-    const waves = [0, 1].map(() =>
-      [0, 1, 2].map(() => ({
-        phase: this.#random.next() * Math.PI * 2,
-        wavelength: 80 + this.#random.next() * 240,
-        size: (this.#random.next() - 0.5) * 2 * 0.6,
-      })),
-    );
-    const drift = (distance: number) => {
-      const ramp = Math.min(1, distance / 60);
-      return waves.map(
-        (axis) =>
-          this.#wobble *
-          ramp *
-          axis.reduce(
-            (sum, wave) =>
-              sum +
-              wave.size *
-                Math.sin(
-                  wave.phase + (distance / wave.wavelength) * Math.PI * 2,
-                ),
-            0,
-          ),
-      );
-    };
-    const pointAt = (distance: number) => {
-      let piece = 1;
-      while (piece < lengths.length - 1 && lengthAt(piece) < distance) piece++;
-      const span = lengthAt(piece) - lengthAt(piece - 1);
-      const t = span === 0 ? 1 : (distance - lengthAt(piece - 1)) / span;
-      const [x0, y0] = corner(piece - 1);
-      const [x1, y1] = corner(piece);
-      const at: Point = [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
-      return { piece, at };
-    };
     let piece = 0;
-    for (let step = 1; step <= steps; step++) {
-      const t = step / steps;
-      // Slow in, slow out.
-      const distance = length * t * t * (3 - 2 * t);
-      const here = pointAt(distance);
-      // Every point is passed, and each piece announced, even a short one
-      // that a step jumps over.
-      while (piece < here.piece) {
+    const way = waypoints(this.#at, points, {
+      speed: this.#speed,
+      wobble: this.#wobble,
+      random: this.#random,
+    });
+    for (const { at, towards, timed } of way) {
+      while (piece < towards) {
         piece++;
         await onPiece?.(piece);
       }
-      const [dx = 0, dy = 0] = drift(distance);
       await this.#mouse(
         "mouseMoved",
-        [here.at[0] + dx, here.at[1] + dy],
+        at,
         held ? { button: "left", buttons: 1 } : { button: "none", buttons: 0 },
       );
-      await pause(8);
+      if (timed) await pause(8);
     }
     while (piece < points.length) {
       piece++;
