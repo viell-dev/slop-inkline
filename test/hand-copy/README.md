@@ -516,12 +516,12 @@ node test/hand-copy/session.mjs run copy node costs.mjs \
 ```
 
 It gives, for each label, the strokes, shapes, undos, and looks, the clicks and
-keys spent before the first stroke or shape (`setupClicks`, `setupKeys`), the
-hand's time, and your note. An attempt with no look before its first stroke, or
-none between its last and the closing of the editor, is marked `blind`: it was
-not copied by eye, and step 5 does not grade it. Draw it again; that does not
-count among the three attempts. A row with no drawing in it, such as `settings`,
-has `n/a` there.
+keys spent on setting up before the first stroke or shape (`setupClicks`,
+`setupKeys`), the hand's time, and your note. An attempt with no look before its
+first stroke, or none between its last and the closing of the editor, is marked
+`blind`: it was not copied by eye, and step 5 does not grade it. Draw it again;
+that does not count among the three attempts. A row with no drawing in it, such
+as `settings`, has `n/a` there.
 
 Write `<out>/friction.md` yourself: for each attempt, what you wanted to do and
 could not, what you undid and why, what the editor did that you did not expect,
@@ -555,9 +555,9 @@ is not the saved file. Then hold the numbers against the contract:
   thick, for its height, as the example's. Such a copy is another kind of shape,
   whatever its openings. `same` says that the lines are about as thick, and
   nothing about the structure, which the zoom shows. The line between the labels
-  is sharp, so read the ratio beside a label. For a shape that is mostly solid,
-  marked `solid`, [TOOLS.md](TOOLS.md) says what the label is taken from; trust
-  your look at the zoom over it;
+  is sharp, so read the ratio beside a label. For a shape that is mostly solid
+  the table says `solid` and gives no label, since a ratio taken across a solid
+  part says little: judge its channels and holes on the zoom;
 - the gap or mark that carries a feature, measured through it with `--row` or
   `--column` and `--brief`, as you measured the example. A saved symbol is 192
   pixels tall and cropped to the width of its ink, so a row or column of the
@@ -754,13 +754,13 @@ One reader sees one packet, so a symbol's two sizes never share a packet.
    and one clearly different shape that is on the sheet (`clearControl`). The
    same absent symbol and the same clear shape may serve every set. Add a
    `control` line in a font's own script. Name each picture by the number it has
-   on the contact sheets: if you hid the names, they then stay hidden, and
-   `names.tsv` is never opened. [TOOLS.md](TOOLS.md) gives every field.
+   on the contact sheets, which the tool looks up in the `sheets` folder beside
+   the plan: if you hid the names, they then stay hidden, and `names.tsv` is
+   never opened. [TOOLS.md](TOOLS.md) gives every field.
 
    ```json
    {
      "examples": "/examples",
-     "sheets": "/out/sheets",
      "sizes": ["letter", "line"],
      "sets": [
        {
@@ -801,12 +801,12 @@ One reader sees one packet, so a symbol's two sizes never share a packet.
    ```
 
    The tool prints, for each, `ok`, `corrected`, or `failed`, and writes the
-   details to `/out/prep/pictures/ink-report.jsonl`: whether the copy matches
-   its picture, and whether it had to switch **Light ink** to stop a large solid
-   shape coming out as its own negative. Look at each saved copy in
-   `/out/ink-shots` before you use it, and replace an item the tool reports as
-   failed. The copies look grey there: every saved symbol stores its ink as
-   grey, and a note paints it in the colour of its text.
+   details to `/out/ink-report.jsonl`: whether the copy matches its picture, and
+   whether it had to switch **Light ink** to stop a large solid shape coming out
+   as its own negative. Look at each saved copy in `/out/ink-shots` before you
+   use it, and replace an item the tool reports as failed. The copies look grey
+   there: every saved symbol stores its ink as grey, and a note paints it in the
+   colour of its text.
 
 4. **Lay out, show, and photograph** the two base conditions.
    `<out>/copies-letter.json` maps every symbol of the key to the saved copy to
