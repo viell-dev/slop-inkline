@@ -111,9 +111,12 @@ export function pageRecord(): PageRecord {
       ...Object.fromEntries(
         keys.map((key) => [key, plugin.settingTab.getControlValue(key)]),
       ),
+      // The setting gives the size's index, as text or as a number.
       brushSizeName:
-        typeof brushSize === "number"
-          ? ["S", "M", "L", "XL"][brushSize]
+        typeof brushSize === "string" || typeof brushSize === "number"
+          ? ["S", "M", "L", "XL"].find(
+              (_, at) => String(at) === String(brushSize),
+            )
           : undefined,
     },
     selector,
