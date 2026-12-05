@@ -6,15 +6,19 @@ const { values } = parseArgs({
   options: {
     log: { type: "string", default: "/out/hand-log.jsonl" },
     out: { type: "string" },
+    attempts: { type: "string" },
   },
 });
 const totals = new Map();
 for (const line of (await readFile(values.log, "utf8")).split(/\r?\n/)) {
   if (!line.trim()) continue;
-  const { label = null, at, ms, counts, actions } = JSON.parse(line);
+  const { label = null, note = "", at, ms, counts, actions } = JSON.parse(line);
   const end = new Date(Date.parse(at) + ms).toISOString();
   const row = totals.get(label) ?? {
     strokes: 0,
+    shapes: 0,
+    looksBefore: 0,
+    looksAfter: 0,
     undos: 0,
     looks: 0,
     shots: 0,
@@ -27,25 +31,60 @@ for (const line of (await readFile(values.log, "utf8")).split(/\r?\n/)) {
   row.first = at < row.first ? at : row.first;
   row.last = end > row.last ? end : row.last;
   row.ms += ms;
-  row.strokes += counts.stroke ?? 0;
+  row.note = note || row.note || "";
   row.undos += counts.undoButton ?? 0;
-  row.looks += counts.look ?? 0;
-  row.shots += counts.shot ?? 0;
   row.keys += counts.key ?? 0;
   for (const action of actions) {
+    const strokes = action.strokes ?? Number("stroke" in action);
+    const shapes = action.shapes ?? 0;
+    if ("look" in action) row.looks++;
+    else if ("shot" in action) row.shots++;
+    if ("look" in action || "shot" in action) {
+      if (row.strokes + row.shapes === 0) row.looksBefore++;
+      else row.looksAfter++;
+    }
+    if (strokes + shapes > 0) row.looksAfter = 0;
+    row.strokes += strokes;
+    row.shapes += shapes;
     if ("click" in action) row.clicks += action.count ?? 1;
     if (/^(?:Mod|Ctrl)\+Z$/i.test(action.key ?? "")) row.undos++;
   }
   totals.set(label, row);
 }
 const rows = [
-  "label\tstrokes\tundos\truled looks\tplain shots\tkey presses\tclicks\thand seconds\tfirst\tlast",
+  [
+    "label",
+    "strokes",
+    "shapes",
+    "gestures",
+    "looksBefore",
+    "looksAfter",
+    "gesturesPerLook",
+    "blind",
+    "undos",
+    "ruled looks",
+    "plain shots",
+    "key presses",
+    "clicks",
+    "hand seconds",
+    "first",
+    "last",
+    "note",
+  ].join("\t"),
 ];
 for (const [label, r] of totals) {
   rows.push(
     [
       label ?? "(none)",
       r.strokes,
+      r.shapes,
+      r.strokes + r.shapes,
+      r.looksBefore,
+      r.looksAfter,
+      r.looks + r.shots
+        ? ((r.strokes + r.shapes) / (r.looks + r.shots)).toFixed(3)
+        : "",
+      r.looksBefore && r.looksAfter ? "no" : "yes",
       r.undos,
       r.looks,
       r.shots,
@@ -54,9 +93,11 @@ for (const [label, r] of totals) {
       (r.ms / 1000).toFixed(3),
       r.first,
       r.last,
+      r.note.replace(/[\t\r\n]+/g, " "),
     ].join("\t"),
   );
 }
 const tsv = rows.join("\n") + "\n";
-if (values.out) await writeFile(values.out, tsv);
+for (const file of new Set([values.out, values.attempts].filter(Boolean)))
+  await writeFile(file, tsv);
 process.stdout.write(tsv);

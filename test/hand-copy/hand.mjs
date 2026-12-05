@@ -237,7 +237,7 @@ export class Hand {
     );
   }
 
-  async click(at, count = 1) {
+  async click(at, count = 1, afterPress) {
     if (at !== "here") await this.#glide(at, false);
     for (let press = 1; press <= count; press++) {
       await this.#mouse("mousePressed", this.#at, {
@@ -252,6 +252,7 @@ export class Hand {
         clickCount: press,
       });
       await pause(60);
+      if (afterPress) await afterPress();
     }
   }
 
@@ -509,6 +510,87 @@ export async function movePointer(page, at) {
   await writeFile(statePath, JSON.stringify({ ...hand.state, ...state, at }));
 }
 
+// Inspect the editor before and after input. Drafts include a polygon in
+// progress. Extra points mean it is still being placed; releasing again on
+// its last point commits the same points, and closing adds the first point.
+function editorGestureState(at) {
+  const editor = document.querySelector(".inkline-editor");
+  if (!editor) return null;
+  const button = (id) =>
+    editor.querySelector(`button[data-inkline-button="${id}"]`);
+  const hit = at && document.elementFromPoint(...at);
+  const shape = ["ellipse", "polygon", "path"].find(
+    (id) => button(id)?.getAttribute("aria-pressed") === "true",
+  );
+  const toggle = editor.querySelector(".inkline-text-toggle");
+  const id = toggle
+    ?.getAttribute("aria-controls")
+    ?.replace(/^inkline-text-/, "");
+  const entry = id && window.app.loadLocalStorage(`inkline-draft:${id}`);
+  const strokes =
+    typeof entry === "string"
+      ? JSON.parse(entry).ink?.strokes
+      : entry?.ink?.strokes;
+  const last = strokes?.at(-1);
+  return {
+    id,
+    shape,
+    count: strokes?.length ?? 0,
+    polygon: last?.kind === "polygon" ? last.points : null,
+    path: button("finish")?.disabled === false,
+    surface: Boolean(hit?.closest(".inkline-surface")),
+    button: hit?.closest("button")?.dataset.inklineButton,
+    surfaceFocused:
+      document.activeElement?.classList.contains("inkline-surface"),
+  };
+}
+
+function finishedShape(action, before, after, polygon) {
+  const undo =
+    before.button === "undo" || /^(?:Mod|Ctrl)\+Z$/i.test(action.key ?? "");
+  const dropped =
+    before.button === "clear" || ["Escape", "Delete"].includes(action.key);
+  const openPolygon = polygon === before.id && before.polygon !== null;
+  const polygonPoint =
+    before.surface && before.shape === "polygon" && after?.polygon?.length > 0;
+  const points = after?.polygon ?? [];
+  const closesPolygon =
+    polygonPoint &&
+    openPolygon &&
+    points.length >= 8 &&
+    points[0] === points.at(-2) &&
+    points[1] === points.at(-1);
+  const endsPolygon =
+    polygonPoint &&
+    openPolygon &&
+    JSON.stringify(points) === JSON.stringify(before.polygon);
+  const commitsPolygon =
+    openPolygon &&
+    !undo &&
+    !dropped &&
+    (after?.shape !== "polygon" ||
+      before.button === "save" ||
+      before.button === "next" ||
+      (/^(?:(?:Mod|Ctrl)\+)?Enter$/i.test(action.key ?? "") &&
+        before.surfaceFocused));
+  const polygonFinished = closesPolygon || endsPolygon || commitsPolygon;
+  return {
+    finished: Boolean(
+      polygonFinished ||
+      (before.shape === "ellipse" &&
+        before.surface &&
+        after?.count > before.count) ||
+      (before.path && !after?.path && !undo && !dropped),
+    ),
+    polygon:
+      polygonFinished || dropped || !after?.polygon
+        ? undefined
+        : polygonPoint
+          ? before.id
+          : polygon,
+  };
+}
+
 if (import.meta.main) {
   const argument = process.argv[2];
   if (argument === undefined) {
@@ -549,9 +631,25 @@ if (import.meta.main) {
       }
     }
   }
+  const windowResult = async (closed) => ({
+    window: windowTitle ?? "main",
+    ...(await page.evaluate(() => ({
+      width: innerWidth,
+      height: innerHeight,
+    }))),
+    ...(closed ? { closed } : {}),
+  });
+  async function returnToMain(closed) {
+    await useWindow(null);
+    // Let the window manager retile before reporting the main window size.
+    await pause(250);
+    results.push(await windowResult(closed));
+  }
   const state = await readState();
   if (state) hand.restore(state);
   let label = state?.label ?? null;
+  let note = state?.note ?? "";
+  let polygon = state?.polygon;
   let started = Date.now();
   let completed = [];
   let buttonUndos = 0;
@@ -567,6 +665,7 @@ if (import.meta.main) {
     if (buttonUndos) counts.undoButton = buttonUndos;
     records.push({
       label,
+      note,
       at: new Date(started).toISOString(),
       ms: ended - started,
       counts,
@@ -589,7 +688,11 @@ if (import.meta.main) {
           throw new Error("label must be a nonempty single-line name or null");
         if (completed.length > 0) record();
         label = action.label;
+        if (action.note !== undefined && typeof action.note !== "string")
+          throw new Error("label note must be a string");
+        note = action.note ?? "";
         started = Date.now();
+        completed.push(action);
         continue;
       }
       if ("window" in action) {
@@ -600,11 +703,33 @@ if (import.meta.main) {
         if (title !== null && typeof title !== "string")
           throw new Error('window must be a title\'s start, "main", or null');
         await useWindow(title, action.timeout);
-        results.push({ window: windowTitle ?? "main" });
+        results.push(await windowResult());
         completed.push(action);
         continue;
       }
+      if (windowTitle !== null && !(await page.exists()))
+        await returnToMain(windowTitle);
+      let logged = action;
       try {
+        const pointer = "stroke" in action ? action.stroke[0] : action.click;
+        const input = pointer !== undefined || "key" in action;
+        const at = pointer === "here" ? hand.state.at : pointer;
+        let before =
+          input && windowTitle === null
+            ? await page.evaluate(editorGestureState, at)
+            : null;
+        const strokes = Number(
+          "stroke" in action && (!before || (!before.shape && before.surface)),
+        );
+        let shapes = 0;
+        const observeGesture = async () => {
+          if (!before) return;
+          const after = await page.evaluate(editorGestureState, at);
+          const result = finishedShape(action, before, after, polygon);
+          shapes += Number(result.finished);
+          polygon = result.polygon;
+          before = after;
+        };
         if ("shot" in action || "look" in action) await shot(page, action);
         else if ("move" in action) await hand.move(action.move);
         else if ("wheel" in action)
@@ -622,7 +747,7 @@ if (import.meta.main) {
               ),
             at,
           );
-          await hand.click(action.click, action.count);
+          await hand.click(action.click, action.count, observeGesture);
           if (undoButton) buttonUndos += action.count ?? 1;
         } else if ("stroke" in action)
           await hand.stroke(action.stroke, action.shift);
@@ -651,24 +776,29 @@ if (import.meta.main) {
         } else if ("eval" in action) {
           results.push(await page.evaluate(action.eval));
         } else throw new Error(`unknown action ${JSON.stringify(action)}`);
+        if (!("click" in action)) await observeGesture();
+        if ("stroke" in action || shapes)
+          logged = {
+            ...action,
+            shapes,
+            ...("stroke" in action ? { strokes } : {}),
+          };
+        if (windowTitle !== null && input && !(await page.exists()))
+          await returnToMain(windowTitle);
       } catch (error) {
-        // A window other than the main one can close under the hand, as
-        // Settings does on Escape. The hand goes back to the main window.
-        if (
-          windowTitle === null ||
-          !String(error?.message).includes("debugging connection closed")
-        )
-          throw error;
-        const closed = windowTitle;
-        await useWindow(null);
-        results.push({ window: "main", closed });
+        // A closing window can disappear before it acknowledges the input.
+        if (windowTitle === null || (await page.exists())) throw error;
+        await returnToMain(windowTitle);
       }
-      completed.push(action);
+      completed.push(logged);
     }
   } finally {
     record();
     page.close();
-    await writeFile(statePath, JSON.stringify({ ...hand.state, label }));
+    await writeFile(
+      statePath,
+      JSON.stringify({ ...hand.state, label, note, polygon }),
+    );
     await appendFile(
       logPath,
       records.map((entry) => JSON.stringify(entry)).join("\n") + "\n",
