@@ -139,8 +139,10 @@ the fields each action takes.
   Shift-click sends the same gesture as a one-point stroke with
   `"shift": [true]`.
 - `{"stroke": [[x, y], ...]}` presses at the first point, moves through the
-  rest, and releases. The first point can be `"here"`. Optional `"shift"` is a
-  Boolean array. Each value sets Shift for the corresponding point.
+  rest, and releases. The first point can be `"here"`. The pointer is sent to
+  every point given, and between them to a place for each 8 ms of the way at the
+  hand's speed. Optional `"shift"` is a Boolean array. Each value sets Shift for
+  the corresponding point.
 - `{"wheel": [x, y], "deltaY": 120}` moves there and rolls the wheel vertically.
   A positive delta scrolls down.
 - `{"key": "Mod+Shift+Z"}` sends a key. Mod and Ctrl mean Control. Other
@@ -204,12 +206,13 @@ timestamps. The last column, `note`, carries the label's note, with tabs and
 newlines flattened to spaces. A line of the log that is not a record of the
 hand's is refused, with its number.
 
-`strokes` counts the strokes drawn, and each press of a click on the drawing,
-with no shape tool chosen, that changed the drawing: a clicked dot, or a tap of
-the eraser, which is a stroke of the eraser's whether or not ink lay under it. A
-double click that drew two dots counts two. `shapes` counts finished polygons,
-ellipses, and paths. A filled shape counts once, and its intermediate placement
-clicks count only as clicks. `gestures` is strokes plus shapes.
+`strokes` counts each drag, and each press of a click, on the drawing with no
+shape tool chosen that changed the drawing: a stroke, a clicked dot, or the
+eraser's stroke or tap, which the editor adds whether or not ink lay under it. A
+drag that draws nothing, as with **Move** on or where no editor is open, is not
+counted. A double click that drew two dots counts two. `shapes` counts finished
+polygons, ellipses, and paths. A filled shape counts once, and its intermediate
+placement clicks count only as clicks. `gestures` is strokes plus shapes.
 
 A look for these counts is a completed `look` or `shot` action in the hand log.
 The pictures of one run of `hand.ts` can be opened only when the run has ended.
