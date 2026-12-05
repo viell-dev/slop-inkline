@@ -13,6 +13,11 @@
 // nothing first, or more than three times between two pictures that someone
 // could have opened.
 //
+// The model's editor takes its time over a save at times, as the real one
+// can: it says that it is saving, and closes, or takes the next drawing,
+// only once the save has ended. Some saves outlast the hand's patience and
+// end under the next picture, which then shows the note and no drawing.
+//
 // The model is a second telling of the editor, so it can share a mistake
 // with the hand. What the hand makes of the real editor, its focus and its
 // keys above all, has to be seen in a session with Obsidian.
@@ -29,6 +34,7 @@ import { isRecord } from "../../hand-copy/support/json.ts";
 import {
   blind,
   countCosts,
+  NotKnown,
   parseLog,
   Refused,
   type EditorState,
@@ -135,6 +141,18 @@ class Editor {
   blindSaves = 0;
   /** How many pictures showed the drawing. */
   pictures = 0;
+  /**
+   * How long the next save takes: the times that the editor is read,
+   * pictured, or sent a press or a key before the save ends, with 0 for at
+   * once; or "picture" for a save that goes on whatever else comes, and
+   * ends under the next picture that is taken.
+   */
+  lag: number | "picture" = 0;
+  /** The save that is running: what follows it, and what it still takes. */
+  #saving: {
+    then: "close" | "next" | "stay";
+    left: number | "picture";
+  } | null = null;
   #strokes: Stroke[] = [];
   /** The drawings that Undo goes back to, and those Redo goes on to. */
   #earlier: Stroke[][] = [];
@@ -169,9 +187,11 @@ class Editor {
   /**
    * A picture is taken of the window, or of a part of it. If it shows the
    * drawing or some of it, that has no ink left which nothing has shown. The
-   * question that closing asks lies over the drawing.
+   * question that closing asks lies over the drawing, and a save that ends
+   * first can leave no drawing to show.
    */
   picture(clip: readonly number[] | undefined): void {
+    this.#pass(true);
     const [left = 0, top = 0, width = 0, height = 0] = clip ?? [
       0,
       0,
@@ -226,8 +246,29 @@ class Editor {
     return this.#draft().length > 0 || this.#placed !== null;
   }
 
+  /**
+   * Time passes, as the editor is read, pictured, or sent a press or a key,
+   * and the save that is running may end before that. The editor then
+   * closes, or takes the next drawing, unless the drawing has changed since
+   * it was saved.
+   */
+  #pass(pictured = false) {
+    const saving = this.#saving;
+    if (saving === null) return;
+    if (saving.left === "picture" ? !pictured : --saving.left > 0) return;
+    this.#saving = null;
+    if (saving.then !== "stay" && !this.#unsaved) this.#after(saving.then);
+  }
+
+  /** What follows a save that has ended: no editor, or the next drawing. */
+  #after(then: "close" | "next") {
+    if (then === "next") this.#start();
+    else this.#leave();
+  }
+
   /** What the hand's logger reads, with what is under a point. */
   read(at: Point | undefined): EditorState | null {
+    this.#pass();
     if (!this.open) return null;
     const strokes = this.#draft();
     const last = strokes.at(-1)?.polygon ?? null;
@@ -255,6 +296,7 @@ class Editor {
         : undefined,
       asking: this.#asking,
       surfaceFocused: !this.#asking && this.#focus === "surface",
+      saving: this.#saving !== null,
       area: [0, 0, windowSize.width, drawingHeight],
     };
   }
@@ -264,15 +306,22 @@ class Editor {
     if (!isRecord(params)) return;
     if (method === "Input.dispatchMouseEvent") {
       const at: Point = [Number(params.x), Number(params.y)];
-      if (params.type === "mousePressed") this.#pressed = at;
+      if (params.type === "mousePressed") {
+        this.#pass();
+        this.#pressed = at;
+      }
       if (params.type !== "mouseReleased" || !this.#pressed) return;
       this.#release(this.#pressed, at);
       this.#pressed = null;
     } else if (
       method === "Input.dispatchKeyEvent" &&
       (params.type === "rawKeyDown" || params.type === "keyDown")
-    )
-      this.#key(String(params.code), Number(params.modifiers));
+    ) {
+      const code = String(params.code);
+      // A modifier that goes down is a part of the key it is held for.
+      if (!/^(?:Alt|Control|Meta|Shift)Left$/.test(code)) this.#pass();
+      this.#key(code, Number(params.modifiers));
+    }
   }
 
   /** Opens on an empty drawing, with the shape tool that was chosen last. */
@@ -287,12 +336,14 @@ class Editor {
     this.#asking = false;
     this.#saved = "[]";
     this.#focus = "surface";
+    this.#saving = null;
     this.unshown = 0;
   }
 
   #leave() {
     this.open = false;
     this.#asking = false;
+    this.#saving = null;
     this.unshown = 0;
   }
 
@@ -319,8 +370,12 @@ class Editor {
     this.#ink(Array.isArray(placed) ? placed : null);
   }
 
-  /** Saving makes a shape that is being placed ink as it is. */
+  /**
+   * Saving makes a shape that is being placed ink as it is. Only one save
+   * runs at a time.
+   */
   #save(then: "close" | "next" | "stay") {
+    if (this.#saving !== null) return;
     if (this.unshown > 0 || this.#placed !== null) this.blindSaves++;
     this.#end();
     this.saves++;
@@ -328,8 +383,8 @@ class Editor {
     // A saved drawing has no draft, until it differs again. A shape that
     // was dropped before stays for Undo to bring back.
     this.#saved = JSON.stringify(this.#strokes);
-    if (then === "next") this.#start();
-    else if (then === "close") this.#leave();
+    if (this.lag !== 0) this.#saving = { then, left: this.lag };
+    else if (then !== "stay") this.#after(then);
   }
 
   #close() {
@@ -619,15 +674,20 @@ function anyAction(random: () => number): unknown {
   return pick(random, kinds)();
 }
 
+/** A step of the sessions: a command's actions, or those of several. */
+type Step = unknown[] | { commands: unknown[][]; lag: Editor["lag"] };
+
 /**
- * The actions of one command. More often than not it is a step of the
- * recipe, sometimes with another action thrown in: opening the editor and
- * looking, drawing a little and looking, placing a shape, or saving. Else it
- * is a few actions of any kind, so that the hand meets what no recipe asks.
- * With no editor open, it mostly opens one, as a person would. Every command
- * begins in the main window, as every run of the hand does.
+ * The actions of the next command, or of the next few where a step takes
+ * more than one, with how long the editor's saves take meanwhile. More often
+ * than not it is a step of the recipe, sometimes with another action thrown
+ * in: opening the editor and looking, drawing a little and looking, placing
+ * a shape, or saving. Else it is a few actions of any kind, so that the hand
+ * meets what no recipe asks. With no editor open, it mostly opens one, as a
+ * person would. Every command begins in the main window, as every run of
+ * the hand does.
  */
-function anyRun(random: () => number, open: boolean): unknown[] {
+function anyStep(random: () => number, open: boolean): Step {
   const any = () => anyAction(random);
   const look = { look: "look.png" };
   const label = () => ({ label: pick(random, ["a", "b", "c", "d", null]) });
@@ -672,7 +732,7 @@ function anyRun(random: () => number, open: boolean): unknown[] {
     ),
     { key: pick(random, ["Enter", "Space"]) },
   ];
-  const steps: (() => unknown[])[] = [
+  const steps: (() => Step)[] = [
     () => [{ key: "O" }, look],
     () => [label(), { key: "O" }, look],
     () => [...draws(), look],
@@ -727,6 +787,15 @@ function anyRun(random: () => number, open: boolean): unknown[] {
       { key: "Ctrl+Z" },
       pick(random, sparing),
     ],
+    // Enter would make it ink there, which the label has seen nothing for.
+    () => [
+      tool(),
+      ...draws(),
+      { key: "Escape" },
+      fresh(),
+      { key: "Ctrl+Z" },
+      { key: "Enter" },
+    ],
     // An attempt given up with a shape still being placed.
     () => [
       tool(),
@@ -778,11 +847,24 @@ function anyRun(random: () => number, open: boolean): unknown[] {
       label(),
       save(),
     ],
+    // A save that outlasts the hand's patience, under a label that has seen
+    // nothing yet, and that ends under the picture taken next: it shows the
+    // note and no drawing, so the label has still seen nothing to draw by in
+    // the editor it opens then.
+    () => ({
+      lag: "picture",
+      commands: [
+        [...draws(), look],
+        [fresh(), { key: "Mod+Enter" }],
+        [look],
+        [{ key: "O" }, ...draws(), look],
+      ],
+    }),
   ];
-  const actions = pick(random, steps)();
-  if (random() < 0.2)
-    actions.splice(Math.floor(random() * (actions.length + 1)), 0, any());
-  return actions;
+  const step = pick(random, steps)();
+  if (Array.isArray(step) && random() < 0.2)
+    step.splice(Math.floor(random() * (step.length + 1)), 0, any());
+  return step;
 }
 
 /** A label's sight in a row of the table. */
@@ -852,12 +934,14 @@ function upTo(records: readonly LogRecord[], actions: number): LogRecord[] {
 
 /**
  * Runs of the hand on a model editor, each a command of a few actions that
- * stops where one is refused, as hand.ts does, with the hand's state kept
- * from one to the next as its file keeps it. `after` is given the log, the
- * state, and how many strokes and shapes the model has seen become ink, once
- * each run has ended, and `saved` the log up to each save, with the labels
- * that drew in the drawing it saved. All the while, the model's own account
- * of the rule has to hold, as {@link Watcher} and the model keep it.
+ * stops where one is refused, or where the hand gives up on a save that does
+ * not end, as hand.ts does, with the hand's state kept from one to the next
+ * as its file keeps it. The editor takes its time over the saves of some
+ * commands. `after` is given the log, the state, and how many strokes and
+ * shapes the model has seen become ink, once each run has ended, and `saved`
+ * the log up to each save, with the labels that drew in the drawing it
+ * saved. All the while, the model's own account of the rule has to hold, as
+ * {@link Watcher} and the model keep it.
  */
 async function session(
   seed: number,
@@ -886,7 +970,17 @@ async function session(
   let state: SavedState | null = null;
   /** The labels that made ink in the drawing the editor holds. */
   const drawers = new Set<string | null>();
+  /** The commands still to come of a step that takes more than one. */
+  const coming: unknown[][] = [];
   for (let count = 0; count < runs; count++) {
+    if (coming.length === 0) {
+      const step = anyStep(random, editor.open);
+      // Mostly a save ends at once, or within the hand's patience.
+      editor.lag = Array.isArray(step)
+        ? pick(random, [0, 0, 0, 1, 2, 3, "picture"])
+        : step.lag;
+      coming.push(...(Array.isArray(step) ? [step] : step.commands));
+    }
     const run: HandRun = new HandRun(
       page,
       state,
@@ -901,9 +995,11 @@ async function session(
       },
       (title) => Promise.resolve(title === undefined ? page : other),
     );
+    // Two more readings of an editor that is saving, and no more.
+    run.patience = 100;
     /** The saves of the run: those labels, and the actions up to each. */
     const saves: { labels: (string | null)[]; actions: number }[] = [];
-    for (const [index, action] of anyRun(random, editor.open).entries()) {
+    for (const [index, action] of (coming.shift() ?? []).entries()) {
       const { saves: before, draft, inked, pictures } = editor;
       const { label: from } = run.recorder;
       /** Whether the drawing holds what its label has still to be shown. */
@@ -912,6 +1008,8 @@ async function session(
       try {
         await run.perform([action]);
       } catch (error) {
+        // A save that did not end: the hand has sent nothing since.
+        if (error instanceof NotKnown) break;
         if (!(error instanceof Refused)) throw error;
         // What can make no ink is never refused, so that a shape which may
         // not become ink can always be dropped or left as it is.

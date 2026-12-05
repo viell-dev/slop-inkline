@@ -245,10 +245,14 @@ picture of another window, as of Settings, of a note with no editor open, or of
 a clip beside the drawing, as of the toolbar alone, is taken like any other and
 is no look at the drawing. Neither is one taken while a question of the
 editor's, or its Help, is open: that is a dialog over the middle of the drawing.
-The log says which, with `"shows": true` or `false` on the action, and the hand
-warns on standard error, with the reason, of a picture of the editor's window
-that shows none of its drawing. A picture of a part of the drawing counts
-whichever part it is, so the part that was drawn on is for you to ask for.
+The hand reads the editor just before the picture is taken and again just after,
+and the picture is a look only if both readings show the drawing, and of one
+drawing: an editor that closed, opened, or took another drawing while the
+picture was taken, or that a dialog came over, may not be in it. The log says
+which, with `"shows": true` or `false` on the action, and the hand warns on
+standard error, with the reason, of a picture of the editor's window that shows
+none of its drawing. A picture of a part of the drawing counts whichever part it
+is, so the part that was drawn on is for you to ask for.
 
 A look is seen once the run that took it has ended with no stroke or shape after
 it. Each label keeps what it has seen, as its row of the table does, so a label
@@ -272,6 +276,21 @@ keys of Save and of Next too: one that a question of the editor's took for the
 button with its focus saved nothing and closed nothing, and the drawing still
 waits for its look.
 
+Save and close, and Save and next, write the file first, and only then close the
+editor or put the next drawing in it. The editor's Save button is off while a
+save runs, and by that the hand waits for a running save to end: before each
+press or key that it sends to the main window, and after it. So what a key's
+action says of the editor, and what the next action finds there, is how the save
+left it. The hand waits ten seconds. A save that takes longer ends the command
+with an error: after the press or key that began it, which is logged as an
+action that failed part of the way, below; and before a press or a key that
+comes while it still runs, which is then not sent. A save is all that the hand
+waits for. If something else closes the editor or changes its drawing between
+two of the hand's readings, as a change to the symbol's file from outside
+Obsidian can, a picture taken then is no look, and a press that reached an
+editor the hand had not read is not known, as below; but a key's action says
+only what the hand read after it.
+
 An action that fails part of the way, as when the page goes away between two
 presses of a click, is logged as
 `{"failed": "<error>", "action": {...}, "strokes": <n>, "shapes": <n>}`, with
@@ -281,6 +300,18 @@ a look has been seen. No look from before the failure counts for that: one taken
 earlier in the same command is not seen, and the label is taken to have had no
 look since its last stroke. A `HAND_STATE` in which the hand finds no record of
 what was seen, as one that an older hand wrote, is treated the same way.
+
+Two more actions end that way, with an error that says which, since the hand
+cannot know what they did. One is a press or a key after which the editor was
+still saving when the hand's wait ran out. The other is a press after which the
+hand finds an editor that it had not read before the press: one that opened
+while the pointer was on its way, or another drawing that came by itself, as at
+the end of a save. If that editor holds strokes, or a shape that is being
+placed, the press may have drawn them, with no rule asked and nothing to count
+them by. An editor that holds nothing took nothing in, and a click on Next
+brings the next drawing itself, so neither is an error. Wait for an editor with
+`waitFor` before the first press on it, as the recipe does, and this does not
+happen.
 
 The state and the log are written when a command ends, the state first. A
 command that is killed before then, as by a shell's time limit, leaves no record

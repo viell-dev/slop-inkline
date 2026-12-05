@@ -5,6 +5,7 @@ import {
   commandOf,
   finishedShape,
   hiddenDrawing,
+  missedDrawing,
   observeGesture,
   Recorder,
   type EditorState,
@@ -138,6 +139,51 @@ describe("hiddenDrawing", () => {
     const under = "a dialog lies over the drawing";
     expect(hiddenDrawing(undefined, asking)).toBe(under);
     expect(hiddenDrawing([300, 400, 900, 300], asking)).toBe(under);
+  });
+});
+
+describe("missedDrawing", () => {
+  const editor = state({ area: [300, 400, 900, 300] });
+  const clip = [300, 400, 900, 300];
+
+  it("finds the drawing in a picture that one editor was open around", () => {
+    expect(missedDrawing(undefined, editor, editor)).toBeNull();
+    expect(missedDrawing(clip, editor, editor)).toBeNull();
+    // Whatever became of the drawing meanwhile.
+    const drawnOn = { ...editor, count: 1, drawing: "one dot" };
+    expect(missedDrawing(clip, editor, drawnOn)).toBeNull();
+  });
+
+  it("finds none where either reading shows none", () => {
+    const beside = [0, 400, 300, 300];
+    const asking = { ...editor, asking: true };
+    const moved = { ...editor, area: undefined };
+    expect(missedDrawing(beside, editor, editor)).toBe(
+      "its clip holds none of the drawing",
+    );
+    for (const [before, after] of [
+      [asking, editor],
+      [editor, asking],
+    ] as const)
+      expect(missedDrawing(clip, before, after)).toBe(
+        "a dialog lies over the drawing",
+      );
+    expect(missedDrawing(clip, editor, moved)).toBe(
+      "the drawing lies outside the window",
+    );
+  });
+
+  it("finds none where the editor came, went, or changed meanwhile", () => {
+    expect(missedDrawing(clip, editor, null)).toBe(
+      "the editor closed as it was taken",
+    );
+    expect(missedDrawing(clip, null, editor)).toBe(
+      "the editor opened as it was taken",
+    );
+    expect(missedDrawing(clip, editor, { ...editor, id: "other" })).toBe(
+      "the editor took another drawing as it was taken",
+    );
+    expect(missedDrawing(clip, null, null)).toBe("no editor is open");
   });
 });
 

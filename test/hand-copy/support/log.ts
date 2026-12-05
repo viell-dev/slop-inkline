@@ -46,6 +46,14 @@ export interface EditorState {
   asking?: boolean | undefined;
   surfaceFocused?: boolean | undefined;
   /**
+   * Whether a save is running, or ink is being made of a picture, which a
+   * save waits for: the editor's Save button, or its Apply, is off
+   * meanwhile. Save and close, and Save and next, close the editor or put
+   * the next drawing in it only once that has ended, and the draft of a
+   * saved drawing goes then as well.
+   */
+  saving?: boolean | undefined;
+  /**
    * The part of the drawing that the window shows, in its CSS pixels: left,
    * top, width, and height. Not given when none of it is in the window.
    */
@@ -76,6 +84,31 @@ export function hiddenDrawing(
     Math.min(y + height, area[1] + area[3]) > Math.max(y, area[1])
     ? null
     : "its clip holds none of the drawing";
+}
+
+/**
+ * Why a picture is no look at the drawing, or null if it is one, from the
+ * editor as it was read just before the picture was taken and just after
+ * it. One reading does not say what the picture holds, as the editor can
+ * change between the reading and the picture with no input: Save and close
+ * and Save and next write the file first, and only then close the editor or
+ * put the next drawing in it. So the picture shows the drawing only if both
+ * readings do, and of one drawing; with no editor at either, there is none
+ * to show.
+ */
+export function missedDrawing(
+  clip: readonly number[] | undefined,
+  before: EditorState | null,
+  after: EditorState | null,
+): string | null {
+  if (!before)
+    return after ? "the editor opened as it was taken" : "no editor is open";
+  const hidden = hiddenDrawing(clip, before);
+  if (hidden) return hidden;
+  if (!after) return "the editor closed as it was taken";
+  if (after.id !== before.id)
+    return "the editor took another drawing as it was taken";
+  return hiddenDrawing(clip, after);
 }
 
 /**
@@ -150,6 +183,7 @@ export function editorGestureState(at: Point | undefined): EditorState | null {
     ),
     surfaceFocused:
       document.activeElement?.classList.contains("inkline-surface"),
+    saving: button("save")?.disabled === true || button("apply")?.disabled,
     area: shown[2] > 0 && shown[3] > 0 ? shown : undefined,
   };
 }
@@ -963,6 +997,15 @@ export function countCosts(records: readonly ReadRecord[]): Costs[] {
 /** The hand's refusal of an action that would draw or save without looking. */
 export class Refused extends Error {
   override name = "Refused";
+}
+
+/**
+ * The hand's giving up on an action whose end it cannot read: what the
+ * action did to the drawing, or what the editor holds after it, is not
+ * known.
+ */
+export class NotKnown extends Error {
+  override name = "NotKnown";
 }
 
 /** The costs as the TSV that costs.ts prints. */

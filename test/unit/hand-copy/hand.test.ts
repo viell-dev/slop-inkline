@@ -347,7 +347,8 @@ describe("HandRun", () => {
       return Promise.resolve(null);
     });
     await run.perform([drag]);
-    expect(read).toBe(1);
+    // Before the drag and after it, lest an editor opened under it.
+    expect(read).toBe(2);
     expect(run.finish()[0]?.actions[0]).toMatchObject({
       strokes: 0,
       shapes: 0,
@@ -918,6 +919,193 @@ describe("HandRun", () => {
     });
     expect(record?.counts).toEqual({ key: 2, refused: 2, look: 1 });
     expect(run.state.seen).toEqual(seen({ gestures: 1, looksAfter: 1 }));
+  });
+
+  it("takes no picture for a look that the editor changed under", async () => {
+    const warned = vi.spyOn(console, "error").mockReturnValue();
+    const look = { look: "look.png" };
+    /** What a look is logged as, with the editor as it is read around it. */
+    const pictured = async (...states: (EditorState | null)[]) => {
+      let read = 0;
+      const run = new HandRun(
+        recorder().page,
+        { label: "a1", seen: nothing },
+        () => Promise.resolve(states[read++] ?? null),
+        take,
+      );
+      await run.perform([look]);
+      expect(read).toBe(2);
+      return run.finish()[0]?.actions[0];
+    };
+    // The same editor before the picture and after it shows its drawing,
+    // whatever became of the drawing meanwhile.
+    const drawnOn = { ...open, count: 2, drawing: "two strokes" };
+    expect(await pictured(open, drawnOn)).toEqual({ ...look, shows: true });
+    expect(warned).not.toHaveBeenCalled();
+    // A save that a key began closes the editor when it ends, or puts the
+    // next drawing in it, or asks first; and an editor can open late.
+    for (const [before, after, why] of [
+      [open, null, "the editor closed as it was taken"],
+      [open, { ...open, id: "d2" }, "the editor took another drawing"],
+      [open, { ...open, asking: true }, "a dialog lies over the drawing"],
+      [null, open, "the editor opened as it was taken"],
+    ] as const) {
+      expect(await pictured(before, after)).toEqual({ ...look, shows: false });
+      expect(warned).toHaveBeenLastCalledWith(
+        "Warning: %s is no look at the drawing, since %s.",
+        "look.png",
+        expect.stringContaining(why),
+      );
+    }
+    expect(warned).toHaveBeenCalledTimes(4);
+    warned.mockRestore();
+  });
+
+  it("waits for a save to end before it says what the key did", async () => {
+    // Save and close writes the file first. The editor says meanwhile that
+    // it is saving, and closes once the save has ended.
+    const shut = { ...open, surface: false };
+    const saving = { ...shut, saving: true };
+    const states = [shut, saving, saving, null];
+    let read = 0;
+    const run = new HandRun(
+      recorder().page,
+      { label: "a1", seen: seen({ gestures: 1, looksAfter: 1 }) },
+      () => Promise.resolve(states[read++] ?? null),
+      take,
+    );
+    await run.perform([
+      { key: "Mod+Enter" },
+      { label: "b1" },
+      { look: "note.png" },
+    ]);
+    expect(run.finish().flatMap(({ actions }) => actions)).toEqual([
+      { key: "Mod+Enter", strokes: 0, shapes: 0, editorClosed: true },
+      { label: "b1" },
+      // The picture is of the note, which the hand knows by now.
+      { look: "note.png", shows: false },
+    ]);
+    // So the next label has seen nothing to draw by in the editor it opens.
+    const next = new HandRun(
+      recorder().page,
+      run.state,
+      () => Promise.resolve(open),
+      take,
+    );
+    await expect(next.perform([drag])).rejects.toThrow(
+      'Not drawn: no look under the label "b1" has been seen yet.',
+    );
+  });
+
+  it("gives up on a save that does not end, and sends it nothing more", async () => {
+    const warned = vi.spyOn(console, "error").mockReturnValue();
+    const shut = { ...open, surface: false };
+    const saving = { ...shut, saving: true };
+    let read = 0;
+    const run = new HandRun(
+      recorder().page,
+      { label: "a1", seen: seen({ gestures: 1, looksAfter: 1 }) },
+      () => Promise.resolve(read++ === 0 ? shut : saving),
+      take,
+    );
+    run.patience = 50;
+    const stillSaving =
+      "The editor was still saving after 0.05 s, so what it holds is not known. Wait for the save, and end the next command with a look.";
+    await expect(run.perform([{ key: "Mod+Enter" }])).rejects.toThrow(
+      stillSaving,
+    );
+    expect(run.finish()[0]?.actions).toEqual([
+      {
+        failed: stillSaving,
+        action: { key: "Mod+Enter" },
+        strokes: 0,
+        shapes: 0,
+      },
+    ]);
+    expect(run.state.seen?.lost).toBe(true);
+    // Whatever comes next waits for the save as well, and is not sent.
+    const { page, sent } = recorder();
+    const next = new HandRun(
+      page,
+      run.state,
+      () => Promise.resolve(saving),
+      take,
+    );
+    next.patience = 0;
+    await expect(next.perform([{ key: "P" }])).rejects.toThrow("still saving");
+    expect(sent).toEqual([]);
+    // The label stays until a look has been seen.
+    await expect(next.perform([{ label: "b1" }])).rejects.toThrow(
+      "Not relabelled: what is on the drawing is not known",
+    );
+    warned.mockRestore();
+  });
+
+  it("does not take a press for known that an editor it had not read took", async () => {
+    const warned = vi.spyOn(console, "error").mockReturnValue();
+    const click = { click: [10, 10] };
+    /** A run with the editor in each of `states` as it is read, then the last. */
+    const reading = (...states: (EditorState | null)[]) => {
+      let read = 0;
+      return new HandRun(
+        recorder().page,
+        { label: "a1", seen: looked },
+        () =>
+          Promise.resolve(states[Math.min(read++, states.length - 1)] ?? null),
+        take,
+      );
+    };
+    const unknown =
+      "The editor that took the pointer is not the one the hand had read, and it holds strokes or a shape: what of them the action drew is not known.";
+    // No editor was open as the hand read, and one that opened while the
+    // pointer came holds a stroke after the press; or the next drawing came
+    // by itself, at the end of a save, and holds one.
+    for (const before of [null, { ...open, id: "d0" }]) {
+      const run = reading(before, open);
+      await expect(run.perform([click])).rejects.toThrow(unknown);
+      expect(run.finish()[0]?.actions).toEqual([
+        {
+          failed: unknown,
+          action: click,
+          strokes: 0,
+          shapes: 0,
+        },
+      ]);
+      expect(run.state.seen).toEqual({ ...looked, lost: true });
+    }
+    // A polygon in such an editor is taken for one that is being placed.
+    const placed = reading(null, { ...open, polygon: [10, 10] });
+    await expect(placed.perform([click])).rejects.toThrow(unknown);
+    expect(placed.polygon).toBe("d1");
+    // An editor that holds nothing took nothing in, as one that the click
+    // opened. Each press after that is read against it.
+    const empty = { ...open, count: 0, drawing: "none" };
+    // A path that is being placed there is something, though no stroke yet.
+    await expect(
+      reading(null, { ...empty, path: true }).perform([click]),
+    ).rejects.toThrow(unknown);
+    const opening = reading(null, empty);
+    await opening.perform([click]);
+    expect(opening.finish()[0]?.actions).toEqual([click]);
+    const twice = reading(null, empty, open);
+    await twice.perform([{ ...click, count: 2 }]);
+    expect(twice.finish()[0]?.actions).toEqual([
+      { ...click, count: 2, strokes: 1, shapes: 0 },
+    ]);
+    // Next brings another drawing by the press itself, which may hold a
+    // draft that was kept.
+    const next = reading(
+      { ...open, surface: false, button: "next" },
+      {
+        ...open,
+        id: "d2",
+      },
+    );
+    await next.perform([click]);
+    expect(next.finish()[0]?.actions).toEqual([
+      { ...click, strokes: 0, shapes: 0, editorClosed: true },
+    ]);
+    warned.mockRestore();
   });
 
   it("keeps what a click drew before it failed, and takes nothing for seen", async () => {

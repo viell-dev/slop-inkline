@@ -490,6 +490,14 @@ Two more refusals keep a look with the attempt it belongs to:
   editor without saving, and change the label after that; the table then shows
   that attempt as `blind`, which it is.
 
+The hand waits for a save to end before it goes on, so what follows a save finds
+the editor closed, or holding the next drawing. A command can also end with an
+error, where the hand cannot know what an action did: when a save has not ended
+after ten seconds, or when a press reached an editor that was not open yet as
+the hand read the window, which `{ "waitFor": "editor" }` before the first press
+prevents. The attempts table counts such an action as `failed`, and the hand
+draws, saves, and changes the label again only once a look has been seen.
+
 A stroke is as wide as its brush, so a stroke drawn along a guide reaches half a
 brush past it. `session.ts geometry copy` gives, for the brush in use, the
 centre lines that put the ink's outer edge on the guides for `letter` and for

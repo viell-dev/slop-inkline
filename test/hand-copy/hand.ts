@@ -34,7 +34,8 @@
 // last look that was, to save one that no look followed or whose shape is
 // still being placed, and to change the label of one that waits for a look.
 // A look is seen once the run that took it has ended with no stroke or shape
-// after it.
+// after it. The hand waits for a save to end before it goes on, and gives up
+// on an action whose end it cannot read, as a save that does not end.
 
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { actionList } from "./support/actions.ts";
@@ -42,7 +43,7 @@ import { Page, windowAdvice, windowStatus } from "./support/cdp.ts";
 import { isRecord } from "./support/json.ts";
 import { HandRun, readState, statePath } from "./support/hand.ts";
 import { showHelp } from "./support/help.ts";
-import { Refused } from "./support/log.ts";
+import { NotKnown, Refused } from "./support/log.ts";
 
 const usage = `usage: node hand.ts '<json actions>' | @<file.json> | -`;
 await showHelp(usage);
@@ -73,7 +74,8 @@ const actions = actionList(
   ),
 );
 const run = new HandRun(await Page.open(), await readState());
-let refused: Refused | undefined;
+/** Why the run stopped before its last action, if it did. */
+let stopped: NotKnown | Refused | undefined;
 
 /**
  * Says when the run ends in a main window that shares the screen with another
@@ -97,8 +99,8 @@ async function warnOfWindows(): Promise<void> {
 try {
   await run.perform(actions);
 } catch (error) {
-  if (!(error instanceof Refused)) throw error;
-  refused = error;
+  if (!(error instanceof Refused || error instanceof NotKnown)) throw error;
+  stopped = error;
 } finally {
   const records = run.finish();
   if (run.inMainWindow) await warnOfWindows();
@@ -112,8 +114,9 @@ try {
   });
 }
 if (run.results.length > 0) console.log(JSON.stringify(run.results, null, 1));
-// What came before a refused action was done, so its results stand.
-if (refused) {
-  console.error(refused.message);
+// What came before an action that was refused, or that the hand gave up on,
+// was done, so its results stand.
+if (stopped) {
+  console.error(stopped.message);
   process.exitCode = 1;
 }

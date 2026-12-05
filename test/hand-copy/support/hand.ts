@@ -11,8 +11,10 @@ import {
   type Action,
   type Clip,
   type HandSettings,
+  type LookAction,
   type Point,
   type Pointer,
+  type ShotAction,
 } from "./actions.ts";
 import { Page, waitForScreen, type PageCalls } from "./cdp.ts";
 import { isRecord } from "./json.ts";
@@ -21,11 +23,12 @@ import {
   commandOf,
   editorGestureState,
   Eye,
+  missedDrawing,
+  NotKnown,
   observeGesture,
   parseSeen,
   Recorder,
   Refused,
-  hiddenDrawing,
   savesDrawing,
   unknownSeen,
   type EditorState,
@@ -727,6 +730,9 @@ export type EditorReader = (
 const readEditor: EditorReader = (page, at) =>
   page.evaluate(editorGestureState, at);
 
+/** How often the hand reads the editor again while a save runs, in ms. */
+const savePoll = 50;
+
 /** Opens a window of Obsidian's by the start of its title, or the main one. */
 export type WindowOpener = (title?: string) => Promise<RunPage>;
 
@@ -768,6 +774,8 @@ export class HandRun {
   polygon: string | undefined;
   /** The draft whose open polygon was dropped, which Undo brings back. */
   dropped: string | undefined;
+  /** How long the hand waits for a save to end, in milliseconds. */
+  patience = 10_000;
   /** The title the hand's window starts with, or null for the main window. */
   #windowTitle: string | null = null;
   #editor: EditorReader;
@@ -898,22 +906,59 @@ export class HandRun {
   }
 
   /**
-   * Whether a look or a shot shows the drawing: taken in the main window,
-   * of a part of it that holds the open drawing or some of it. With an
-   * editor open there, a picture that shows none of its drawing is warned
-   * of, since it will not count for the rule.
+   * The editor's state in the main window, with what is under `at`, once no
+   * save is running there. Save and close, and Save and next, write the
+   * file first, and only then close the editor or put the next drawing in
+   * it, so what the hand read while a save ran would not hold for what it
+   * sends next. A save that outlasts the hand's patience leaves it not
+   * knowing what the editor holds.
    */
-  async #shows(picture: string, clip: readonly number[] | undefined) {
-    if (this.#windowTitle !== null) return false;
-    const editor = await this.#editor(this.page, undefined);
-    const hidden = editor && hiddenDrawing(clip, editor);
-    if (hidden)
+  async #settled(at: Point | undefined): Promise<EditorState | null> {
+    let editor = await this.#editor(this.page, at);
+    for (let waited = 0; editor?.saving === true; waited += savePoll) {
+      if (waited >= this.patience)
+        throw new NotKnown(
+          `The editor was still saving after ${String(this.patience / 1000)} s, so what it holds is not known. Wait for the save, and end the next command with a look.`,
+        );
+      await pause(savePoll);
+      editor = await this.#editor(this.page, at);
+    }
+    return editor;
+  }
+
+  /**
+   * Takes a look or a shot, and says whether it shows the drawing: taken in
+   * the main window, of a part of it that holds the open drawing or some of
+   * it. The editor is read before the picture and again after it, as a save
+   * that an earlier key began can close it in between, which leaves a
+   * picture of the note. With an editor open there at either reading, a
+   * picture that is no look at its drawing is warned of, since it will not
+   * count for the rule. The hand reads no editor in another window, whose
+   * pictures show no drawing.
+   */
+  async #picture(action: LookAction | ShotAction): Promise<boolean> {
+    const main = this.#windowTitle === null;
+    const read = async () =>
+      main ? await this.#editor(this.page, undefined) : null;
+    const before = await read();
+    const image = await this.#take(this.page, action);
+    if (Math.max(image.width, image.height) > 2000)
+      console.error(
+        "Warning: %s is %dx%d px, over 2000 px on a side. Use clip or reduce scale.",
+        image.path,
+        image.width,
+        image.height,
+      );
+    this.results.push(image);
+    const after = await read();
+    const missed = missedDrawing(action.clip, before, after);
+    if (missed && (before ?? after))
       console.error(
         "Warning: %s is no look at the drawing, since %s.",
-        picture,
-        hidden,
+        image.path,
+        missed,
       );
-    return editor !== null && hidden === null;
+    return missed === null;
   }
 
   /** Why the rule of copying by eye refuses the action now, or null. */
@@ -989,12 +1034,12 @@ export class HandRun {
           : "click" in action
             ? action.click
             : undefined;
-      const input = pointer !== undefined || "key" in action;
       const at = pointer === "here" ? hand.state.at : pointer;
-      const opened =
-        input && this.#windowTitle === null
-          ? await this.#editor(this.page, at)
-          : null;
+      // Input to the main window, which the hand reads the editor around.
+      const input =
+        (pointer !== undefined || "key" in action) &&
+        this.#windowTitle === null;
+      const opened = input ? await this.#settled(at) : null;
       const refusal = opened && this.#refusal(action, opened);
       if (refusal) return refusal;
       let before = opened;
@@ -1009,8 +1054,29 @@ export class HandRun {
         !before.surface &&
         before.button === undefined;
       const observe = async () => {
-        if (!before) return;
-        const after = await this.#editor(this.page, at);
+        if (!input) return;
+        const after = await this.#settled(at);
+        // A press tells nothing of an editor that the hand had not read:
+        // one that opened as the pointer came, or another drawing that came
+        // by itself. If that holds strokes or a shape, the press may have
+        // drawn them, under no check and with nothing to count them by.
+        if (
+          pointer !== undefined &&
+          after !== null &&
+          after.id !== before?.id &&
+          (after.count > 0 || after.path) &&
+          !(before && commandOf(action, before) === "next")
+        ) {
+          this.polygon = after.polygon ? after.id : undefined;
+          this.dropped = undefined;
+          throw new NotKnown(
+            "The editor that took the pointer is not the one the hand had read, and it holds strokes or a shape: what of them the action drew is not known.",
+          );
+        }
+        if (!before) {
+          before = after;
+          return;
+        }
         const gesture = observeGesture(
           action,
           before,
@@ -1025,16 +1091,14 @@ export class HandRun {
         this.dropped = gesture.dropped;
         before = after;
       };
-      // What a picture shows is read as it is taken.
-      if ("look" in action || "shot" in action) {
-        const picture = "look" in action ? action.look : action.shot;
-        logged = { ...action, shows: await this.#shows(picture, action.clip) };
-      }
       try {
-        await this.#act(action, observe);
+        if ("look" in action || "shot" in action)
+          logged = { ...action, shows: await this.#picture(action) };
+        else await this.#act(action, observe);
         if (!("click" in action)) await observe();
       } catch (error) {
-        if (opened) this.#lost(action, drawn, error);
+        if (opened || error instanceof NotKnown)
+          this.#lost(action, drawn, error);
         throw error;
       }
       const { strokes, shapes, editorClosed } = drawn;
@@ -1061,7 +1125,8 @@ export class HandRun {
           ...(closing ? { editorClosed } : {}),
           ...(onDrawing ? { onDrawing } : {}),
         };
-      if (this.#windowTitle !== null && input && !(await this.page.exists()))
+      const sent = pointer !== undefined || "key" in action;
+      if (this.#windowTitle !== null && sent && !(await this.page.exists()))
         await this.#returnToMain(this.#windowTitle);
     } catch (error) {
       // A closing window can disappear before it acknowledges the input.
@@ -1101,20 +1166,13 @@ export class HandRun {
     );
   }
 
-  /** Carries out one action other than a label or a window. */
-  async #act(action: Action, afterPress: () => Promise<void>) {
+  /** Carries out one action other than a label, a window, or a picture. */
+  async #act(
+    action: Exclude<Action, LookAction | ShotAction>,
+    afterPress: () => Promise<void>,
+  ) {
     const { hand, page } = this;
-    if ("shot" in action || "look" in action) {
-      const image = await this.#take(page, action);
-      if (Math.max(image.width, image.height) > 2000)
-        console.error(
-          "Warning: %s is %dx%d px, over 2000 px on a side. Use clip or reduce scale.",
-          image.path,
-          image.width,
-          image.height,
-        );
-      this.results.push(image);
-    } else if ("move" in action) await hand.move(action.move);
+    if ("move" in action) await hand.move(action.move);
     else if ("wheel" in action) await hand.wheel(action.wheel, action.deltaY);
     else if ("click" in action)
       await hand.click(
