@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { Page, windowStatus } from "./support/cdp.ts";
-import { fontGuides } from "./pixels.mjs";
+import { fontGuides } from "./support/pixels.ts";
 
 function geometry() {
   const editor = document.querySelector(".inkline-editor");

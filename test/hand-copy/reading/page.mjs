@@ -33,7 +33,7 @@ import {
   position,
   savedSymbols,
   withMeasurement,
-} from "../pixels.mjs";
+} from "../support/pixels.ts";
 import { mulberry32, sampleSlots } from "../support/random.ts";
 
 const [command, argument, ...flags] = process.argv.slice(2);

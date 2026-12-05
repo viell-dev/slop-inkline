@@ -32,7 +32,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
-import { fontGuides, pictureMask } from "../pixels.mjs";
+import { fontGuides, pictureMask } from "../support/pixels.ts";
 import { Page } from "../support/cdp.ts";
 import { mulberry32, sampleSlots } from "../support/random.ts";
 
