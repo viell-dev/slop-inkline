@@ -30,10 +30,10 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { parseJson } from "../support/json.ts";
 import {
   newConditions,
   parseAnswers,
-  parseJson,
   parseRun,
   parseScoreKey,
   parseShot,

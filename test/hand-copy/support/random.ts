@@ -1,6 +1,8 @@
 // Seeded randomness, so that the same seed gives the same examples, layouts,
 // and packets on any machine.
 
+import { isRecord } from "./json.ts";
+
 /** A seeded generator whose state can be kept and later given as a seed. */
 export interface SeededRandom {
   /** The next number, from 0 up to 1. */
@@ -36,10 +38,6 @@ export interface SampleOptions<T> {
   seed?: number;
   /** Items that take a slot each whatever the seed. */
   include?: readonly T[];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** A sample as a plan or a layout gives it, its items checked by `isItem`. */

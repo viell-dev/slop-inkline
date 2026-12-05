@@ -1,7 +1,7 @@
 // The actions that hand.ts carries out, as an agent writes them in JSON, and
 // the checks that a parsed value is one.
 
-import { isRecord } from "./cdp.ts";
+import { isRecord } from "./json.ts";
 
 /** A point in window CSS pixels from the window's top left corner. */
 export type Point = [number, number];

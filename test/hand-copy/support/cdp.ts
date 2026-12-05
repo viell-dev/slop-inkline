@@ -2,6 +2,7 @@
 // what the tools wait for in it.
 
 import { setTimeout as pause } from "node:timers/promises";
+import { isRecord } from "./json.ts";
 
 /** A function sent to the page as its source text: see {@link Page.evaluate}. */
 // The parameters are never[] so that any function can stand in the list.
@@ -14,11 +15,6 @@ interface Target {
   url: string;
   title: string;
   webSocketDebuggerUrl: string;
-}
-
-/** Whether a value is an object, as JSON gives one, to read fields from. */
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isTarget(value: unknown): value is Target {

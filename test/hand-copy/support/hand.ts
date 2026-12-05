@@ -14,7 +14,8 @@ import {
   type Point,
   type Pointer,
 } from "./actions.ts";
-import { isRecord, Page, waitForScreen } from "./cdp.ts";
+import { Page, waitForScreen } from "./cdp.ts";
+import { isRecord } from "./json.ts";
 import {
   editorGestureState,
   observeGesture,

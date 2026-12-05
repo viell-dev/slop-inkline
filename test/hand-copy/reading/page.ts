@@ -74,7 +74,7 @@ import {
   savedSymbols,
   withMeasurement,
 } from "../support/pixels.ts";
-import { parseJson } from "../support/score-input.ts";
+import { parseJson } from "../support/json.ts";
 
 const usage = "usage: node page.ts layout|note|edit|condition|shoot …";
 const { values, positionals } = parseArgs({

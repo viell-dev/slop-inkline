@@ -1,4 +1,5 @@
 import path from "node:path";
+import { isRecord } from "./json.ts";
 
 interface PacketLine {
   label: string;
@@ -12,10 +13,6 @@ interface PacketOptions {
   readerDir: string;
   enlarged: number;
   sealed: boolean;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export function parsePacketLayout(

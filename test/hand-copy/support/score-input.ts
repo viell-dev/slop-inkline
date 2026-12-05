@@ -1,6 +1,7 @@
 // The parts of a reading run, key, capture and answer file that scoring reads.
 
 import path from "node:path";
+import { isRecord } from "./json.ts";
 
 export interface Condition {
   name: string;
@@ -84,10 +85,6 @@ interface LineAnswer {
 
 export type Answers = Map<string, LineAnswer>;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function hasValues<T>(
   value: unknown,
   is: (item: unknown) => item is T,
@@ -108,15 +105,6 @@ const isNumber = (value: unknown): value is number =>
 const optionalString = (value: unknown) =>
   value === undefined || isString(value);
 const optionalMetric = (value: unknown) => value == null || isNumber(value);
-
-export function parseJson(text: string, source: string): unknown {
-  try {
-    const value: unknown = JSON.parse(text);
-    return value;
-  } catch {
-    throw new Error(`${source} is not JSON`);
-  }
-}
 
 function isCondition(value: unknown): value is Condition {
   return (

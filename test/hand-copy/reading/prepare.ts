@@ -71,7 +71,7 @@ import {
   type PreparedKey,
 } from "../support/prepare.ts";
 import { mulberry32 } from "../support/random.ts";
-import { parseJson } from "../support/score-input.ts";
+import { parseJson } from "../support/json.ts";
 
 const usage = "usage: node prepare.ts similar|build|fonts …";
 const { values, positionals } = parseArgs({

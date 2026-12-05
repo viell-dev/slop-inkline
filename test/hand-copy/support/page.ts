@@ -3,7 +3,7 @@
 // records of a shot; and the functions it runs in Obsidian's window, which
 // write the note, set the conditions, find the lines, and read the pixels.
 
-import { isRecord } from "./cdp.ts";
+import { isRecord } from "./json.ts";
 import {
   position,
   type InkBox,

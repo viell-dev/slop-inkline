@@ -35,7 +35,8 @@
 
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { actionList } from "./support/actions.ts";
-import { isRecord, Page } from "./support/cdp.ts";
+import { Page } from "./support/cdp.ts";
+import { isRecord } from "./support/json.ts";
 import { HandRun, readState, statePath } from "./support/hand.ts";
 
 const logPath = process.env.HAND_LOG ?? "/out/hand-log.jsonl";

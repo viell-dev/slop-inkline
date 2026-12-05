@@ -6,7 +6,7 @@
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { isRecord } from "./cdp.ts";
+import { isRecord } from "./json.ts";
 import type { InkPolarity, pictureMask } from "./pixels.ts";
 import { parseSample, sampleSlots } from "./random.ts";
 import type { ScoreKey } from "./score-input.ts";

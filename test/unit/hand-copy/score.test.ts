@@ -1,9 +1,9 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseJson } from "../../hand-copy/support/json.ts";
 import {
   newConditions,
   parseAnswers,
-  parseJson,
   parseRun,
   parseScoreKey,
   parseShot,

@@ -2,7 +2,7 @@
 // it drew, which costs.ts counts to say what a symbol cost.
 
 import type { Action, Point } from "./actions.ts";
-import { isRecord } from "./cdp.ts";
+import { isRecord } from "./json.ts";
 
 /**
  * What the logger reads in the editor before and after input. Drafts include

@@ -5,7 +5,8 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { isRecord, type Page } from "./cdp.ts";
+import type { Page } from "./cdp.ts";
+import { isRecord } from "./json.ts";
 
 /** The SHA-256 of every file under a folder, by its path in it. */
 export async function fileHashes(
