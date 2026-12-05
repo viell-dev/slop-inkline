@@ -25,7 +25,7 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { Page } from "../support/cdp.ts";
-import { Hand } from "../hand.mjs";
+import { Hand } from "../support/hand.ts";
 import { picturePixels, savedSymbols } from "../support/pixels.ts";
 
 const [dir, ...flags] = process.argv.slice(2);

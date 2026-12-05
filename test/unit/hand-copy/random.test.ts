@@ -1,11 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { mulberry32, sampleSlots } from "../../hand-copy/support/random.ts";
+import {
+  mulberry32,
+  sampleSlots,
+  seededRandom,
+} from "../../hand-copy/support/random.ts";
 
 describe("mulberry32", () => {
   it("gives the same numbers for a seed on any machine", () => {
     const random = mulberry32(1);
     expect([random(), random(), random()]).toEqual([
       0.6270739405881613, 0.002735721180215478, 0.5274470399599522,
+    ]);
+  });
+});
+
+describe("seededRandom", () => {
+  it("gives mulberry32's numbers", () => {
+    const random = seededRandom(1);
+    const reference = mulberry32(1);
+    for (let i = 0; i < 5; i++) expect(random.next()).toBe(reference());
+  });
+
+  it("goes on with the same numbers from its state as a seed", () => {
+    const random = seededRandom(7);
+    random.next();
+    random.next();
+    const resumed = seededRandom(random.state());
+    expect([resumed.next(), resumed.next()]).toEqual([
+      random.next(),
+      random.next(),
     ]);
   });
 });

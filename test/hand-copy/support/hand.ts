@@ -1,0 +1,860 @@
+// A hand for an agent: pointer and key input sent to Obsidian over its
+// debugging port, as a person's mouse and keyboard would, screenshots, and
+// the run of a list of actions that hand.ts carries out.
+
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
+import {
+  parseAction,
+  type Action,
+  type Clip,
+  type HandSettings,
+  type Point,
+  type Pointer,
+} from "./actions.ts";
+import { isRecord, Page, waitForScreen } from "./cdp.ts";
+import {
+  editorGestureState,
+  observeGesture,
+  Recorder,
+  type EditorState,
+  type LogRecord,
+  type LoggedAction,
+} from "./log.ts";
+import { seededRandom, type SeededRandom } from "./random.ts";
+
+const modifierBits = { Alt: 1, Control: 2, Meta: 4, Shift: 8 };
+type Modifier = keyof typeof modifierBits;
+const modifierKeys: Record<Modifier, number> = {
+  Alt: 18,
+  Control: 17,
+  Meta: 91,
+  Shift: 16,
+};
+
+const isModifier = (name: string): name is Modifier =>
+  Object.hasOwn(modifierBits, name);
+
+/** A key with a name, as the protocol wants it. */
+interface NamedKey {
+  code: string;
+  vk: number;
+  key?: string;
+  text?: string;
+}
+
+const namedKeys: Partial<Record<string, NamedKey>> = {
+  Enter: { code: "Enter", vk: 13, text: "\r" },
+  Escape: { code: "Escape", vk: 27 },
+  Backspace: { code: "Backspace", vk: 8 },
+  Delete: { code: "Delete", vk: 46 },
+  Tab: { code: "Tab", vk: 9 },
+  End: { code: "End", vk: 35 },
+  Home: { code: "Home", vk: 36 },
+  ArrowLeft: { code: "ArrowLeft", vk: 37 },
+  ArrowUp: { code: "ArrowUp", vk: 38 },
+  ArrowRight: { code: "ArrowRight", vk: 39 },
+  ArrowDown: { code: "ArrowDown", vk: 40 },
+  Space: { code: "Space", vk: 32, key: " ", text: " " },
+  Minus: { code: "Minus", vk: 189, key: "-", text: "-" },
+  Plus: { code: "Equal", vk: 187, key: "+", text: "+" },
+};
+
+/** A key and its modifiers, as the protocol's key events give them. */
+export interface KeyPress {
+  modifiers: Modifier[];
+  key: string;
+  code: string;
+  vk: number;
+  /** What the key types, where it types something. */
+  text: string | undefined;
+}
+
+/** Reads a key with its modifiers, such as `Mod+Shift+Z`. */
+export function parseKey(combo: string): KeyPress {
+  const parts = combo.split("+");
+  const name = parts.pop() ?? "";
+  const modifiers: Modifier[] = [];
+  for (const part of parts) {
+    const modifier = part === "Mod" || part === "Ctrl" ? "Control" : part;
+    if (!isModifier(modifier)) throw new Error(`no modifier ${part}`);
+    modifiers.push(modifier);
+  }
+  const named = namedKeys[name];
+  const letter = name.length === 1;
+  if (named === undefined && !letter) throw new Error(`no key ${name}`);
+  const shifted = modifiers.includes("Shift");
+  const key =
+    named?.key ??
+    (letter ? (shifted ? name.toUpperCase() : name.toLowerCase()) : name);
+  const upper = name.toUpperCase();
+  const code =
+    named?.code ??
+    (/[A-Z]/.test(upper)
+      ? `Key${upper}`
+      : /[0-9]/.test(upper)
+        ? `Digit${upper}`
+        : "");
+  const vk = named?.vk ?? upper.charCodeAt(0);
+  // Text only where the key alone would type something.
+  const plain = modifiers.every((modifier) => modifier === "Shift");
+  const text = plain ? (named?.text ?? (letter ? key : undefined)) : undefined;
+  // In the order the protocol's bits go, as the keys go down.
+  const order = Object.keys(modifierBits).filter(isModifier);
+  return {
+    modifiers: order.filter((modifier) => modifiers.includes(modifier)),
+    key,
+    code,
+    vk,
+    text,
+  };
+}
+
+/** What carries over from one run of the hand to the next. */
+export interface HandState {
+  at: Point;
+  speed: number;
+  wobble: number;
+  /** The random generator's state, as a seed. */
+  random: number;
+}
+
+export class Hand {
+  #page: Page;
+  #at: Point = [0, 0];
+  #modifiers = 0;
+  #speed = 600;
+  #wobble = 0;
+  #random: SeededRandom = seededRandom(1);
+
+  constructor(page: Page) {
+    this.#page = page;
+  }
+
+  /** Sends what follows to another window's page. */
+  use(page: Page): void {
+    this.#page = page;
+  }
+
+  set({ speed, wobble, seed }: HandSettings): void {
+    if (speed !== undefined) this.#speed = speed;
+    if (wobble !== undefined) this.#wobble = wobble;
+    if (seed !== undefined) this.#random = seededRandom(seed);
+  }
+
+  /** What carries over to the next run. */
+  get state(): HandState {
+    return {
+      at: this.#at,
+      speed: this.#speed,
+      wobble: this.#wobble,
+      random: this.#random.state(),
+    };
+  }
+
+  restore({ at, speed, wobble, random }: Partial<HandState>): void {
+    if (at !== undefined) this.#at = at;
+    this.set({
+      ...(speed === undefined ? {} : { speed }),
+      ...(wobble === undefined ? {} : { wobble }),
+      ...(random === undefined ? {} : { seed: random }),
+    });
+  }
+
+  async #mouse(type: string, [x, y]: Point, extra: object = {}) {
+    await this.#page.send("Input.dispatchMouseEvent", {
+      type,
+      x,
+      y,
+      modifiers: this.#modifiers,
+      pointerType: "mouse",
+      ...extra,
+    });
+    this.#at = [x, y];
+  }
+
+  /**
+   * Moves the pointer along a path, from where it is through each point, in
+   * steps about 8 ms apart, at the hand's speed, slower at the start and the
+   * end, as a hand moves. With wobble, the hand drifts off the path by up to
+   * about that many pixels, slowly, as a function of the distance it has
+   * gone, so that a curve given as many short pieces wobbles as much as one
+   * long piece, and it ends only as near its last point as the drift lets it.
+   * The drift grows over the first 60 pixels, so that a short move, as a hand
+   * nudging the pointer, lands nearly where it means to. `onPiece` is called
+   * with each point's index as the hand sets off towards it.
+   */
+  async #travel(
+    points: readonly Point[],
+    held: boolean,
+    onPiece?: (index: number) => Promise<void>,
+  ) {
+    if (points.length === 0) return;
+    const route: Point[] = [this.#at, ...points];
+    const corner = (index: number): Point => route[index] ?? this.#at;
+    const lengths = [0];
+    for (let index = 1; index < route.length; index++) {
+      const [x0, y0] = corner(index - 1);
+      const [x1, y1] = corner(index);
+      lengths.push((lengths[index - 1] ?? 0) + Math.hypot(x1 - x0, y1 - y0));
+    }
+    const lengthAt = (index: number) => lengths[index] ?? 0;
+    const length = lengthAt(lengths.length - 1);
+    const steps = Math.max(1, Math.round((length / this.#speed) * 125));
+    // A slow drift on each axis: a few waves along the distance gone, of
+    // random phase and wavelength, rather than noise at every step, which a
+    // hand's weight smooths out.
+    const waves = [0, 1].map(() =>
+      [0, 1, 2].map(() => ({
+        phase: this.#random.next() * Math.PI * 2,
+        wavelength: 80 + this.#random.next() * 240,
+        size: (this.#random.next() - 0.5) * 2 * 0.6,
+      })),
+    );
+    const drift = (distance: number) => {
+      const ramp = Math.min(1, distance / 60);
+      return waves.map(
+        (axis) =>
+          this.#wobble *
+          ramp *
+          axis.reduce(
+            (sum, wave) =>
+              sum +
+              wave.size *
+                Math.sin(
+                  wave.phase + (distance / wave.wavelength) * Math.PI * 2,
+                ),
+            0,
+          ),
+      );
+    };
+    const pointAt = (distance: number) => {
+      let piece = 1;
+      while (piece < lengths.length - 1 && lengthAt(piece) < distance) piece++;
+      const span = lengthAt(piece) - lengthAt(piece - 1);
+      const t = span === 0 ? 1 : (distance - lengthAt(piece - 1)) / span;
+      const [x0, y0] = corner(piece - 1);
+      const [x1, y1] = corner(piece);
+      const at: Point = [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+      return { piece, at };
+    };
+    let piece = 0;
+    for (let step = 1; step <= steps; step++) {
+      const t = step / steps;
+      // Slow in, slow out.
+      const distance = length * t * t * (3 - 2 * t);
+      const here = pointAt(distance);
+      // Every point is passed, and each piece announced, even a short one
+      // that a step jumps over.
+      while (piece < here.piece) {
+        piece++;
+        await onPiece?.(piece);
+      }
+      const [dx = 0, dy = 0] = drift(distance);
+      await this.#mouse(
+        "mouseMoved",
+        [here.at[0] + dx, here.at[1] + dy],
+        held ? { button: "left", buttons: 1 } : { button: "none", buttons: 0 },
+      );
+      await pause(8);
+    }
+    while (piece < points.length) {
+      piece++;
+      await onPiece?.(piece);
+    }
+  }
+
+  async #glide(to: Point, held: boolean) {
+    await this.#travel([to], held);
+  }
+
+  async move(to: Point): Promise<void> {
+    await this.#glide(to, false);
+  }
+
+  async wheel(at: Point, deltaY: number): Promise<void> {
+    await this.move(at);
+    await this.#mouse("mouseWheel", this.#at, { deltaX: 0, deltaY });
+    await pause(150);
+  }
+
+  async clipboard(file: string): Promise<void> {
+    await this.#page.evaluate(
+      ({ file }: { file: string }) => {
+        const { clipboard, nativeImage } = window.require("electron");
+        const image = nativeImage.createFromPath(file);
+        if (image.isEmpty()) throw new Error(`no picture at ${file}`);
+        clipboard.writeImage(image);
+      },
+      { file },
+    );
+  }
+
+  async click(
+    at: Pointer,
+    count = 1,
+    afterPress?: () => Promise<void>,
+    shift = false,
+  ): Promise<void> {
+    if (at !== "here") await this.#glide(at, false);
+    for (let press = 1; press <= count; press++) {
+      await this.#shift(shift);
+      try {
+        await this.#mouse("mousePressed", this.#at, {
+          button: "left",
+          buttons: 1,
+          clickCount: press,
+        });
+        await pause(40);
+        await this.#mouse("mouseReleased", this.#at, {
+          button: "left",
+          buttons: 0,
+          clickCount: press,
+        });
+      } finally {
+        await this.#shift(false);
+      }
+      await pause(60);
+      if (afterPress) await afterPress();
+    }
+  }
+
+  async #shift(down: boolean) {
+    const held = (this.#modifiers & modifierBits.Shift) !== 0;
+    if (down === held) return;
+    this.#modifiers ^= modifierBits.Shift;
+    await this.#page.send("Input.dispatchKeyEvent", {
+      type: down ? "rawKeyDown" : "keyUp",
+      key: "Shift",
+      code: "ShiftLeft",
+      windowsVirtualKeyCode: 16,
+      modifiers: this.#modifiers,
+    });
+    await pause(20);
+  }
+
+  /**
+   * Presses at the first point, moves through the rest, and lets go at the
+   * last. `shift`, if given, says for each point whether Shift is down when
+   * the pointer gets there; it is up again afterwards.
+   */
+  async stroke(
+    points: readonly [Pointer, ...Point[]],
+    shift: readonly boolean[] = [],
+  ): Promise<void> {
+    const [first, ...rest] = points;
+    // "here" presses where the pointer is, as after hovering to look.
+    if (first !== "here") await this.#glide(first, false);
+    await this.#shift(shift[0] === true);
+    await pause(30);
+    await this.#mouse("mousePressed", this.#at, {
+      button: "left",
+      buttons: 1,
+      clickCount: 1,
+    });
+    await pause(30);
+    // One movement through every point, so that the drift runs on across
+    // them; Shift is set for each point as the hand sets off towards it.
+    await this.#travel(rest, true, async (index) => {
+      await this.#shift(shift[index] === true);
+    });
+    await pause(30);
+    await this.#mouse("mouseReleased", this.#at, {
+      button: "left",
+      buttons: 0,
+      clickCount: 1,
+    });
+    await this.#shift(false);
+    await pause(60);
+  }
+
+  async key(combo: string): Promise<void> {
+    const { modifiers, key, code, vk, text } = parseKey(combo);
+    for (const modifier of modifiers) {
+      this.#modifiers |= modifierBits[modifier];
+      await this.#page.send("Input.dispatchKeyEvent", {
+        type: "rawKeyDown",
+        key: modifier,
+        code: `${modifier}Left`,
+        windowsVirtualKeyCode: modifierKeys[modifier],
+        modifiers: this.#modifiers,
+      });
+    }
+    await this.#page.send("Input.dispatchKeyEvent", {
+      type: text === undefined ? "rawKeyDown" : "keyDown",
+      key,
+      code,
+      windowsVirtualKeyCode: vk,
+      modifiers: this.#modifiers,
+      ...(text === undefined ? {} : { text, unmodifiedText: text }),
+    });
+    await pause(30);
+    await this.#page.send("Input.dispatchKeyEvent", {
+      type: "keyUp",
+      key,
+      code,
+      windowsVirtualKeyCode: vk,
+      modifiers: this.#modifiers,
+    });
+    for (const modifier of [...modifiers].reverse()) {
+      this.#modifiers &= ~modifierBits[modifier];
+      await this.#page.send("Input.dispatchKeyEvent", {
+        type: "keyUp",
+        key: modifier,
+        code: `${modifier}Left`,
+        windowsVirtualKeyCode: modifierKeys[modifier],
+        modifiers: this.#modifiers,
+      });
+    }
+    await pause(60);
+  }
+
+  async type(text: string): Promise<void> {
+    for (const character of text) {
+      await this.#page.send("Input.insertText", { text: character });
+      await pause(25);
+    }
+  }
+}
+
+/**
+ * Runs in the page: crops a window's screenshot and enlarges it, pixel by
+ * pixel, and with `step`, puts rulers in a margin around it whose numbers are
+ * the window's coordinates.
+ */
+async function crop({
+  base64,
+  clip,
+  scale,
+  step,
+}: {
+  base64: string;
+  clip: Clip;
+  scale: number;
+  step: number | undefined;
+}): Promise<string> {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const bitmap = await createImageBitmap(new Blob([bytes]));
+  const [x0, y0, width, height] = clip;
+  const ratio = devicePixelRatio;
+  const margin = step === undefined ? 0 : 40;
+  const innerWidth = Math.round(width * ratio * scale);
+  const innerHeight = Math.round(height * ratio * scale);
+  const canvas = new OffscreenCanvas(
+    innerWidth + margin * 2,
+    innerHeight + margin * 2,
+  );
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("No 2D context to crop a screenshot");
+  context.fillStyle = "#fff8d0";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingEnabled = false;
+  context.drawImage(
+    bitmap,
+    x0 * ratio,
+    y0 * ratio,
+    width * ratio,
+    height * ratio,
+    margin,
+    margin,
+    innerWidth,
+    innerHeight,
+  );
+  if (step !== undefined) {
+    context.strokeStyle = "#000";
+    context.fillStyle = "#000";
+    context.lineWidth = 1;
+    context.font = "11px sans-serif";
+    const right = margin + innerWidth;
+    const bottom = margin + innerHeight;
+    const tick = (major: boolean) => (major ? 14 : 7);
+    for (let x = Math.ceil(x0 / step) * step; x <= x0 + width; x += step) {
+      // A tick marks the middle of its pixel.
+      const at = Math.round(margin + (x + 0.5 - x0) * ratio * scale) + 0.5;
+      const major = x % (step * 5) === 0;
+      context.beginPath();
+      context.moveTo(at, margin - tick(major));
+      context.lineTo(at, margin);
+      context.moveTo(at, bottom);
+      context.lineTo(at, bottom + tick(major));
+      context.stroke();
+      if (major) {
+        context.textAlign = "center";
+        context.textBaseline = "alphabetic";
+        context.fillText(String(x), at, margin - 17);
+        context.textBaseline = "top";
+        context.fillText(String(x), at, bottom + 17);
+      }
+    }
+    for (let y = Math.ceil(y0 / step) * step; y <= y0 + height; y += step) {
+      const at = Math.round(margin + (y + 0.5 - y0) * ratio * scale) + 0.5;
+      const major = y % (step * 5) === 0;
+      context.beginPath();
+      context.moveTo(margin - tick(major), at);
+      context.lineTo(margin, at);
+      context.moveTo(right, at);
+      context.lineTo(right + tick(major), at);
+      context.stroke();
+      if (major) {
+        context.textBaseline = "middle";
+        context.textAlign = "right";
+        context.fillText(String(y), margin - 2, at);
+        context.textAlign = "left";
+        context.fillText(String(y), right + 2, at);
+      }
+    }
+  }
+  const blob = await canvas.convertToBlob({ type: "image/png" });
+  const data = new Uint8Array(await blob.arrayBuffer());
+  let text = "";
+  for (const byte of data) text += String.fromCharCode(byte);
+  return btoa(text);
+}
+
+export interface CaptureOptions {
+  clip?: Clip | undefined;
+  scale?: number | undefined;
+  step?: number | undefined;
+}
+
+/**
+ * A screenshot of the window, or of a part of it, enlarged, as PNG in
+ * base64. The part is cut from a whole screenshot, as the protocol's own
+ * clip and scale render the page again at another size, which loses the
+ * brush's circle and moves it.
+ */
+export async function capture(
+  page: Page,
+  { clip, scale = 1, step }: CaptureOptions = {},
+): Promise<string> {
+  const reply = await page.send("Page.captureScreenshot", { format: "png" });
+  if (!isRecord(reply) || typeof reply.data !== "string")
+    throw new Error("Page.captureScreenshot gave no picture");
+  const { data } = reply;
+  if (clip === undefined) {
+    if (scale === 1 && step === undefined) return data;
+    clip = await page.evaluate((): Clip => [0, 0, innerWidth, innerHeight]);
+  }
+  return page.evaluate(crop, { base64: data, clip, scale, step });
+}
+
+/** A picture written to a file. */
+export interface Shot {
+  path: string;
+  width: number;
+  height: number;
+}
+
+/** Writes a screenshot, or with `look`, a ruled one, to its file. */
+export async function shot(
+  page: Page,
+  {
+    shot,
+    look,
+    clip,
+    scale,
+    step = 10,
+  }: {
+    shot?: string;
+    look?: string;
+    clip?: Clip;
+    scale?: number;
+    step?: number;
+  },
+): Promise<Shot> {
+  const file = shot ?? look;
+  if (file === undefined) throw new Error("A shot needs a file");
+  const data = await capture(page, {
+    clip,
+    scale: scale ?? (look === undefined ? 1 : 2),
+    step: look === undefined ? undefined : step,
+  });
+  await mkdir(path.dirname(file), { recursive: true });
+  const png = Buffer.from(data, "base64");
+  await writeFile(file, png);
+  // PNG stores the width and height in the first chunk, IHDR.
+  return {
+    path: file,
+    width: png.readUInt32BE(16),
+    height: png.readUInt32BE(20),
+  };
+}
+
+/** Where hand.ts keeps the hand's state between runs. */
+export function statePath(): string {
+  return process.env.HAND_STATE ?? "/tmp/hand-state.json";
+}
+
+/** The state kept between runs: the hand's, and the log's. */
+export interface SavedState extends Partial<HandState> {
+  label?: string | null;
+  note?: string;
+  /** The draft whose polygon is still open. */
+  polygon?: string;
+}
+
+/** Keeps what the saved state holds of the right type, and drops the rest. */
+export function parseState(value: unknown): SavedState | null {
+  if (!isRecord(value)) return null;
+  const { at, speed, wobble, random, label, note, polygon } = value;
+  const number = (field: unknown) =>
+    typeof field === "number" && Number.isFinite(field);
+  return {
+    ...(Array.isArray(at) && at.length === 2 && at.every(number)
+      ? { at: [Number(at[0]), Number(at[1])] }
+      : {}),
+    ...(typeof speed === "number" && number(speed) ? { speed } : {}),
+    ...(typeof wobble === "number" && number(wobble) ? { wobble } : {}),
+    ...(typeof random === "number" && number(random) ? { random } : {}),
+    ...(label === null || typeof label === "string" ? { label } : {}),
+    ...(typeof note === "string" ? { note } : {}),
+    ...(typeof polygon === "string" ? { polygon } : {}),
+  };
+}
+
+export async function readState(): Promise<SavedState | null> {
+  try {
+    return parseState(JSON.parse(await readFile(statePath(), "utf8")));
+  } catch (error) {
+    if (!isRecord(error) || error.code !== "ENOENT") throw error;
+    return null;
+  }
+}
+
+/** Moves the pointer at once, and keeps where it is for the hand. */
+export async function movePointer(page: Page, at: Point): Promise<void> {
+  const state = await readState();
+  const hand = new Hand(page);
+  await page.send("Input.dispatchMouseEvent", {
+    type: "mouseMoved",
+    x: at[0],
+    y: at[1],
+  });
+  await writeFile(statePath(), JSON.stringify({ ...hand.state, ...state, at }));
+}
+
+/** What a `window` action or a closing window reports. */
+interface WindowResult {
+  window: string;
+  width: number;
+  height: number;
+  closed?: string;
+}
+
+/**
+ * One run of the hand: carries out actions in order, in the main window or
+ * the one a `window` action chose, and records what they did for the log.
+ * `page` is the window in use, which the caller closes at the end.
+ */
+export class HandRun {
+  page: Page;
+  readonly hand: Hand;
+  readonly recorder: Recorder;
+  readonly results: unknown[] = [];
+  /** The draft whose polygon is still open. */
+  polygon: string | undefined;
+  /** The title the hand's window starts with, or null for the main window. */
+  #windowTitle: string | null = null;
+
+  constructor(page: Page, state: SavedState | null) {
+    this.page = page;
+    this.hand = new Hand(page);
+    if (state) this.hand.restore(state);
+    this.recorder = new Recorder(state?.label ?? null, state?.note ?? "");
+    this.polygon = state?.polygon;
+  }
+
+  /** What carries over to the next run. */
+  get state(): SavedState {
+    return {
+      ...this.hand.state,
+      label: this.recorder.label,
+      note: this.recorder.note,
+      ...(this.polygon === undefined ? {} : { polygon: this.polygon }),
+    };
+  }
+
+  /** Ends the run's last record and gives every record of the run. */
+  finish(): LogRecord[] {
+    this.recorder.record();
+    return this.recorder.records;
+  }
+
+  /** Points the hand at a window once it is there. */
+  async #useWindow(title: string | null, timeout = 5000) {
+    const deadline = Date.now() + timeout;
+    for (;;) {
+      try {
+        const next = await Page.open(title ?? undefined);
+        this.page.close();
+        this.page = next;
+        this.hand.use(next);
+        this.#windowTitle = title;
+        return;
+      } catch (error) {
+        if (Date.now() > deadline) throw error;
+        await pause(100);
+      }
+    }
+  }
+
+  async #windowResult(closed?: string): Promise<WindowResult> {
+    return {
+      window: this.#windowTitle ?? "main",
+      ...(await this.page.evaluate(() => ({
+        width: innerWidth,
+        height: innerHeight,
+      }))),
+      ...(closed ? { closed } : {}),
+    };
+  }
+
+  async #returnToMain(closed: string) {
+    await this.#useWindow(null);
+    // Let the window manager retile before reporting the main window size.
+    await pause(250);
+    this.results.push(await this.#windowResult(closed));
+  }
+
+  /** Carries out the actions, each checked as it comes. */
+  async perform(actions: readonly unknown[]): Promise<void> {
+    for (const value of actions) await this.#perform(parseAction(value));
+  }
+
+  async #perform(action: Action): Promise<void> {
+    const { recorder, hand } = this;
+    if ("label" in action) {
+      if (recorder.busy) recorder.record();
+      recorder.label = action.label;
+      recorder.note = action.note ?? "";
+      recorder.restart();
+      recorder.add(action);
+      return;
+    }
+    if ("window" in action) {
+      const title =
+        action.window === null || action.window === "main"
+          ? null
+          : action.window;
+      await this.#useWindow(title, action.timeout);
+      this.results.push(await this.#windowResult());
+      recorder.add(action);
+      return;
+    }
+    const windowTitle = this.#windowTitle;
+    if (windowTitle !== null && !(await this.page.exists()))
+      await this.#returnToMain(windowTitle);
+    let logged: LoggedAction = action;
+    try {
+      const pointer =
+        "stroke" in action
+          ? action.stroke[0]
+          : "click" in action
+            ? action.click
+            : undefined;
+      const input = pointer !== undefined || "key" in action;
+      const at = pointer === "here" ? hand.state.at : pointer;
+      let before: EditorState | null =
+        input && this.#windowTitle === null
+          ? await this.page.evaluate(editorGestureState, at)
+          : null;
+      // What the input drew, which each look at the editor adds to.
+      const drawn = {
+        strokes: Number(
+          "stroke" in action && (!before || (!before.shape && before.surface)),
+        ),
+        shapes: 0,
+        editorClosed: false,
+      };
+      // A click on the drawing places ink; one elsewhere sets something up.
+      const onDrawing = "click" in action && Boolean(before?.surface);
+      const observe = async () => {
+        if (!before) return;
+        const after = await this.page.evaluate(editorGestureState, at);
+        const gesture = observeGesture(action, before, after, this.polygon);
+        drawn.strokes += gesture.strokes;
+        drawn.shapes += gesture.shapes;
+        drawn.editorClosed ||= gesture.editorClosed;
+        this.polygon = gesture.polygon;
+        before = after;
+      };
+      await this.#act(action, observe);
+      if (!("click" in action)) await observe();
+      const { strokes, shapes, editorClosed } = drawn;
+      if (strokes || shapes || editorClosed || onDrawing || "stroke" in action)
+        logged = {
+          ...action,
+          strokes,
+          shapes,
+          ...(editorClosed ? { editorClosed } : {}),
+          ...(onDrawing ? { onDrawing } : {}),
+        };
+      if (this.#windowTitle !== null && input && !(await this.page.exists()))
+        await this.#returnToMain(this.#windowTitle);
+    } catch (error) {
+      // A closing window can disappear before it acknowledges the input.
+      const title = this.#windowTitle;
+      if (title === null || (await this.page.exists())) throw error;
+      await this.#returnToMain(title);
+    }
+    recorder.add(logged);
+  }
+
+  /** Carries out one action other than a label or a window. */
+  async #act(action: Action, afterPress: () => Promise<void>) {
+    const { hand, page } = this;
+    if ("shot" in action || "look" in action) {
+      const image = await shot(page, action);
+      if (Math.max(image.width, image.height) > 2000)
+        console.error(
+          "Warning: %s is %dx%d px, over 2000 px on a side. Use clip or reduce scale.",
+          image.path,
+          image.width,
+          image.height,
+        );
+      this.results.push(image);
+    } else if ("move" in action) await hand.move(action.move);
+    else if ("wheel" in action) await hand.wheel(action.wheel, action.deltaY);
+    else if ("click" in action) {
+      const at = action.click === "here" ? hand.state.at : action.click;
+      const undoButton = await page.evaluate(
+        ([x, y]: Point) =>
+          Boolean(
+            document
+              .elementFromPoint(x, y)
+              ?.closest('button[data-inkline-button="undo"]:not(:disabled)'),
+          ),
+        at,
+      );
+      await hand.click(
+        action.click,
+        action.count,
+        afterPress,
+        action.shift === true,
+      );
+      if (undoButton) this.recorder.undoButton(action.count ?? 1);
+    } else if ("stroke" in action)
+      await hand.stroke(action.stroke, action.shift);
+    else if ("key" in action) await hand.key(action.key);
+    else if ("type" in action) await hand.type(action.type);
+    else if ("waitFor" in action)
+      this.results.push(
+        await waitForScreen(page, action.waitFor, action.timeout),
+      );
+    else if ("wait" in action) await pause(action.wait);
+    else if ("hand" in action) hand.set(action.hand);
+    else if ("clipboard" in action) await hand.clipboard(action.clipboard);
+    else if ("drop" in action) {
+      const [x, y] = action.at;
+      const data = { items: [], files: [action.drop], dragOperationsMask: 1 };
+      await hand.move([x, y]);
+      for (const type of ["dragEnter", "dragOver", "drop"]) {
+        await page.send("Input.dispatchDragEvent", { type, x, y, data });
+        await pause(60);
+      }
+    } else if ("eval" in action) {
+      this.results.push(await page.evaluate(action.eval));
+    }
+  }
+}
