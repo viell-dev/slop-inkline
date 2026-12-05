@@ -15,9 +15,8 @@
 //   slots.tsv      each symbol and control character in each condition:
 //                  what it is, what each reader took it for, how sure, and
 //                  the measurements
-//   summary.md     per condition: the symbols read, the controls read, and
-//                  how far readers agree; per set and condition; and which
-//                  measurements tell the misread symbols from the read ones
+//   summary.md     scoring and control counts by condition, set and reader,
+//                  miscounts, repeated copies, and sureness
 // Both contain answers from the key: keep them private.
 
 import {

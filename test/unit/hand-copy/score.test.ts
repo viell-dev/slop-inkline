@@ -93,6 +93,44 @@ function slots(tsv: string) {
 }
 
 describe("scoreReading", () => {
+  it("ends the summary after sureness while retaining slot measurements and repeated copies", () => {
+    const right = reader("right", [1, 2, 0, 3, 1]);
+    const wrong = reader("wrong", [1, 1, 0, 3, 2]);
+    const result = scoreReading(key, [
+      { condition, shot, readers: [right, wrong] },
+    ]);
+    expect(result.summary).not.toMatch(
+      /Descriptive only|Reader agreement|Kappa|AUC|What the measurements predict/,
+    );
+    expect(result.summary).toContain(
+      "| base | A | hand | letter | A1 | arc | 1 | 1 | 2 |",
+    );
+    expect(
+      result.summary.endsWith(
+        [
+          "## Sureness",
+          "",
+          "| Sure (1–5) | Right | Answers |",
+          "| --- | --- | --- |",
+          "| 1 | 0 | 0 |",
+          "| 2 | 0 | 0 |",
+          "| 3 | 0 | 0 |",
+          "| 4 | 4 | 6 |",
+          "| 5 | 0 | 0 |",
+          "",
+          "",
+        ].join("\n"),
+      ),
+    ).toBe(true);
+    expect(slots(result.slots)[0]).toMatchObject({
+      inkHeight: "8",
+      perX: "1",
+      perCap: "0.80",
+      median: "1",
+      taken: "= =",
+    });
+  });
+
   it("names symbol and distractor candidates that reuse the same filename or sheet number", () => {
     const duplicate = parseScoreKey(
       {

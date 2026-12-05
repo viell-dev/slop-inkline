@@ -90,32 +90,6 @@ function distance(a: string, b: string): number {
   return row.at(-1) ?? 0;
 }
 
-/** Fleiss' kappa for items each rated by the same number of readers. */
-function fleiss(items: number[][]): number | null {
-  const rated = items.filter((answers) => answers.length > 1);
-  const first = rated[0];
-  if (first === undefined) return null;
-  const n = first.length;
-  const totals = new Map<number, number>();
-  let agreement = 0;
-  for (const answers of rated) {
-    const counts = new Map<number, number>();
-    for (const answer of answers) {
-      counts.set(answer, (counts.get(answer) ?? 0) + 1);
-      totals.set(answer, (totals.get(answer) ?? 0) + 1);
-    }
-    let pairs = 0;
-    for (const count of counts.values()) pairs += count * (count - 1);
-    agreement += pairs / (n * (n - 1));
-  }
-  const observed = agreement / rated.length;
-  let expected = 0;
-  for (const count of totals.values()) {
-    expected += (count / (rated.length * n)) ** 2;
-  }
-  return expected === 1 ? 1 : (observed - expected) / (1 - expected);
-}
-
 function tally(
   groups: Map<string, Group>,
   fields: (string | undefined)[],
@@ -161,7 +135,6 @@ function scoreCondition(
     absent: new Map<string, Group>(),
     clear: new Map<string, Group>(),
     repeated: new Map<string, Group>(),
-    agreement: new Map<string, number[][]>(),
     unshownControls: new Map<string, string>(),
   };
   const repeats = new Map<string, (Answer | null)[][]>();
@@ -242,11 +215,6 @@ function scoreCondition(
       const byReader = scoring.map(({ given }) => given?.[slot] ?? null);
       const answers = byReader.filter((answer) => answer !== null);
       const right = answers.filter(({ n }) => n === truth).length;
-      const ratings = summary.agreement.get(set ? setName : "Font") ?? [];
-      const numbers = answers.map(({ n }) => n);
-      if (numbers.length === readers.length && numbers.every((n) => n !== null))
-        ratings.push(numbers);
-      summary.agreement.set(set ? setName : "Font", ratings);
       if (set === undefined) {
         summary.control.right += right;
         summary.control.all += answers.length;
@@ -441,60 +409,7 @@ function summaryLines(
   itemCounts: Cell[][],
   conditionSummaries: ReturnType<typeof scoreCondition>["summary"][],
 ): string[] {
-  // Which measurements tell misread symbols from read ones: for each, the
-  // chance that a misread symbol's value is below a read one's (an AUC; 0.5
-  // says nothing, near 1 says misread symbols measure low, near 0 high).
   const symbolRows = rows.filter((row) => row.role === "symbol");
-  const measures: (keyof Pick<
-    SlotRow,
-    | "inkHeight"
-    | "perCap"
-    | "thinnest"
-    | "expectedThinnest"
-    | "median"
-    | "weight"
-    | "coverage"
-    | "faint"
-    | "contrast"
-    | "expectedHole"
-  >)[] = [
-    "inkHeight",
-    "perCap",
-    "thinnest",
-    "expectedThinnest",
-    "median",
-    "weight",
-    "coverage",
-    "faint",
-    "contrast",
-    "expectedHole",
-  ];
-  const predictors = measures.map((measure) => {
-    const read: number[] = [];
-    const misread: number[] = [];
-    for (const row of symbolRows) {
-      const value = row[measure];
-      if (value === null || value === undefined || Number.isNaN(value))
-        continue;
-      for (const [right] of row.sureRight) (right ? read : misread).push(value);
-    }
-    let below = 0;
-    for (const a of misread) {
-      for (const b of read) below += a < b ? 1 : a === b ? 0.5 : 0;
-    }
-    const mean = (list: number[]) =>
-      list.length === 0 ? null : list.reduce((s, v) => s + v, 0) / list.length;
-    return {
-      measure,
-      auc:
-        read.length === 0 || misread.length === 0
-          ? null
-          : below / (read.length * misread.length),
-      read: mean(read),
-      misread: mean(misread),
-      answers: read.length + misread.length,
-    };
-  });
 
   // Sureness against being right: a reader that is sure and wrong is worse
   // than one that says it cannot tell.
@@ -656,48 +571,6 @@ function summaryLines(
     ...table(
       ["Sure (1–5)", "Right", "Answers"],
       calibration.map((c) => [c.sure, c.right, c.all]),
-    ),
-    "## Descriptive only",
-    "",
-    "### Reader agreement",
-    "",
-    ...table(
-      ["Condition", "Sheet", "Kappa", "Unanimous", "Rated slots"],
-      conditionSummaries.flatMap((summary) =>
-        Array.from(summary.agreement, ([sheet, answers]) => {
-          const rated = answers.filter((item) => item.length > 1);
-          return [
-            summary.name,
-            sheet,
-            fleiss(rated)?.toFixed(2) ?? "–",
-            rated.filter((item) => item.every((n) => n === item[0])).length,
-            rated.length,
-          ];
-        }),
-      ),
-    ),
-    "### What the measurements predict",
-    "",
-    "AUC is the chance that a misread answer's symbol measures lower than a",
-    "read one's, with ties counting half. Near 1, misread symbols measure low.",
-    "Near 0, they measure high. At 0.5, the groups are tied on average.",
-    "",
-    tableRow([
-      "Measure",
-      "AUC",
-      "Mean when read",
-      "Mean when misread",
-      "Answers",
-    ]),
-    tableRow(["---", "---", "---", "---", "---"]),
-    ...predictors.map((p) =>
-      tableRow([
-        p.measure,
-        p.auc === null ? "–" : p.auc.toFixed(2),
-        cell(p.read),
-        cell(p.misread),
-        String(p.answers),
-      ]),
     ),
     "",
   ];
