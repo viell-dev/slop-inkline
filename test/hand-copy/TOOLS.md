@@ -244,7 +244,9 @@ node examples.mjs <source dir> <out dir> [flags]
 ```
 
 - `--ground` sets the background colour (default `#1e1e1e`).
-- `--box` sets the longest side of a prepared picture (default 240 px).
+- `--box` sets the longest side of the symbol in a prepared picture (default 240
+  px). The picture has a border of a tenth of that on each side, so it is 288 px
+  along that side.
 - `--columns` and `--rows` set each sheet's layout (default 6 by 4).
 - `--pixelated` uses nearest-neighbour scaling.
 - `--hide-names` puts the filename mapping in `names.tsv`. The `index.tsv` then
