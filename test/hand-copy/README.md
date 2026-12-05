@@ -699,9 +699,10 @@ symbol whose look-alike is also saved:
    Can you tell it from its look-alike by the pictures in the list, without the
    names? Pick it.
 2. Make a spare to change, so that the copy you graded stays as it is: open the
-   editor for a new symbol, choose **Copy from** (its button, or `V` once the
-   cursor is out of the name field), choose the symbol, and save it under a new
-   name. Insert the spare a second time with the trigger.
+   editor for a new symbol with the command, as in step 4 (the trigger lists
+   saved symbols only), choose **Copy from** (its button, or `V` once the cursor
+   is out of the name field), choose the symbol, and save it under a new name.
+   Insert the spare a second time with the trigger.
 3. Open the spare's drawing from the note: double-click it, or right-click it
    and choose **Edit symbol**. Change one feature of its contract (add a dot,
    close a gap), and save. Answer the question the editor asks about the other
@@ -784,25 +785,27 @@ node test/hand-copy/session.ts run copy node reading/page.ts \
 ```
 
 and the same at `{"fontSize": 12}` into `/out/shots/t12`. Symbol size stays as
-step 3 set it. Each shot prints the condition it was made under, and writes the
-note at its real size, a copy enlarged by repeating pixels, the layout it
-showed, and a JSON file with each copy's measurements on the screen: its ink's
-height, its share of the line, its thinnest stroke, how much of its ink is
-faint, how far apart its parts stand (`partGap`), the distance between
-neighbours (`gap`), and whether a run broke across lines. [TOOLS.md](TOOLS.md)
-lists its fields. Look at each capture before you use it.
+step 3 set it; it is a share of the text's size, so the symbols are smaller at
+12 px. Each shot prints the condition it was made under, and writes the note at
+its real size, a copy enlarged by repeating pixels, the layout it showed, and a
+JSON file with each copy's measurements on the screen: its ink's height, its
+share of the line, its thinnest stroke, how much of its ink is faint, how far
+apart its parts stand (`partGap`), the distance between neighbours (`gap`), and
+whether a run broke across lines. [TOOLS.md](TOOLS.md) lists its fields. Look at
+each capture before you use it.
 
 For each copy, from the capture at its real size, tick each feature of the
 contract as still visible or not; use the enlarged copy only to decide what a
 speck is. Look at the runs: do the two symbols still look like two, and like
 different ones? Does a symbol made of separate parts still look like one symbol
 among its neighbours, or do its parts stand as far from each other as from the
-next symbol's? `shoot` prints a line where they do, with the two distances.
-Compare the `letter` run with the `line` run for that. The space between two
-neighbours is part of every saved picture, about a twelfth of its height,
-whatever the size of the drawing in it. So drawing a symbol larger widens the
-gaps inside it and not the space around it, and a larger Symbol size widens both
-alike.
+next symbol's? `shoot` prints a line where they do, with the two distances. A
+symbol whose strokes all touch is one piece: its `partGap` is 0, and no line is
+printed for it. Compare the `letter` run with the `line` run for that. The space
+between two neighbours is part of every saved picture, about a twelfth of its
+height, whatever the size of the drawing in it. So drawing a symbol larger
+widens the gaps inside it and not the space around it, and a larger Symbol size
+widens both alike.
 
 These are your grades of features. Whether a pair can be told apart is not yours
 to say; the packets of step 9 settle it.
