@@ -34,7 +34,7 @@ import {
   savedSymbols,
   withMeasurement,
 } from "../pixels.mjs";
-import { mulberry32, sampleSlots } from "../random.mjs";
+import { mulberry32, sampleSlots } from "../random.ts";
 
 const [command, argument, ...flags] = process.argv.slice(2);
 const flag = (name, fallback) => {

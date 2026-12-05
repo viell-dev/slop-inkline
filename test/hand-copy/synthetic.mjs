@@ -20,7 +20,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { crc32, deflateSync } from "node:zlib";
-import { mulberry32 } from "./random.mjs";
+import { mulberry32 } from "./random.ts";
 
 const [out, ...flags] = process.argv.slice(2);
 // A first argument that is a flag, as `--help` is, would name the folder.

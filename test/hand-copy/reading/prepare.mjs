@@ -34,7 +34,7 @@ import {
 import path from "node:path";
 import { fontGuides, pictureMask } from "../pixels.mjs";
 import { Page } from "../cdp.mjs";
-import { mulberry32, sampleSlots } from "../random.mjs";
+import { mulberry32, sampleSlots } from "../random.ts";
 
 const [command, ...rest] = process.argv.slice(2);
 const flag = (name, fallback) => {

@@ -18,7 +18,7 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Page } from "./cdp.mjs";
-import { mulberry32 } from "./random.mjs";
+import { mulberry32 } from "./random.ts";
 
 const [source, out, ...flags] = process.argv.slice(2);
 if (source === undefined || out === undefined) {
