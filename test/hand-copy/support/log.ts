@@ -207,6 +207,8 @@ export type LoggedAction = Action & {
 
 /** One line of the hand's log: a run's actions under one label. */
 export interface LogRecord {
+  /** The id of the run of hand.ts that wrote it, the same for each record. */
+  run: string;
   label: string | null;
   note: string;
   /** When the first action began, in UTC. */
@@ -220,6 +222,7 @@ export interface LogRecord {
 /** Collects a run's actions into log records, one for each label segment. */
 export class Recorder {
   readonly records: LogRecord[] = [];
+  readonly run: string;
   label: string | null;
   note: string;
   #now: () => number;
@@ -227,7 +230,8 @@ export class Recorder {
   #completed: LoggedAction[] = [];
   #buttonUndos = 0;
 
-  constructor(label: string | null, note: string, now = Date.now) {
+  constructor(run: string, label: string | null, note: string, now = Date.now) {
+    this.run = run;
     this.label = label;
     this.note = note;
     this.#now = now;
@@ -263,6 +267,7 @@ export class Recorder {
     }
     if (this.#buttonUndos) counts.undoButton = this.#buttonUndos;
     this.records.push({
+      run: this.run,
       label: this.label,
       note: this.note,
       at: new Date(this.#started).toISOString(),
@@ -278,9 +283,10 @@ export class Recorder {
 
 /**
  * A record read back from a log, which an older hand may have written: an
- * action is any object, and the label and note may be missing.
+ * action is any object, and the run, the label, and the note may be missing.
  */
 export interface ReadRecord {
+  run?: string;
   label: string | null;
   note: string;
   at: string;
@@ -298,7 +304,9 @@ export function parseLog(text: string): ReadRecord[] {
     const wrong = (what: string) =>
       new Error(`Line ${String(index + 1)} of the log ${what}`);
     if (!isRecord(value)) throw wrong("is not a record");
-    const { label = null, note = "", at, ms, counts, actions } = value;
+    const { run, label = null, note = "", at, ms, counts, actions } = value;
+    if (run !== undefined && typeof run !== "string")
+      throw wrong("has a run that is not text");
     if (label !== null && typeof label !== "string")
       throw wrong("has a label that is not text");
     if (typeof note !== "string") throw wrong("has a note that is not text");
@@ -309,7 +317,15 @@ export function parseLog(text: string): ReadRecord[] {
     if (!isRecord(counts)) throw wrong("has no counts");
     if (!Array.isArray(actions) || !actions.every(isRecord))
       throw wrong("has no list of actions");
-    records.push({ label, note, at, ms, counts, actions });
+    records.push({
+      ...(run === undefined ? {} : { run }),
+      label,
+      note,
+      at,
+      ms,
+      counts,
+      actions,
+    });
   }
   return records;
 }
@@ -339,7 +355,10 @@ export interface Costs {
   setupClicks: number;
   setupKeys: number;
   setupTyped: number;
-  mostInOneCommand: number;
+  /** The most strokes and shapes drawn between two looks that were seen. */
+  mostBetweenLooks: number;
+  /** Strokes and shapes drawn since the last look that was seen. */
+  sinceLook: number;
   editorClosed: boolean;
   ms: number;
   first: string;
@@ -355,12 +374,36 @@ function gestures(action: Record<string, unknown>) {
   };
 }
 
-/** Counts each label's costs, in the order the labels first appear. */
+/**
+ * The runs of the hand that wrote the records, in the order of the log: the
+ * records of one run are together, and a record with no run, as an older
+ * hand wrote, is a run of its own.
+ */
+export function runsOf(records: readonly ReadRecord[]): ReadRecord[][] {
+  const runs: ReadRecord[][] = [];
+  let previous: string | undefined;
+  for (const entry of records) {
+    const current = runs.at(-1);
+    if (current && entry.run !== undefined && entry.run === previous)
+      current.push(entry);
+    else runs.push([entry]);
+    previous = entry.run;
+  }
+  return runs;
+}
+
+/**
+ * Counts each label's costs, in the order the labels first appear. Nobody
+ * has seen a look before the run of the hand that took it ends, so a look
+ * counts as seen only if no stroke or shape follows it in its run, whatever
+ * label that has.
+ */
 export function countCosts(records: readonly ReadRecord[]): Costs[] {
   const totals = new Map<string | null, Costs>();
-  for (const { label, note, at, ms, counts, actions } of records) {
-    const end = new Date(Date.parse(at) + ms).toISOString();
-    const row = totals.get(label) ?? {
+  const rowFor = (label: string | null, at: string, end: string): Costs => {
+    const found = totals.get(label);
+    if (found) return found;
+    const row: Costs = {
       label,
       strokes: 0,
       shapes: 0,
@@ -374,62 +417,77 @@ export function countCosts(records: readonly ReadRecord[]): Costs[] {
       setupClicks: 0,
       setupKeys: 0,
       setupTyped: 0,
-      mostInOneCommand: 0,
+      mostBetweenLooks: 0,
+      sinceLook: 0,
       editorClosed: false,
       ms: 0,
       first: at,
       last: end,
       note: "",
     };
-    row.first = at < row.first ? at : row.first;
-    row.last = end > row.last ? end : row.last;
-    row.ms += ms;
-    row.note = note || row.note;
-    row.undos += numberIn(counts, "undoButton") ?? 0;
-    row.keys += numberIn(counts, "key") ?? 0;
-    // One log record is one command. Nobody has seen a look before the
-    // command that made it ends, so a look with a gesture after it in the
-    // same command does not count as a look before that gesture.
-    const drawn = (action: Record<string, unknown>) => {
-      const { strokes, shapes } = gestures(action);
-      return strokes + shapes;
-    };
-    const lastGesture = actions.findLastIndex((action) => drawn(action) > 0);
-    row.mostInOneCommand = Math.max(
-      row.mostInOneCommand,
-      actions.reduce((sum, action) => sum + drawn(action), 0),
-    );
-    for (const [index, action] of actions.entries()) {
-      const { strokes, shapes } = gestures(action);
-      const clicks = "click" in action ? (numberIn(action, "count") ?? 1) : 0;
-      const hasGesture = strokes + shapes > 0;
-      if (!hasGesture && row.strokes + row.shapes === 0) {
-        row.setupClicks += action.onDrawing ? 0 : clicks;
-        row.setupKeys += Number("key" in action);
-        row.setupTyped += "type" in action ? String(action.type).length : 0;
-      }
-      if ("look" in action) row.looks++;
-      else if ("shot" in action) row.shots++;
-      if ("look" in action || "shot" in action) {
-        if (row.strokes + row.shapes === 0)
-          row.looksBefore += Number(index > lastGesture);
-        else if (!row.editorClosed) row.looksAfter++;
-      }
-      if (hasGesture) {
-        row.looksAfter = 0;
-        row.editorClosed = false;
-      }
-      if (
-        action.editorClosed === true ||
-        /^(?:Escape|(?:Mod|Ctrl)\+(?:Shift\+)?Enter)$/i.test(keyIn(action))
-      )
-        row.editorClosed = true;
-      row.strokes += strokes;
-      row.shapes += shapes;
-      row.clicks += clicks;
-      if (/^(?:Mod|Ctrl)\+Z$/i.test(keyIn(action))) row.undos++;
-    }
     totals.set(label, row);
+    return row;
+  };
+  const drawn = (action: Record<string, unknown>) => {
+    const { strokes, shapes } = gestures(action);
+    return strokes + shapes;
+  };
+  for (const run of runsOf(records)) {
+    const actions = run.flatMap((entry) => entry.actions);
+    const lastGesture = actions.findLastIndex((action) => drawn(action) > 0);
+    // The run's actions are numbered through its records.
+    let index = 0;
+    const drawnInRun = new Map<Costs, number>();
+    for (const { label, note, at, ms, counts, actions: done } of run) {
+      const end = new Date(Date.parse(at) + ms).toISOString();
+      const row = rowFor(label, at, end);
+      row.first = at < row.first ? at : row.first;
+      row.last = end > row.last ? end : row.last;
+      row.ms += ms;
+      row.note = note || row.note;
+      row.undos += numberIn(counts, "undoButton") ?? 0;
+      row.keys += numberIn(counts, "key") ?? 0;
+      for (const action of done) {
+        const { strokes, shapes } = gestures(action);
+        const clicks = "click" in action ? (numberIn(action, "count") ?? 1) : 0;
+        const hasGesture = strokes + shapes > 0;
+        if (!hasGesture && row.strokes + row.shapes === 0) {
+          row.setupClicks += action.onDrawing ? 0 : clicks;
+          row.setupKeys += Number("key" in action);
+          row.setupTyped += "type" in action ? String(action.type).length : 0;
+        }
+        if ("look" in action) row.looks++;
+        else if ("shot" in action) row.shots++;
+        if ("look" in action || "shot" in action) {
+          if (row.strokes + row.shapes === 0)
+            row.looksBefore += Number(index > lastGesture);
+          else if (!row.editorClosed) row.looksAfter++;
+        }
+        if (hasGesture) {
+          row.looksAfter = 0;
+          row.editorClosed = false;
+        }
+        if (
+          action.editorClosed === true ||
+          /^(?:Escape|(?:Mod|Ctrl)\+(?:Shift\+)?Enter)$/i.test(keyIn(action))
+        )
+          row.editorClosed = true;
+        row.strokes += strokes;
+        row.shapes += shapes;
+        row.clicks += clicks;
+        drawnInRun.set(row, (drawnInRun.get(row) ?? 0) + strokes + shapes);
+        if (/^(?:Mod|Ctrl)\+Z$/i.test(keyIn(action))) row.undos++;
+        index++;
+      }
+    }
+    for (const [row, count] of drawnInRun) {
+      row.sinceLook += count;
+      row.mostBetweenLooks = Math.max(row.mostBetweenLooks, row.sinceLook);
+    }
+    const seenLook = actions
+      .slice(lastGesture + 1)
+      .some((action) => "look" in action || "shot" in action);
+    if (seenLook) for (const row of totals.values()) row.sinceLook = 0;
   }
   return [...totals.values()];
 }
@@ -444,8 +502,8 @@ export function blind(r: Costs): string {
   const reasons = [
     r.looksBefore ? null : "no look before",
     r.looksAfter ? null : "no look after",
-    r.mostInOneCommand > mostBetweenLooks
-      ? `${String(r.mostInOneCommand)} in one command`
+    r.mostBetweenLooks > mostBetweenLooks
+      ? `${String(r.mostBetweenLooks)} between looks`
       : null,
   ].filter((reason) => reason !== null);
   return reasons.length ? `yes: ${reasons.join(", ")}` : "no";
@@ -471,7 +529,7 @@ export function costsTable(rows: readonly Costs[]): string {
       "setupClicks",
       "setupKeys",
       "setupTyped",
-      "mostInOneCommand",
+      "mostBetweenLooks",
       "hand seconds",
       "first",
       "last",
@@ -499,7 +557,7 @@ export function costsTable(rows: readonly Costs[]): string {
         r.setupClicks,
         r.setupKeys,
         r.setupTyped,
-        r.mostInOneCommand,
+        r.mostBetweenLooks,
         (r.ms / 1000).toFixed(3),
         r.first,
         r.last,

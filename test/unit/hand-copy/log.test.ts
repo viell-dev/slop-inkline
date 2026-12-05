@@ -202,7 +202,7 @@ describe("finishedShape", () => {
 describe("Recorder", () => {
   it("writes a record for each label's segment, with counts by first key", () => {
     let now = Date.parse("2026-12-05T10:00:00.000Z");
-    const recorder = new Recorder("a1", "first", () => now);
+    const recorder = new Recorder("run-1", "a1", "first", () => now);
     recorder.add({ look: "/out/a.png" });
     recorder.add({ click: [1, 2] });
     recorder.undoButton(2);
@@ -215,6 +215,7 @@ describe("Recorder", () => {
     recorder.record();
     expect(recorder.records).toEqual([
       {
+        run: "run-1",
         label: "a1",
         note: "first",
         at: "2026-12-05T10:00:00.000Z",
@@ -223,6 +224,7 @@ describe("Recorder", () => {
         actions: [{ look: "/out/a.png" }, { click: [1, 2] }],
       },
       {
+        run: "run-1",
         label: null,
         note: "",
         at: "2026-12-05T10:00:01.500Z",

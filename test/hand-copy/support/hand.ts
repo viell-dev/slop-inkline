@@ -2,6 +2,7 @@
 // debugging port, as a person's mouse and keyboard would, screenshots, and
 // the run of a list of actions that hand.ts carries out.
 
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
@@ -661,7 +662,11 @@ export class HandRun {
     this.page = page;
     this.hand = new Hand(page);
     if (state) this.hand.restore(state);
-    this.recorder = new Recorder(state?.label ?? null, state?.note ?? "");
+    this.recorder = new Recorder(
+      randomUUID(),
+      state?.label ?? null,
+      state?.note ?? "",
+    );
     this.polygon = state?.polygon;
   }
 

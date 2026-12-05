@@ -184,12 +184,95 @@ describe("blind", () => {
     expect(row && blind(row)).toBe("no");
   });
 
+  it("names no look before the first stroke", () => {
+    const [row] = countCosts([record(0, "a", [stroke, look])]);
+    expect(row && blind(row)).toBe("yes: no look before");
+  });
+
   it("names no look after the last stroke", () => {
     const [row] = countCosts([
       record(0, "a", [look]),
       record(1, "a", [stroke]),
     ]);
     expect(row && blind(row)).toBe("yes: no look after");
+  });
+});
+
+describe("counting by runs", () => {
+  /** The records of one run of the hand, which share its id. */
+  const run = (id: string, ...records: ReadRecord[]) =>
+    records.map((entry) => ({ ...entry, run: id }));
+
+  it("counts a run split by labels as one run", () => {
+    // label copy, look, label copy, three strokes, label copy, one stroke,
+    // look, and Save, in one run of the hand.
+    const [row] = countCosts(
+      run(
+        "r1",
+        record(0, "copy", [{ label: "copy" }, look]),
+        record(0, "copy", [{ label: "copy" }, stroke, stroke, stroke]),
+        record(0, "copy", [{ label: "copy" }, stroke, look, save]),
+      ),
+    );
+    expect(row).toMatchObject({
+      strokes: 4,
+      looksBefore: 0,
+      looksAfter: 1,
+      mostBetweenLooks: 4,
+    });
+    expect(row && blind(row)).toBe("yes: no look before, 4 between looks");
+  });
+
+  it("does not see a look that a stroke of another label follows", () => {
+    const rows = countCosts([
+      ...run("r1", record(0, "a", [look]), record(0, "b", [stroke])),
+      ...run("r2", record(1, "a", [stroke, look])),
+    ]);
+    expect(rows.find(({ label }) => label === "a")?.looksBefore).toBe(0);
+  });
+
+  it("adds up strokes over runs until a run ends with a look", () => {
+    const rows = countCosts([
+      ...run("r1", record(0, "a", [look])),
+      ...run("r2", record(1, "a", [stroke, stroke])),
+      ...run("r3", record(2, "a", [stroke, stroke, look])),
+      ...run("r4", record(3, "a", [stroke, look])),
+    ]);
+    expect(rows[0]).toMatchObject({ looksBefore: 1, mostBetweenLooks: 4 });
+    expect(rows[0] && blind(rows[0])).toBe("yes: 4 between looks");
+  });
+
+  it("starts the count again after a look under any label", () => {
+    const rows = countCosts([
+      ...run("r1", record(0, "a", [look])),
+      ...run("r2", record(1, "a", [stroke, stroke, stroke])),
+      ...run("r3", record(2, null, [look])),
+      ...run("r4", record(3, "a", [stroke, stroke, look])),
+    ]);
+    expect(rows[0]).toMatchObject({ mostBetweenLooks: 3 });
+    expect(rows[0] && blind(rows[0])).toBe("no");
+  });
+
+  it("takes each record of an old log, with no run, as a run of its own", () => {
+    const [row] = countCosts([
+      record(0, "a", [look]),
+      record(1, "a", [stroke, stroke, look]),
+      record(2, "a", [stroke, stroke, look]),
+    ]);
+    expect(row).toMatchObject({ looksBefore: 1, mostBetweenLooks: 2 });
+    expect(row && blind(row)).toBe("no");
+  });
+
+  it("reads a record's run from the log", () => {
+    const [entry] = parseLog(
+      '{"run":"r1","label":null,"at":"2026-12-05T10:00:00.000Z","ms":5,"counts":{},"actions":[]}',
+    );
+    expect(entry?.run).toBe("r1");
+    expect(() =>
+      parseLog(
+        '{"run":1,"at":"2026-12-05T10:00:00.000Z","ms":5,"counts":{},"actions":[]}',
+      ),
+    ).toThrow("run");
   });
 });
 
