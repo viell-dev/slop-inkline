@@ -5,7 +5,7 @@
 // can be read; a hand does no better. Runs in a hand session.
 //
 //   node ink.mjs <pictures dir> [--note "Symbols.md"] [--only A1,B2]
-//       [--shots <dir>]
+//       [--shots <dir>] [--report <file>]
 //
 // Each <name>.png in the directory becomes the symbol <name>, embedded in
 // the note, which is made if it is missing. With --shots, an enlarged copy
@@ -16,7 +16,13 @@
 // picture on the system clipboard. The symbol itself is made only through
 // keys and clicks in the editor.
 
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import {
+  appendFile,
+  mkdir,
+  readdir,
+  readFile,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import { Page } from "../cdp.mjs";
 import { Hand } from "../hand.mjs";
@@ -45,6 +51,9 @@ const only =
 if (only && (only.length === 0 || only.includes("")))
   throw new Error("--only needs one or more names");
 const shots = flag("shots");
+const reportFile = flag("report", "/out/ink-report.jsonl");
+if (!reportFile || reportFile.startsWith("--"))
+  throw new Error("--report needs a file");
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -200,7 +209,7 @@ function compare(saved, source, negative) {
   };
 }
 
-const totals = { ok: 0, corrected: 0, failed: 0 };
+let failed = false;
 try {
   const files = (await readdir(dir))
     .filter((file) => file.endsWith(".png"))
@@ -209,6 +218,7 @@ try {
   if (only?.some((name) => !files.includes(name)))
     throw new Error("Some --only names were not found in the pictures folder");
   if (shots !== undefined) await mkdir(shots, { recursive: true });
+  await mkdir(path.dirname(reportFile), { recursive: true });
   for (const name of files.filter((name) => !only || only.includes(name))) {
     const report = { name, status: "failed" };
     let saved;
@@ -248,13 +258,16 @@ try {
         await writeFile(
           path.join(shots, `${name}.png`),
           Buffer.from(zoom, "base64"),
-        );
+        ).catch((error) => {
+          report.status = "failed";
+          report.error = error.message;
+        });
     }
-    totals[report.status]++;
-    console.log(JSON.stringify(report));
+    failed ||= report.status === "failed";
+    await appendFile(reportFile, JSON.stringify(report) + "\n");
+    console.log("%s %s", name, report.status);
   }
 } finally {
   page.close();
 }
-console.log(JSON.stringify(totals));
-if (totals.failed) process.exitCode = 1;
+if (failed) process.exitCode = 1;

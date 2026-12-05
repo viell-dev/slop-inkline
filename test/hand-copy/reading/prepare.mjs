@@ -19,10 +19,18 @@
 //   key.json            which number is which, and each line's contents
 //
 // Everything it writes is made from the examples: keep it as private as they
-// are. key.json names the files; never show it to a reader.
+// are. key.json contains the answers; never show it to a reader.
 
 import { execFileSync } from "node:child_process";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import { fontGuides, pictureMask } from "../pixels.mjs";
 import { Page } from "../cdp.mjs";
@@ -227,10 +235,12 @@ const likeness = ({ names, size }) => {
   };
   return names.map((_, a) =>
     names.map((__, b) => {
-      let best = { score: -1, view: "" };
-      for (const [at, [view]] of views.entries()) {
+      const direct = overlap(grids[a][0], grids[b][0]);
+      let best = { score: direct, view: "", mirror: false };
+      for (let at = 1; at < views.length; at++) {
         const score = overlap(grids[a][0], grids[b][at]);
-        if (score > best.score + 0.02) best = { score, view };
+        if (score > direct + 0.02 && score > best.score)
+          best = { score, view: views[at][0], mirror: score >= 0.95 };
       }
       return best;
     }),
@@ -273,6 +283,63 @@ async function sheetIndex(file) {
   };
 }
 
+async function sheetNames(file, fallback) {
+  const { entries } = await sheetIndex(file).catch((error) => {
+    if (error.code !== "ENOENT" || fallback === undefined) throw error;
+    return sheetIndex(fallback);
+  });
+  return new Map(entries.map(({ number, file }) => [Number(number), file]));
+}
+
+async function resolveSets(plan, planFile) {
+  const mappings = new Map();
+  return Promise.all(
+    plan.sets.map(async (set) => {
+      const folder = path.resolve(plan.examples, set.folder);
+      const planDir = path.dirname(planFile);
+      const sheets = path.resolve(
+        planDir,
+        set.sheets ?? plan.sheets ?? "sheets",
+      );
+      const names = set.names ?? plan.names;
+      const mapFile =
+        names === undefined
+          ? path.join(sheets, "names.tsv")
+          : path.resolve(planDir, names);
+      const index =
+        names === undefined ? path.join(sheets, "index.tsv") : undefined;
+      async function resolve(reference) {
+        if (typeof reference === "string")
+          return { source: path.resolve(folder, reference), file: reference };
+        const number = reference?.sheet;
+        if (!Number.isSafeInteger(number) || number < 1)
+          throw new Error(
+            `Set ${set.name} needs a filename or a positive sheet number`,
+          );
+        if (!mappings.has(mapFile))
+          mappings.set(mapFile, sheetNames(mapFile, index));
+        const file = (await mappings.get(mapFile)).get(number);
+        if (!file)
+          throw new Error(
+            `Set ${set.name} has no mapping for sheet number ${number}`,
+          );
+        return { source: path.resolve(folder, file), sheet: number };
+      }
+      return {
+        ...set,
+        symbols: await Promise.all(
+          set.symbols.map(async (symbol) => ({
+            kind: symbol.kind,
+            absent: symbol.absent,
+            ...(await resolve(symbol.file ?? symbol)),
+          })),
+        ),
+        distractors: await Promise.all(set.distractors.map(resolve)),
+      };
+    }),
+  );
+}
+
 if (command === "fonts") {
   const fonts = syllabicsFonts();
   if (!fonts.length)
@@ -295,6 +362,7 @@ const load = async (name, file, ink, prepared = false) =>
     })}, ${pictureMask}))()`,
   );
 
+let staging;
 try {
   if (command === "similar") {
     const [folder] = rest;
@@ -325,7 +393,7 @@ try {
       : files.map((file) => ({ file, input: file }));
     if (entries.some(({ input }) => !files.includes(input)))
       throw new Error(
-        "Pass the prepared folder containing the numbered PNGs, or a source folder with its unhidden index",
+        "Pass the prepared folder with the numbered PNGs, or a source folder with its matching index",
       );
     const hidden = sheet?.hidden || rest.includes("--hide-names");
     if (hidden && !sheet)
@@ -339,36 +407,27 @@ try {
         prepared && Boolean(sheet),
       );
     const scores = await call(likeness, { names, size: 48 });
-    if (sheet)
-      console.log(
-        hidden
-          ? "number\tother number\tscore\tview"
-          : "file\tnumber\tother\tother number\tscore\tview",
-      );
+    const columns = sheet
+      ? hidden
+        ? ["number", "other number"]
+        : ["file", "number", "other", "other number"]
+      : ["file", "other"];
+    console.log([...columns, "score", "view", "mirror"].join("\t"));
     for (const [a, entry] of entries.entries()) {
       const near = entries
         .map((other, b) => ({ other, ...scores[a][b] }))
         .filter(({ other }) => other !== entry)
         .sort((x, y) => y.score - x.score)
         .slice(0, top);
-      if (sheet) {
-        for (const { other, score, view } of near)
-          console.log(
-            [
-              ...(hidden ? [] : [entry.file]),
-              entry.number,
-              ...(hidden ? [] : [other.file]),
-              other.number,
-              score.toFixed(2),
-              view,
-            ].join("\t"),
-          );
-      } else {
-        const ranked = near.map(
-          ({ other, score, view }) =>
-            `${other.file} ${score.toFixed(2)}${view === "" ? "" : ` ${view}`}`,
+      for (const { other, score, view, mirror } of near) {
+        const pair = sheet
+          ? hidden
+            ? [entry.number, other.number]
+            : [entry.file, entry.number, other.file, other.number]
+          : [entry.file, other.file];
+        console.log(
+          [...pair, score.toFixed(2), view, mirror ? "mirror" : ""].join("\t"),
         );
-        console.log(`${entry.file}\t${ranked.join("\t")}`);
       }
     }
   } else if (command === "build") {
@@ -377,8 +436,38 @@ try {
     const random = mulberry32(plan.seed ?? 1);
     const ink = plan.ink ?? "light";
     await call(defineEncode, null);
-    await mkdir(path.join(out, "pictures"), { recursive: true });
-    await mkdir(path.join(out, "sheets"), { recursive: true });
+    const sets = await resolveSets(plan, planFile);
+    const listed = new Set(
+      sets.flatMap(({ symbols, distractors }) =>
+        [...symbols.filter(({ absent }) => !absent), ...distractors].map(
+          ({ source }) => source,
+        ),
+      ),
+    );
+    const setNames = new Set();
+    for (const set of sets) {
+      if (!/^[A-Z]$/.test(set.name) || setNames.has(set.name))
+        throw new Error(`Invalid or repeated set name ${set.name}`);
+      setNames.add(set.name);
+      for (const [at, symbol] of set.symbols.entries()) {
+        if (symbol.absent && listed.has(symbol.source))
+          throw new Error(
+            `${set.name}${at + 1} is marked absent and must be on none of the sets' sheets`,
+          );
+      }
+    }
+    const previous = await readdir(out).catch((error) => {
+      if (error.code !== "ENOENT") throw error;
+      return [];
+    });
+    if (previous.length)
+      throw new Error("build needs a new or empty output directory");
+    await mkdir(path.dirname(path.resolve(out)), { recursive: true });
+    staging = await mkdtemp(
+      path.join(path.dirname(path.resolve(out)), ".prep-"),
+    );
+    await mkdir(path.join(staging, "pictures"));
+    await mkdir(path.join(staging, "sheets"));
     let sizes = plan.sizes ?? { [plan.suffix ? "line" : "letter"]: plan.line };
     if (Array.isArray(sizes)) {
       if (
@@ -409,31 +498,24 @@ try {
       }
     }
     const key = { seed: plan.seed ?? 1, line: plan.line, sizes, sets: {} };
-    const listed = new Set(
-      plan.sets.flatMap((set) =>
-        [
-          ...set.symbols
-            .filter((symbol) => !symbol.absent)
-            .map(({ file }) => file),
-          ...set.distractors,
-        ].map((file) => path.resolve(plan.examples, set.folder, file)),
-      ),
-    );
-    for (const set of plan.sets) {
-      if (!/^[A-Z]$/.test(set.name) || Object.hasOwn(key.sets, set.name))
-        throw new Error(`Invalid or repeated set name ${set.name}`);
-      const folder = path.join(plan.examples, set.folder);
+    for (const set of sets) {
+      const loadEntry = async (id, entry) => {
+        try {
+          await load(id, entry.source, set.ink ?? ink);
+        } catch (error) {
+          if (entry.sheet === undefined) throw error;
+          throw new Error(
+            `Could not load sheet number ${entry.sheet} for ${id}`,
+          );
+        }
+      };
       const entries = [];
       const pixelated =
         rest.includes("--pixelated") ||
         (set.pixelated ?? plan.pixelated ?? false);
       for (const [at, symbol] of set.symbols.entries()) {
         const id = `${set.name}${String(at + 1)}`;
-        if (symbol.absent && listed.has(path.resolve(folder, symbol.file)))
-          throw new Error(
-            `${symbol.file} is marked absent but appears on a sheet`,
-          );
-        await load(id, path.join(folder, symbol.file), set.ink ?? ink);
+        await loadEntry(id, symbol);
         entries.push({ name: id, id, ...symbol });
         for (const [size, box] of Object.entries(sizes)) {
           const suffix = plan.sizes ? `-${size}` : (plan.suffix ?? "");
@@ -444,15 +526,15 @@ try {
             ...box,
           });
           await writeFile(
-            path.join(out, "pictures", `${id}${suffix}.png`),
+            path.join(staging, "pictures", `${id}${suffix}.png`),
             Buffer.from(data, "base64"),
           );
         }
       }
-      for (const [at, file] of set.distractors.entries()) {
+      for (const [at, entry] of set.distractors.entries()) {
         const name = `${set.name}x${String(at + 1)}`;
-        await load(name, path.join(folder, file), set.ink ?? ink);
-        entries.push({ name, id: null, file });
+        await loadEntry(name, entry);
+        entries.push({ name, id: null, ...entry });
       }
       const order = shuffle(
         entries.filter((entry) => !entry.absent),
@@ -466,7 +548,7 @@ try {
         box: 140,
       });
       await writeFile(
-        path.join(out, "sheets", `${set.name}.png`),
+        path.join(staging, "sheets", `${set.name}.png`),
         Buffer.from(data, "base64"),
       );
       const clearControl = set.symbols[set.clearControl - 1];
@@ -509,19 +591,20 @@ try {
         symbols: Object.fromEntries(
           entries
             .filter(({ id }) => id !== null)
-            .map(({ id, file, kind, absent }) => [
+            .map(({ id, file, sheet, kind, absent }) => [
               id,
               {
                 file,
+                sheet,
                 kind: kind ?? set.kind,
                 ...(absent ? { absent: true } : {}),
               },
             ]),
         ),
         sheet: Object.fromEntries(
-          order.map(({ id, file }, at) => [
+          order.map(({ id, file, sheet }, at) => [
             String(at + 1),
-            id ?? `distractor:${file}`,
+            id ?? `distractor:${sheet === undefined ? file : `sheet:${sheet}`}`,
           ]),
         ),
         line: line.map((at) => `${set.name}${String(at)}`),
@@ -542,7 +625,7 @@ try {
         font,
       });
       await writeFile(
-        path.join(out, "sheets", "control.png"),
+        path.join(staging, "sheets", "control.png"),
         Buffer.from(data, "base64"),
       );
       key.control = {
@@ -554,10 +637,12 @@ try {
       };
     }
     await writeFile(
-      path.join(out, "key.json"),
+      path.join(staging, "key.json"),
       `${JSON.stringify(key, null, 1)}\n`,
     );
-    console.log(`prepared ${String(plan.sets.length)} sets in ${out}`);
+    await rename(staging, out);
+    staging = undefined;
+    console.log(`prepared ${String(sets.length)} sets in ${out}`);
   } else {
     console.error("usage: node prepare.mjs similar|build|fonts …");
     process.exitCode = 2;
@@ -568,4 +653,5 @@ try {
     delete window.prepEncode;
   }, null).catch(() => undefined);
   page.close();
+  if (staging) await rm(staging, { recursive: true, force: true });
 }
