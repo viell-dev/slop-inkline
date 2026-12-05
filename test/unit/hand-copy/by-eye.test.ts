@@ -1,7 +1,12 @@
 // The hand and the table hold one rule of copying by eye. Here the hand
 // draws on a model of the editor, by actions drawn at random from a seed,
 // and the table counts the log it wrote: the hand's own sight has to be the
-// table's, and nothing the hand let be saved may count as drawn blind.
+// table's, nothing the hand let be saved may count as drawn blind, and the
+// log has to count every stroke and shape that the model saw become ink.
+//
+// The model is a second telling of the editor, so it can share a mistake
+// with the hand. What the hand makes of the real editor, its focus and its
+// keys above all, has to be seen in a session with Obsidian.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Point } from "../../hand-copy/support/actions.ts";
@@ -28,21 +33,25 @@ vi.mock("node:timers/promises", () => ({
   setTimeout: () => Promise.resolve(),
 }));
 
-type Tool = "pen" | "ellipse" | "polygon" | "path";
+type Shape = "ellipse" | "polygon" | "path";
 
-/** The model's buttons, each at a place to click. */
+/** The model's buttons, each at a place to click, in the order Tab goes. */
 const buttons = {
-  save: [10, 200],
-  next: [30, 200],
-  undo: [50, 200],
-  pen: [70, 200],
-  ellipse: [90, 200],
-  polygon: [110, 200],
-  path: [130, 200],
-  finish: [150, 200],
-  close: [170, 200],
+  ellipse: [10, 200],
+  polygon: [30, 200],
+  path: [50, 200],
+  finish: [70, 200],
+  undo: [90, 200],
+  redo: [110, 200],
+  clear: [130, 200],
+  save: [150, 200],
+  next: [170, 200],
 } satisfies Record<string, Point>;
 type Button = keyof typeof buttons;
+const isButton = (name: string): name is Button => Object.hasOwn(buttons, name);
+
+/** The window's close button, which is none of Inkline's. */
+const closeButton: Point = [190, 200];
 
 /** The answers of the question that closing an unsaved drawing asks. */
 const answers = {
@@ -50,26 +59,51 @@ const answers = {
   Discard: [30, 300],
   "Keep drawing": [50, 300],
 } satisfies Record<string, Point>;
+type Answer = keyof typeof answers;
 
 const same = ([ax, ay]: Point, [bx, by]: Point) => ax === bx && ay === by;
+
+/** The names of the places given, in their order. */
+const namesOf = <Name extends string>(places: Record<Name, Point>) =>
+  Object.keys(places) as Name[];
+const buttonNames = namesOf(buttons);
+const answerNames = namesOf(answers);
 
 /** The name of the place at a point, among those given. */
 function named<Name extends string>(
   places: Record<Name, Point>,
   at: Point,
 ): Name | undefined {
-  for (const name of Object.keys(places) as Name[])
-    if (same(places[name], at)) return name;
-  return undefined;
+  return namesOf(places).find((name) => same(places[name], at));
 }
 
 /** The drawing is the top of the window, above the buttons. */
 const onSurface = ([, y]: Point) => y < 100;
 
+/** A stroke of ink, with its points if it is a polygon. */
+interface Stroke {
+  id: number;
+  polygon: number[] | null;
+}
+
+/** A path that is being placed, or has ended and waits to be made ink. */
+interface Path {
+  points: number;
+  ended: boolean;
+}
+
+/** A shape that is not ink yet: a polygon by its points, or a path. */
+type Placed = number[] | Path;
+
+const copyOf = (placed: Placed): Placed =>
+  Array.isArray(placed) ? [...placed] : { ...placed };
+
 /**
  * A model of Inkline's editor, as far as the hand's logger reads it: a
- * drawing of strokes, shapes that are placed before they are ink, saving,
- * and the question that closing an unsaved drawing asks.
+ * drawing of strokes with its history, shapes that are placed before they
+ * are ink, the focus that Enter and Space act on, saving, and the question
+ * that closing an unsaved drawing asks. It is written from the editor's
+ * session and modal, and it counts for itself what became ink.
  */
 class Editor {
   open = false;
@@ -77,51 +111,99 @@ class Editor {
   saves = 0;
   /** Which drawing the editor holds: another after each it starts. */
   draft = 0;
-  /** The strokes the draft holds, a polygon being placed among them. */
-  #count = 0;
-  /** Changes with every change to the strokes. */
+  /** How many strokes and shapes became ink, which Undo and Redo add none to. */
+  inked = 0;
+  /** Changes with every change to the drawing. */
   version = 0;
-  #tool: Tool = "pen";
-  /** The points of the draft's last stroke, if it is a polygon. */
-  #polygon: number[] | null = null;
-  /** Whether that polygon is still being placed. */
-  #placing = false;
-  /** Whether a path is being placed, or waits to be made ink. */
-  #path = false;
+  #strokes: Stroke[] = [];
+  /** The drawings that Undo goes back to, and those Redo goes on to. */
+  #earlier: Stroke[][] = [];
+  #later: Stroke[][] = [];
+  #ids = 0;
+  #shape: Shape | undefined;
+  #placed: Placed | null = null;
   /**
-   * The shape that Esc dropped, a polygon by its points, which Undo brings
-   * back until something else is drawn or another tool chosen.
+   * The shape that Esc or Clear dropped, which Undo brings back, with the
+   * drawing if Clear took that as well, until something else is drawn or
+   * another shape tool chosen.
    */
-  #dropped: number[] | "path" | null = null;
+  #dropped: { placed: Placed; cleared: boolean } | null = null;
   #asking = false;
-  #unsaved = false;
+  /** The answer that has the focus while the question is open. */
+  #answer: Answer = "Save";
+  #focus: "surface" | "body" | Button = "surface";
+  /** The strokes as they were last saved, or none. */
+  #saved = "[]";
   #pressed: Point | null = null;
 
   /** Whether a polygon is being placed, which the draft does not say. */
   get placing(): boolean {
-    return this.open && this.#placing;
+    return this.open && Array.isArray(this.#placed);
+  }
+
+  #enabled(button: Button): boolean {
+    if (button === "finish")
+      return this.#placed !== null && !Array.isArray(this.#placed);
+    if (button === "undo")
+      return (
+        this.#placed !== null ||
+        this.#dropped !== null ||
+        this.#earlier.length > 0
+      );
+    if (button === "redo") return this.#later.length > 0;
+    if (button === "clear")
+      return this.#strokes.length > 0 || this.#placed !== null;
+    return true;
+  }
+
+  /**
+   * The strokes a draft holds: the ink, and a polygon that is being placed
+   * as if it were ink. The editor keeps a draft only of a drawing that
+   * differs from the one last saved.
+   */
+  #draft(): Stroke[] {
+    const polygon = Array.isArray(this.#placed) ? this.#placed : null;
+    const strokes = [
+      ...this.#strokes,
+      ...(polygon ? [{ id: 0, polygon }] : []),
+    ];
+    return JSON.stringify(strokes) === this.#saved ? [] : strokes;
+  }
+
+  /** Whether closing has something to ask about. */
+  get #unsaved(): boolean {
+    return this.#draft().length > 0 || this.#placed !== null;
   }
 
   /** What the hand's logger reads, with what is under a point. */
   read(at: Point | undefined): EditorState | null {
     if (!this.open) return null;
-    const button = at && !this.#asking ? named(buttons, at) : undefined;
-    const undoes =
-      this.#count > 0 || this.#path || this.#placing || this.#dropped !== null;
-    const disabled =
-      (button === "finish" && !this.#path) || (button === "undo" && !undoes);
+    const strokes = this.#draft();
+    const last = strokes.at(-1)?.polygon ?? null;
+    const pushed = this.#asking
+      ? undefined
+      : at
+        ? named(buttons, at)
+        : isButton(this.#focus)
+          ? this.#focus
+          : undefined;
     return {
       id: `d${String(this.draft)}`,
-      shape: this.#tool === "pen" ? undefined : this.#tool,
-      count: this.#count,
-      drawing: String(this.version),
-      polygon: this.#polygon ? [...this.#polygon] : null,
-      path: this.#path,
+      shape: this.#shape,
+      count: strokes.length,
+      drawing: JSON.stringify(strokes),
+      polygon: last ? [...last] : null,
+      path: this.#placed !== null && !Array.isArray(this.#placed),
       surface: !this.#asking && at !== undefined && onSurface(at),
-      button: disabled ? undefined : button,
-      // Save has the focus when the question opens.
-      answer: this.#asking ? (at ? named(answers, at) : "Save") : undefined,
-      surfaceFocused: !this.#asking,
+      button:
+        pushed !== undefined && this.#enabled(pushed) ? pushed : undefined,
+      answer: this.#asking
+        ? at
+          ? named(answers, at)
+          : this.#answer
+        : undefined,
+      asking: this.#asking,
+      surfaceFocused: !this.#asking && this.#focus === "surface",
     };
   }
 
@@ -141,158 +223,273 @@ class Editor {
       this.#key(String(params.code), Number(params.modifiers));
   }
 
+  /** Opens on an empty drawing, with the shape tool that was chosen last. */
   #start() {
     this.open = true;
     this.draft++;
-    this.#count = 0;
-    this.version++;
-    this.#polygon = null;
-    this.#placing = false;
-    this.#path = false;
+    this.#strokes = [];
+    this.#earlier = [];
+    this.#later = [];
+    this.#placed = null;
     this.#dropped = null;
     this.#asking = false;
-    this.#unsaved = false;
+    this.#saved = "[]";
+    this.#focus = "surface";
   }
 
-  #end() {
+  #leave() {
     this.open = false;
     this.#asking = false;
   }
 
-  /** A stroke of ink: the pen's, an ellipse, or a path made ink. */
-  #stroke() {
-    this.#count++;
+  /** After a change to the drawing. */
+  #changed() {
     this.version++;
-    this.#polygon = null;
-    this.#dropped = null;
-    this.#unsaved = true;
   }
 
-  #ink() {
-    this.#path = false;
-    this.#stroke();
+  /** Puts another drawing in place of this one, as a step Undo takes back. */
+  #step(strokes: Stroke[]) {
+    this.#earlier.push(this.#strokes);
+    this.#later = [];
+    this.#strokes = strokes;
+    this.#dropped = null;
+    this.#changed();
+  }
+
+  /** A stroke or a shape becomes ink. */
+  #ink(polygon: number[] | null) {
+    this.inked++;
+    this.#step([...this.#strokes, { id: ++this.#ids, polygon }]);
+  }
+
+  /** Makes a shape that is being placed ink as it is, if there is one. */
+  #end() {
+    const placed = this.#placed;
+    if (placed === null) return;
+    this.#placed = null;
+    this.#ink(Array.isArray(placed) ? placed : null);
   }
 
   /** Saving makes a shape that is being placed ink as it is. */
-  #save(next: boolean) {
-    this.#placing = false;
-    if (this.#path) this.#ink();
+  #save(then: "close" | "next" | "stay") {
+    this.#end();
     this.saves++;
     this.#asking = false;
-    this.#unsaved = false;
-    if (next) this.#start();
-    else this.#end();
+    // A saved drawing has no draft, until it differs again. A shape that
+    // was dropped before stays for Undo to bring back.
+    this.#saved = JSON.stringify(this.#strokes);
+    if (then === "next") this.#start();
+    else if (then === "close") this.#leave();
   }
 
   #close() {
-    if (this.#unsaved) this.#asking = true;
-    else this.#end();
-  }
-
-  #undo() {
-    if (this.#placing || this.#path) return;
-    const dropped = this.#dropped;
-    this.#dropped = null;
-    // A shape that Esc dropped comes back first, being placed as it was.
-    if (dropped === "path") this.#path = true;
-    else if (dropped) {
-      this.#polygon = [...dropped];
-      this.#placing = true;
-      this.#count++;
-      this.version++;
-    } else if (this.#count > 0) {
-      this.#count--;
-      this.version++;
-      this.#polygon = null;
-      this.#unsaved = true;
+    if (!this.#unsaved) this.#leave();
+    else {
+      this.#asking = true;
+      this.#answer = "Save";
     }
   }
 
-  /** Another tool makes a shape that is being placed ink. */
-  #choose(tool: Tool) {
-    if (tool === this.#tool) return;
-    this.#placing = false;
-    if (this.#path) this.#ink();
+  #answerWith(answer: Answer) {
+    if (answer === "Save") this.#save("close");
+    else if (answer === "Discard") this.#leave();
+    else this.#asking = false;
+  }
+
+  #back() {
+    const earlier = this.#earlier.pop();
+    if (earlier === undefined) return;
+    this.#later.push(this.#strokes);
+    this.#strokes = earlier;
+    this.#changed();
+  }
+
+  /**
+   * Undo takes back the last corner of a polygon being placed, and the
+   * polygon with its only one; or a path's last step, its ending or a point;
+   * or brings back the shape that was dropped, with the drawing if Clear
+   * took it; or else goes back a step.
+   */
+  #undo() {
+    const placed = this.#placed;
+    if (Array.isArray(placed)) {
+      placed.length -= 2;
+      if (placed.length === 0) this.#placed = null;
+      this.#changed();
+    } else if (placed !== null) {
+      if (placed.ended) placed.ended = false;
+      else if (--placed.points === 0) this.#placed = null;
+    } else if (this.#dropped !== null) {
+      const dropped = this.#dropped;
+      this.#dropped = null;
+      if (dropped.cleared) this.#back();
+      this.#placed = copyOf(dropped.placed);
+      this.#changed();
+    } else this.#back();
+  }
+
+  #redo() {
+    if (this.#placed !== null) return;
+    const later = this.#later.pop();
+    if (later === undefined) return;
+    this.#earlier.push(this.#strokes);
+    this.#strokes = later;
     this.#dropped = null;
-    this.#tool = tool;
+    this.#changed();
+  }
+
+  /** Esc drops a shape that is being placed, for Undo to bring back. */
+  #drop() {
+    const placed = this.#placed;
+    if (placed === null) return;
+    this.#dropped = { placed: copyOf(placed), cleared: false };
+    this.#placed = null;
+    if (Array.isArray(placed)) this.#changed();
+  }
+
+  /**
+   * Clear drops a shape that is being placed and removes every stroke, as
+   * one step that Undo takes back with the shape. With no stroke to remove,
+   * it leaves a shape that was dropped before to come back.
+   */
+  #clear() {
+    const placed = this.#placed;
+    this.#drop();
+    if (this.#strokes.length === 0) return;
+    this.#step([]);
+    if (placed !== null)
+      this.#dropped = { placed: copyOf(placed), cleared: true };
+  }
+
+  /** A shape tool, or with the one chosen, drawing as the pointer goes. */
+  #switchShape(shape: Shape) {
+    this.#end();
+    this.#shape = this.#shape === shape ? undefined : shape;
+    this.#dropped = null;
   }
 
   #draw(from: Point, to: Point) {
-    this.#unsaved = true;
-    if (this.#tool === "pen") this.#stroke();
-    else if (this.#tool === "ellipse") {
-      if (!same(from, to)) this.#stroke();
-    } else if (this.#tool === "path") {
-      this.#path = true;
+    const placed = this.#placed;
+    if (this.#shape === undefined) this.#ink(null);
+    else if (this.#shape === "ellipse") {
+      if (!same(from, to)) this.#ink(null);
+    } else if (this.#shape === "path") {
+      // A press beside a path that waits to be made ink does nothing.
+      if (placed !== null && !Array.isArray(placed)) {
+        if (!placed.ended) placed.points++;
+      } else {
+        this.#placed = { points: 1, ended: false };
+        this.#dropped = null;
+      }
+    } else if (!Array.isArray(placed)) {
+      this.#placed = [...to];
       this.#dropped = null;
-    } else if (!this.#placing) {
-      this.#polygon = [...to];
-      this.#placing = true;
-      this.#dropped = null;
-      this.#count++;
-      this.version++;
+      this.#changed();
     } else {
-      const points = this.#polygon ?? [];
-      const [x = 0, y = 0] = points;
-      const [lastX = 0, lastY = 0] = points.slice(-2);
+      const [x = 0, y = 0] = placed;
+      const [lastX = 0, lastY = 0] = placed.slice(-2);
       // On its last point it ends as it is, and on its first it closes.
-      if (same([lastX, lastY], to)) this.#placing = false;
+      if (same([lastX, lastY], to)) this.#end();
       else {
-        this.#polygon = [...points, ...to];
-        this.version++;
-        if (points.length >= 6 && same([x, y], to)) this.#placing = false;
+        const closes = placed.length >= 6 && same([x, y], to);
+        placed.push(...to);
+        this.#changed();
+        if (closes) this.#end();
       }
     }
+  }
+
+  #push(button: Button) {
+    if (!this.#enabled(button)) return;
+    if (button === "save") this.#save("close");
+    else if (button === "next") this.#save("next");
+    else if (button === "undo") this.#undo();
+    else if (button === "redo") this.#redo();
+    else if (button === "clear") this.#clear();
+    else if (button === "finish") {
+      this.#end();
+      // The button is off now, and gives the drawing the focus back.
+      this.#focus = "surface";
+    } else this.#switchShape(button);
   }
 
   #release(from: Point, to: Point) {
     if (!this.open) return;
     if (this.#asking) {
       const answer = named(answers, to);
-      if (answer === "Save") this.#save(false);
-      else if (answer === "Discard") this.#end();
-      else if (answer === "Keep drawing") this.#asking = false;
+      if (answer !== undefined && answer === named(answers, from))
+        this.#answerWith(answer);
       return;
     }
     if (onSurface(from)) {
+      this.#focus = "surface";
       this.#draw(from, to);
       return;
     }
-    const button: Button | undefined = named(buttons, to);
+    if (same(from, closeButton)) {
+      // It takes the focus from the drawing, and gives it to nothing.
+      this.#focus = "body";
+      if (same(to, closeButton)) this.#close();
+      return;
+    }
+    const button = named(buttons, to);
     if (button === undefined || button !== named(buttons, from)) return;
-    if (button === "save") this.#save(false);
-    else if (button === "next") this.#save(true);
-    else if (button === "undo") this.#undo();
-    else if (button === "close") this.#close();
-    else if (button !== "finish") this.#choose(button);
-    else if (this.#path) this.#ink();
+    if (!this.#enabled(button)) return;
+    this.#focus = button;
+    this.#push(button);
+  }
+
+  /** Tab goes from the drawing through the buttons, and round again. */
+  #tab() {
+    const ring = ["surface", ...buttonNames] as const;
+    const at = this.#focus === "body" ? -1 : ring.indexOf(this.#focus);
+    this.#focus = ring[(at + 1) % ring.length] ?? "surface";
   }
 
   #key(code: string, modifiers: number) {
     const control = (modifiers & 2) !== 0;
+    const shift = (modifiers & 8) !== 0;
     if (!this.open) {
-      if (code === "KeyO") this.#start();
-    } else if (code === "Enter" && (control || this.#asking))
-      this.#save(control && (modifiers & 8) !== 0);
-    else if (code === "Enter") {
-      this.#placing = false;
-      if (this.#path) this.#ink();
-    } else if (code === "KeyZ" && control) {
-      if (!this.#asking) this.#undo();
-    } else if (code === "Escape") {
-      // It drops a shape that is being placed, and else asks to close.
-      if (this.#asking) this.#asking = false;
-      else if (this.#placing) {
-        this.#dropped = this.#polygon ?? [];
-        this.#placing = false;
-        this.#polygon = null;
-        this.#count--;
-        this.version++;
-      } else if (this.#path) {
-        this.#dropped = "path";
-        this.#path = false;
-      } else this.#close();
+      if (code === "KeyO" && !control) this.#start();
+      return;
     }
+    // The question takes every key: its buttons, Tab between them, and Esc.
+    if (this.#asking) {
+      if (code === "Enter" || code === "Space") this.#answerWith(this.#answer);
+      else if (code === "Escape") this.#answerWith("Keep drawing");
+      else if (code === "Tab") {
+        const at = answerNames.indexOf(this.#answer);
+        this.#answer = answerNames[(at + 1) % answerNames.length] ?? "Save";
+      }
+      return;
+    }
+    if (control) {
+      if (code === "Enter") this.#save(shift ? "next" : "close");
+      else if (code === "KeyS") this.#save("stay");
+      else if (code === "KeyZ" && shift) this.#redo();
+      else if (code === "KeyZ") this.#undo();
+      else if (code === "KeyY") this.#redo();
+      else if (code === "Space" && isButton(this.#focus))
+        this.#push(this.#focus);
+    } else if (code === "Delete" || code === "Backspace") this.#clear();
+    else if (code === "Escape") {
+      // It drops a shape that is being placed, and else asks to close.
+      if (this.#placed !== null) this.#drop();
+      else this.#close();
+    } else if (code === "Tab") this.#tab();
+    else if (code === "Enter" || code === "Space") {
+      // A button with the focus is pushed; Enter on the drawing ends a
+      // path, which then waits, or makes a shape ink.
+      if (isButton(this.#focus)) this.#push(this.#focus);
+      else if (code === "Enter" && !shift && this.#focus === "surface") {
+        const placed = this.#placed;
+        if (placed !== null && !Array.isArray(placed) && !placed.ended)
+          placed.ended = true;
+        else this.#end();
+      }
+    } else if (code === "KeyO") this.#switchShape("ellipse");
+    else if (code === "KeyY") this.#switchShape("polygon");
+    else if (code === "KeyA") this.#switchShape("path");
   }
 }
 
@@ -302,6 +499,11 @@ const pick = <T>(random: () => number, from: readonly T[]): T => {
   if (found === undefined) throw new Error("nothing to pick from");
   return found;
 };
+
+/** Keys that make no ink: Esc, Clear's, Undo's, and Tab. */
+const sparing = ["Escape", "Delete", "Backspace", "Ctrl+Z", "Tab"].map(
+  (key) => ({ key }),
+);
 
 /** An action at random: more often to look and to draw than the rest. */
 function anyAction(random: () => number): unknown {
@@ -319,24 +521,36 @@ function anyAction(random: () => number): unknown {
     () => ({ shot: "shot.png" }),
     () => click(pick(random, Object.values(buttons))),
     () => click(pick(random, Object.values(buttons))),
-    () => click(pick(random, [buttons.save, buttons.next, buttons.close])),
+    () => click(pick(random, [buttons.save, buttons.next, closeButton])),
     () => click(pick(random, Object.values(answers))),
     () => ({ stroke: [buttons.save, buttons.save] }),
-    () => ({
+    ...Array.from({ length: 3 }, () => () => ({
       key: pick(random, [
         "O",
         "O",
+        "Y",
+        "A",
         "Enter",
         "Enter",
+        "Shift+Enter",
+        "Space",
+        "Tab",
+        "Tab",
+        "Tab",
         "Escape",
-        "Mod+Enter",
+        "Delete",
+        "Backspace",
         "Mod+Enter",
         "Mod+Shift+Enter",
+        "Shift+Mod+Enter",
+        "Mod+S",
         "Ctrl+Z",
-        "Space",
+        "Ctrl+Z",
+        "Mod+Shift+Z",
+        "Mod+Y",
         "P",
       ]),
-    }),
+    })),
     () => ({ label: pick(random, ["a", "b", "c", null]) }),
     () => ({ label: pick(random, ["a", "b", "c", null]) }),
   ];
@@ -348,12 +562,16 @@ function anyAction(random: () => number): unknown {
  * recipe, sometimes with another action thrown in: opening the editor and
  * looking, drawing a little and looking, placing a shape, or saving. Else it
  * is a few actions of any kind, so that the hand meets what no recipe asks.
+ * With no editor open, it mostly opens one, as a person would.
  */
-function anyRun(random: () => number): unknown[] {
+function anyRun(random: () => number, open: boolean): unknown[] {
   const any = () => anyAction(random);
+  const look = { look: "look.png" };
+  const label = () => ({ label: pick(random, ["a", "b", "c", "d", null]) });
+  if (!open && random() < 0.7)
+    return [...(random() < 0.5 ? [label()] : []), { key: "O" }, look];
   if (random() < 0.4)
     return Array.from({ length: 1 + Math.floor(random() * 7) }, any);
-  const look = { look: "look.png" };
   const point = (): Point => [
     10 + 20 * Math.floor(random() * 3),
     10 + 20 * Math.floor(random() * 3),
@@ -366,18 +584,23 @@ function anyRun(random: () => number): unknown[] {
     pick(random, [
       { key: "Mod+Enter" },
       { key: "Mod+Shift+Enter" },
+      { key: "Mod+S" },
       { click: buttons.save },
       { click: buttons.next },
     ]);
+  // A shape tool, which a second press of its button turns off again.
   const tool = () => ({
-    click: pick(random, [
-      buttons.pen,
-      buttons.ellipse,
-      buttons.polygon,
-      buttons.path,
-    ]),
+    click: pick(random, [buttons.ellipse, buttons.polygon, buttons.path]),
   });
-  const label = () => ({ label: pick(random, ["a", "b", "c", "d", null]) });
+  const tab = { key: "Tab" };
+  /** Tab from the drawing to a button, which Enter or Space then pushes. */
+  const pushed = (button: keyof typeof buttons) => [
+    ...Array.from(
+      { length: Object.keys(buttons).indexOf(button) + 1 },
+      () => tab,
+    ),
+    { key: pick(random, ["Enter", "Space"]) },
+  ];
   const steps: (() => unknown[])[] = [
     () => [{ key: "O" }, look],
     () => [label(), { key: "O" }, look],
@@ -388,14 +611,17 @@ function anyRun(random: () => number): unknown[] {
     () => [tool(), ...draws(), { click: buttons.finish }, look, save()],
     () => [look, save()],
     () => [save(), label()],
+    // Saving from the keyboard alone: Tab to Save or Next, and push it.
+    () => [...draws(), look, ...pushed(pick(random, ["save", "next"]))],
+    () => [...draws(), ...pushed(pick(random, ["save", "next"]))],
     // What goes wrong on the way: a shape dropped and brought back, under
     // another label at times, and an editor asked to close and kept open.
     () => [
       tool(),
       ...draws(),
-      { key: "Escape" },
+      { key: pick(random, ["Escape", "Delete", "Backspace"]) },
       ...(random() < 0.5 ? [label()] : []),
-      { key: "Ctrl+Z" },
+      ...(random() < 0.5 ? [{ key: "Ctrl+Z" }] : pushed("undo")),
       random() < 0.5 ? { key: "Enter" } : { click: buttons.finish },
       look,
       save(),
@@ -403,8 +629,47 @@ function anyRun(random: () => number): unknown[] {
     () => [
       tool(),
       ...draws(),
-      { click: buttons.close },
+      { click: closeButton },
+      pick(random, [{ key: "Escape" }, { click: answers["Keep drawing"] }]),
+      { key: "Enter" },
+      save(),
+    ],
+    // A shape dropped, and brought back after a save that left the editor
+    // open, which keeps what was dropped.
+    () => [
+      ...draws(),
+      tool(),
+      ...draws(),
       { key: "Escape" },
+      look,
+      { key: "Mod+S" },
+      { key: "Ctrl+Z" },
+      save(),
+    ],
+    // A shape brought back under a label that has not looked, which may
+    // not become ink there, but may be dropped again.
+    () => [
+      tool(),
+      ...draws(),
+      { key: "Escape" },
+      { label: `new ${String(Math.floor(random() * 1000))}` },
+      { key: "Ctrl+Z" },
+      pick(random, sparing),
+    ],
+    // An attempt given up with a shape still being placed.
+    () => [
+      tool(),
+      ...draws(),
+      { click: closeButton },
+      pick(random, [{ click: answers.Discard }, { key: "Tab" }]),
+      { key: "Enter" },
+    ],
+    // A polygon whose corners Undo takes back one by one, then a save.
+    () => [
+      { click: buttons.polygon },
+      { click: point() },
+      { key: "Ctrl+Z" },
+      { key: "Ctrl+Z" },
       save(),
     ],
   ];
@@ -443,14 +708,15 @@ function upTo(records: readonly LogRecord[], actions: number): LogRecord[] {
 /**
  * Runs of the hand on a model editor, each a command of a few actions that
  * stops where one is refused, as hand.ts does, with the hand's state kept
- * from one to the next as its file keeps it. `after` is given the log and
- * the state once each run has ended, and `saved` the log up to each save,
- * with the labels that drew in the drawing it saved.
+ * from one to the next as its file keeps it. `after` is given the log, the
+ * state, and how many strokes and shapes the model has seen become ink, once
+ * each run has ended, and `saved` the log up to each save, with the labels
+ * that drew in the drawing it saved.
  */
 async function session(
   seed: number,
   runs: number,
-  after: (log: readonly LogRecord[], state: SavedState) => void,
+  after: (log: readonly LogRecord[], state: SavedState, inked: number) => void,
   saved: (log: readonly LogRecord[], labels: (string | null)[]) => void,
 ): Promise<number> {
   const generator = seededRandom(seed);
@@ -479,12 +745,15 @@ async function session(
     );
     /** The saves of the run: those labels, and the actions up to each. */
     const saves: { labels: (string | null)[]; actions: number }[] = [];
-    for (const [index, action] of anyRun(random).entries()) {
+    for (const [index, action] of anyRun(random, editor.open).entries()) {
       const { saves: before, draft, version } = editor;
       try {
         await run.perform([action]);
       } catch (error) {
         if (!(error instanceof Refused)) throw error;
+        // What can make no ink is never refused, so that a shape which may
+        // not become ink can always be dropped or left as it is.
+        expect(sparing, `seed ${String(seed)}`).not.toContainEqual(action);
         break;
       }
       // The hand knows a polygon that is being placed from one that is ink.
@@ -504,7 +773,7 @@ async function session(
     // As hand.ts writes the state, and the next run reads it.
     state = parseState(JSON.parse(JSON.stringify(run.state)));
     if (state === null) throw new Error("the hand kept no state");
-    after(log, state);
+    after(log, state, editor.inked);
   }
   return editor.saves;
 }
@@ -544,6 +813,27 @@ describe("the hand and the table", () => {
         },
         () => undefined,
       );
+  });
+
+  it("count every stroke and shape that became ink, and no other", async () => {
+    let counted = 0;
+    for (const seed of seeds)
+      await session(
+        seed,
+        runs,
+        (log, _state, inked) => {
+          const rows = table(log);
+          const total = rows.reduce(
+            (sum, { strokes, shapes }) => sum + strokes + shapes,
+            0,
+          );
+          expect(total, `seed ${String(seed)}`).toBe(inked);
+          counted = Math.max(counted, total);
+        },
+        () => undefined,
+      );
+    // The sessions do draw.
+    expect(counted).toBeGreaterThan(30);
   });
 
   it("call nothing blind that the hand let be saved", async () => {

@@ -17,13 +17,16 @@ import {
 import { Page, waitForScreen, type PageCalls } from "./cdp.ts";
 import { isRecord } from "./json.ts";
 import {
+  chordOf,
+  commandOf,
   editorGestureState,
   Eye,
   observeGesture,
   parseSeen,
   Recorder,
   Refused,
-  savingKey,
+  savesDrawing,
+  unknownSeen,
   type EditorState,
   type LogRecord,
   type LoggedAction,
@@ -677,9 +680,13 @@ export function parseState(value: unknown): SavedState | null {
   };
 }
 
+/**
+ * The state kept by the run before, or null where none was kept. A file
+ * that holds something else is a state with nothing in it to read.
+ */
 export async function readState(): Promise<SavedState | null> {
   try {
-    return parseState(JSON.parse(await readFile(statePath(), "utf8")));
+    return parseState(JSON.parse(await readFile(statePath(), "utf8"))) ?? {};
   } catch (error) {
     if (!isRecord(error) || error.code !== "ENOENT") throw error;
     return null;
@@ -688,7 +695,8 @@ export async function readState(): Promise<SavedState | null> {
 
 /** Moves the pointer at once, and keeps where it is for the hand. */
 export async function movePointer(page: PageCalls, at: Point): Promise<void> {
-  const state = await readState();
+  // With no run of the hand before it, nothing has been seen or drawn yet.
+  const state = (await readState()) ?? { seen: new Eye().end() };
   const hand = new Hand(page);
   await page.send("Input.dispatchMouseEvent", {
     type: "mouseMoved",
@@ -719,20 +727,24 @@ const readEditor: EditorReader = (page, at) =>
   page.evaluate(editorGestureState, at);
 
 /**
- * Whether the input saves the drawing: Save or Next, by button or by key, or
- * the Save or Replace that the editor offers when it is asked to close with
- * changes, which has the focus when that question opens.
+ * Whether the input can only leave a shape that is being placed as it is, or
+ * take from it: Esc drops it, Clear drops it with the drawing, Undo takes
+ * back its last corner or step, Tab moves the focus, and a question of the
+ * editor's takes every key and press for itself, and saves by its Save or
+ * Replace alone.
  */
-function saves(action: Action, editor: EditorState): boolean {
-  const answer = /^(?:Save|Replace)$/.test(editor.answer ?? "");
-  if ("key" in action)
-    return (
-      savingKey.test(action.key) ||
-      (answer && /^(?:Enter|Space)$/i.test(action.key))
-    );
+function sparesShape(
+  action: Action,
+  command: string | undefined,
+  editor: EditorState,
+): boolean {
   return (
-    ("click" in action || "stroke" in action) &&
-    (editor.button === "save" || editor.button === "next" || answer)
+    command === "drop" ||
+    command === "clear" ||
+    command === "undo" ||
+    editor.asking === true ||
+    editor.answer !== undefined ||
+    ("key" in action && /(?:^|\+)Tab$/.test(chordOf(action.key)))
   );
 }
 
@@ -778,7 +790,14 @@ export class HandRun {
     );
     this.polygon = state?.polygon;
     this.dropped = state?.dropped;
-    this.#eye = new Eye(state?.seen);
+    // A state with no sight to read is one the rule cannot trust: the hand
+    // looks before it goes on, as after an action that failed.
+    this.#eye = new Eye(state ? (state.seen ?? unknownSeen()) : undefined);
+  }
+
+  /** Whether the hand is in the main window, where every run starts. */
+  get inMainWindow(): boolean {
+    return this.#windowTitle === null;
   }
 
   /** What carries over to the next run. */
@@ -869,16 +888,18 @@ export class HandRun {
         "click" in action ? action.count : 1,
       );
     const placing = this.#placing(editor);
-    if (saves(action, editor)) return this.#eye.beforeSaving(label, placing);
-    if (!placing) return null;
-    // A click or a key off the drawing can make a shape that is being placed
-    // ink: Enter, Finish path, another tool. The presses that placed it were
-    // let through, so this only stops one that Undo brought back after Esc
-    // dropped it, under a label or after strokes that no look has followed.
+    const command = commandOf(action, editor);
+    if (savesDrawing(command)) return this.#eye.beforeSaving(label, placing);
+    if (!placing || sparesShape(action, command, editor)) return null;
+    // Any other click or key off the drawing can make a shape that is being
+    // placed ink: Enter, Finish path, another tool. The presses that placed
+    // it were let through, so this only stops one that Undo brought back
+    // after it was dropped, under a label or after strokes that no look has
+    // followed.
     const refusal = this.#eye.beforeDrawing(label);
     return (
       refusal &&
-      `${refusal} A ${placing} is being placed, which this could make ink.`
+      `${refusal} A ${placing} is being placed, which this could make ink. Esc drops it.`
     );
   }
 
@@ -978,8 +999,13 @@ export class HandRun {
         throw error;
       }
       const { strokes, shapes, editorClosed } = drawn;
-      if ("click" in action && opened?.button === "undo")
-        recorder.undoButton(action.count ?? 1);
+      // The Undo button, pressed or pushed with Enter or Space while it has
+      // the focus. The table counts Mod+Z by its key.
+      if (opened && commandOf(action, opened) === "undo") {
+        if ("click" in action) recorder.undoButton(action.count ?? 1);
+        else if ("key" in action && chordOf(action.key) !== "Mod+Z")
+          recorder.undoButton(1);
+      }
       if (astray && at)
         console.error(
           "Warning: the stroke began off the drawing, at (%d, %d), and drew nothing. Read places off a look's rulers, not off the picture's pixels.",
@@ -1017,7 +1043,8 @@ export class HandRun {
   /**
    * Keeps what is known of input that failed part of the way with the editor
    * open: what it was seen to draw before it did. What else reached the
-   * drawing is not known, so nothing counts as seen until the next look.
+   * drawing is not known, so the rule, which sees the failure in the log,
+   * counts nothing as seen until the next look.
    */
   #lost(
     action: Action,
@@ -1030,7 +1057,6 @@ export class HandRun {
       strokes,
       shapes,
     });
-    this.#eye.lost();
     console.error(
       "Warning: the action failed part of the way, and what of it reached the drawing is not known. End the next command with a look before drawing or saving.",
     );

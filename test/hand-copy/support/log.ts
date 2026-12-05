@@ -27,7 +27,11 @@ export interface EditorState {
   path: boolean;
   /** Whether the point given is on the drawing. */
   surface: boolean;
-  /** The Inkline button under the point given, by its id, unless disabled. */
+  /**
+   * The Inkline button that the input would push, by its id, unless it is
+   * disabled: the one under the point given, or with no point, the one that
+   * has the focus, which Enter and Space push.
+   */
   button?: string | undefined;
   /**
    * The text of the button that the input would push in a question the
@@ -35,6 +39,8 @@ export interface EditorState {
    * or with no point, the one that has the focus.
    */
   answer?: string | undefined;
+  /** Whether such a question is open, which takes the keys from the editor. */
+  asking?: boolean | undefined;
   surfaceFocused?: boolean | undefined;
 }
 
@@ -75,6 +81,7 @@ export function editorGestureState(at: Point | undefined): EditorState | null {
   }
   const points = field(last, "points");
   const pushed = (at ? hit : document.activeElement)?.closest("button");
+  const modals = [...document.querySelectorAll(".modal")];
   return {
     id,
     shape,
@@ -88,18 +95,89 @@ export function editorGestureState(at: Point | undefined): EditorState | null {
         : null,
     path: button("finish")?.disabled === false,
     surface: Boolean(hit?.closest(".inkline-surface")),
-    button: hit?.closest<HTMLButtonElement>("button:not(:disabled)")?.dataset
-      .inklineButton,
+    button:
+      pushed?.disabled === false ? pushed.dataset.inklineButton : undefined,
     answer:
       pushed && !editor.contains(pushed) && pushed.closest(".modal")
         ? pushed.textContent.trim()
         : undefined,
+    asking: modals.some(
+      (modal) => !modal.contains(editor) && !editor.contains(modal),
+    ),
     surfaceFocused:
       document.activeElement?.classList.contains("inkline-surface"),
   };
 }
 
-const keyOf = (action: Action) => ("key" in action ? action.key : "");
+/**
+ * A key as the editor's table of commands writes it, whatever the order, the
+ * names, and the case its modifiers were given in: `shift+Ctrl+z` is
+ * `Mod+Shift+Z`.
+ */
+export function chordOf(combo: string): string {
+  const parts = combo.split("+");
+  const name = parts.pop() ?? "";
+  const held = new Set(
+    parts.map((part) =>
+      part.toLowerCase().replace(/^(?:ctrl|control)$/, "mod"),
+    ),
+  );
+  return [
+    ...["Mod", "Alt", "Meta", "Shift"].filter((modifier) =>
+      held.has(modifier.toLowerCase()),
+    ),
+    name.charAt(0).toUpperCase() + name.slice(1),
+  ].join("+");
+}
+
+/**
+ * The keys of the editor's commands that the rule of copying by eye has to
+ * know, by the ids of their buttons. Mod+S saves and leaves the editor open,
+ * and Esc drops a shape that is being placed; neither has a button.
+ */
+const keyCommands: Partial<Record<string, string>> = {
+  "Mod+Enter": "save",
+  "Mod+Shift+Enter": "next",
+  "Mod+S": "save-only",
+  "Mod+Z": "undo",
+  "Mod+Shift+Z": "redo",
+  "Mod+Y": "redo",
+  Delete: "clear",
+  Backspace: "clear",
+  Escape: "drop",
+};
+
+/**
+ * The command of the editor's that an input runs, by its button's id, as far
+ * as the rule of copying by eye has to know it: the button that a press is
+ * on; the button with the focus, which Enter or Space pushes; or the one a
+ * key stands for. `end` is Enter on the drawing, which ends a shape that is
+ * being placed. The Save or Replace of a question the editor asks is `save`,
+ * and nothing else reaches the editor while it asks.
+ */
+export function commandOf(
+  action: Action,
+  editor: EditorState,
+): string | undefined {
+  const pointer = "click" in action || "stroke" in action;
+  if (!pointer && !("key" in action)) return undefined;
+  const chord = "key" in action ? chordOf(action.key) : undefined;
+  // A button is pushed whatever else is held with Enter or Space.
+  const pushes = chord === undefined || /(?:^|\+)(?:Enter|Space)$/.test(chord);
+  if (pushes && /^(?:Save|Replace)$/.test(editor.answer ?? "")) return "save";
+  if (editor.asking === true || editor.answer !== undefined) return undefined;
+  const named = chord === undefined ? undefined : keyCommands[chord];
+  if (named !== undefined) return named;
+  if (!pushes) return undefined;
+  if (editor.button !== undefined) return editor.button;
+  return chord === "Enter" && editor.surfaceFocused === true
+    ? "end"
+    : undefined;
+}
+
+/** Whether a command writes the drawing to its file. */
+export const savesDrawing = (command: string | undefined): boolean =>
+  command === "save" || command === "next" || command === "save-only";
 
 /**
  * What the logger keeps of a polygon from one input to the next. The draft
@@ -129,15 +207,21 @@ export function finishedShape(
   polygon: string | undefined,
   dropped?: string,
 ): { finished: boolean } & Placed {
-  const key = keyOf(action);
-  const undo = before.button === "undo" || /^(?:Mod|Ctrl)\+Z$/i.test(key);
-  const drops = before.button === "clear" || ["Escape", "Delete"].includes(key);
+  const command = commandOf(action, before);
+  const undo = command === "undo";
+  // Esc drops a shape that is being placed, and Clear drops it with the
+  // drawing.
+  const drops = command === "clear" || command === "drop";
+  const saves = savesDrawing(command);
+  // The editor closed or took another symbol. Unless that saved the drawing,
+  // a shape that was being placed went with it and never became ink.
+  const left = after === null || after.id !== before.id;
   const openPolygon = polygon === before.id && before.polygon !== null;
-  // Esc drops an open polygon unless a question of the editor's takes the
-  // key, as the one that closing asks. The draft says which: without the
-  // polygon it holds a stroke fewer.
-  const dropsPolygon =
-    drops && openPolygon && (after === null || after.count < before.count);
+  // The draft holds an open polygon as a stroke, so one that is gone leaves
+  // the draft a stroke fewer: Esc or Clear dropped it, or Undo took back its
+  // only corner.
+  const gone = openPolygon && (left || after.count < before.count);
+  const dropsPolygon = drops && gone;
   // Undo brings a dropped polygon back as a stroke more, open as it was.
   const restores =
     undo &&
@@ -147,11 +231,11 @@ export function finishedShape(
     after.count > before.count &&
     after.polygon !== null;
   // The editor forgets what it dropped once the drawing or the shape changes.
-  const unchanged =
-    after !== null &&
-    after.id === before.id &&
-    after.drawing === before.drawing &&
-    after.shape === before.shape;
+  // A save that leaves it open changes neither, though the draft goes.
+  const keeps =
+    !left &&
+    after.shape === before.shape &&
+    (after.drawing === before.drawing || command === "save-only");
   const points = after?.polygon ?? [];
   const polygonPoint =
     before.surface && before.shape === "polygon" && points.length > 0;
@@ -165,16 +249,18 @@ export function finishedShape(
     polygonPoint &&
     openPolygon &&
     JSON.stringify(points) === JSON.stringify(before.polygon);
+  // Saving makes it ink, and so does Enter on the drawing, or another shape
+  // tool.
   const commitsPolygon =
     openPolygon &&
     !undo &&
     !drops &&
-    (after?.shape !== "polygon" ||
-      before.button === "save" ||
-      before.button === "next" ||
-      (/^(?:(?:Mod|Ctrl)\+)?Enter$/i.test(key) &&
-        before.surfaceFocused === true));
+    (saves || command === "end" || (!left && after.shape !== "polygon"));
   const polygonFinished = closesPolygon || endsPolygon || commitsPolygon;
+  // A path is ink once it is no longer being placed, unless it was taken
+  // back or dropped.
+  const pathFinished =
+    before.path && !undo && !drops && (left ? saves : !after.path);
   return {
     finished:
       polygonFinished ||
@@ -182,14 +268,14 @@ export function finishedShape(
         before.surface &&
         after !== null &&
         after.count > before.count) ||
-      (before.path && after?.path !== true && !undo && !drops),
+      pathFinished,
     polygon:
-      polygonFinished || dropsPolygon || !after?.polygon
+      polygonFinished || gone || !after?.polygon
         ? undefined
         : polygonPoint || restores
           ? before.id
           : polygon,
-    dropped: dropsPolygon ? before.id : unchanged ? dropped : undefined,
+    dropped: dropsPolygon ? before.id : keeps ? dropped : undefined,
   };
 }
 
@@ -415,6 +501,11 @@ export interface Costs extends Sight {
   shapes: number;
   /** Actions the hand refused, as drawing or saving without a look. */
   refused: number;
+  /**
+   * Actions that failed part of the way, which may have drawn strokes that
+   * nothing counted.
+   */
+  failed: number;
   undos: number;
   looks: number;
   shots: number;
@@ -429,20 +520,19 @@ export interface Costs extends Sight {
   note: string;
 }
 
-/** The keys that save the drawing: Save, and Save and next. */
-export const savingKey = /^(?:Mod|Ctrl)\+(?:Shift\+)?Enter$/i;
-
 /**
- * Whether a logged action closed the editor: it was seen to, or it is a key
- * that saves. An older hand did not say what Esc did, which closes an editor
- * with nothing to ask about.
+ * Whether a logged action closed the editor: it was seen to, or it is the
+ * key of Save or of Next, whose saving may end after the hand has looked. An
+ * older hand did not say what Esc did, which closes an editor with nothing
+ * to ask about.
  */
 function closesEditor(action: Record<string, unknown>): boolean {
-  const key = keyIn(action);
+  const command = keyCommands[chordOf(keyIn(action))];
   return (
     action.editorClosed === true ||
-    savingKey.test(key) ||
-    (action.editorClosed === undefined && /^Escape$/i.test(key))
+    command === "save" ||
+    command === "next" ||
+    (action.editorClosed === undefined && command === "drop")
   );
 }
 
@@ -493,9 +583,15 @@ export function blind(r: Sight): string {
 export interface Seen {
   /** Each label's sight, in the order the labels came. */
   sights: [label: string | null, sight: Sight][];
-  /** Whether an action failed part of the way, with no look seen since. */
+  /**
+   * Whether what is on the drawing is not known, with no look seen since: an
+   * action failed part of the way, or what the hand kept could not be read.
+   */
   lost: boolean;
 }
+
+/** What a hand keeps whose state could not be read: it has to look first. */
+export const unknownSeen = (): Seen => ({ sights: [], lost: true });
 
 /** A label that has seen and drawn nothing. */
 const unseen = (): Sight => ({
@@ -609,7 +705,21 @@ export class Eye {
     if ("look" in action || "shot" in action) this.#look(label);
     const { strokes, shapes } = gestures(action);
     this.#drew(label, strokes + shapes);
+    if ("failed" in action) this.#failed(label);
     if (closesEditor(action)) this.sight(label).editorClosed = true;
+  }
+
+  /**
+   * An action failed part of the way, so what reached the drawing is not
+   * known. No look of the run so far shows it, and none before it follows
+   * the label's last stroke any more; the hand goes no further until a look
+   * has been seen.
+   */
+  #failed(label: string | null): void {
+    this.#lost = true;
+    this.sight(label).looksAfter = 0;
+    this.#looksBefore.clear();
+    this.#lookPending = false;
   }
 
   #look(label: string | null): void {
@@ -631,14 +741,6 @@ export class Eye {
     // Nobody saw the run's looks before this was drawn.
     this.#looksBefore.clear();
     this.#lookPending = false;
-  }
-
-  /**
-   * An action failed part of the way, so what reached the drawing is not
-   * known: the hand goes no further until a look has been seen.
-   */
-  lost(): void {
-    this.#lost = true;
   }
 
   /** Ends the run, whose last look is seen if nothing was drawn after it. */
@@ -664,10 +766,10 @@ export class Eye {
     };
   }
 
-  /** What a failed action leaves any of the hand's questions answering. */
+  /** What a drawing that is not known leaves each of the hand's answers. */
   #unknown(what: string): string | null {
     return this.#lost
-      ? `Not ${what}: an action failed part of the way, and no look has been seen since.`
+      ? `Not ${what}: what is on the drawing is not known, as an action failed part of the way or the hand's kept state could not be read, and no look has been seen since.`
       : null;
   }
 
@@ -747,6 +849,7 @@ export function countCosts(records: readonly ReadRecord[]): Costs[] {
       strokes: 0,
       shapes: 0,
       refused: 0,
+      failed: 0,
       undos: 0,
       looks: 0,
       shots: 0,
@@ -785,11 +888,12 @@ export function countCosts(records: readonly ReadRecord[]): Costs[] {
         }
         if ("look" in action) row.looks++;
         else if ("shot" in action) row.shots++;
+        else if ("failed" in action) row.failed++;
         eye.saw(label, action);
         row.strokes += strokes;
         row.shapes += shapes;
         row.clicks += clicks;
-        if (/^(?:Mod|Ctrl)\+Z$/i.test(keyIn(action))) row.undos++;
+        if (keyCommands[chordOf(keyIn(action))] === "undo") row.undos++;
       }
     }
     eye.end();
@@ -818,6 +922,7 @@ export function costsTable(rows: readonly Costs[]): string {
       "gesturesPerLook",
       "blind",
       "refused",
+      "failed",
       "undos",
       "ruled looks",
       "plain shots",
@@ -847,6 +952,7 @@ export function costsTable(rows: readonly Costs[]): string {
           : "",
         blind(r),
         r.refused,
+        r.failed,
         r.undos,
         r.looks,
         r.shots,

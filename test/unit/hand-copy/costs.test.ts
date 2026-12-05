@@ -6,6 +6,7 @@ import {
   Eye,
   parseLog,
   parseSeen,
+  unknownSeen,
   type ReadRecord,
 } from "../../hand-copy/support/log.ts";
 
@@ -390,14 +391,17 @@ describe("Eye", () => {
   });
 
   it("goes no further after an action failed part of the way, until a look is seen", () => {
+    const failed = { failed: "the page went away", action: {}, strokes: 0 };
     const eye = looked();
-    eye.lost();
+    eye.saw(label, failed);
     expect(eye.beforeDrawing(label)).toBe(
-      "Not drawn: an action failed part of the way, and no look has been seen since.",
+      "Not drawn: what is on the drawing is not known, as an action failed part of the way or the hand's kept state could not be read, and no look has been seen since.",
     );
-    expect(eye.beforeSaving(label)).toContain("Not saved: an action failed");
+    expect(eye.beforeSaving(label)).toContain(
+      "Not saved: what is on the drawing is not known",
+    );
     expect(eye.beforeRelabel(label)).toContain(
-      "Not relabelled: an action failed",
+      "Not relabelled: what is on the drawing is not known",
     );
     // A look is taken, but nobody has seen it before its run ends.
     eye.saw(label, look);
@@ -407,8 +411,32 @@ describe("Eye", () => {
     expect(second.beforeSaving(label)).toBeNull();
     // A run that ends with no look leaves it as it was.
     const still = looked();
-    still.lost();
+    still.saw(label, failed);
     expect(next(still).beforeDrawing(label)).not.toBeNull();
+    // A look before the failure shows nothing of what it drew.
+    const before = looked();
+    before.saw(label, look);
+    before.saw(label, failed);
+    expect(next(before).beforeDrawing(label)).not.toBeNull();
+    // Nor does a look that followed the label's last stroke before it.
+    const followed = looked();
+    followed.saw(label, stroke);
+    const later = next(followed);
+    later.saw(label, look);
+    const third = next(later);
+    expect(third.beforeSaving(label)).toBeNull();
+    third.saw(label, failed);
+    third.saw("a2", look);
+    expect(next(third).beforeSaving(label)).toBe(
+      "Not saved: no look has been taken since the last stroke or shape.",
+    );
+  });
+
+  it("starts with the drawing not known when told the state was not read", () => {
+    const eye = new Eye(unknownSeen());
+    expect(eye.beforeDrawing(label)).toContain("is not known");
+    eye.saw(label, look);
+    expect(next(eye).beforeSaving(label)).toBeNull();
   });
 
   it("allows only what the table does not call blind", () => {
@@ -584,8 +612,12 @@ describe("costsTable", () => {
       ]),
     );
     const [header, none, a, end] = table.split("\n");
-    expect(header?.split("\t")).toHaveLength(22);
-    expect(header?.split("\t").slice(7, 9)).toEqual(["blind", "refused"]);
+    expect(header?.split("\t")).toHaveLength(23);
+    expect(header?.split("\t").slice(7, 10)).toEqual([
+      "blind",
+      "refused",
+      "failed",
+    ]);
     expect(none?.split("\t").slice(0, 8)).toEqual([
       "(none)",
       "0",
@@ -606,6 +638,7 @@ describe("costsTable", () => {
       "0.500",
       "no",
       "2",
+      "0",
       "0",
       "2",
       "0",

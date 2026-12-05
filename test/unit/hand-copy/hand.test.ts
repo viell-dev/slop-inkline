@@ -290,6 +290,13 @@ describe("HandRun", () => {
   });
   /** A label that has seen a look, and drawn nothing since. */
   const looked = seen();
+  /** What a hand keeps that has seen and drawn nothing yet. */
+  const nothing: Seen = { sights: [], lost: false };
+  /** Takes a look or a shot without a page to take it of. */
+  const take: ConstructorParameters<typeof HandRun>[3] = (
+    _page,
+    { shot, look },
+  ) => Promise.resolve({ path: shot ?? look ?? "", width: 1, height: 1 });
   /** One that has drawn a stroke since, which no look has followed. */
   const unlooked = seen({ gestures: 1, sinceLook: 1 });
 
@@ -348,13 +355,11 @@ describe("HandRun", () => {
    * A run under the label a1 with an editor open, whose drawing differs each
    * time it is read, so that every drag on it draws a stroke.
    */
-  function drawing(seen?: Seen, state: Partial<EditorState> = {}) {
+  function drawing(seen: Seen = nothing, state: Partial<EditorState> = {}) {
     let read = 0;
     const { page, sent } = recorder();
-    const run = new HandRun(
-      page,
-      { label: "a1", ...(seen ? { seen } : {}) },
-      () => Promise.resolve({ ...open, drawing: String(read++), ...state }),
+    const run = new HandRun(page, { label: "a1", seen }, () =>
+      Promise.resolve({ ...open, drawing: String(read++), ...state }),
     );
     return { run, sent };
   }
@@ -453,10 +458,47 @@ describe("HandRun", () => {
     );
   });
 
-  it("counts the presses of the Undo button it clicked", async () => {
+  it("counts the presses of the Undo button it clicked or pushed", async () => {
     const { run } = drawing(undefined, { surface: false, button: "undo" });
-    await run.perform([{ click: [5, 5], count: 2 }]);
-    expect(run.finish()[0]?.counts).toEqual({ click: 1, undoButton: 2 });
+    // Enter and Space push the button that has the focus, as a click does;
+    // Mod+Z is counted by its key, and any other key pushes nothing.
+    await run.perform([
+      { click: [5, 5], count: 2 },
+      { key: "Enter" },
+      { key: "Space" },
+      { key: "Mod+Z" },
+      { key: "P" },
+    ]);
+    expect(run.finish()[0]?.counts).toEqual({
+      click: 1,
+      key: 4,
+      undoButton: 4,
+    });
+  });
+
+  it("takes every way of saving for a save", async () => {
+    const off = { surface: false, surfaceFocused: false };
+    const refused = async (action: unknown, editor: Partial<EditorState>) => {
+      const { run, sent } = drawing(unlooked, { ...off, ...editor });
+      await expect(run.perform([action])).rejects.toThrow(
+        "Not saved: no look has been taken since the last stroke or shape.",
+      );
+      expect(sent).toEqual([]);
+    };
+    // Mod+S saves and leaves the editor open, and modifiers come in any order.
+    for (const key of ["Mod+S", "Ctrl+s", "Shift+Mod+Enter", "Control+Enter"])
+      await refused({ key }, {});
+    // Tab gives Save or Next the focus, and Enter or Space pushes it.
+    for (const button of ["save", "next"])
+      for (const key of ["Enter", "Space", "Shift+Enter"])
+        await refused({ key }, { button });
+    // Another key leaves the button alone, and Enter pushes another button.
+    const { run } = drawing(unlooked, { ...off, button: "save" });
+    await expect(run.perform([{ key: "Tab" }])).resolves.toBeUndefined();
+    const other = drawing(unlooked, { ...off, button: "guides" });
+    await expect(
+      other.run.perform([{ key: "Enter" }]),
+    ).resolves.toBeUndefined();
   });
 
   it("refuses a save that would make a shape being placed ink", async () => {
@@ -519,7 +561,38 @@ describe("HandRun", () => {
     ).resolves.toBeUndefined();
   });
 
-  it("knows a polygon again that Esc dropped and Undo brought back", async () => {
+  it("lets a shape that may not become ink be dropped or left as it is", async () => {
+    const placed = { surface: false, path: true };
+    // Esc drops it, as Clear does with the drawing, Undo takes its last step
+    // back, and Tab moves the focus.
+    for (const key of ["Escape", "Delete", "Mod+Z", "Tab", "Shift+Tab"]) {
+      const { run } = drawing(undefined, placed);
+      await expect(run.perform([{ key }])).resolves.toBeUndefined();
+    }
+    const undone = drawing(undefined, { ...placed, button: "undo" });
+    await expect(
+      undone.run.perform([{ click: [5, 5] }, { key: "Space" }]),
+    ).resolves.toBeUndefined();
+    // A question of the editor's takes the input, and saves by Save alone.
+    const asked = { ...placed, asking: true };
+    for (const answer of ["Discard", "Keep drawing"]) {
+      const { run } = drawing(undefined, { ...asked, answer });
+      await expect(
+        run.perform([{ click: [5, 5] }, { key: "Enter" }, { key: "Escape" }]),
+      ).resolves.toBeUndefined();
+    }
+    const saved = drawing(undefined, { ...asked, answer: "Save" });
+    await expect(saved.run.perform([{ key: "Enter" }])).rejects.toThrow(
+      "Not saved: the path being placed is not ink yet",
+    );
+    // The refusal of anything else says how to be rid of the shape.
+    const other = drawing(undefined, placed);
+    await expect(other.run.perform([{ key: "Y" }])).rejects.toThrow(
+      "A path is being placed, which this could make ink. Esc drops it.",
+    );
+  });
+
+  it("knows a polygon again that was dropped and that Undo brought back", async () => {
     const without = { ...open, shape: "polygon", surface: false };
     const placed = {
       ...without,
@@ -527,23 +600,37 @@ describe("HandRun", () => {
       drawing: "a stroke and a polygon",
       polygon: [0, 0, 9, 0, 9, 9],
     };
-    let read = 0;
-    const states = [placed, without, without, placed];
-    const reader = () => Promise.resolve(states[read++] ?? null);
-    const run = new HandRun(
-      recorder().page,
-      { label: "a1", seen: looked, polygon: "d1" },
-      reader,
-    );
-    await run.perform([{ key: "Escape" }]);
-    expect(run.state).toMatchObject({ dropped: "d1" });
-    expect(run.state.polygon).toBeUndefined();
-    // The next run takes it up from the state the hand keeps.
-    const kept: unknown = JSON.parse(JSON.stringify(run.state));
-    const next = new HandRun(recorder().page, parseState(kept), reader);
-    await next.perform([{ key: "Mod+Z" }]);
-    expect(next.state).toMatchObject({ polygon: "d1" });
-    expect(next.state.dropped).toBeUndefined();
+    // Esc drops it, and so do Clear's two keys; Undo is a key or its button,
+    // which Enter pushes while it has the focus.
+    const undo = { ...without, button: "undo", surfaceFocused: false };
+    for (const [drop, back, from] of [
+      ["Escape", "Mod+Z", without],
+      ["Delete", "Ctrl+Z", without],
+      ["Backspace", "Enter", undo],
+    ] as const) {
+      let read = 0;
+      const states = [placed, without, from, placed, placed];
+      const reader = () => Promise.resolve(states[read++] ?? null);
+      const run = new HandRun(
+        recorder().page,
+        { label: "a1", seen: unlooked, polygon: "d1" },
+        reader,
+      );
+      await run.perform([{ key: drop }]);
+      expect(run.state).toMatchObject({ dropped: "d1" });
+      expect(run.state.polygon).toBeUndefined();
+      // The next run takes it up from the state the hand keeps.
+      run.finish();
+      const kept: unknown = JSON.parse(JSON.stringify(run.state));
+      const next = new HandRun(recorder().page, parseState(kept), reader);
+      await next.perform([{ key: back }]);
+      expect(next.state).toMatchObject({ polygon: "d1" });
+      expect(next.state.dropped).toBeUndefined();
+      // So a save that would make it ink is refused, as before it was dropped.
+      await expect(next.perform([{ key: "Mod+Enter" }])).rejects.toThrow(
+        "Not saved: the polygon being placed is not ink yet",
+      );
+    }
   });
 
   it("takes the Save of the question that closing asks for a save", async () => {
@@ -675,5 +762,70 @@ describe("HandRun", () => {
       expect.stringContaining("failed part of the way"),
     );
     warned.mockRestore();
+  });
+
+  it("takes no look for seen that came before an action that failed", async () => {
+    const warned = vi.spyOn(console, "error").mockReturnValue();
+    let read = 0;
+    const { page } = recorder();
+    const reader = () => {
+      // The press reaches the drawing, and the page is gone when it is read.
+      if (read++ === 1) return Promise.reject(new Error("the page went away"));
+      return Promise.resolve({ ...open, surface: read === 1 });
+    };
+    const run = new HandRun(page, { label: "a1", seen: looked }, reader, take);
+    await expect(
+      run.perform([{ look: "before.png" }, { click: [10, 10] }]),
+    ).rejects.toThrow("the page went away");
+    run.finish();
+    // The look showed nothing of what the press may have drawn.
+    expect(run.state.seen).toEqual({ ...looked, lost: true });
+    const next = new HandRun(page, run.state, reader, take);
+    await expect(next.perform([{ key: "Mod+Enter" }])).rejects.toThrow(
+      "Not saved: what is on the drawing is not known, as an action failed part of the way or the hand's kept state could not be read, and no look has been seen since.",
+    );
+    // A look that is seen lets the hand go on.
+    await next.perform([{ look: "after.png" }]);
+    next.finish();
+    expect(next.state.seen).toEqual(seen({ looksBefore: 2 }));
+    warned.mockRestore();
+  });
+
+  it("looks first when the state it kept holds no sight it can read", async () => {
+    // As an earlier hand kept it, or a file that something else wrote.
+    const states = [
+      {
+        label: "a1",
+        sight: { looked: true, sinceLook: 1, lookedAfter: false },
+      },
+      {
+        label: "a1",
+        seen: { sights: [["a1", { gestures: -1 }]], lost: false },
+      },
+      {},
+    ];
+    for (const kept of states) {
+      const state = parseState(kept);
+      expect(state?.seen).toBeUndefined();
+      const run = new HandRun(
+        recorder().page,
+        state,
+        () => Promise.resolve({ ...open, surface: false }),
+        take,
+      );
+      await expect(run.perform([{ key: "Mod+Enter" }])).rejects.toThrow(
+        "Not saved: what is on the drawing is not known",
+      );
+      await run.perform([{ look: "look.png" }]);
+      run.finish();
+      expect(run.state.seen?.lost).toBe(false);
+    }
+    // With no state at all, nothing has been drawn that a look could miss.
+    const fresh = new HandRun(recorder().page, null, () =>
+      Promise.resolve({ ...open, surface: false }),
+    );
+    await expect(
+      fresh.perform([{ key: "Mod+Enter" }]),
+    ).resolves.toBeUndefined();
   });
 });
