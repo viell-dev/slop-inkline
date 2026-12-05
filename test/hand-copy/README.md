@@ -429,13 +429,28 @@ lands beside the drawing and draws nothing; the hand warns when one began there.
 
 **The hand refuses to draw blind.** It does not touch the drawing until a
 command under the attempt's label has ended with a look. It stops at a fourth
-stroke or shape since the last look that ended a command. It does not save a
-drawing that has had no look since its last stroke. It names the action it
-refused, and carries out neither that one nor those after it in the command;
-what came before it stands, and the editor is as that left it. So a command that
-opens the editor and draws stops at its first stroke, with the editor open: open
-the look, and send the strokes in the next command. A refusal costs the command
-and nothing else, and the attempts table counts it.
+stroke or shape since the last look that ended a command; each press of a click
+can draw one, so a double click needs room for two. It does not save a drawing
+that has had no look since its last stroke: not by Save or Next, not by their
+keys, and not by the Save that the editor offers when you close it with changes.
+It names the action it refused, and carries out neither that one nor those after
+it in the command; what came before it stands, and the editor is as that left
+it. So a command that opens the editor and draws stops at its first stroke, with
+the editor open: open the look, and send the strokes in the next command. A
+refusal costs the command and nothing else, and the attempts table counts it.
+
+Two more refusals keep a look with the attempt it belongs to:
+
+- **A polygon or a path that is still being placed is not saved.** Saving would
+  make it ink, and no look could follow that. End the polygon with a click on
+  its last corner again, or make the path ink with Finish path; then look, and
+  save. Enter works too, but only while the drawing has the focus, which a
+  question of the editor's takes from it.
+- **The label does not change while its drawing waits for a look**, or while a
+  shape is being placed: a look under the next label would not count for this
+  one. Look first, and then change the label. To give an attempt up, close the
+  editor without saving, and change the label after that; the table then shows
+  that attempt as `blind`, which it is.
 
 A stroke is as wide as its brush, so a stroke drawn along a guide reaches half a
 brush past it. `session.ts geometry copy` gives, for the brush in use, the

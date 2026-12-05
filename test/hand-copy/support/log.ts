@@ -27,10 +27,14 @@ export interface EditorState {
   path: boolean;
   /** Whether the point given is on the drawing. */
   surface: boolean;
-  /** The Inkline button under the point given, by its id. */
+  /** The Inkline button under the point given, by its id, unless disabled. */
   button?: string | undefined;
-  /** Whether the point given is on the editor's close button. */
-  closeButton: boolean;
+  /**
+   * The text of the button that the input would push in a question the
+   * editor asks, which is a modal of its own: the one under the point given,
+   * or with no point, the one that has the focus.
+   */
+  answer?: string | undefined;
   surfaceFocused?: boolean | undefined;
 }
 
@@ -70,6 +74,7 @@ export function editorGestureState(at: Point | undefined): EditorState | null {
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
   const points = field(last, "points");
+  const pushed = (at ? hit : document.activeElement)?.closest("button");
   return {
     id,
     shape,
@@ -83,8 +88,12 @@ export function editorGestureState(at: Point | undefined): EditorState | null {
         : null,
     path: button("finish")?.disabled === false,
     surface: Boolean(hit?.closest(".inkline-surface")),
-    button: hit?.closest("button")?.dataset.inklineButton,
-    closeButton: Boolean(hit?.closest(".inkline-editor .modal-close-button")),
+    button: hit?.closest<HTMLButtonElement>("button:not(:disabled)")?.dataset
+      .inklineButton,
+    answer:
+      pushed && !editor.contains(pushed) && pushed.closest(".modal")
+        ? pushed.textContent.trim()
+        : undefined,
     surfaceFocused:
       document.activeElement?.classList.contains("inkline-surface"),
   };
@@ -93,22 +102,56 @@ export function editorGestureState(at: Point | undefined): EditorState | null {
 const keyOf = (action: Action) => ("key" in action ? action.key : "");
 
 /**
+ * What the logger keeps of a polygon from one input to the next. The draft
+ * holds a polygon that is being placed as it holds one that is ink, so only
+ * the input that went before tells the two apart.
+ */
+export interface Placed {
+  /** The draft whose polygon is still open. */
+  polygon: string | undefined;
+  /**
+   * The draft whose polygon was dropped while it was open, which Undo brings
+   * back, open again, for as long as nothing else changes the drawing.
+   */
+  dropped: string | undefined;
+}
+
+/**
  * Whether the input between two of the editor's states finished a polygon,
- * an ellipse, or a path, and the draft whose polygon is still open after it.
- * Extra points mean a polygon is still being placed; releasing again on its
- * last point commits the same points, and closing adds the first point.
+ * an ellipse, or a path, and what is kept of the polygon after it. Extra
+ * points mean a polygon is still being placed; releasing again on its last
+ * point commits the same points, and closing adds the first point.
  */
 export function finishedShape(
   action: Action,
   before: EditorState,
   after: EditorState | null,
   polygon: string | undefined,
-): { finished: boolean; polygon: string | undefined } {
+  dropped?: string,
+): { finished: boolean } & Placed {
   const key = keyOf(action);
   const undo = before.button === "undo" || /^(?:Mod|Ctrl)\+Z$/i.test(key);
-  const dropped =
-    before.button === "clear" || ["Escape", "Delete"].includes(key);
+  const drops = before.button === "clear" || ["Escape", "Delete"].includes(key);
   const openPolygon = polygon === before.id && before.polygon !== null;
+  // Esc drops an open polygon unless a question of the editor's takes the
+  // key, as the one that closing asks. The draft says which: without the
+  // polygon it holds a stroke fewer.
+  const dropsPolygon =
+    drops && openPolygon && (after === null || after.count < before.count);
+  // Undo brings a dropped polygon back as a stroke more, open as it was.
+  const restores =
+    undo &&
+    dropped !== undefined &&
+    dropped === before.id &&
+    after !== null &&
+    after.count > before.count &&
+    after.polygon !== null;
+  // The editor forgets what it dropped once the drawing or the shape changes.
+  const unchanged =
+    after !== null &&
+    after.id === before.id &&
+    after.drawing === before.drawing &&
+    after.shape === before.shape;
   const points = after?.polygon ?? [];
   const polygonPoint =
     before.surface && before.shape === "polygon" && points.length > 0;
@@ -125,7 +168,7 @@ export function finishedShape(
   const commitsPolygon =
     openPolygon &&
     !undo &&
-    !dropped &&
+    !drops &&
     (after?.shape !== "polygon" ||
       before.button === "save" ||
       before.button === "next" ||
@@ -139,26 +182,25 @@ export function finishedShape(
         before.surface &&
         after !== null &&
         after.count > before.count) ||
-      (before.path && after?.path !== true && !undo && !dropped),
+      (before.path && after?.path !== true && !undo && !drops),
     polygon:
-      polygonFinished || dropped || !after?.polygon
+      polygonFinished || dropsPolygon || !after?.polygon
         ? undefined
-        : polygonPoint
+        : polygonPoint || restores
           ? before.id
           : polygon,
+    dropped: dropsPolygon ? before.id : unchanged ? dropped : undefined,
   };
 }
 
 /** What one observation of the editor found the input to have done. */
-export interface Gesture {
+export interface Gesture extends Placed {
   /** Strokes drawn, with the pen or the eraser: dragged, or a clicked dot. */
   strokes: number;
   /** Shapes finished. */
   shapes: number;
-  /** Whether a click closed the editor or put another symbol in it. */
+  /** Whether a click or a key closed the editor or put another symbol in it. */
   editorClosed: boolean;
-  /** The draft whose polygon is still open. */
-  polygon: string | undefined;
 }
 
 /**
@@ -168,13 +210,16 @@ export interface Gesture {
  * as a stroke when it changed the strokes. The eraser's is a stroke too,
  * which the editor adds wherever it goes, over ink or bare ground. A press
  * or a drag that could not draw, as with Move on, changes nothing and does
- * not count, and neither does one where no editor is open.
+ * not count, and neither does one where no editor is open. The editor has
+ * closed when it is gone or holds another drawing: its close button and Esc
+ * ask first about a drawing with changes, which leaves it open.
  */
 export function observeGesture(
   action: Action,
   before: EditorState,
   after: EditorState | null,
   polygon: string | undefined,
+  dropped?: string,
 ): Gesture {
   const drew =
     ("click" in action || "stroke" in action) &&
@@ -183,30 +228,34 @@ export function observeGesture(
     after !== null &&
     after.drawing !== before.drawing;
   const editorClosed =
-    "click" in action &&
-    (before.closeButton || after === null || after.id !== before.id);
-  const result = finishedShape(action, before, after, polygon);
+    ("click" in action || "key" in action) &&
+    (after === null || after.id !== before.id);
+  const result = finishedShape(action, before, after, polygon, dropped);
   return {
     strokes: Number(drew),
     shapes: Number(result.finished),
     editorClosed,
     polygon: result.polygon,
+    dropped: result.dropped,
   };
 }
 
 /**
- * An action as the log keeps it, with what it drew, or the reason the hand
- * gave for refusing one, with that action beside it.
+ * An action as the log keeps it, with what it drew; or the reason the hand
+ * gave for refusing one, with that action beside it; or the error that ended
+ * one part of the way, with what it had drawn by then.
  */
 export type LoggedAction =
   | (Action & {
       strokes?: number;
       shapes?: number;
+      /** For a click or a key with the editor open: whether it closed it. */
       editorClosed?: boolean;
       /** A click on the drawing, which places ink and sets nothing up. */
       onDrawing?: boolean;
     })
-  | { refused: string; action: Action };
+  | { refused: string; action: Action }
+  | { failed: string; action: Action; strokes: number; shapes: number };
 
 /** One line of the hand's log: a run's actions under one label. */
 export interface LogRecord {
@@ -343,13 +392,27 @@ const numberIn = (record: Record<string, unknown>, key: string) => {
 const keyIn = (action: Record<string, unknown>) =>
   typeof action.key === "string" ? action.key : "";
 
+/** What the rule of copying by eye keeps of one label. */
+export interface Sight {
+  /** Strokes and shapes drawn. */
+  gestures: number;
+  /** Looks that were seen before the first of them. */
+  looksBefore: number;
+  /** Looks after the last of them, before the editor closed. */
+  looksAfter: number;
+  /** The most strokes and shapes drawn between two looks that were seen. */
+  mostBetweenLooks: number;
+  /** Strokes and shapes drawn since the last look that was seen. */
+  sinceLook: number;
+  /** Whether the editor has closed since the last stroke or shape. */
+  editorClosed: boolean;
+}
+
 /** What costs.ts counts for one label. */
-export interface Costs {
+export interface Costs extends Sight {
   label: string | null;
   strokes: number;
   shapes: number;
-  looksBefore: number;
-  looksAfter: number;
   /** Actions the hand refused, as drawing or saving without a look. */
   refused: number;
   undos: number;
@@ -360,15 +423,27 @@ export interface Costs {
   setupClicks: number;
   setupKeys: number;
   setupTyped: number;
-  /** The most strokes and shapes drawn between two looks that were seen. */
-  mostBetweenLooks: number;
-  /** Strokes and shapes drawn since the last look that was seen. */
-  sinceLook: number;
-  editorClosed: boolean;
   ms: number;
   first: string;
   last: string;
   note: string;
+}
+
+/** The keys that save the drawing: Save, and Save and next. */
+export const savingKey = /^(?:Mod|Ctrl)\+(?:Shift\+)?Enter$/i;
+
+/**
+ * Whether a logged action closed the editor: it was seen to, or it is a key
+ * that saves. An older hand did not say what Esc did, which closes an editor
+ * with nothing to ask about.
+ */
+function closesEditor(action: Record<string, unknown>): boolean {
+  const key = keyIn(action);
+  return (
+    action.editorClosed === true ||
+    savingKey.test(key) ||
+    (action.editorClosed === undefined && /^Escape$/i.test(key))
+  );
 }
 
 /** The strokes and shapes an action drew, by what the logger found. */
@@ -397,115 +472,13 @@ export function runsOf(records: readonly ReadRecord[]): ReadRecord[][] {
   return runs;
 }
 
-/**
- * Counts each label's costs, in the order the labels first appear. Nobody
- * has seen a look before the run of the hand that took it ends, so a look
- * counts as seen only if no stroke or shape follows it in its run, whatever
- * label that has.
- */
-export function countCosts(records: readonly ReadRecord[]): Costs[] {
-  const totals = new Map<string | null, Costs>();
-  const rowFor = (label: string | null, at: string, end: string): Costs => {
-    const found = totals.get(label);
-    if (found) return found;
-    const row: Costs = {
-      label,
-      strokes: 0,
-      shapes: 0,
-      looksBefore: 0,
-      looksAfter: 0,
-      refused: 0,
-      undos: 0,
-      looks: 0,
-      shots: 0,
-      keys: 0,
-      clicks: 0,
-      setupClicks: 0,
-      setupKeys: 0,
-      setupTyped: 0,
-      mostBetweenLooks: 0,
-      sinceLook: 0,
-      editorClosed: false,
-      ms: 0,
-      first: at,
-      last: end,
-      note: "",
-    };
-    totals.set(label, row);
-    return row;
-  };
-  const drawn = (action: Record<string, unknown>) => {
-    const { strokes, shapes } = gestures(action);
-    return strokes + shapes;
-  };
-  for (const run of runsOf(records)) {
-    const actions = run.flatMap((entry) => entry.actions);
-    const lastGesture = actions.findLastIndex((action) => drawn(action) > 0);
-    // The run's actions are numbered through its records.
-    let index = 0;
-    const drawnInRun = new Map<Costs, number>();
-    for (const { label, note, at, ms, counts, actions: done } of run) {
-      const end = new Date(Date.parse(at) + ms).toISOString();
-      const row = rowFor(label, at, end);
-      row.first = at < row.first ? at : row.first;
-      row.last = end > row.last ? end : row.last;
-      row.ms += ms;
-      row.note = note || row.note;
-      row.undos += numberIn(counts, "undoButton") ?? 0;
-      row.refused += numberIn(counts, "refused") ?? 0;
-      row.keys += numberIn(counts, "key") ?? 0;
-      for (const action of done) {
-        const { strokes, shapes } = gestures(action);
-        const clicks = "click" in action ? (numberIn(action, "count") ?? 1) : 0;
-        const hasGesture = strokes + shapes > 0;
-        if (!hasGesture && row.strokes + row.shapes === 0) {
-          row.setupClicks += action.onDrawing ? 0 : clicks;
-          row.setupKeys += Number("key" in action);
-          row.setupTyped += "type" in action ? String(action.type).length : 0;
-        }
-        if ("look" in action) row.looks++;
-        else if ("shot" in action) row.shots++;
-        if ("look" in action || "shot" in action) {
-          if (row.strokes + row.shapes === 0)
-            row.looksBefore += Number(index > lastGesture);
-          else if (!row.editorClosed) row.looksAfter++;
-        }
-        if (hasGesture) {
-          row.looksAfter = 0;
-          row.editorClosed = false;
-        }
-        if (
-          action.editorClosed === true ||
-          /^(?:Escape|(?:Mod|Ctrl)\+(?:Shift\+)?Enter)$/i.test(keyIn(action))
-        )
-          row.editorClosed = true;
-        row.strokes += strokes;
-        row.shapes += shapes;
-        row.clicks += clicks;
-        drawnInRun.set(row, (drawnInRun.get(row) ?? 0) + strokes + shapes);
-        if (/^(?:Mod|Ctrl)\+Z$/i.test(keyIn(action))) row.undos++;
-        index++;
-      }
-    }
-    for (const [row, count] of drawnInRun) {
-      row.sinceLook += count;
-      row.mostBetweenLooks = Math.max(row.mostBetweenLooks, row.sinceLook);
-    }
-    const seenLook = actions
-      .slice(lastGesture + 1)
-      .some((action) => "look" in action || "shot" in action);
-    if (seenLook) for (const row of totals.values()) row.sinceLook = 0;
-  }
-  return [...totals.values()];
-}
-
 // Copying by eye means a look before the first stroke, one after the last,
 // and no more than a few strokes between two looks.
 const mostBetweenLooks = 3;
 
 /** Whether a label's strokes look drawn without looking, and why. */
-export function blind(r: Costs): string {
-  if (r.strokes + r.shapes === 0) return "n/a";
+export function blind(r: Sight): string {
+  if (r.gestures === 0) return "n/a";
   const reasons = [
     r.looksBefore ? null : "no look before",
     r.looksAfter ? null : "no look after",
@@ -516,84 +489,315 @@ export function blind(r: Costs): string {
   return reasons.length ? `yes: ${reasons.join(", ")}` : "no";
 }
 
-/** What the hand keeps, from one run to the next, of what a label has seen. */
-export interface Sight {
-  /** Whether a look taken under the label has been seen. */
-  looked: boolean;
-  /** Strokes and shapes drawn under it since a look was last seen. */
-  sinceLook: number;
-  /** Whether a look came after the last of them, seen or not yet. */
-  lookedAfter: boolean;
+/** What the hand keeps of the rule from one run to the next. */
+export interface Seen {
+  /** Each label's sight, in the order the labels came. */
+  sights: [label: string | null, sight: Sight][];
+  /** Whether an action failed part of the way, with no look seen since. */
+  lost: boolean;
 }
 
 /** A label that has seen and drawn nothing. */
 const unseen = (): Sight => ({
-  looked: false,
+  gestures: 0,
+  looksBefore: 0,
+  looksAfter: 0,
+  mostBetweenLooks: 0,
   sinceLook: 0,
-  lookedAfter: true,
+  editorClosed: false,
 });
 
+/** A count the hand could have written: a whole number, none below zero. */
+const isCount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+/** Reads what the hand kept of the rule, or nothing if it is not that. */
+export function parseSeen(value: unknown): Seen | undefined {
+  if (!isRecord(value) || typeof value.lost !== "boolean") return undefined;
+  if (!Array.isArray(value.sights)) return undefined;
+  const sights: Seen["sights"] = [];
+  for (const entry of value.sights) {
+    if (!Array.isArray(entry)) return undefined;
+    const pair: unknown[] = entry;
+    const [label, sight] = pair;
+    if (label !== null && typeof label !== "string") return undefined;
+    if (!isRecord(sight)) return undefined;
+    const {
+      gestures,
+      looksBefore,
+      looksAfter,
+      mostBetweenLooks,
+      sinceLook,
+      editorClosed,
+    } = sight;
+    if (
+      !isCount(gestures) ||
+      !isCount(looksBefore) ||
+      !isCount(looksAfter) ||
+      !isCount(mostBetweenLooks) ||
+      !isCount(sinceLook) ||
+      typeof editorClosed !== "boolean"
+    )
+      return undefined;
+    sights.push([
+      label,
+      {
+        gestures,
+        looksBefore,
+        looksAfter,
+        mostBetweenLooks,
+        sinceLook,
+        editorClosed,
+      },
+    ]);
+  }
+  return { sights, lost: value.lost };
+}
+
 /**
- * Holds the hand to copying by eye while it draws, by the rule that `blind`
- * applies to the log afterwards, so that the hand refuses what the table
- * would call blind. As there, a look is seen once its run has ended with no
- * stroke or shape after it.
+ * How a shape that is being placed becomes ink. Enter does it too, but only
+ * while the drawing has the focus, which a question of the editor's takes.
+ */
+const ending =
+  "A click on a polygon's last corner again ends it, and Finish path makes a path ink";
+
+/** A label's name in a refusal, for the label of none as well. */
+const under = (label: string | null) =>
+  label === null ? "" : `under the label "${label}" `;
+
+/**
+ * The rule of copying by eye, kept for each label as logged actions go by.
+ * `countCosts` gives it a log to say afterwards which labels were drawn
+ * blind, and the hand gives it each action as it logs it, and asks it first
+ * whether the next would make its label blind. Both go through `saw`, so the
+ * hand refuses by the rule that the table applies.
+ *
+ * Nobody has seen a look before the run of the hand that took it ends, so a
+ * look counts as seen only if no stroke or shape follows it in its run,
+ * whatever label that has.
  */
 export class Eye {
-  #sight: Sight;
+  #sights = new Map<string | null, Sight>();
+  #lost: boolean;
+  /**
+   * In the run under way: looks under a label that has drawn nothing yet,
+   * which count once the run ends with nothing drawn after them.
+   */
+  #looksBefore = new Map<Sight, number>();
+  /** In the run under way: the strokes and shapes of each label. */
+  #drawn = new Map<Sight, number>();
   /** Whether the run holds a look that nothing drawn in it follows. */
   #lookPending = false;
 
-  constructor(sight: Sight = unseen()) {
-    this.#sight = { ...sight };
+  constructor(seen?: Seen) {
+    for (const [label, sight] of seen?.sights ?? [])
+      this.#sights.set(label, { ...sight });
+    this.#lost = seen?.lost ?? false;
   }
 
-  /** Starts another label, which has seen nothing yet. */
-  relabel(): void {
-    this.#sight = unseen();
-    this.#lookPending = false;
+  /** A label's sight, which begins with nothing seen or drawn. */
+  sight(label: string | null): Sight {
+    const found = this.#sights.get(label);
+    if (found) return found;
+    const sight = unseen();
+    this.#sights.set(label, sight);
+    return sight;
   }
 
-  look(): void {
+  /** Takes in one logged action under a label. */
+  saw(label: string | null, action: Record<string, unknown>): void {
+    if ("look" in action || "shot" in action) this.#look(label);
+    const { strokes, shapes } = gestures(action);
+    this.#drew(label, strokes + shapes);
+    if (closesEditor(action)) this.sight(label).editorClosed = true;
+  }
+
+  #look(label: string | null): void {
+    const sight = this.sight(label);
+    if (sight.gestures === 0)
+      this.#looksBefore.set(sight, (this.#looksBefore.get(sight) ?? 0) + 1);
+    // A look after the editor has closed shows no drawing.
+    else if (!sight.editorClosed) sight.looksAfter++;
     this.#lookPending = true;
-    this.#sight.lookedAfter = true;
   }
 
-  /** Counts strokes and shapes that the hand drew. */
-  drew(count: number): void {
+  #drew(label: string | null, count: number): void {
     if (count === 0) return;
-    this.#sight.sinceLook += count;
-    this.#sight.lookedAfter = false;
+    const sight = this.sight(label);
+    sight.gestures += count;
+    sight.looksAfter = 0;
+    sight.editorClosed = false;
+    this.#drawn.set(sight, (this.#drawn.get(sight) ?? 0) + count);
+    // Nobody saw the run's looks before this was drawn.
+    this.#looksBefore.clear();
     this.#lookPending = false;
   }
 
-  /** Why the hand may not touch the drawing now, or null if it may. */
-  beforeDrawing(label: string | null): string | null {
-    if (!this.#sight.looked)
-      return `Not drawn: no look ${
-        label === null ? "" : `under the label "${label}" `
-      }has been seen yet.`;
-    if (this.#sight.sinceLook >= mostBetweenLooks)
-      return `Not drawn: ${String(this.#sight.sinceLook)} strokes or shapes have been drawn since the last look that was seen.`;
-    return null;
-  }
-
-  /** Why the hand may not save the drawing now, or null if it may. */
-  beforeSaving(): string | null {
-    return this.#sight.lookedAfter
-      ? null
-      : "Not saved: no look has been taken since the last stroke or shape.";
+  /**
+   * An action failed part of the way, so what reached the drawing is not
+   * known: the hand goes no further until a look has been seen.
+   */
+  lost(): void {
+    this.#lost = true;
   }
 
   /** Ends the run, whose last look is seen if nothing was drawn after it. */
-  end(): Sight {
-    if (this.#lookPending) {
-      this.#sight.looked = true;
-      this.#sight.sinceLook = 0;
+  end(): Seen {
+    for (const [sight, looks] of this.#looksBefore) sight.looksBefore += looks;
+    for (const [sight, count] of this.#drawn) {
+      sight.sinceLook += count;
+      sight.mostBetweenLooks = Math.max(
+        sight.mostBetweenLooks,
+        sight.sinceLook,
+      );
     }
+    if (this.#lookPending) {
+      for (const sight of this.#sights.values()) sight.sinceLook = 0;
+      this.#lost = false;
+    }
+    this.#looksBefore.clear();
+    this.#drawn.clear();
     this.#lookPending = false;
-    return { ...this.#sight };
+    return {
+      sights: [...this.#sights].map(([label, sight]) => [label, { ...sight }]),
+      lost: this.#lost,
+    };
   }
+
+  /** What a failed action leaves any of the hand's questions answering. */
+  #unknown(what: string): string | null {
+    return this.#lost
+      ? `Not ${what}: an action failed part of the way, and no look has been seen since.`
+      : null;
+  }
+
+  /**
+   * Why the hand may not touch the drawing now, or null if it may. A click
+   * can draw a stroke or a shape with each of its presses.
+   */
+  beforeDrawing(label: string | null, presses = 1): string | null {
+    const unknown = this.#unknown("drawn");
+    if (unknown) return unknown;
+    const sight = this.#sights.get(label) ?? unseen();
+    if (sight.looksBefore === 0)
+      return sight.gestures === 0
+        ? `Not drawn: no look ${under(label)}has been seen yet.`
+        : `Not drawn: the first stroke or shape ${under(label)}came before any look was seen, which leaves the attempt drawn blind. Draw it again under another label.`;
+    const sinceLook = sight.sinceLook + (this.#drawn.get(sight) ?? 0);
+    if (sinceLook >= mostBetweenLooks)
+      return `Not drawn: ${String(sinceLook)} strokes or shapes have been drawn since the last look that was seen.`;
+    if (sinceLook + presses > mostBetweenLooks)
+      return `Not drawn: a click of ${String(presses)} presses can draw ${String(presses)} strokes or shapes, and ${String(mostBetweenLooks - sinceLook)} more may be drawn before the next look that is seen.`;
+    return null;
+  }
+
+  /**
+   * Why the hand may not save the drawing now, or null if it may. Saving
+   * makes a polygon or a path that is being placed ink, which is a shape
+   * that no look could follow.
+   */
+  beforeSaving(
+    label: string | null,
+    placing?: "polygon" | "path",
+  ): string | null {
+    if (placing)
+      return `Not saved: the ${placing} being placed is not ink yet, and saving would make it ink with no look after it. ${ending}.`;
+    const unknown = this.#unknown("saved");
+    if (unknown) return unknown;
+    const sight = this.#sights.get(label) ?? unseen();
+    if (sight.gestures === 0 || sight.looksAfter > 0) return null;
+    return sight.editorClosed
+      ? "Not saved: the editor closed before a look followed the last stroke or shape, which leaves the attempt drawn blind. Draw it again under another label."
+      : "Not saved: no look has been taken since the last stroke or shape.";
+  }
+
+  /**
+   * Why the label may not change now, or null if it may. A look under
+   * another label is not a look at this one's drawing, and a polygon or a
+   * path that is being placed would become ink under a label that has not
+   * looked at it.
+   */
+  beforeRelabel(
+    label: string | null,
+    placing?: "polygon" | "path",
+  ): string | null {
+    if (placing)
+      return `Not relabelled: the ${placing} being placed ${under(label)}is not ink yet. End it or drop it first. ${ending}, and Esc drops either.`;
+    const unknown = this.#unknown("relabelled");
+    if (unknown) return unknown;
+    const sight = this.#sights.get(label) ?? unseen();
+    return sight.gestures === 0 || sight.looksAfter > 0 || sight.editorClosed
+      ? null
+      : `Not relabelled: the drawing ${under(label)}has had no look since its last stroke or shape, and a look under another label would not count for it. To give the attempt up, close the editor without saving first.`;
+  }
+}
+
+/**
+ * Counts each label's costs, in the order the labels first appear, with
+ * what the rule of copying by eye makes of them.
+ */
+export function countCosts(records: readonly ReadRecord[]): Costs[] {
+  const eye = new Eye();
+  const totals = new Map<string | null, Omit<Costs, keyof Sight>>();
+  const rowFor = (label: string | null, at: string, end: string) => {
+    const found = totals.get(label);
+    if (found) return found;
+    const row = {
+      label,
+      strokes: 0,
+      shapes: 0,
+      refused: 0,
+      undos: 0,
+      looks: 0,
+      shots: 0,
+      keys: 0,
+      clicks: 0,
+      setupClicks: 0,
+      setupKeys: 0,
+      setupTyped: 0,
+      ms: 0,
+      first: at,
+      last: end,
+      note: "",
+    };
+    totals.set(label, row);
+    return row;
+  };
+  for (const run of runsOf(records)) {
+    for (const { label, note, at, ms, counts, actions } of run) {
+      const end = new Date(Date.parse(at) + ms).toISOString();
+      const row = rowFor(label, at, end);
+      const sight = eye.sight(label);
+      row.first = at < row.first ? at : row.first;
+      row.last = end > row.last ? end : row.last;
+      row.ms += ms;
+      row.note = note || row.note;
+      row.undos += numberIn(counts, "undoButton") ?? 0;
+      row.refused += numberIn(counts, "refused") ?? 0;
+      row.keys += numberIn(counts, "key") ?? 0;
+      for (const action of actions) {
+        const { strokes, shapes } = gestures(action);
+        const clicks = "click" in action ? (numberIn(action, "count") ?? 1) : 0;
+        if (strokes + shapes === 0 && sight.gestures === 0) {
+          row.setupClicks += action.onDrawing ? 0 : clicks;
+          row.setupKeys += Number("key" in action);
+          row.setupTyped += "type" in action ? String(action.type).length : 0;
+        }
+        if ("look" in action) row.looks++;
+        else if ("shot" in action) row.shots++;
+        eye.saw(label, action);
+        row.strokes += strokes;
+        row.shapes += shapes;
+        row.clicks += clicks;
+        if (/^(?:Mod|Ctrl)\+Z$/i.test(keyIn(action))) row.undos++;
+      }
+    }
+    eye.end();
+  }
+  return [...totals.values()].map((row) => ({
+    ...row,
+    ...eye.sight(row.label),
+  }));
 }
 
 /** The hand's refusal of an action that would draw or save without looking. */

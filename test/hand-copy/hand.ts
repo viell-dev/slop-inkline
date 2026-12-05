@@ -31,8 +31,9 @@
 //
 // The hand copies by eye: it refuses to touch a drawing before a look under
 // the label has been seen, or with three strokes or shapes drawn since the
-// last look that was, and to save one that no look followed. A look is seen
-// once the run that took it has ended.
+// last look that was, to save one that no look followed or whose shape is
+// still being placed, and to change the label of one that waits for a look.
+// A look is seen once the run that took it has ended.
 
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { actionList } from "./support/actions.ts";

@@ -16,7 +16,6 @@ function state(fields: Partial<EditorState> = {}): EditorState {
     polygon: null,
     path: false,
     surface: true,
-    closeButton: false,
     surfaceFocused: true,
     ...fields,
   };
@@ -109,25 +108,24 @@ describe("observeGesture", () => {
     expect(observeGesture(click, state(), null, undefined).strokes).toBe(0);
   });
 
-  it("finds a click that closed the editor or put another symbol in it", () => {
+  it("finds a click or a key that closed the editor or put another symbol in it", () => {
     const before = state({ surface: false });
-    expect(observeGesture(click, before, null, undefined).editorClosed).toBe(
-      true,
-    );
+    for (const input of [click, { key: "Escape" }]) {
+      expect(observeGesture(input, before, null, undefined).editorClosed).toBe(
+        true,
+      );
+      expect(
+        observeGesture(input, before, state({ id: "d2" }), undefined)
+          .editorClosed,
+      ).toBe(true);
+      // As when the close button or Esc asks about the drawing's changes, or
+      // Esc drops a shape that is being placed.
+      expect(
+        observeGesture(input, before, state(), undefined).editorClosed,
+      ).toBe(false);
+    }
     expect(
-      observeGesture(click, before, state({ id: "d2" }), undefined)
-        .editorClosed,
-    ).toBe(true);
-    expect(
-      observeGesture(
-        click,
-        state({ surface: false, closeButton: true }),
-        state(),
-        undefined,
-      ).editorClosed,
-    ).toBe(true);
-    expect(
-      observeGesture({ key: "a" }, before, null, undefined).editorClosed,
+      observeGesture({ type: "a" }, before, null, undefined).editorClosed,
     ).toBe(false);
   });
 });
@@ -191,9 +189,94 @@ describe("finishedShape", () => {
       expect(finishedShape({ key }, before, after, "d1")).toMatchObject({
         finished: false,
       });
-    expect(finishedShape({ key: "Escape" }, before, after, "d1").polygon).toBe(
-      undefined,
-    );
+  });
+
+  describe("an open polygon that is dropped", () => {
+    const open = state({
+      shape: "polygon",
+      count: 2,
+      drawing: "a stroke and a polygon",
+      polygon: square,
+      surface: false,
+    });
+    const without = state({
+      shape: "polygon",
+      count: 1,
+      drawing: "a stroke",
+      surface: false,
+    });
+
+    it("is open no more once Esc, Delete, or Clear took it from the draft", () => {
+      for (const key of ["Escape", "Delete"])
+        expect(finishedShape({ key }, open, without, "d1")).toEqual({
+          finished: false,
+          polygon: undefined,
+          dropped: "d1",
+        });
+      expect(
+        finishedShape(
+          click,
+          { ...open, button: "clear" },
+          state({ shape: "polygon", surface: false }),
+          "d1",
+        ),
+      ).toEqual({ finished: false, polygon: undefined, dropped: "d1" });
+    });
+
+    it("stays open when a question of the editor's took the Esc", () => {
+      // Closing asks about the drawing's changes, and Esc answers it.
+      expect(finishedShape({ key: "Escape" }, open, open, "d1")).toEqual({
+        finished: false,
+        polygon: "d1",
+        dropped: undefined,
+      });
+    });
+
+    it("is open again once Undo brought it back", () => {
+      const back = (action: Action, before: EditorState) =>
+        finishedShape(action, before, open, undefined, "d1");
+      const again = { finished: false, polygon: "d1", dropped: undefined };
+      expect(back({ key: "Mod+Z" }, without)).toEqual(again);
+      expect(back(click, { ...without, button: "undo" })).toEqual(again);
+    });
+
+    it("is kept in mind while nothing changes, and forgotten once something does", () => {
+      const kept = (after: EditorState | null, action: Action = click) =>
+        finishedShape(action, without, after, undefined, "d1").dropped;
+      // A key that did nothing, or a click beside the drawing.
+      expect(kept(without, { key: "Enter" })).toBe("d1");
+      expect(kept(without)).toBe("d1");
+      // Something else drawn, another tool, another drawing, no editor.
+      expect(kept({ ...without, count: 2, drawing: "two strokes" })).toBe(
+        undefined,
+      );
+      expect(kept({ ...without, shape: undefined })).toBe(undefined);
+      expect(kept({ ...without, id: "d2" })).toBe(undefined);
+      expect(kept(null)).toBe(undefined);
+    });
+
+    it("is not taken for a polygon of ink that Undo left last", () => {
+      // Undo took a stroke away, and the one before it is a polygon.
+      const inked = state({ count: 1, drawing: "a polygon", polygon: square });
+      expect(
+        finishedShape(
+          { key: "Mod+Z" },
+          { ...open, count: 2, polygon: null },
+          inked,
+          undefined,
+          "d1",
+        ).polygon,
+      ).toBe(undefined);
+      // Nothing was dropped: Clear took a drawing whose polygon was ink.
+      expect(
+        finishedShape(
+          { key: "Mod+Z" },
+          state({ shape: "polygon", surface: false }),
+          open,
+          undefined,
+        ).polygon,
+      ).toBe(undefined);
+    });
   });
 
   it("finishes an ellipse drawn on the drawing", () => {

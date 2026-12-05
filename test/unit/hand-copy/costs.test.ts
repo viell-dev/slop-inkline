@@ -5,6 +5,7 @@ import {
   countCosts,
   Eye,
   parseLog,
+  parseSeen,
   type ReadRecord,
 } from "../../hand-copy/support/log.ts";
 
@@ -150,6 +151,34 @@ describe("countCosts", () => {
     expect(clicked?.looksAfter).toBe(1);
   });
 
+  it("takes a key for closing the editor when it was seen to, or saves", () => {
+    const after = (...actions: Record<string, unknown>[]) =>
+      countCosts([record(0, "a", [look, stroke, ...actions, look])])[0]
+        ?.looksAfter;
+    // Esc that dropped a shape, or asked about the drawing's changes.
+    expect(after({ key: "Escape", editorClosed: false })).toBe(1);
+    expect(after({ key: "Escape", editorClosed: true })).toBe(0);
+    // An older hand did not say, and Esc is taken to have closed it.
+    expect(after({ key: "Escape" })).toBe(0);
+    expect(after({ key: "Enter", editorClosed: true })).toBe(0);
+    expect(after({ key: "Enter" })).toBe(1);
+    // A save closes it, whatever was seen right after the key.
+    expect(after({ key: "Mod+Shift+Enter", editorClosed: false })).toBe(0);
+  });
+
+  it("counts what an action drew before it failed", () => {
+    const [row] = countCosts([
+      record(0, "a", [look]),
+      record(
+        1,
+        "a",
+        [{ failed: "lost", action: { click: [1, 1] }, strokes: 1, shapes: 0 }],
+        { counts: { failed: 1 } },
+      ),
+    ]);
+    expect(row).toMatchObject({ strokes: 1, clicks: 0, looksAfter: 0 });
+  });
+
   it("keeps a row for each label, in the order they first appear", () => {
     const rows = countCosts([
       record(0, null, [{ key: "Mod+P" }]),
@@ -200,74 +229,186 @@ describe("blind", () => {
 });
 
 describe("Eye", () => {
-  const seen = { looked: true, sinceLook: 0, lookedAfter: true };
+  const label = "a1";
+  /** The eye of the run after this one. */
+  const next = (eye: Eye) => new Eye(eye.end());
+  /** An eye whose label has seen a look, in a run that has ended. */
+  const looked = (under: string | null = label) => {
+    const eye = new Eye();
+    eye.saw(under, look);
+    return next(eye);
+  };
+  const closed = { click: [1, 1], editorClosed: true };
 
   it("lets nothing be drawn before a look has ended a run", () => {
     const eye = new Eye();
-    expect(eye.beforeDrawing("a1")).toBe(
+    expect(eye.beforeDrawing(label)).toBe(
       'Not drawn: no look under the label "a1" has been seen yet.',
     );
     expect(eye.beforeDrawing(null)).toBe(
       "Not drawn: no look has been seen yet.",
     );
-    eye.look();
+    eye.saw(label, look);
     // Taken, but nobody has seen it before its run ends.
-    expect(eye.beforeDrawing("a1")).not.toBeNull();
-    expect(new Eye(eye.end()).beforeDrawing("a1")).toBeNull();
+    expect(eye.beforeDrawing(label)).not.toBeNull();
+    expect(next(eye).beforeDrawing(label)).toBeNull();
   });
 
   it("lets three strokes or shapes be drawn between two looks that were seen", () => {
-    const eye = new Eye(seen);
-    eye.drew(2);
-    expect(eye.beforeDrawing("a1")).toBeNull();
-    eye.look();
-    eye.drew(1);
-    expect(eye.beforeDrawing("a1")).toBe(
+    const eye = looked();
+    eye.saw(label, stroke);
+    eye.saw(label, stroke);
+    expect(eye.beforeDrawing(label)).toBeNull();
+    eye.saw(label, look);
+    eye.saw(label, stroke);
+    expect(eye.beforeDrawing(label)).toBe(
       "Not drawn: 3 strokes or shapes have been drawn since the last look that was seen.",
     );
     // A look that follows them counts once the run has ended.
-    eye.look();
-    expect(eye.beforeDrawing("a1")).not.toBeNull();
-    expect(eye.end()).toEqual(seen);
+    eye.saw(label, look);
+    expect(eye.beforeDrawing(label)).not.toBeNull();
+    expect(next(eye).beforeDrawing(label)).toBeNull();
   });
 
   it("counts on through a run that did not end with a look", () => {
-    const eye = new Eye(seen);
-    eye.look();
-    eye.drew(2);
-    const next = new Eye(eye.end());
-    next.drew(1);
-    expect(next.beforeDrawing("a1")).not.toBeNull();
-    expect(next.end()).toEqual({
-      looked: true,
-      sinceLook: 3,
-      lookedAfter: false,
+    const eye = looked();
+    eye.saw(label, look);
+    eye.saw(label, stroke);
+    eye.saw(label, stroke);
+    const second = next(eye);
+    second.saw(label, stroke);
+    expect(second.beforeDrawing(label)).not.toBeNull();
+    expect(second.end()).toEqual({
+      sights: [
+        [
+          label,
+          {
+            gestures: 3,
+            looksBefore: 1,
+            looksAfter: 0,
+            mostBetweenLooks: 3,
+            sinceLook: 3,
+            editorClosed: false,
+          },
+        ],
+      ],
+      lost: false,
     });
+  });
+
+  it("counts every press of a click against what may be drawn", () => {
+    const eye = looked();
+    expect(eye.beforeDrawing(label, 3)).toBeNull();
+    expect(eye.beforeDrawing(label, 4)).toBe(
+      "Not drawn: a click of 4 presses can draw 4 strokes or shapes, and 3 more may be drawn before the next look that is seen.",
+    );
+    eye.saw(label, stroke);
+    eye.saw(label, stroke);
+    expect(eye.beforeDrawing(label, 1)).toBeNull();
+    expect(eye.beforeDrawing(label, 2)).toBe(
+      "Not drawn: a click of 2 presses can draw 2 strokes or shapes, and 1 more may be drawn before the next look that is seen.",
+    );
+  });
+
+  it("gives up on a label whose first stroke came before any look", () => {
+    const eye = new Eye();
+    eye.saw(label, stroke);
+    eye.saw(label, look);
+    expect(next(eye).beforeDrawing(label)).toBe(
+      'Not drawn: the first stroke or shape under the label "a1" came before any look was seen, which leaves the attempt drawn blind. Draw it again under another label.',
+    );
   });
 
   it("lets a drawing be saved once a look has followed its last stroke", () => {
-    const eye = new Eye(seen);
-    expect(eye.beforeSaving()).toBeNull();
-    eye.drew(1);
-    expect(eye.beforeSaving()).toBe(
+    const eye = looked();
+    expect(eye.beforeSaving(label)).toBeNull();
+    eye.saw(label, stroke);
+    expect(eye.beforeSaving(label)).toBe(
       "Not saved: no look has been taken since the last stroke or shape.",
     );
     // In the same run will do, as it does for the table.
-    eye.look();
-    expect(eye.beforeSaving()).toBeNull();
-    eye.drew(0);
-    expect(eye.beforeSaving()).toBeNull();
+    eye.saw(label, look);
+    expect(eye.beforeSaving(label)).toBeNull();
+    eye.saw(label, { key: "P", editorClosed: false });
+    expect(eye.beforeSaving(label)).toBeNull();
   });
 
-  it("starts another label with nothing seen", () => {
-    const eye = new Eye(seen);
-    eye.look();
-    eye.relabel();
-    expect(eye.end()).toEqual({
-      looked: false,
-      sinceLook: 0,
-      lookedAfter: true,
-    });
+  it("does not let a save make a shape ink that is still being placed", () => {
+    const eye = looked();
+    expect(eye.beforeSaving(label, "polygon")).toBe(
+      "Not saved: the polygon being placed is not ink yet, and saving would make it ink with no look after it. A click on a polygon's last corner again ends it, and Finish path makes a path ink.",
+    );
+    expect(eye.beforeSaving(label, "path")).toContain("the path being placed");
+  });
+
+  it("takes no look for one at a drawing once the editor has closed", () => {
+    const eye = looked();
+    eye.saw(label, stroke);
+    eye.saw(label, closed);
+    eye.saw(label, look);
+    expect(eye.beforeSaving(label)).toBe(
+      "Not saved: the editor closed before a look followed the last stroke or shape, which leaves the attempt drawn blind. Draw it again under another label.",
+    );
+    // The look still shows where things are, for drawing on.
+    const second = next(eye);
+    expect(second.beforeDrawing(label)).toBeNull();
+    second.saw(label, stroke);
+    second.saw(label, look);
+    expect(second.beforeSaving(label)).toBeNull();
+  });
+
+  it("keeps a drawing that no look followed under its label", () => {
+    const eye = looked();
+    expect(eye.beforeRelabel(label)).toBeNull();
+    eye.saw(label, stroke);
+    expect(eye.beforeRelabel(label)).toBe(
+      'Not relabelled: the drawing under the label "a1" has had no look since its last stroke or shape, and a look under another label would not count for it. To give the attempt up, close the editor without saving first.',
+    );
+    // Given up, it may go: the table calls it blind, as it is.
+    eye.saw(label, closed);
+    expect(eye.beforeRelabel(label)).toBeNull();
+    const none = looked(null);
+    none.saw(null, stroke);
+    expect(none.beforeRelabel(null)).toContain("the drawing has had no look");
+    none.saw(null, look);
+    expect(none.beforeRelabel(null)).toBeNull();
+    expect(none.beforeRelabel(null, "path")).toBe(
+      "Not relabelled: the path being placed is not ink yet. End it or drop it first. A click on a polygon's last corner again ends it, and Finish path makes a path ink, and Esc drops either.",
+    );
+  });
+
+  it("keeps each label's own sight, as the table does", () => {
+    const eye = looked();
+    expect(eye.beforeDrawing("a2")).toContain('no look under the label "a2"');
+    eye.saw("a2", look);
+    const second = next(eye);
+    second.saw("a2", stroke);
+    expect(second.beforeSaving("a2")).not.toBeNull();
+    // Coming back, a1 has its look still.
+    expect(second.beforeDrawing(label)).toBeNull();
+    expect(second.beforeSaving(label)).toBeNull();
+  });
+
+  it("goes no further after an action failed part of the way, until a look is seen", () => {
+    const eye = looked();
+    eye.lost();
+    expect(eye.beforeDrawing(label)).toBe(
+      "Not drawn: an action failed part of the way, and no look has been seen since.",
+    );
+    expect(eye.beforeSaving(label)).toContain("Not saved: an action failed");
+    expect(eye.beforeRelabel(label)).toContain(
+      "Not relabelled: an action failed",
+    );
+    // A look is taken, but nobody has seen it before its run ends.
+    eye.saw(label, look);
+    expect(eye.beforeDrawing(label)).not.toBeNull();
+    const second = next(eye);
+    expect(second.beforeDrawing(label)).toBeNull();
+    expect(second.beforeSaving(label)).toBeNull();
+    // A run that ends with no look leaves it as it was.
+    const still = looked();
+    still.lost();
+    expect(next(still).beforeDrawing(label)).not.toBeNull();
   });
 
   it("allows only what the table does not call blind", () => {
@@ -279,29 +420,79 @@ describe("Eye", () => {
       { looks: true, wants: 4 },
       { looks: true, wants: 1 },
     ];
-    let sight = new Eye().end();
+    let seen = new Eye().end();
     const log: ReadRecord[] = [];
     for (const [minute, { looks, wants }] of runs.entries()) {
-      const eye = new Eye(sight);
+      const eye = new Eye(seen);
       const actions: Record<string, unknown>[] = [];
       for (let drawn = 0; drawn < wants; drawn++) {
-        if (eye.beforeDrawing("a1") !== null) break;
-        eye.drew(1);
+        if (eye.beforeDrawing(label) !== null) break;
+        eye.saw(label, stroke);
         actions.push(stroke);
       }
       if (looks) {
-        eye.look();
+        eye.saw(label, look);
         actions.push(look);
       }
-      sight = eye.end();
-      log.push(record(minute, "a1", actions, { run: String(minute) }));
+      seen = eye.end();
+      log.push(record(minute, label, actions, { run: String(minute) }));
     }
-    const final = new Eye(sight);
-    expect(final.beforeSaving()).toBeNull();
-    log.push(record(runs.length, "a1", [save], { run: "save" }));
+    expect(new Eye(seen).beforeSaving(label)).toBeNull();
+    log.push(record(runs.length, label, [save], { run: "save" }));
     const [row] = countCosts(log);
     expect(row).toMatchObject({ strokes: 7, mostBetweenLooks: 3 });
     expect(row && blind(row)).toBe("no");
+  });
+});
+
+describe("parseSeen", () => {
+  const sight = {
+    gestures: 2,
+    looksBefore: 1,
+    looksAfter: 0,
+    mostBetweenLooks: 2,
+    sinceLook: 2,
+    editorClosed: true,
+  };
+
+  it("reads what the hand kept, and drops what it did not write", () => {
+    expect(
+      parseSeen({
+        sights: [
+          ["a1", { ...sight, more: 1 }],
+          [null, sight],
+        ],
+        lost: true,
+        more: 1,
+      }),
+    ).toEqual({
+      sights: [
+        ["a1", sight],
+        [null, sight],
+      ],
+      lost: true,
+    });
+    expect(parseSeen({ sights: [], lost: false })).toEqual({
+      sights: [],
+      lost: false,
+    });
+  });
+
+  it("takes nothing that is not it", () => {
+    const seen = (entry: unknown) =>
+      parseSeen({ sights: [entry], lost: false });
+    expect(seen(["a1", sight])).toBeDefined();
+    // A count is a whole number, none below zero.
+    for (const count of [-1, 1.5, Number.NaN, "2"])
+      for (const field of ["gestures", "sinceLook", "looksAfter"])
+        expect(seen(["a1", { ...sight, [field]: count }])).toBeUndefined();
+    expect(seen(["a1", { ...sight, editorClosed: 0 }])).toBeUndefined();
+    expect(seen([3, sight])).toBeUndefined();
+    expect(seen(["a1"])).toBeUndefined();
+    expect(seen("a1")).toBeUndefined();
+    for (const value of [null, [], { sights: [] }, { lost: false }])
+      expect(parseSeen(value)).toBeUndefined();
+    expect(parseSeen({ sights: "a1", lost: false })).toBeUndefined();
   });
 });
 
