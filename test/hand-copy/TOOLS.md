@@ -205,10 +205,10 @@ hand's is refused, with its number.
 
 `strokes` counts the strokes drawn, and each press of a click on the drawing,
 with no shape tool chosen, that changed the drawing: a clicked dot, or a tap of
-the eraser that erased. A double click that drew two dots counts two. `shapes`
-counts finished polygons, ellipses, and paths. A filled shape counts once, and
-its intermediate placement clicks count only as clicks. `gestures` is strokes
-plus shapes.
+the eraser, which is a stroke of the eraser's whether or not ink lay under it. A
+double click that drew two dots counts two. `shapes` counts finished polygons,
+ellipses, and paths. A filled shape counts once, and its intermediate placement
+clicks count only as clicks. `gestures` is strokes plus shapes.
 
 A look for these counts is a completed `look` or `shot` action in the hand log.
 The pictures of one run of `hand.ts` can be opened only when the run has ended.

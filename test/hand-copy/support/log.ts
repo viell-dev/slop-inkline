@@ -151,7 +151,7 @@ export function finishedShape(
 
 /** What one observation of the editor found the input to have done. */
 export interface Gesture {
-  /** Strokes drawn: a clicked dot, or a tap of the eraser that erased. */
+  /** Strokes drawn: a clicked dot, or a tap of the eraser. */
   strokes: number;
   /** Shapes finished. */
   shapes: number;
@@ -164,9 +164,10 @@ export interface Gesture {
 /**
  * What input did, from the editor's states before and after it: after each
  * press of a click, and after any other input. A press on the drawing with
- * no shape tool chosen draws a dot, or erases, as a stroke does, so it counts
- * as one when it changed the strokes: a press that could not draw, as with
- * Move on or the eraser on bare ground, does not.
+ * no shape tool chosen draws a dot, as a stroke does, so it counts as one
+ * when it changed the strokes. The eraser's tap is a stroke of the eraser's,
+ * which the editor adds wherever it lands, on ink or on bare ground. A press
+ * that could not draw, as with Move on, changes nothing and does not count.
  */
 export function observeGesture(
   action: Action,

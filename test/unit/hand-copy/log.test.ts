@@ -58,10 +58,11 @@ describe("observeGesture", () => {
     expect(presses).toEqual([1, 1]);
   });
 
-  it("counts an eraser's tap that erased, and not one that missed", () => {
+  it("counts an eraser's tap, and not a press that changed nothing", () => {
+    // The editor adds a stroke of the eraser's wherever its tap lands.
     const before = state({ count: 2, drawing: "two strokes" });
-    const erased = state({ count: 1, drawing: "one stroke" });
-    expect(observeGesture(click, before, erased, undefined).strokes).toBe(1);
+    const tapped = state({ count: 3, drawing: "two strokes and the eraser's" });
+    expect(observeGesture(click, before, tapped, undefined).strokes).toBe(1);
     expect(observeGesture(click, before, before, undefined).strokes).toBe(0);
   });
 
