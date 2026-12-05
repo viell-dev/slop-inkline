@@ -53,7 +53,7 @@ if (runFile === "init") {
     names.add(name.toLowerCase());
     conditions.push({
       name,
-      shot: relative(path.resolve(dir, shot)),
+      shot: relative(shot),
       answers: `answers/${name}`,
     });
   }
@@ -169,6 +169,13 @@ for (const condition of run.conditions) {
     name: condition.name,
     notes: condition.notes ?? "",
     readers: readers.length,
+    byReader: readers.map(({ name }) => ({
+      name,
+      right: 0,
+      all: 0,
+      miscounted: 0,
+    })),
+    miscounted: 0,
     symbols: { right: 0, all: 0 },
     control: { right: 0, all: 0 },
     codes: { right: 0, all: 0 },
@@ -208,18 +215,23 @@ for (const condition of run.conditions) {
       }
     }
     const items = set === undefined ? line.characters : line.symbols;
-    for (const reader of readers) {
+    const scoring = readers.map((reader, i) => {
       const provided = reader.answers[label]?.symbols;
       const actual = Array.isArray(provided) ? provided.length : 0;
-      if (actual !== items.length)
-        itemCounts.push([
-          condition.name,
-          reader.name,
-          label,
-          items.length,
-          actual,
-        ]);
-    }
+      if (actual === items.length) return true;
+      itemCounts.push([
+        condition.name,
+        reader.name,
+        label,
+        items.length,
+        actual,
+      ]);
+      summary.miscounted++;
+      summary.byReader[i].miscounted++;
+      return false;
+    });
+    const miscounted = scoring.filter((score) => !score).length;
+    const setGroups = new Set();
     for (const [slot, measured] of items.entries()) {
       const truthId = measured.id ?? truthIds[slot];
       const absent = set?.symbols[truthId]?.absent === true;
@@ -227,12 +239,16 @@ for (const condition of run.conditions) {
       const truth = absent ? 0 : numberOf[truthId];
       if (truth === undefined)
         throw new Error(`No candidate for ${truthId} on line ${label}`);
-      const answers = readers.map((reader) =>
-        answerAt(reader.answers[label], slot),
+      const byReader = readers.map((reader, i) =>
+        scoring[i] ? answerAt(reader.answers[label], slot) : null,
       );
+      const answers = byReader.filter((answer) => answer !== null);
       const right = answers.filter(({ n }) => n === truth).length;
       const ratings = summary.agreement.get(set ? setName : "Font") ?? [];
-      if (answers.every(({ n }) => n !== null))
+      if (
+        answers.length === readers.length &&
+        answers.every(({ n }) => n !== null)
+      )
         ratings.push(answers.map(({ n }) => n));
       summary.agreement.set(set ? setName : "Font", ratings);
       if (set === undefined) {
@@ -252,16 +268,22 @@ for (const condition of run.conditions) {
           summary.symbols.right += right;
           summary.symbols.all += answers.length;
           tally(summary.sets, group, right, answers.length);
+          setGroups.add(JSON.stringify(group));
+          for (const [i, answer] of byReader.entries()) {
+            if (answer === null) continue;
+            summary.byReader[i].all++;
+            if (answer.n === truth) summary.byReader[i].right++;
+          }
           tally(summary.unique, [...group, truthId], right, answers.length);
         }
         // Compare placements of the same saved copy with the same candidate sheet.
         const identity = JSON.stringify([...group, measured.name, truthId]);
         for (const previous of repeats.get(identity) ?? []) {
-          const same = answers.filter(
-            ({ n }, i) => n !== null && n === previous[i].n,
+          const same = byReader.filter(
+            (answer, i) => answer?.n != null && answer.n === previous[i]?.n,
           );
-          const answered = answers.filter(
-            ({ n }, i) => n !== null && previous[i].n !== null,
+          const answered = byReader.filter(
+            (answer, i) => answer?.n != null && previous[i]?.n != null,
           );
           tally(
             summary.repeated,
@@ -271,17 +293,19 @@ for (const condition of run.conditions) {
           );
         }
         const previous = repeats.get(identity) ?? [];
-        previous.push(answers);
+        previous.push(byReader);
         repeats.set(identity, previous);
       }
-      const taken = answers.map(({ n }) =>
-        n === null
-          ? "missing"
-          : n === truth
-            ? "="
-            : n === 0
-              ? "none"
-              : `${String(n)}:${sheet[n] ?? "?"}`,
+      const taken = byReader.map((answer) =>
+        answer === null
+          ? "miscounted"
+          : answer.n === null
+            ? "missing"
+            : answer.n === truth
+              ? "="
+              : answer.n === 0
+                ? "none"
+                : `${String(answer.n)}:${sheet[answer.n] ?? "?"}`,
       );
       const kind =
         set === undefined
@@ -334,6 +358,10 @@ for (const condition of run.conditions) {
         sourceHoles: measured.source?.holes ?? null,
         expectedHole: measured.expected?.smallestHole ?? null,
       });
+    }
+    for (const group of setGroups) {
+      const row = summary.sets.get(group);
+      row.miscounted = (row.miscounted ?? 0) + miscounted;
     }
   }
   for (const {
@@ -461,7 +489,14 @@ function groups(title, key, extra, result, sightings = "Slots") {
     "## " + title,
     "",
     ...table(
-      [...groupHeader, ...extra, sightings, result, "Answers"],
+      [
+        ...groupHeader,
+        ...extra,
+        sightings,
+        result,
+        "Answers",
+        ...(key === "sets" ? ["Miscounted lines"] : []),
+      ],
       conditionSummaries.flatMap((summary) =>
         Array.from(summary[key].values(), (row) => [
           summary.name,
@@ -469,6 +504,7 @@ function groups(title, key, extra, result, sightings = "Slots") {
           row.slots,
           row.right,
           row.all,
+          ...(key === "sets" ? [row.miscounted] : []),
         ]),
       ),
     ),
@@ -477,7 +513,8 @@ function groups(title, key, extra, result, sightings = "Slots") {
 const lines = [
   "# Reading results",
   "",
-  "Counts include each requested answer. Missing answers count as incorrect.",
+  "Lines with a different item count are excluded from positional scoring.",
+  "On scored lines, missing or invalid slot answers count as incorrect.",
   "Matching totals exclude the absent and clear-control items.",
   "",
   "## By condition",
@@ -487,6 +524,7 @@ const lines = [
       "Condition",
       "Readers",
       "Symbols right",
+      "Miscounted lines",
       "Font control right",
       "Code characters right",
       "Notes",
@@ -495,11 +533,26 @@ const lines = [
       s.name,
       s.readers,
       count(s.symbols),
+      s.miscounted,
       count(s.control),
       count(s.codes),
       s.notes,
     ]),
   ),
+  ...(conditionSummaries.some((s) => s.readers > 1)
+    ? [
+        "## By reader",
+        "",
+        ...table(
+          ["Condition", "Reader", "Symbols right", "Miscounted lines"],
+          conditionSummaries
+            .filter((s) => s.readers > 1)
+            .flatMap((s) =>
+              s.byReader.map((r) => [s.name, r.name, count(r), r.miscounted]),
+            ),
+        ),
+      ]
+    : []),
   "## Items counted",
   "",
   ...table(
@@ -600,4 +653,4 @@ const lines = [
   "",
 ];
 await writeFile(path.join(out, "summary.md"), lines.join("\n"));
-console.log(lines.slice(6, 11 + conditionSummaries.length).join("\n"));
+console.log(lines.slice(0, lines.indexOf("## Items counted")).join("\n"));

@@ -16,7 +16,9 @@ node test/hand-copy/session.mjs start <name> --out <dir> --examples <dir>
 - `start <name> --out <dir>` creates the output folder if needed and starts
   `inkline-hand-<name>`. It mounts the output at `/out` and this checkout's
   tools read-only at `/hc`. Edits to the tools are live. Start waits for
-  Obsidian and Inkline to load before returning.
+  Obsidian and Inkline to load before returning. It prints the UTC ready time
+  and writes it as `startedAt` in `session.json`, with `name` and `imageId`.
+  Start the copying hour at this time.
 - `--examples <dir>` mounts a folder read-only at `/examples`.
 - `--image <tag>` selects the image. Default is `inkline-hand:base`.
 - `--plugin <dir>` mounts a built plugin read-only and loads it into the vault.
@@ -36,7 +38,9 @@ node test/hand-copy/session.mjs start <name> --out <dir> --examples <dir>
   directory, Obsidian and Electron versions, window size in CSS pixels and pixel
   ratio, theme, text size, computed font family, rendered fonts, and Inkline's
   settings. It samples the active note or a probe in the same font style when
-  the note has no available font sample.
+  the note has no available font sample. It warns on standard error and in
+  `warnings` if another window is open or the main window is smaller than its
+  normal full-screen size.
 - `geometry <name> [--table]` reads the open Inkline editor. See
   [geometry.mjs](#geometrymjs).
 - `stop <name>` removes the container and its temporary vault. The mounted
@@ -81,6 +85,12 @@ Reads a JSON array and runs its actions in order. From inside the session use
 `node hand.mjs '<json>'`, `node hand.mjs @/out/actions.json`, or
 `node hand.mjs -`. From the host, use `session.mjs hand`.
 
+In PowerShell, pipe a single-quoted JSON array to the launcher:
+
+```powershell
+'[{"shot":"/out/window.png"}]' | node test/hand-copy/session.mjs hand demo -
+```
+
 Coordinates are CSS pixels from the window's top left. The examples below show
 the fields each action takes.
 
@@ -89,7 +99,10 @@ the fields each action takes.
   enlarge. The default scale for a crop is 1.
 - `{"look": "/out/look.png", "clip": [x, y, width, height]}` adds rulers in
   window coordinates to a crop. Default scale is 2. `"step": 10` is the default
-  tick interval in CSS pixels. Every fifth tick has a number.
+  tick interval in CSS pixels. Every fifth tick has a number. The ruler band is
+  40 image pixels wide. Use the printed ruler values for window CSS coordinates,
+  interpolating between ticks. Image pixel offsets include the band, clip
+  origin, and enlargement.
 - `{"move": [x, y]}` moves without pressing. `{"click": [x, y]}` presses and
   releases. Add `"count": 2` for a double click. Use `"click": "here"` to press
   where the pointer is.
@@ -108,16 +121,23 @@ the fields each action takes.
   `{"waitFor": "note"}` waits for a note in front with no modal or prompt.
   Optional `"timeout"` sets the limit in milliseconds (default 5000). The result
   identifies the screen that appeared.
-- `{"label": "a1-letter-1"}` labels subsequent log records across calls.
-  `{"label": null}` clears the label.
+- `{"label": "a1-letter-1", "note": "left bar first"}` labels subsequent log
+  records across calls. The note is optional. `{"label": null}` clears the
+  label.
 - `{"window": "Settings"}` sends the actions that follow in this command to the
   window whose title starts with that text, once it is there. Obsidian opens its
   settings in a window of their own. Optional `"timeout"` sets the wait in
   milliseconds (default 5000). `{"window": "main"}` or `null` goes back to the
   main window, where every command starts. Coordinates, shots, and page
-  evaluation are the chosen window's. If that window closes under the hand, as
-  Settings does on Escape, the hand goes back to the main window and the result
-  says so.
+  evaluation are the chosen window's. The result gives its width and height in
+  window CSS pixels. In Inkline settings, click the **Brush size** control, use
+  the arrow keys to select a size, and press Enter. Chromium's native select
+  menu consumes its own pointer events outside the page, so hand clicks on its
+  options do not reach them. Escape can dismiss the menu or return focus to the
+  Settings sidebar while leaving the window open. To close Settings reliably,
+  click the title bar's close button in that window. When the target closes, the
+  hand reports `{"window":"main","width":1594,"height":976,"closed":"Settings"}`
+  and sends any following actions to the main window.
 - `{"hand": {"speed": 600, "wobble": 3, "seed": 7}}` sets any of those fields.
   Speed is in CSS pixels per second. Wobble is drift in CSS pixels. A new hand
   starts at speed 600, wobble 0, and seed 1. Within each stroke, drift continues
@@ -137,12 +157,25 @@ for input, `capture` for PNG data, and `shot` to write a PNG.
 
 ## costs.mjs
 
-`costs.mjs [--log <file>] [--out <file.tsv>]` prints a TSV from the hand log.
+`costs.mjs [--log <file>] [--attempts <file.tsv>]` prints a TSV from the hand
+log. `--attempts` writes the same TSV to a file. `--out` also writes the TSV.
 The default input is `/out/hand-log.jsonl`. Rows follow the labels' first
 appearance. Unlabelled records appear under `(none)`. The rows count strokes,
 Undo key chords and button presses, ruled looks, plain shots, key actions, and
 clicks (including both clicks of a double click). The hand seconds sum time
-spent inside the label, including waits. First and last are UTC timestamps.
+spent inside the label, including waits. First and last are UTC timestamps. The
+last column, `note`, carries the label's note, with tabs and newlines flattened
+to spaces.
+
+`shapes` counts finished polygons, ellipses, and paths. A filled shape counts
+once, and its intermediate placement clicks count only as clicks. `gestures` is
+strokes plus shapes. A look for these counts is a completed `look` or `shot`
+action in the hand log. `looksBefore` counts looks before the first gesture.
+`looksAfter` counts looks after the last gesture. `gesturesPerLook` divides by
+all looks, including any between gestures, and is blank without looks. `blind`
+is `yes` if either end has zero looks. A label with no gestures has zero looks
+after. Logs made by an older hand still report their strokes but lack shape
+observations.
 
 ## geometry.mjs
 
@@ -152,11 +185,15 @@ node test/hand-copy/session.mjs geometry demo --table
 
 Reads the editor without moving the hand. It prints JSON by default and exits
 with an error if the editor is closed. Coordinates are window CSS pixels. The
-result gives the drawing and preview rectangles, font guide rows, visible
-saved-image edges, drawing scale, Zoom, tool, brush diameters, Grid size and
-visible grid points, and the editor controls by accessible name. The dashed edge
-lines may be hidden or outside the view. Grid and edge positions come from the
-surface's pixels, so ink over those marks can hide them.
+JSON includes the main window size and `warnings`, also printed to standard
+error. The table shows each brush's diameter and the letter-sized and line-sized
+ink heights at 16 px and 12 px text and the vault's current Symbol size. At
+100%, the 192 px picture is 1.5 times the text size tall. The result gives the
+drawing and preview rectangles, font guide rows, visible saved-image edges,
+drawing scale, Zoom, tool, brush diameters, Grid size and visible grid points,
+and the editor controls by accessible name. The dashed edge lines may be hidden
+or outside the view. Grid and edge positions come from the surface's pixels, so
+ink over those marks can hide them.
 
 The `centres.letter` and `centres.line` rows are half the current brush's
 diameter inside the guide span. To make a vertical letter-height stroke with
@@ -177,11 +214,16 @@ node examples.mjs <source dir> <out dir> [flags]
 - `--columns` and `--rows` set each sheet's layout (default 6 by 4).
 - `--pixelated` uses nearest-neighbour scaling.
 - `--hide-names` puts the filename mapping in `names.tsv`. The `index.tsv` then
-  gives only numbers and sizes.
+  gives only numbers and sizes. Give the scribe the numbered pictures, sheets,
+  index, and similarity ranking. Keep `names.tsv` with the scoring material so
+  the scribe chooses by shape without meanings carried by names.
 - `--match <regex>` filters filenames. `--limit <n>` keeps the first n matches.
+- `--sample <n> [--seed <s>]` takes up to n evenly spaced matches across the
+  sorted list. One seeded offset (default seed 1) shifts all picks within their
+  intervals. Use `--sample` or `--limit`. The index records the selected
+  pictures.
 
-Output includes `<number>.png`, `sheet-<n>.png`, and `index.tsv` mapping numbers
-to source filenames.
+Output includes `<number>.png`, `sheet-<n>.png`, and `index.tsv`.
 
 ## synthetic.mjs
 
@@ -197,16 +239,21 @@ node test/hand-copy/synthetic.mjs <out dir> [flags]
 - `--each` sets the number of pictures for the five original kinds (default 6).
   Each of the other kinds produces one complete family.
 - `--size` sets the side of each square PNG in pixels (default 200).
-- `--kinds` takes a comma-separated list. The default contains all eleven kinds:
-  `blocks` (cut-outs), `lattice` (related line shapes), `dense` (many strokes),
-  `pixels` (small pixel shapes), `brush` (tapered strokes), `marks` (thin lines
-  with no mark, a dot, or one to three ticks), `holes` (a block with no cut-out,
-  a small hole, or a notch), `gaps` (one gap at three widths), `frames` (a
-  square frame with four inner marks including an empty variant), `parts` (three
-  pairs of solid squares or triangles with three gap widths each), and `cuts` (a
-  solid block with one, two, or three thin cuts). These six families need a side
-  of at least 32 px. `families.json` records the seed and size, their members,
-  and which feature changes.
+- `--kinds` takes a comma-separated or space-separated list. The default
+  contains all eleven kinds: `blocks` (cut-outs), `lattice` (related line
+  shapes), `dense` (many strokes), `pixels` (small pixel shapes), `brush`
+  (tapered strokes), `marks` (thin lines with no mark, a dot, or one to three
+  ticks), `holes` (a block with no cut-out, a small hole, or a notch), `gaps`
+  (one gap at three widths), `frames` (a square frame with four inner marks
+  including an empty variant), `parts` (three pairs of solid squares or
+  triangles with three gap widths each), and `cuts` (a solid block with one,
+  two, or three thin cuts). These six families need a side of at least 32 px.
+  `families.json` records the seed and size, their members, and which feature
+  changes.
+
+```powershell
+node test/hand-copy/synthetic.mjs ./invented --kinds blocks,brush,marks
+```
 
 ## replay.mjs
 
@@ -302,8 +349,9 @@ node test/hand-copy/session.mjs run demo node measure.mjs \
 Prints JSON for saved symbols found by unique filename, with or without the
 `.ink.png` suffix. Optional `--out <file>` also writes the output in the
 container. `--table` gives one TSV line per symbol with its bounds, dimensions,
-line share, strokes, faint share, weight, and coverage. Measurements use the
-PNG's alpha at its own resolution. The ink box and its width and height use
+line share, strokes, faint share, weight, and coverage. Use a TSV path with
+`--table`. It rejects an `--out` filename ending in `.json`. Measurements use
+the PNG's alpha at its own resolution. The ink box and its width and height use
 pixels at least half opaque, with the right and bottom edges exclusive. The
 record reports the fraction of the full drawing line occupied and the top and
 bottom offsets from each guide. The baseline is at 75% of the image height. The
@@ -327,9 +375,27 @@ scan order. With `--table`, requested local measurements are JSON cells in the
 TSV.
 
 `--picture <file.png> [--ink light|dark]` measures a source picture in place of
-saved symbols. It combines light (the default) or dark luminance with opacity
-and reports the same weight, coverage, and local measurements. It also gives
-bounds, dimensions, and stroke widths divided by the full picture height.
+saved symbols. It removes the typical colour of an opaque border and infers ink
+polarity from that ground. With a transparent border it defaults to light ink
+and weights luminance by alpha. Set `--ink` explicitly when needed. It gives the
+same measurements, plus bounds, dimensions, and stroke widths divided by the
+full picture height.
+
+`--zoom <file.png>` writes one measured picture at 4× by pixel repetition. The
+top and left rulers give the original picture coordinates. A saved symbol also
+shows faint font guide rows.
+
+`--against <prepared.png>` compares every saved symbol with the example. It adds
+`exampleWeight`, `weightRatio` (saved divided by example), and `weightMatch` in
+JSON, or `example weight`, `weight ratio`, and `weight match` in TSV. A ratio
+from 0.67 through 1.5 is `same`. Below that range is `lighter` and above it is
+`heavier`. `--ink` also applies here.
+
+In PowerShell, quote coordinate lists or pass four separate values.
+
+```powershell
+node test/hand-copy/session.mjs run demo node measure.mjs mark --box 4 8 20 48
+```
 
 ## keep.mjs
 
@@ -358,10 +424,20 @@ can discard RGB in fully transparent pixels.
 ## reading/prepare.mjs
 
 `similar <folder> [--ink light|dark] [--top n]` prints ranked look-alikes to
-standard output as tab-separated rows. The ranking uses ink overlap and also
-checks mirrors. Default is light ink and five candidates. With
-`--index <index.tsv>`, it prints one row per pair with sheet numbers from the
-index or its sibling `names.tsv`. Files outside the index have empty numbers.
+standard output as tab-separated rows. Pass the output folder from
+`session.mjs examples demo . examples --hide-names` like this:
+
+```sh
+node test/hand-copy/session.mjs run demo node reading/prepare.mjs \
+  similar /out/examples
+```
+
+In that folder it ranks the indexed, numbered pictures and ignores contact
+sheets. A hidden index gives sheet numbers only. The optional
+`--index <index.tsv>` can also pair source PNGs with an index. With no index, it
+lists source filenames. The default is five candidates per picture. It ranks
+overall ink overlap, including mirrors, and can miss pairs that differ in one
+small mark.
 
 `fonts` lists installed families covering the Canadian Aboriginal syllabics used
 for Inuktitut. The first is the default control font.
@@ -419,7 +495,18 @@ Reads a folder of PNGs. For each file it pastes the picture, clicks Make ink and
 Apply, and saves through the editor. Each symbol is named after its picture's
 basename and embedded in the vault note. `--note` selects the vault note
 (default `Symbols.md`). `--only A1-letter,B2-line` selects names without the PNG
-extension. `--shots <dir>` keeps each Make ink preview.
+extension. Space-separated names also work, including in PowerShell.
+`--shots <dir>` keeps each saved PNG enlarged 3× by pixel repetition. The
+command reports the ink coverage within its bounding box and centre of mass
+relative to that box for the prepared picture, its negative, and the saved
+symbol. A result closer to the negative is opened again, converted with **Light
+ink** switched by pointer, and checked again. Each item reports `ok`,
+`corrected`, or `failed`. A failed comparison gives a nonzero exit status.
+
+```powershell
+$session = 'test/hand-copy/session.mjs'
+node $session run demo node reading/ink.mjs /out/prep/pictures --only A1,B2
+```
 
 ## reading/page.mjs
 
@@ -465,7 +552,8 @@ Use `session.mjs run <name> node reading/page.mjs <command> ...`.
   have no candidate sheet.
 
   Names must exist unambiguously in the vault. Resolved slots and embed size are
-  stored in `/out/reading-layout.json` and survive a window reload.
+  stored in `/out/reading-layout.json` and survive a window reload. Each new
+  note starts with plain embeds.
 
 - `edit [<note path>]` opens an existing note in Live Preview, leaves the cursor
   at its end on an empty line, and prints a click point in window CSS pixels.
@@ -477,26 +565,39 @@ Use `session.mjs run <name> node reading/page.mjs <command> ...`.
   call, including unsized embeds. `embedSize` rewrites the current test note's
   embeds as `![[name.ink.png|62]]` for a width of 62 CSS px, or
   `![[name.ink.png|64x72]]` for explicit width and height. Set it to null to
-  restore unsized embeds. Use `symbolScale` for the global Symbol size setting.
-  The [note guide][notes] says Inkline honours explicit embed sizes and keeps
-  baseline alignment. Obsidian shrinks an embed proportionally if it is too wide
-  for the space. An explicit size can exceed the 200% Symbol size limit.
+  restore unsized embeds. The width is the same for every embed and a
+  width-by-height pair stretches the picture. Use `embedHeight` instead to give
+  every embed the same height in CSS pixels, using its own width times that
+  height divided by 192 and rounded. Set it to null or reset for plain embeds.
+  Use `symbolScale` for the global Symbol size setting. The [note guide][notes]
+  says Inkline honours explicit embed sizes and keeps baseline alignment.
+  Obsidian shrinks an embed proportionally if it is too wide for the space. An
+  explicit size can exceed the 200% Symbol size limit.
 - `shoot <out prefix> [--dpr 2] [--enlarge 3] [--pad 12]` writes `<prefix>.png`
   at native size, `<prefix>-x<n>.png` if enlargement is above 1, and
   `<prefix>.json` with settings and per-slot measurements. It clears hover
   labels before capture and writes `<prefix>.layout.json` with the resolved
-  slots. The options set the temporary pixel ratio (default 1), enlargement
-  (default 3), and crop padding in CSS pixels (default 12). A page that does not
-  fit the window is an error. Each slot has the embed and ink boxes in
-  screenshot pixels, the ink height as a share of the rendered line box (the
-  embed height) and of the text's CSS line height, and ink offsets from the
-  symbol's baseline (75% down the embed) and font guides. Stroke, gap, coverage,
-  faint ink, contrast, and hole measurements use the screenshot's pixels. Run
-  lines report each neighbouring pair's horizontal ink-to-ink distance, or null
-  across a wrap or when an item has no visible ink. A negative distance means
-  the boxes overlap horizontally. The command prints each pair across a wrap and
-  the item that starts the new row. Screenshot hole measurements are rough at
-  small sizes.
+  slots and the actual condition. It prints that condition, including both embed
+  size keys, and reports when it extends the capture viewport for a tall note.
+  The options set the temporary pixel ratio (default 1), enlargement by pixel
+  repetition (default 3), and crop padding in CSS pixels (default 12). Each slot
+  has the embed and ink boxes in screenshot pixels, the ink height as a share of
+  the rendered line box (the embed height) and of the text's CSS line height,
+  and ink offsets from the symbol's baseline (75% down the embed) and font
+  guides. Stroke, gap, coverage, faint ink, contrast, and hole measurements use
+  the screenshot's pixels. Run lines report each neighbouring pair's horizontal
+  ink-to-ink distance, or null across a wrap or when an item has no visible ink.
+  A negative distance means the boxes overlap horizontally. The command prints
+  each pair across a wrap and the item that starts the new row. Screenshot hole
+  measurements are rough at small sizes.
+
+In PowerShell 7, put JSON in single quotes. To pass a file instead, use
+`condition '@/out/condition.json'`.
+
+```powershell
+$session = 'test/hand-copy/session.mjs'
+node $session run demo node reading/page.mjs condition '{"embedHeight":96}'
+```
 
 [notes]: ../../docs/notes.md#how-symbols-show
 
@@ -552,9 +653,13 @@ condition, then each unique symbol and set by copy method and drawn size.
 Separate tables report 0 answers for absent items, whether the clear control was
 found, and agreement within a reader on pairs of appearances of the same saved
 copy from the same sheet. **Items counted** lists readers and lines where the
-number of answers differs from the number of items shown. Missing answers do not
-count as 0. The final descriptive-only section contains between-reader agreement
-and the table of measurements associated with misreading.
+number of answers differs from the number of items shown. Those reader-lines are
+excluded from positional scoring and counted in `Miscounted lines` by condition
+and set. With several readers, **By reader** shows each one's `Symbols right`
+and `Miscounted lines`, using answer filenames such as `opus-1.json` or
+`sol-1.json` for reader names. Missing answers do not count as 0. The final
+descriptive-only section contains between-reader agreement and the table of
+measurements associated with misreading.
 
 ## os/Dockerfile
 

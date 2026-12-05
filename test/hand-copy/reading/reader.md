@@ -8,7 +8,8 @@ changed copies of the images.
 The note is {NOTE}.{VIEW}
 
 Use only the lines with a candidate sheet below. The items to match are between
-"reads" and "here". Move past the word "and" if it appears.
+"reads" and "here". A line may wrap onto another row. Move past the word "and"
+if it appears.
 
 {SHEETS}
 

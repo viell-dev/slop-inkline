@@ -121,7 +121,7 @@ const settle = async (ms = 600) => {
 };
 
 /** Runs in the page: writes the note and opens it in Reading view. */
-const writeNote = async ({ path, lines, template, embedSize }) => {
+const writeNote = async ({ path, lines, template, embedSize, embedWidths }) => {
   const vaultNames = window.app.vault.getFiles().map((file) => file.name);
   const nameOf = (slot) => (typeof slot === "string" ? slot : slot.name);
   for (const line of lines) {
@@ -143,9 +143,12 @@ const writeNote = async ({ path, lines, template, embedSize }) => {
   }
   const text = lines
     .map((line) => {
-      const suffix = embedSize == null ? "" : `|${embedSize}`;
       const items = line.symbols
-        ? line.symbols.map((slot) => `![[${nameOf(slot)}.ink.png${suffix}]]`)
+        ? line.symbols.map((slot) => {
+            const name = nameOf(slot);
+            const size = embedWidths?.[name] ?? embedSize;
+            return `![[${name}.ink.png${size == null ? "" : `|${size}`}]]`;
+          })
         : Array.from(line.characters);
       const pattern =
         line.type === "run"
@@ -211,7 +214,26 @@ function resolveLayout(layout) {
 }
 
 async function saveLayout(layout) {
-  const text = await call(writeNote, layout);
+  let embedWidths;
+  if (layout.embedHeight != null) {
+    const names = [
+      ...new Set(
+        layout.lines.flatMap((line) =>
+          (line.symbols ?? []).map((slot) =>
+            typeof slot === "string" ? slot : slot.name,
+          ),
+        ),
+      ),
+    ];
+    const sources = await savedSymbols(page, names);
+    embedWidths = Object.fromEntries(
+      Object.entries(sources).map(([name, { width }]) => [
+        name,
+        Math.max(1, Math.round((width * layout.embedHeight) / 192)),
+      ]),
+    );
+  }
+  const text = await call(writeNote, { ...layout, embedWidths });
   const json = JSON.stringify(layout, null, 2) + "\n";
   await writeFile(layoutFile, json);
   await writeFile("/out/reading-layout.json", json);
@@ -248,14 +270,36 @@ async function rememberStart() {
   const layout = await readJson(layoutFile, {});
   const before = {
     ...(await call(setCondition, {})),
-    embedSize: layout.embedSize ?? null,
   };
   await writeFile(startFile, JSON.stringify(before), { flag: "wx" }).catch(
     (error) => {
       if (error.code !== "EEXIST") throw error;
     },
   );
-  return { before, layout };
+  return {
+    before: {
+      ...before,
+      embedSize: layout.embedSize ?? null,
+      embedHeight: layout.embedHeight ?? null,
+    },
+    layout,
+  };
+}
+
+async function readCondition(input) {
+  const json = input?.startsWith("@")
+    ? await readFile(input.slice(1), "utf8")
+    : input;
+  try {
+    const condition = JSON.parse(json);
+    if (!condition || typeof condition !== "object" || Array.isArray(condition))
+      throw new Error("expected a JSON object");
+    return condition;
+  } catch (error) {
+    throw new Error(
+      `Invalid condition JSON: ${error.message}. In PowerShell, quote the object with single quotes (e.g. '{"embedHeight":96}') or use condition '@/out/condition.json'.`,
+    );
+  }
 }
 
 const openForEdit = async (path) => {
@@ -303,7 +347,8 @@ async function clearHover() {
           return [x, y];
       }
     }
-    throw new Error("No empty point in the reading view for the pointer");
+    // A tall page can fill the reading view. Move to the window frame.
+    return [1, 1];
   });
   await movePointer(page, at);
   for (let i = 0; i < 30; i++) {
@@ -528,6 +573,8 @@ const parseColor = (text) =>
 try {
   if (command === "note") {
     const layout = resolveLayout(JSON.parse(await readFile(argument, "utf8")));
+    delete layout.embedSize;
+    delete layout.embedHeight;
     await rememberStart();
     console.log(await saveLayout(layout));
     await settle(1000);
@@ -537,22 +584,40 @@ try {
     await settle(100);
     console.log(JSON.stringify(await call(caretInNote, file)));
   } else if (command === "condition") {
+    const reset = argument === "--reset";
+    const requested = reset ? null : await readCondition(argument);
     const { before, layout } = await rememberStart();
-    const condition =
-      argument === "--reset" ? await readJson(startFile) : JSON.parse(argument);
-    const size = condition.embedSize;
-    if (size !== undefined && size !== before.embedSize) {
-      if (size !== null && !/^[1-9]\d*(x[1-9]\d*)?$/.test(String(size)))
+    const condition = reset
+      ? { ...(await readJson(startFile)), embedSize: null, embedHeight: null }
+      : requested;
+    const { embedSize: size, embedHeight: height } = condition;
+    if (size !== undefined || height !== undefined) {
+      if (size != null && !/^[1-9]\d*(x[1-9]\d*)?$/.test(String(size)))
         throw new Error(
           "embedSize must be a positive width, a widthxheight string, or null",
         );
-      if (!layout.lines)
-        throw new Error("Open a test note before setting embedSize");
-      await saveLayout({ ...layout, embedSize: size });
+      if (height != null && (!Number.isSafeInteger(height) || height < 1))
+        throw new Error("embedHeight must be a positive integer or null");
+      if (size != null && height != null)
+        throw new Error("Use either embedSize or embedHeight");
+      const embedSize =
+        size ?? (size === null || height != null ? null : before.embedSize);
+      const embedHeight =
+        height ?? (height === null || size != null ? null : before.embedHeight);
+      if (
+        embedSize !== before.embedSize ||
+        embedHeight !== before.embedHeight
+      ) {
+        if (!layout.lines)
+          throw new Error("Open a test note before sizing embeds");
+        await saveLayout({ ...layout, embedSize, embedHeight });
+      }
     }
+    const current = await readJson(layoutFile, {});
     const after = {
       ...(await call(setCondition, condition)),
-      embedSize: size === undefined ? before.embedSize : size,
+      embedSize: current.embedSize ?? null,
+      embedHeight: current.embedHeight ?? null,
     };
     await settle(1000);
     console.log(JSON.stringify({ before, after }));
@@ -572,26 +637,53 @@ try {
       throw new Error(
         "Expected a positive pixel ratio, integer enlargement, and nonnegative padding",
       );
-    const size = await evaluate("[innerWidth, innerHeight]");
-    if (dpr !== 1) {
+    const [windowWidth, windowHeight] = await evaluate(
+      "[innerWidth, innerHeight]",
+    );
+    let overridden = false;
+    const resize = async (height) => {
       await page.send("Emulation.setDeviceMetricsOverride", {
-        width: size[0],
-        height: size[1],
+        width: windowWidth,
+        height,
         deviceScaleFactor: dpr,
         mobile: false,
       });
-    }
+      overridden = true;
+    };
     try {
+      if (dpr !== 1) await resize(windowHeight);
+      await evaluate(`(() => {
+        const view = document.querySelector(".workspace-leaf.mod-active .markdown-preview-view");
+        if (view) view.scrollTop = 0;
+      })()`);
       await settle(1200);
-      await clearHover();
       const layout = JSON.parse(await readFile(layoutFile, "utf8"));
-      const where = await call(locate, layout);
+      let where = await call(locate, layout);
       if (where.lines.length === 0)
         throw new Error("The note has no lines to measure");
-      const boxes = where.lines.flatMap((line) => [
-        line.box,
-        ...line.symbols.map(({ box }) => box),
-      ]);
+      const bounds = (position) =>
+        position.lines.flatMap((line) => [
+          line.box,
+          ...line.symbols.map(({ box }) => box),
+        ]);
+      const bottomOf = (position) =>
+        Math.max(...bounds(position).map((b) => b.y + b.h)) + pad;
+      const extra = Math.ceil(
+        bottomOf(where) -
+          Math.min(windowHeight, where.viewport.y + where.viewport.h),
+      );
+      let captureHeight = windowHeight;
+      if (extra > 0) {
+        captureHeight += extra + 2;
+        await resize(captureHeight);
+        await settle();
+        where = await call(locate, layout);
+        console.log(
+          `Extended the capture viewport from ${windowHeight} to ${captureHeight} CSS px tall.`,
+        );
+      }
+      await clearHover();
+      const boxes = bounds(where);
       const top = Math.min(...boxes.map((b) => b.y)) - pad;
       const bottom = Math.max(...boxes.map((b) => b.y + b.h));
       const left = Math.min(...boxes.map((b) => b.x)) - pad;
@@ -606,12 +698,18 @@ try {
         clip.x < Math.max(0, Math.floor(where.viewport.x)) ||
         clip.y < Math.max(0, Math.floor(where.viewport.y)) ||
         clip.x + clip.width >
-          Math.min(size[0], Math.ceil(where.viewport.x + where.viewport.w)) ||
+          Math.min(
+            windowWidth,
+            Math.ceil(where.viewport.x + where.viewport.w),
+          ) ||
         clip.y + clip.height >
-          Math.min(size[1], Math.ceil(where.viewport.y + where.viewport.h))
+          Math.min(
+            captureHeight,
+            Math.ceil(where.viewport.y + where.viewport.h),
+          )
       ) {
         throw new Error(
-          "The page does not fit the window; widen or heighten the window or shorten the page",
+          "The padded page still does not fit the capture viewport; check the note width or reduce --pad",
         );
       }
       const data = await capture(page, {
@@ -620,7 +718,12 @@ try {
       await mkdir(path.dirname(prefix), { recursive: true });
       await writeFile(`${prefix}.png`, Buffer.from(data, "base64"));
       // Device pixels of the screenshot to each CSS pixel.
-      const condition = await call(setCondition, {});
+      const condition = {
+        ...(await call(setCondition, {})),
+        embedSize: layout.embedSize ?? null,
+        embedHeight: layout.embedHeight ?? null,
+        dpr: where.dpr,
+      };
       const textColor = condition.textColor;
       const names = [
         ...new Set(where.lines.flatMap((l) => l.symbols.map((s) => s.name))),
@@ -761,6 +864,7 @@ try {
       );
       const resolved = {
         ...layout,
+        condition,
         slots: lines.flatMap((line) =>
           line.symbols.map((slot) => ({
             line: line.label,
@@ -779,16 +883,18 @@ try {
       const record = {
         pixelMethod,
         wraps,
-        condition: {
-          ...condition,
-          embedSize: layout.embedSize ?? null,
-          dpr: where.dpr,
+        condition,
+        image: {
+          width: measured.width,
+          height: measured.height,
+          clip,
+          captureHeight,
         },
-        image: { width: measured.width, height: measured.height, clip },
         ground: measured.ground,
         lines,
       };
       await writeFile(`${prefix}.json`, `${JSON.stringify(record, null, 1)}\n`);
+      console.log(JSON.stringify(condition));
       console.log(
         `${prefix}.png ${String(measured.width)}x${String(measured.height)} ` +
           `at ${String(where.dpr)}x`,
@@ -798,7 +904,7 @@ try {
           `Run line ${wrap.line} wrapped between items ${wrap.from} and ${wrap.to} (new row at item ${wrap.to}).`,
         );
     } finally {
-      if (dpr !== 1) await page.send("Emulation.clearDeviceMetricsOverride");
+      if (overridden) await page.send("Emulation.clearDeviceMetricsOverride");
     }
   } else {
     console.error("usage: node page.mjs layout|note|edit|condition|shoot …");
