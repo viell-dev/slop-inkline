@@ -399,8 +399,9 @@ pictures in either form. Both forms give `exampleWeight`, `weightRatio` (saved
 divided by example), `solid`, and `weightMatch`. The comparison table gives ink
 height and its fraction of the full picture height. Its weight columns start
 with the ratio, then the match label. The label is `lighter` below 0.67,
-`heavier` above 1.5, or `same` in between. The table marks `solid` when over
-half of either ink bounding box is ink. For these pairs the ratio is still
+`heavier` above 1.5, or `same` in between. `solid` names what has ink over more
+than half of its ink bounding box: `copy` (the saved symbol), `example`, or
+`both`, and is blank (`null` in JSON) for neither. For `both` the ratio is still
 available and the match label is blank (`null` in JSON). Inspect the channels
 and holes on the zoomed pictures.
 

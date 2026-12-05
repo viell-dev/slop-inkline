@@ -106,7 +106,7 @@ describe("compareWeights", () => {
     expect(compareWeights({ weight: 0.06, coverage: 0.2 }, example)).toEqual({
       exampleWeight: 0.1,
       weightRatio: 0.6,
-      solid: false,
+      solid: null,
       weightMatch: "lighter",
     });
     expect(
@@ -117,13 +117,38 @@ describe("compareWeights", () => {
     ).toBe("heavier");
   });
 
-  it("gives no match for solid ink, but still the ratio", () => {
-    expect(compareWeights({ weight: 0.2, coverage: 0.6 }, example)).toEqual({
-      exampleWeight: 0.1,
+  it("gives no match where both are solid, but still the ratio", () => {
+    expect(
+      compareWeights(
+        { weight: 0.6, coverage: 0.6 },
+        { weight: 0.3, coverage: 0.9 },
+      ),
+    ).toEqual({
+      exampleWeight: 0.3,
       weightRatio: 2,
-      solid: true,
+      solid: "both",
       weightMatch: null,
     });
+  });
+
+  it("says which one is solid, and still matches the two", () => {
+    // Lines run together into a block, and a block copied as its outline.
+    expect(compareWeights({ weight: 0.5, coverage: 0.6 }, example)).toEqual({
+      exampleWeight: 0.1,
+      weightRatio: 5,
+      solid: "copy",
+      weightMatch: "heavier",
+    });
+    expect(
+      compareWeights(
+        { weight: 0.06, coverage: 0.25 },
+        { weight: 0.9, coverage: 0.95 },
+      ),
+    ).toMatchObject({ solid: "example", weightMatch: "lighter" });
+    // The same lines at a smaller size, where the brush covers more.
+    expect(
+      compareWeights({ weight: 0.14, coverage: 0.55 }, example),
+    ).toMatchObject({ solid: "copy", weightMatch: "same" });
   });
 
   it("refuses an example without ink", () => {
@@ -206,7 +231,7 @@ describe("measureTable", () => {
     const symbol = measured({
       ...compareWeights(
         { weight: 0.5, coverage: 1 },
-        { weight: 0.25, coverage: 0.2 },
+        { weight: 0.25, coverage: 0.8 },
       ),
       row: { y: 0, ink: [], ground: [] },
     });
@@ -225,7 +250,7 @@ describe("measureTable", () => {
     expect(line?.split("\t").slice(9)).toEqual([
       "2",
       "",
-      "solid",
+      "both",
       "0.500",
       "0.250",
       "1",

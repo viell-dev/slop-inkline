@@ -632,11 +632,15 @@ is not the saved file. Then hold the numbers against the contract:
   thick, for its height, as the example's. Such a copy is another kind of shape,
   whatever its openings. `same` says that the lines are about as thick, and
   nothing about the structure, which the zoom shows. The line between the labels
-  is sharp, so read the ratio beside a label. For a shape that is mostly solid
-  the table says `solid` and gives no label, since a ratio taken across a solid
-  part says little: its `thinnest` and `median` are then widths of the solid
-  parts, not of what is cut out of them. Judge its channels and holes on the
-  zoom;
+  is sharp, so read the ratio beside a label. The `solid` column names what is
+  mostly solid, with ink over more than half of the box around it: `copy`,
+  `example`, or `both`. With `both` the table gives no label, since a ratio
+  taken across solid parts says little: `thinnest` and `median` are then widths
+  of the solid parts, not of what is cut out of them. Judge the channels and
+  holes on the zoom. `copy` or `example` alone says that one is mostly solid and
+  the other is not: lines that ran together, or a block copied as its outline.
+  The label and the zoom say how far that went. The same drawing can be `copy`
+  at letter size and not at line size, where the same brush covers less of it;
 - the gap or mark that carries a feature, measured through it with `--row` or
   `--column` and `--brief`, as you measured the example. A saved symbol is 192
   pixels tall and cropped to the width of its ink, so a row or column of the

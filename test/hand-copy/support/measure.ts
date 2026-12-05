@@ -141,9 +141,15 @@ export interface Comparison {
   exampleWeight: number;
   /** The saved symbol's weight divided by the example's. */
   weightRatio: number;
-  /** Whether over half of either ink box is ink. */
-  solid: boolean;
-  /** Null for solid ink, where the weight says little. */
+  /**
+   * Which of the two is mostly solid, with over half of its ink box ink: the
+   * saved symbol, its example, both, or neither.
+   */
+  solid: "copy" | "example" | "both" | null;
+  /**
+   * Null where both are solid: the weight is then the width of solid parts,
+   * and says little of what is cut out of them.
+   */
   weightMatch: "lighter" | "heavier" | "same" | null;
 }
 
@@ -158,12 +164,20 @@ export function compareWeights(
   if (reference.weight <= 0)
     throw new Error("The example has no measurable ink weight");
   const ratio = symbol.weight / reference.weight;
-  const solid = symbol.coverage > 0.5 || reference.coverage > 0.5;
+  const copySolid = symbol.coverage > 0.5;
+  const exampleSolid = reference.coverage > 0.5;
+  const bothSolid = copySolid && exampleSolid;
   return {
     exampleWeight: reference.weight,
     weightRatio: ratio,
-    solid,
-    weightMatch: solid
+    solid: bothSolid
+      ? "both"
+      : copySolid
+        ? "copy"
+        : exampleSolid
+          ? "example"
+          : null,
+    weightMatch: bothSolid
       ? null
       : ratio < 0.67
         ? "lighter"
@@ -233,9 +247,7 @@ export function measureTable(
       s.thinnest,
       s.median,
       s.faint,
-      ...(comparing
-        ? [s.weightRatio, s.weightMatch ?? "", s.solid ? "solid" : ""]
-        : []),
+      ...(comparing ? [s.weightRatio, s.weightMatch ?? "", s.solid ?? ""] : []),
       s.weight,
       ...(comparing ? [s.exampleWeight] : []),
       s.coverage,
