@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mulberry32, sampleSlots } from "../../hand-copy/random.ts";
+import { mulberry32, sampleSlots } from "../../hand-copy/support/random.ts";
 
 describe("mulberry32", () => {
   it("gives the same numbers for a seed on any machine", () => {
