@@ -239,6 +239,21 @@ administrators only, so it compares them only when run with such a token, as
 - Never weaken a check or a safeguard to get a change merged: fix the change, or
   record why the check is wrong and fix the check in its own reviewed change.
 
+## Pictures in issues and pull requests
+
+An issue, a pull request, or a comment about something a person has to see, such
+as how symbols look in a line of text, shows it with a picture beside the
+sentence it supports; words alone are hard to follow. Attach pictures with the
+GitHub CLI: write `![what it shows](./picture.png)` where the picture belongs,
+and pass `--attach ./picture.png` to `gh issue create`, `gh issue edit`,
+`gh issue comment`, or their `gh pr` counterparts, which upload the file and put
+its address there. Follow each picture with a line that says what to see in it.
+
+Every picture is made from invented drawings or ordinary characters in a
+synthetic vault, under the [repository boundary](#repository-boundary), and is
+cropped to what it has to show. Look at each picture before attaching it: an
+upload is public at once.
+
 ## Labels
 
 [.github/labels.json](.github/labels.json) lists the labels, shared with the
