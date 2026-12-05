@@ -181,7 +181,7 @@ function measureMask(share, w, h, x = 0, y = 0) {
   };
 }
 
-function localMeasurements(share, width, height, { row, column, box }) {
+function localMeasurements(share, width, height, { row, column, box, brief }) {
   const scan = (length, inkAt, offset = 0) => {
     const ink = [];
     const ground = [];
@@ -228,6 +228,13 @@ function localMeasurements(share, width, height, { row, column, box }) {
     search("horizontal", y0, y1, x0, x1 - x0, (y, x) => inkAt(x, y));
     search("vertical", x0, x1, y0, y1 - y0, inkAt);
     result.box = { bounds: box, narrowestGap };
+    if (brief && narrowestGap) {
+      const { at, direction } = narrowestGap;
+      result.box.runs =
+        direction === "horizontal"
+          ? scan(x1 - x0, (i) => inkAt(x0 + i, at), x0)
+          : scan(y1 - y0, (i) => inkAt(at, y0 + i), y0);
+    }
   }
   return result;
 }

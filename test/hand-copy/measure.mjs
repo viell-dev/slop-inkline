@@ -1,4 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { parseArgs } from "node:util";
 import { Page } from "./cdp.mjs";
 import { picturePixels, pixelMethod, savedSymbols } from "./pixels.mjs";
@@ -24,19 +25,35 @@ const { values, positionals } = parseArgs({
     picture: { type: "string" },
     ink: { type: "string" },
     against: { type: "string" },
+    pair: { type: "string", multiple: true },
+    brief: { type: "boolean" },
     zoom: { type: "string" },
   },
 });
+const symbolName = (name) => name.replace(/\.ink\.png$/i, "");
+const pairs = new Map();
+for (const pair of values.pair ?? []) {
+  const equals = pair.indexOf("=");
+  const name = symbolName(pair.slice(0, equals));
+  if (equals < 1 || !name || equals === pair.length - 1 || pairs.has(name))
+    throw new Error(
+      "--pair needs a unique saved name and a picture: <name>=<file.png>",
+    );
+  pairs.set(name, pair.slice(equals + 1));
+}
+const names = pairs.size ? [...pairs.keys()] : positionals.map(symbolName);
+const comparing = values.against !== undefined || pairs.size > 0;
 if (
-  Boolean(values.picture) === Boolean(positionals.length) ||
+  Boolean(values.picture) === Boolean(names.length) ||
+  (pairs.size && (positionals.length || values.against !== undefined)) ||
   (values.ink !== undefined &&
-    (!(values.picture || values.against) ||
+    (!(values.picture || comparing) ||
       !["light", "dark"].includes(values.ink))) ||
   (values.against && values.picture) ||
-  (values.zoom && positionals.length > 1)
+  (values.zoom && names.length > 1)
 )
   throw new Error(
-    "Specify symbol names [--against <file.png>], or --picture <file.png>; --zoom measures one image",
+    "Specify saved names [--against <file.png>], --pair <name>=<file.png> [...], or --picture <file.png>; --zoom measures one image",
   );
 if (values.table && /\.json$/i.test(values.out ?? ""))
   throw new Error("--table writes TSV; use a .tsv output file or omit --table");
@@ -53,16 +70,47 @@ const selection = {
 if (selection.box && selection.box.length !== 4)
   throw new Error("--box needs x0,y0,x1,y1");
 
-function table(symbols) {
-  const local = Object.keys(selection).filter(
-    (key) => selection[key] !== undefined,
+const local = Object.keys(selection).filter(
+  (key) => selection[key] !== undefined,
+);
+if (
+  values.brief &&
+  (local.length !== 1 || names.length > 1 || comparing || values.table)
+)
+  throw new Error(
+    "--brief needs one image and one of --row, --column, or --box",
   );
-  const header =
-    "name\ttop\tbottom\theight\twidth\tline share\tthinnest\tmedian\tfaint share\tweight\tcoverage";
-  const comparison = values.against
-    ? ["example weight", "weight ratio", "weight match"]
-    : [];
-  const lines = [[header, ...comparison, ...local].join("\t")];
+
+function brief(symbol) {
+  const runs = selection.box ? symbol.box.runs : symbol[local[0]];
+  if (!runs) return "";
+  return ["ink", "ground"]
+    .flatMap((kind) => runs[kind].map((run) => ({ ...run, kind })))
+    .sort((a, b) => a.start - b.start)
+    .map(
+      ({ start, end, width, kind }) =>
+        [start, end, width, kind].join("\t") + "\n",
+    )
+    .join("");
+}
+
+function table(symbols) {
+  const header = [
+    "name",
+    "top",
+    "bottom",
+    comparing ? "ink height" : "height",
+    "width",
+    comparing ? "picture height share" : "line share",
+    "thinnest",
+    "median",
+    "faint share",
+    ...(comparing ? ["weight ratio", "weight match", "solid"] : []),
+    "weight",
+    ...(comparing ? ["example weight"] : []),
+    "coverage",
+  ];
+  const lines = [[...header, ...local].join("\t")];
   for (const [name, s] of Object.entries(symbols)) {
     lines.push(
       [
@@ -75,11 +123,12 @@ function table(symbols) {
         s.thinnest,
         s.median,
         s.faint,
-        s.weight,
-        s.coverage,
-        ...(values.against
-          ? [s.exampleWeight, s.weightRatio, s.weightMatch]
+        ...(comparing
+          ? [s.weightRatio, s.weightMatch ?? "", s.solid ? "solid" : ""]
           : []),
+        s.weight,
+        ...(comparing ? [s.exampleWeight] : []),
+        s.coverage,
         ...local.map((key) => JSON.stringify(s[key])),
       ]
         .map((v) =>
@@ -96,7 +145,11 @@ function table(symbols) {
 const page = await Page.open();
 try {
   const { picture, ink, against, zoom } = values;
-  const chosen = { ...selection, zoom: zoom ? 4 : undefined };
+  const chosen = {
+    ...selection,
+    brief: values.brief,
+    zoom: zoom ? 4 : undefined,
+  };
   const symbols = picture
     ? {
         [picture]: await picturePixels(
@@ -106,31 +159,40 @@ try {
           chosen,
         ),
       }
-    : await savedSymbols(
-        page,
-        positionals.map((name) => name.replace(/\.ink\.png$/i, "")),
-        chosen,
-      );
+    : await savedSymbols(page, names, chosen);
   if (zoom) {
     const symbol = Object.values(symbols)[0];
+    await mkdir(path.dirname(zoom), { recursive: true });
     await writeFile(zoom, Buffer.from(symbol.zoom, "base64"));
     delete symbol.zoom;
   }
-  if (against) {
-    const reference = await picturePixels(
-      page,
-      (await readFile(against)).toString("base64"),
-      ink,
-    );
+  const references = new Map();
+  for (const [name, symbol] of Object.entries(symbols)) {
+    if (!comparing) break;
+    const file = against ?? pairs.get(name);
+    if (!references.has(file))
+      references.set(
+        file,
+        await picturePixels(
+          page,
+          (await readFile(file)).toString("base64"),
+          ink,
+        ),
+      );
+    const reference = references.get(file);
     if (reference.weight <= 0)
       throw new Error("The example has no measurable ink weight");
-    for (const symbol of Object.values(symbols)) {
-      const ratio = symbol.weight / reference.weight;
-      symbol.exampleWeight = reference.weight;
-      symbol.weightRatio = ratio;
-      symbol.weightMatch =
-        ratio < 0.67 ? "lighter" : ratio > 1.5 ? "heavier" : "same";
-    }
+    const ratio = symbol.weight / reference.weight;
+    symbol.exampleWeight = reference.weight;
+    symbol.weightRatio = ratio;
+    symbol.solid = symbol.coverage > 0.5 || reference.coverage > 0.5;
+    symbol.weightMatch = symbol.solid
+      ? null
+      : ratio < 0.67
+        ? "lighter"
+        : ratio > 1.5
+          ? "heavier"
+          : "same";
   }
   const record = {
     units: picture ? "picture pixels" : "drawing pixels",
@@ -145,9 +207,11 @@ try {
     },
     symbols,
   };
-  const output = values.table
-    ? table(symbols)
-    : JSON.stringify(record, null, 2) + "\n";
+  const output = values.brief
+    ? brief(Object.values(symbols)[0])
+    : values.table
+      ? table(symbols)
+      : JSON.stringify(record, null, 2) + "\n";
   if (values.out) await writeFile(values.out, output);
   process.stdout.write(output);
 } finally {
