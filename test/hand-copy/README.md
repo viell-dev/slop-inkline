@@ -63,11 +63,13 @@ results are reported apart.
    A position read off the example's enlarged picture and scaled into the window
    is computed too. That is tracing by machine: its copies are more exact than a
    hand's, and its strokes, undos, and looks say nothing of what copying costs.
-   Measuring the example is for the contract of step 2 and the grades of step 5
-   only. A look counts once you have opened it: a command ends at a look, and
-   the next command is written after you have seen it. No command draws more
-   than three strokes or shapes. An attempt sent as one command, from opening
-   the editor to saving, was drawn blind, whatever looks it holds.
+   Counting is not computing: where a script is built on a lattice, count its
+   units on the example and on the editor's grid, as a person does. Measuring
+   the example is for the contract of step 2 and the grades of step 5 only. A
+   look counts once you have opened it: a command ends at a look, and the next
+   command is written after you have seen it. Draw no more than three strokes or
+   shapes between two looks you have seen. An attempt sent as one command, from
+   opening the editor to saving, was drawn blind, whatever looks it holds.
 4. **Look before you go on.** After anything that changes the screen (a command,
    a save, a dialog, a question, a change of layout), look, and only then act.
    Input sent at a screen that is not there is lost, or lands on something else.
@@ -114,8 +116,19 @@ screen. Obsidian itself is downloaded into a Docker volume the first time. The
 environment record names the build you are testing; keep it with the run.
 
 `start` prints the time the session came up and writes it to
-`<out>/session.json`. Building the image does not count. Stop adding conditions
-when an hour is up, and report what you did not get to.
+`<out>/session.json`. Building the image does not count. Ask the clock how long
+you have been at it; do not work it out from two clocks, which may not be in the
+same time zone:
+
+```sh
+node test/hand-copy/session.mjs clock copy
+```
+
+It prints the minutes since the session came up and the minutes left of an hour.
+The hour is a limit, and no reason to stop early: a run that looks after every
+command draws its twelve copies in about a quarter of an hour, and is done in
+half an hour to an hour. Go on while the clock leaves time. When the hour is up,
+stop adding conditions, and report what you did not get to.
 
 Open the note you will draw into:
 
@@ -141,13 +154,14 @@ For a large folder, add `--sample <n>` to take that many pictures spread evenly
 over it, or `--match <regex>` to take a part of it, and say in the report which;
 "most detailed" and "nearest" below then mean among the pictures you took. If
 the pictures' file names say what the symbols mean, add `--hide-names`: the
-sheets and the tools then show numbers only, so that you choose by shape and not
-by meaning. For pictures drawn in pixels, add `--pixelated`. Look at the sheets,
-and read a README in the folder if there is one: it may say how the pictures are
-meant to be seen. Many are light shapes on nothing, and some are shapes cut out
-of a solid block. For a script cut out of a block, the block is the symbol: you
-will draw the block and cut its channels out of it, unless the folder's notes
-say otherwise.
+sheets and the tools then show numbers only, in an order that says nothing of
+the files', so that you choose by shape and not by meaning. For pictures drawn
+in pixels, add `--pixelated`. Look at the sheets, and read a README in the
+folder if there is one: it may say how the pictures are meant to be seen. If you
+hid the names, read it for that, and do not look up in it what a picture means.
+Many are light shapes on nothing, and some are shapes cut out of a solid block.
+For a script cut out of a block, the block is the symbol: you will draw the
+block and cut its channels out of it, unless the folder's notes say otherwise.
 
 Choose **three pairs of near look-alikes**: two symbols that a reader could
 confuse. [TOOLS.md](TOOLS.md) gives the `reading/prepare.mjs similar` command
@@ -155,9 +169,11 @@ that lists candidates by how much their ink overlaps; choose by eye, since
 overlap misses the small mark that carries the difference. Do not take two
 symbols that are mirror images of each other, which the command marks `mirror`:
 reader models answer those the wrong way round, and that says nothing about
-Inkline. A row whose `view` says `mirrored` or `flipped` scored as it did with
-one of the two turned over, so look at that pair as it stands before you take
-it. Where the script has them, take one pair of each kind:
+Inkline. Nor take a picture's exact repeat, which some folders hold, as the
+other of a pair or as a distractor: nobody can tell those apart. A row whose
+`view` says `mirrored` or `flipped` scored as it did with one of the two turned
+over, so look at that pair as it stands before you take it. Where the script has
+them, take one pair of each kind:
 
 - a few marks with space between them;
 - many lines close together;
@@ -182,7 +198,8 @@ For each of the six, write its **feature contract** in `<out>/contracts.md`
 before you draw anything. Measure on the prepared picture; do not guess.
 
 - The two to four features that tell it from its pair and from the others: how
-  many bars, openings, holes, dots, or ticks, and where.
+  many bars, openings, holes, dots, or ticks, and where. For a shape cut out of
+  a block, they are its channels and holes.
 - For each of those features, the gap or the mark that carries it, as a share of
   the height of the symbol's ink, and the row or column of the picture where you
   measured it. Each feature gets a measurement of its own, taken through that
@@ -291,22 +308,25 @@ the same.
      suit a script of many small parts.
    - **Guides**: which of the font's lines show. The grid's rows pass through
      them, so the choice shapes the grid too.
-   - **Symbol size**: how tall every symbol shows in a note, from 50% to 200%.
+   - **Symbol size**: how tall every symbol shows in a note, from 50% to 200%. A
+     script that takes all of 200% leaves no larger setting to try: steps 8 and
+     9 say what to do then.
 
    `docs/settings.md` describes them. Two limits no setting moves: the thinnest
    brush can be thicker than the script's lines at one of the two sizes, and the
    thickest can be thinner than its broad parts. Write either down as a finding,
    with the numbers, and go on; step 4 says how to draw a broad part.
 
-4. **Set them by hand.** Saving `trial-1` closed the editor. Give the hand the
-   label `settings`, so that the attempts table shows what this step cost, press
-   `Mod+,`, and look. Obsidian opens its settings in a window of their own, so
-   begin each command that acts there with `{ "window": "Settings" }`, which
-   waits for that window; coordinates and looks are then that window's. While it
-   is open, each of the two windows has half the screen's height, so its lists
-   need scrolling. In the list on the left, scroll to the heading **Community
-   plugins** and click **Inkline** under it. Change each setting, looking before
-   each click and after each change.
+4. **Set them by hand**, once `settings.md` says what you chose and why. Saving
+   `trial-1` closed the editor. Give the hand the label `settings`, so that the
+   attempts table shows what this step cost, press `Mod+,`, and look. Obsidian
+   opens its settings in a window of their own, so begin each command that acts
+   there with `{ "window": "Settings" }`, which waits for that window;
+   coordinates and looks are then that window's. While it is open, each of the
+   two windows has half the screen's height, so its lists need scrolling. In the
+   list on the left, scroll to the heading **Community plugins** and click
+   **Inkline** under it. Change each setting, looking before each click and
+   after each change.
    - A list of choices, such as Brush size, opens on a click and is then worked
      with the arrow keys and `Enter`. The open list does not show in a look, and
      a click on one of its choices does not reach it. Look at the control's
@@ -542,10 +562,11 @@ tool left on turned into corners, is written down in `friction.md` with its
 label, and does not count among the three.
 
 **The grid, once.** When the twelve copies are saved, take the symbol whose
-strokes lie most regularly and draw it once more with the grid the other way:
-on, with Shift to put strokes on its dots, if you drew it with the grid off, and
-off if you drew it with the grid on. Do it at the size that cost more attempts
-or undos, or at `line` if neither did. Label it `<symbol>-<size>-grid`. The two
+strokes lie most regularly and draw it once more the other way. There are two
+ways: the grid shown (`Shift+G`) and Shift held, which puts strokes and corners
+on its dots; or the grid hidden and Shift not held. The grid shown without Shift
+moves nothing, and is not a third. Do it at the size that cost more attempts or
+undos, or at `line` if neither did. Label it `<symbol>-<size>-grid`. The two
 attempts, side by side, say what the script's Grid size is worth. The grid
 changes the way of drawing too, strokes into corners placed one by one, so say
 which differences come from that. Take the dots nearest to where the first copy
@@ -563,19 +584,21 @@ node test/hand-copy/session.mjs run copy node costs.mjs \
 
 It gives, for each label, the strokes, shapes, undos, and looks, the clicks and
 keys spent on setting up before the first stroke or shape (`setupClicks`,
-`setupKeys`), the most strokes and shapes any one command drew
-(`mostInOneCommand`), the hand's time, and your note. The `blind` column says
+`setupKeys`), the most strokes and shapes drawn between two looks you had seen
+(`mostBetweenLooks`), the hand's time, and your note. The `blind` column says
 `yes`, with the reason, for an attempt that was not copied by eye:
 
 - no look ended a command before its first stroke (a look in the same command as
   the stroke was not seen before the stroke was sent);
 - no look came between its last stroke and the closing of the editor;
-- one command drew more than three strokes or shapes.
+- more than three strokes or shapes were drawn between two looks that had been
+  seen.
 
 Step 5 does not grade a blind attempt. Draw it again under a new label; that
 does not count among the three attempts. Run `costs.mjs` after your first two
-attempts, so that a habit shows before it has cost twelve. A row with no drawing
-in it, such as `settings`, has `n/a` there.
+attempts, so that a habit shows before it has cost twelve, and ask the clock
+then: two attempts say how long twelve will take. A row with no drawing in it,
+such as `settings`, has `n/a` there.
 
 Write `<out>/friction.md` yourself: for each attempt, what you wanted to do and
 could not, what you undid and why, what the editor did that you did not expect,
@@ -611,7 +634,9 @@ is not the saved file. Then hold the numbers against the contract:
   nothing about the structure, which the zoom shows. The line between the labels
   is sharp, so read the ratio beside a label. For a shape that is mostly solid
   the table says `solid` and gives no label, since a ratio taken across a solid
-  part says little: judge its channels and holes on the zoom;
+  part says little: its `thinnest` and `median` are then widths of the solid
+  parts, not of what is cut out of them. Judge its channels and holes on the
+  zoom;
 - the gap or mark that carries a feature, measured through it with `--row` or
   `--column` and `--brief`, as you measured the example. A saved symbol is 192
   pixels tall and cropped to the width of its ink, so a row or column of the
@@ -766,7 +791,8 @@ go on: a rescue is not owed.
 - **Every feature is there in the drawing and lost at text size.** Keep the copy
   as it is and show it larger: Symbol size 200%, then a size halfway between the
   script's setting and 200%, to see how much is needed; and 20 px text at 200%,
-  which is the most a person can do with settings today.
+  which is the most a person can do with settings today. If the script's own
+  Symbol size is 200%, the larger text is all that is left.
 - **One small feature is lost.** Draw the symbol again with only that feature
   changed: the gap wider, the dot larger. Say that the copy now departs from the
   source, and by how much.
@@ -814,8 +840,9 @@ to show for that.
    same absent symbol and the same clear shape may serve every set. Add a
    `control` line in a font's own script. Name each picture by the number it has
    on the contact sheets, which the tool looks up in the `sheets` folder beside
-   the plan: if you hid the names, they then stay hidden, and `names.tsv` is
-   never opened. [TOOLS.md](TOOLS.md) gives every field.
+   the plan. If you hid the names, it reads `names.tsv` there to find each
+   picture; you never open that file, and nothing from it goes into a packet.
+   [TOOLS.md](TOOLS.md) gives every field.
 
    ```json
    {
@@ -840,6 +867,11 @@ to show for that.
      "control": { "characters": "ᐁᐃᐅᐊᐯᐱ", "line": "ᐱᐁᐊᐅ" }
    }
    ```
+
+   The numbers in `clearControl` and `include` are places in `symbols`, counted
+   from 1. Here the pair comes first, the absent symbol is third, and the clear
+   shape fourth; `include` puts the absent symbol into the line. The pair and
+   the clear shape always stand in it.
 
 2. **Prepare** the sheets and the key:
 
@@ -911,7 +943,10 @@ to show for that.
    note's width, and breaks onto a second row; the capture records where, and
    how tall each symbol really shows, which is what to report. All three pairs
    stand in each capture, so that the packets of the ladder differ from the
-   `line` packet in size alone.
+   `line` packet in size alone. If the script's own Symbol size is 200%, the
+   first of the two is the `line` capture over again: leave it out, say so, and
+   capture `{"embedHeight": 144}` after the 96, so that the ladder still has two
+   sizes above the script's.
 
    A `condition` call changes only what it names, and the rest stays as it was.
    A height written into the note holds whatever Symbol size is set, so the
@@ -962,7 +997,8 @@ one that still stands after step 8, make an invented shape that shows the same
 thing: a ring too small to keep its hole, two bars a gap apart, a block with a
 notch. `synthetic.mjs` makes families of such shapes that differ in one feature;
 a shape you draw by hand in the editor does as well. Name invented symbols so
-that they can be told from the private copies, such as `inv-ring`. Say exactly
+that they can be told from the private copies, such as `inv-ring`; they are
+saved in the session's vault and kept with the run like the others. Say exactly
 how to draw each, with which tool and brush, at which size, and what happens.
 
 If the invented shape does not show what the example showed, say so, and try
