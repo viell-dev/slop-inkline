@@ -221,15 +221,21 @@ the same.
    than the script's lines at one of the two sizes, no setting mends that: write
    it down as a finding, with the numbers, and go on.
 
-4. **Set them by hand.** Close the editor and press `Mod+,`. Obsidian opens its
-   settings in a window of their own, so begin each command that acts there with
-   `{ "window": "Settings" }`; coordinates and looks are then that window's. In
-   the list on the left, scroll to the heading **Community plugins** and click
-   **Inkline** under it. Change each setting, looking before each click. A list
-   of choices, such as Brush size, opens on a click and is then worked with the
-   arrow keys and `Enter`. Press `Escape` to close the settings; the result of
-   that command says that the hand is back in the main window, and how large the
-   window is. Then record the build's settings again:
+4. **Set them by hand.** Close the editor, give the hand the label `settings` so
+   that the attempts table shows what this step cost, and press `Mod+,`.
+   Obsidian opens its settings in a window of their own, so begin each command
+   that acts there with `{ "window": "Settings" }`; coordinates and looks are
+   then that window's. While it is open, each of the two windows has half the
+   screen's height, so its lists need scrolling. In the list on the left, scroll
+   to the heading **Community plugins** and click **Inkline** under it. Change
+   each setting, looking before each click. A list of choices, such as Brush
+   size, opens on a click and is then worked with the arrow keys and `Enter`; a
+   click on one of its choices does not reach it. A slider, such as Symbol size
+   or Grid size, moves with the left and right arrow keys once its thumb has
+   been clicked. Close the settings with the close button of that window's title
+   bar, since `Escape` can leave it open. The result of that command says that
+   the hand is back in the main window, and how large the window is. Then record
+   the build's settings again:
 
    ```sh
    node test/hand-copy/session.mjs env copy --out <out>/environment-fitted.json
@@ -316,8 +322,10 @@ at the brush's circle in an enlarged look, and then press `"here"`.
 would: the brush sizes, Shift for straight lines, the grid, Zoom, the shape
 tools, the Path tool, Toggle fill for solid shapes (it works once a shape tool
 is chosen), the Eraser to cut a gap. Say which you chose for a symbol, and why.
-A solid shape filled by scribbling with the Pen must be checked in an enlarged
-look for slivers left open.
+After Zoom (`Z`), press `F` and look: Zoom enlarges the middle of the view, and
+a symbol drawn at the left can be outside it until Fit brings it back. A solid
+shape filled by scribbling with the Pen must be checked in an enlarged look for
+slivers left open.
 
 **Attempts.** If the result does not meet the contract, make up to two more
 attempts. Before each, name the one thing you change, and why. Stop at three
