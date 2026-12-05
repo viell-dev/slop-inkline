@@ -130,7 +130,8 @@ command draws its twelve copies in about a quarter of an hour, and is done in
 half an hour to an hour. Go on while the clock leaves time. When the hour is up,
 stop adding conditions, and report what you did not get to. Time is a reason to
 leave a step out only when the clock gives it: run the clock before you leave
-one out, and put its line beside that step in the report.
+one out, and put its line beside that step in the report. A run that has done
+every step is finished, however much of the hour is left.
 
 Open the note you will draw into:
 
@@ -140,13 +141,14 @@ node test/hand-copy/session.ts run copy node reading/page.ts edit
 
 It opens the **Welcome** note for editing, puts the cursor on an empty line at
 its end, and prints where. Take a screenshot with the hand's `shot` action and
-check that the note is in front; the cursor itself does not show in a
-screenshot. From here on, everything you do to a drawing goes through
+check that the note is in front; the text cursor blinks, so a screenshot may or
+may not show it. From here on, everything you do to a drawing goes through
 `session.ts hand copy <file>`.
 
 ## 2. Choose six symbols, and say what each must keep
 
-Prepare the folder, so that you can look at it:
+Prepare the folder, so that you can look at it. Do not list or open the folder
+yourself before that: its file names may say what the symbols mean.
 
 ```sh
 node test/hand-copy/session.ts examples copy . sheets
@@ -183,25 +185,32 @@ them, take one pair of each kind:
 
 One of the three is the most detailed pair you can find, since that is where the
 limits show: the pair with the most separate parts, and the narrowest gaps for
-its height. It has to be a pair. A symbol with no near look-alike cannot be
-taken for another, so readers learn nothing from it, however detailed it is. If
-the most detailed symbol of the script is such a one, say so in the report, and
-take the most detailed symbol that has a look-alike. Two detailed symbols that
-do not look like each other are not a pair. Another of the three is ordinary for
-the script, since three hard pairs say nothing about what is typical. If a kind
-is missing, say so; do not stretch the claim to a whole script.
+its height; where those two disagree, the narrowest gaps decide. It has to be a
+pair. A symbol with no near look-alike cannot be taken for another, so readers
+learn nothing from it, however detailed it is. If the most detailed symbol of
+the script is such a one, say so in the report, and take the most detailed
+symbol that has a look-alike. Two detailed symbols that do not look like each
+other are not a pair. Another of the three is ordinary for the script, since
+three hard pairs say nothing about what is typical. If a kind is missing, say
+so; do not stretch the claim to a whole script.
 
 The recipe copies single symbols, each fitted to the guides by its own ink. If
 the script builds its signs from parts that share one cell, a short part comes
 out as tall as a whole sign, and how the parts combine is not tested. Say that
-in the report too.
+in the report too. A sign that is short in its script, as a dash is beside a
+capital, is another matter. Where the pictures share one frame, so that the
+heights of their ink compare, keep it short: give the tallest of your six the
+size's full height, and the short one its share of that, on the rows where it
+sits in its picture. Write the share into its contract. Where the pictures were
+each cut to their ink, the sizes between signs are not known: say so.
 
 For each of the six, write its **feature contract** in `<out>/contracts.md`
 before you draw anything. Measure on the prepared picture; do not guess.
 
 - The two to four features that tell it from its pair and from the others: how
   many bars, openings, holes, dots, or ticks, and where. For a shape cut out of
-  a block, they are its channels and holes.
+  a block, they are its channels and holes. Count them on the enlarged picture
+  of the command below: a contact sheet is too small to keep close lines apart.
 - For each of those features, the gap or the mark that carries it, as a share of
   the height of the symbol's ink, and the row or column of the picture where you
   measured it. Each feature gets a measurement of its own, taken through that
@@ -209,24 +218,25 @@ before you draw anything. Measure on the prepared picture; do not guess.
   column down the middle misses what lies beside it.
 
   ```sh
-  node test/hand-copy/session.ts run copy node measure.ts \
+  node test/hand-copy/session.ts run copy node measure.ts --table \
     --picture /out/sheets/<number>.png --zoom /out/looks/<number>-zoom.png
   node test/hand-copy/session.ts run copy node measure.ts \
     --picture /out/sheets/<number>.png --row <y> --brief
   ```
 
   The first writes the picture enlarged, with rulers in its own pixels, so that
-  you can choose the row or column; the second lists the runs of ink and of
-  ground along it. A feature's share is its run's length divided by the
-  `inkHeight` that the first prints. The picture is taller than its ink by a
-  border, and the `heightShares` there are shares of the whole picture: do not
-  take those.
+  you can choose the row or column, and prints one line of a table; the second
+  lists the runs of ink and of ground along the row. A feature's share is its
+  run's length divided by the `height` in that line, which is the height of the
+  ink. The picture itself is taller than its ink by a border.
 
 - Which way up it is, and whether a mirror image would be a different symbol.
 - Whether the light part or the dark part of the picture is the symbol.
 - Its **weight**: which parts are solid and which are lines, as you see them,
   and how thick a line is against the height of the ink, which the first command
   above prints as `weight`.
+- For a sign that is short in its script, its share of the tallest sign's
+  height, as above.
 
 A copy succeeds when those features are there and its weight is of the same
 kind. A neat copy with the wrong number of holes has failed, and so has a solid
@@ -403,9 +413,10 @@ symbol, and looks. The label's note says what you mean to do:
 The editor opens with the cursor in the name field, so the name goes in first;
 `Enter` there goes to the drawing, where single keys choose tools. The label
 comes before the look, or the look is counted for the attempt before. The clip
-is the drawing area with a margin, as `geometry --table` gave it. A look of the
-whole window, enlarged twice as looks are, is a picture of 3188 by 1952 pixels:
-ask for the area you need.
+is the drawing area with a margin, as `geometry --table` gave it; a smaller one
+around the part you are working on does as well. A look of the whole window,
+enlarged twice as looks are, is a picture of 3188 by 1952 pixels: ask for the
+area you need.
 
 A look has rulers along its edges, numbered in window coordinates: read
 positions off the rulers, not off the picture's own pixels, which the rulers'
@@ -460,9 +471,9 @@ enlarged look, and then press `"here"`.
 
 **Tools.** Use what the editor offers, as someone who has read `docs/drawing.md`
 would: the brush sizes, Shift for straight lines, the grid, Flat ends, Zoom, the
-shape tools, the Path tool, Toggle fill for solid shapes (it works once a shape
-tool is chosen), the Eraser to cut a gap, Clear (`Delete`) to start the drawing
-again. Say which you chose for a symbol, and why.
+shape tools, the Path tool, Toggle fill (`B`) for solid shapes (it works once a
+shape tool is chosen), the Eraser to cut a gap, Clear (`Delete`) to start the
+drawing again. Say which you chose for a symbol, and why.
 
 - **Ellipse** (`O`), **Polygon** (`Y`), and **Path** (`A`) are switches. A shape
   tool stays on after its shape is drawn, and through Next, until you press its
@@ -482,6 +493,8 @@ again. Say which you chose for a symbol, and why.
 - A part broader than the thickest brush is a filled shape, not a stroke: choose
   a shape tool, turn Toggle fill on, and take the thinnest brush, so that the
   shape reaches least past the corners you click.
+- The hand goes straight from each point of a stroke to the next. Give a curve a
+  point every 10 to 15 pixels: with fewer it comes out with corners.
 - A fast stroke rounds a sharp corner, however many points it passes through.
   Polygon keeps the corner.
 - The hand's wobble moves each click as it moves a stroke, so the sides of a
@@ -577,9 +590,10 @@ undos, or at `line` if neither did. Label it `<symbol>-<size>-grid`. The two
 attempts, side by side, say what the script's Grid size is worth. The grid
 changes the way of drawing too, strokes into corners placed one by one, so say
 which differences come from that. Take the dots nearest to where the first copy
-has its corners. A corner on a guide's row puts half a brush of ink beyond the
-guide, so the copy on the grid comes out a few pixels taller: that belongs to
-the grid, and is not a fault of the copy.
+has its corners and the ends of its strokes. A curve keeps only its ends on the
+dots, since Shift held through a stroke makes it straight. A corner on a guide's
+row puts half a brush of ink beyond the guide, so the copy on the grid comes out
+a few pixels taller: that belongs to the grid, and is not a fault of the copy.
 
 **Record as you go.** The hand writes `hand-log.jsonl` itself, and the attempts
 table comes from it:
@@ -640,14 +654,15 @@ is not the saved file. Then hold the numbers against the contract:
   whatever its openings. `same` says that the lines are about as thick, and
   nothing about the structure, which the zoom shows. The line between the labels
   is sharp, so read the ratio beside a label. The `solid` column names what is
-  mostly solid, with ink over more than half of the box around it: `copy`,
-  `example`, or `both`. With `both` the table gives no label, since a ratio
-  taken across solid parts says little: `thinnest` and `median` are then widths
-  of the solid parts, not of what is cut out of them. Judge the channels and
-  holes on the zoom. `copy` or `example` alone says that one is mostly solid and
-  the other is not: lines that ran together, or a block copied as its outline.
-  The label and the zoom say how far that went. The same drawing can be `copy`
-  at letter size and not at line size, where the same brush covers less of it;
+  mostly solid, with ink over more than half of the box around it or parts
+  thicker than a quarter of its height: `copy`, `example`, or `both`. With
+  `both` the table gives no label, since a ratio taken across solid parts says
+  little: `thinnest` and `median` are then widths of the solid parts, not of
+  what is cut out of them. Judge the channels and holes on the zoom. `copy` or
+  `example` alone says that one is mostly solid and the other is not: lines that
+  ran together, or a block copied as its outline. The label and the zoom say how
+  far that went. The same drawing can be `copy` at letter size and not at line
+  size, where the same brush covers less of it;
 - the gap or mark that carries a feature, measured through it with `--row` or
   `--column` and `--brief`, as you measured the example. A saved symbol is 192
   pixels tall and cropped to the width of its ink, so a row or column of the
@@ -738,9 +753,9 @@ code of letters and digits, which is ordinary text to compare the symbols with.
 }
 ```
 
-Give lines A and B every symbol you drew, and each run eight or more items. If
-one of your pairs is made of separate parts, give it runs of its own as well.
-Then:
+Give lines A and B every symbol you drew, and each run eight or more items, the
+pair's two symbols by turns. If one of your pairs is made of separate parts,
+give it runs of its own as well. Then:
 
 ```sh
 node test/hand-copy/session.ts run copy node reading/page.ts \
@@ -756,20 +771,21 @@ step 3 set it. Each shot prints the condition it was made under, and writes the
 note at its real size, a copy enlarged by repeating pixels, the layout it
 showed, and a JSON file with each copy's measurements on the screen: its ink's
 height, its share of the line, its thinnest stroke, how much of its ink is
-faint, and, for a run, the distance between neighbours and whether the run broke
-across lines. [TOOLS.md](TOOLS.md) lists its fields. Look at each capture before
-you use it.
+faint, how far apart its parts stand (`partGap`), the distance between
+neighbours (`gap`), and whether a run broke across lines. [TOOLS.md](TOOLS.md)
+lists its fields. Look at each capture before you use it.
 
 For each copy, from the capture at its real size, tick each feature of the
 contract as still visible or not; use the enlarged copy only to decide what a
 speck is. Look at the runs: do the two symbols still look like two, and like
 different ones? Does a symbol made of separate parts still look like one symbol
 among its neighbours, or do its parts stand as far from each other as from the
-next symbol's? Compare the `letter` run with the `line` run for that. The space
-between two neighbours is part of every saved picture, about a twelfth of its
-height, whatever the size of the drawing in it. So drawing a symbol larger
-widens the gaps inside it and not the space around it, and a larger Symbol size
-widens both alike.
+next symbol's? `shoot` prints a line where they do, with the two distances.
+Compare the `letter` run with the `line` run for that. The space between two
+neighbours is part of every saved picture, about a twelfth of its height,
+whatever the size of the drawing in it. So drawing a symbol larger widens the
+gaps inside it and not the space around it, and a larger Symbol size widens both
+alike.
 
 These are your grades of features. Whether a pair can be told apart is not yours
 to say; the packets of step 9 settle it.
@@ -791,7 +807,9 @@ to someone writing in this script. For each, try the one change that should
 rescue it. Change one thing at a time, and keep the failed copy beside the
 rescued one. If a failure fits two kinds, try showing it differently before
 drawing it again. If nothing failed, or none of these fits what did, say so and
-go on: a rescue is not owed.
+go on: a rescue is not owed. A rescue that needs another note gets a layout file
+of its own with another `path` in it, since `note` writes over the note its
+layout names, and the first capture's note is worth keeping.
 
 - **A gap closed, strokes merged, or the weight is wrong.** Draw it again with
   the brush size that fits, or with a shape tool. If the thinnest brush is
@@ -800,10 +818,10 @@ go on: a rescue is not owed.
 - **The hand could not place a stroke.** Draw it again with the grid on and
   Shift, and once with the grid off, at the same size.
 - **Every feature is there in the drawing and lost at text size.** Keep the copy
-  as it is and show it larger: Symbol size 200%, then a size halfway between the
-  script's setting and 200%, to see how much is needed; and 20 px text at 200%,
-  which is the most a person can do with settings today. If the script's own
-  Symbol size is 200%, the larger text is all that is left.
+  as it is and show it larger: Symbol size 200%; then 20 px text at 200%, which
+  is the most a person can do with settings today; then, back at 16 px text, a
+  size halfway between the script's setting and 200%, to see how much is needed.
+  If the script's own Symbol size is 200%, the larger text is all that is left.
 - **One small feature is lost.** Draw the symbol again with only that feature
   changed: the gap wider, the dot larger. Say that the copy now departs from the
   source, and by how much.
@@ -813,9 +831,9 @@ go on: a rescue is not owed.
 - **Neighbours crowd in a run.** The space between two symbols is no wider than
   a gap inside one, so a run reads as one long shape, or as more symbols than it
   holds. Put a space between them, which a person would type, and capture the
-  run again: give the run's line `"separator": " "` in the layout of step 7. No
-  drawing mends this, since the space around a symbol is not drawn: report it as
-  a finding, with both captures' distances.
+  run again: give the run's line `"separator": " "` in a copy of step 7's
+  layout. No drawing mends this, since the space around a symbol is not drawn:
+  report it as a finding, with both captures' distances.
 
 A rescue that needs one of step 3's settings changed for one symbol (Grid size,
 the starting brush, Symbol size) says so: the script's settings did not fit that
@@ -835,13 +853,17 @@ answers. Write these:
   size;
 - the `line` copies of all three pairs, the same way;
 - the `line` copies again at each larger size of the ladder in part 5;
-- one rescued condition, if you rescued anything.
+- one rescued condition, if you rescued anything. A rescue that is a size the
+  ladder already holds, or a space between symbols, which every packet has,
+  needs no packet of its own: say so.
 
 One reader sees one packet, so a symbol's two sizes never share a packet. In a
 packet each symbol stands apart from the next, with a space between, and the
 reader matches it to a candidate. Whether a reader finds where one symbol ends
 and the next begins in a run is not asked: step 7's distances are what a run has
-to show for that.
+to show for that. A symbol whose own parts stand as far apart as that space can
+still be counted as two. `shoot` says so for a packet's capture as well; write
+it into your list of packets, since a line a reader miscounts is not scored.
 
 1. **Plan the sets** in `<out>/reading-plan.json`: one set for each pair. A set
    holds the pair, two to four of their nearest look-alikes from the folder as
@@ -936,7 +958,9 @@ to show for that.
      shoot /out/shots/read-letter
    ```
 
-   and the same with `copies-line.json` into `/out/shots/read-line`.
+   and the same with `copies-line.json` into `/out/shots/read-line`. The two
+   layouts name the same note, so the second `note` writes over the first: that
+   is why each is captured before the next is written.
 
 5. **The ladder.** Whatever you think of the copies, capture the `line` note at
    two larger sizes as well. Leave the note of `layout-line.json` in front, set
@@ -1051,7 +1075,8 @@ Write `<out>/report.md` with these parts:
   for one left out for time. A run that stopped early is still worth its report,
   if the report says where it stopped.
 
-Before you stop, see that the output folder holds what the steps asked for:
+Before you stop, list the output folder, and see from the listing, not from
+memory, that it holds what the steps asked for:
 
 | File                                          | From step |
 | --------------------------------------------- | --------- |
