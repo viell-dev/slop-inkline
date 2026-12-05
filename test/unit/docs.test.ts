@@ -28,6 +28,9 @@ const documents = [
   ...readdirSync(".").filter((name) => name.endsWith(".md")),
   "listing/README.md",
   ".github/pull_request_template.md",
+  "test/hand-copy/README.md",
+  "test/hand-copy/TOOLS.md",
+  "test/hand-copy/EXTENSIONS.md",
 ];
 
 /** The rows of the Markdown tables in `text`, as lists of trimmed cells. */

@@ -435,6 +435,17 @@ which checks the plugin much as the community directory does. It is not a
 required check, so that a new rule of Obsidian's doesn't stop unrelated pull
 requests, but a failure there needs fixing before a public release.
 
+The hand-copying test in `test/hand-copy/` is run by an agent, not by a check.
+Its [recipe](test/hand-copy/README.md) has an agent copy example symbols into
+the editor by hand, as a person with a mouse would, and read them back in a note
+at text size, to find what is hard to draw or to read. The repository holds no
+examples for it: whoever runs it brings a folder of pictures, or has
+`synthetic.ts` invent some. What it finds is reported with invented drawings
+only, as [Report a defect](#report-a-defect) says. Its tools are type-checked,
+linted, and unit-tested with the rest, in `test/unit/hand-copy/`, and CI runs
+none of them against Obsidian: after a change to one that needs it, run a
+session as the recipe describes.
+
 ## Documentation
 
 The user guide and the reference are a [VitePress](https://vitepress.dev/) site
@@ -468,7 +479,8 @@ marked read, author and pull request review read for meaning.
 
 - **A command, button, key, default, or notice:** the guide's keyboard,
   settings, drawing, and troubleshooting pages, and the README's first steps,
-  checked; the editor's **Help** and its tooltips, read.
+  checked; the editor's **Help** and its tooltips, and the hand-copying recipe
+  in `test/hand-copy/README.md` where it names one, read.
 - **The Obsidian or Node.js version, or the platforms:** `versions.json` records
   the public release's minimum Obsidian version. `manifest.json` and
   `package.json` record the build's requirements. The README, the home and

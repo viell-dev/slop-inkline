@@ -14,7 +14,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc -p tsconfig.json && tsc -p test && tsc -p test/e2e && tsc -p scripts && tsc -p docs/.vitepress",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test && tsc -p test/e2e && tsc -p test/hand-copy && tsc -p scripts && tsc -p docs/.vitepress",
     "test": "vitest run",
     "test:e2e": "wdio run test/e2e/wdio.conf.mts",
     "test:e2e:docker": "node scripts/e2e-docker.ts",
