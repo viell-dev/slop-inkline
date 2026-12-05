@@ -1,10 +1,13 @@
 // Waits until Obsidian's window is up with Inkline loaded, for session.sh.
 
 import { setTimeout as pause } from "node:timers/promises";
+import { parseArgs } from "node:util";
 import { Page } from "./support/cdp.ts";
 import { showHelp } from "./support/help.ts";
 
 await showHelp("usage: node ready.ts");
+// It takes no arguments, and refuses any.
+parseArgs({ args: process.argv.slice(2), options: {} });
 
 for (;;) {
   try {

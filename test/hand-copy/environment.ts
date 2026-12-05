@@ -3,6 +3,7 @@
 // appearance and fonts of notes, and Inkline's settings. session.ts env runs
 // it in the session and adds what the host knows.
 
+import { parseArgs } from "node:util";
 import { Page, windowStatus } from "./support/cdp.ts";
 import {
   fileHashes,
@@ -12,6 +13,8 @@ import {
 import { showHelp } from "./support/help.ts";
 
 await showHelp("usage: node environment.ts");
+// It takes no arguments, and refuses any.
+parseArgs({ args: process.argv.slice(2), options: {} });
 
 const page = await Page.open();
 try {

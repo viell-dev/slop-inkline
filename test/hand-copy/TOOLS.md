@@ -9,8 +9,9 @@ arguments, its files, and the connection to Obsidian. The logic it uses is in
 [support/](#support), with unit tests in `test/unit/hand-copy/`.
 `npm run typecheck`, `npm run lint`, and `npm test` cover the tools. No check
 starts a session: run one, as the recipe does, after a change to code that runs
-in Obsidian. Each command prints its usage with `--help`. A tool refuses a flag
-it does not know.
+in Obsidian. Each command prints its usage with `--help`; after
+`session.ts run <name>` and its command, the flag is that command's. A tool
+refuses a flag it does not know.
 
 ## session.ts
 
@@ -429,9 +430,9 @@ run repeatedly before the vault disappears at session stop.
 
 ## reading/prepare.ts
 
-`similar <folder> [--ink light|dark] [--top n]` prints ranked look-alikes to
-standard output as tab-separated rows. Pass the output folder from
-`session.ts examples demo . examples --hide-names` like this:
+`similar <folder> [--ink light|dark] [--top n] [--index <index.tsv>] [--hide-names]`
+prints ranked look-alikes to standard output as tab-separated rows. Pass the
+output folder from `session.ts examples demo . examples --hide-names` like this:
 
 ```sh
 node test/hand-copy/session.ts run demo node reading/prepare.ts \
@@ -440,14 +441,15 @@ node test/hand-copy/session.ts run demo node reading/prepare.ts \
 
 In that folder it ranks the indexed, numbered pictures and ignores contact
 sheets. A hidden index gives sheet numbers only. The optional
-`--index <index.tsv>` can also pair source PNGs with an index. With no index, it
-lists source filenames. Each pair gets one row. The default is five candidates
-per picture. It ranks overall ink overlap and can miss pairs that differ in one
-small mark. The `mirror` column marks a reflection with at least 95% overlap
-that beats the unreflected alignment by more than two percentage points. The
-`view` column gives its direction (`mirrored` for left-right, `flipped` for
-top-bottom). Exclude mirror pairs when choosing look-alikes for the test.
-Readers can reverse the two items in a mirror pair.
+`--index <index.tsv>` can also pair source PNGs with an index, and
+`--hide-names` then gives sheet numbers only, as a hidden index does. With no
+index, it lists source filenames. Each pair gets one row. The default is five
+candidates per picture. It ranks overall ink overlap and can miss pairs that
+differ in one small mark. The `mirror` column marks a reflection with at least
+95% overlap that beats the unreflected alignment by more than two percentage
+points. The `view` column gives its direction (`mirrored` for left-right,
+`flipped` for top-bottom). Exclude mirror pairs when choosing look-alikes for
+the test. Readers can reverse the two items in a mirror pair.
 
 `fonts` lists installed families covering the Canadian Aboriginal syllabics used
 for Inuktitut. The first is the default control font.
