@@ -2,6 +2,7 @@
 // it drew, which costs.ts counts to say what a symbol cost.
 
 import type { Action, Point } from "./actions.ts";
+import { isRecord } from "./cdp.ts";
 
 /**
  * What the logger reads in the editor before and after input. Drafts include
@@ -273,4 +274,238 @@ export class Recorder {
     this.#completed = [];
     this.#buttonUndos = 0;
   }
+}
+
+/**
+ * A record read back from a log, which an older hand may have written: an
+ * action is any object, and the label and note may be missing.
+ */
+export interface ReadRecord {
+  label: string | null;
+  note: string;
+  at: string;
+  ms: number;
+  counts: Record<string, unknown>;
+  actions: Record<string, unknown>[];
+}
+
+/** Reads the hand's log, one JSON record a line, skipping blank lines. */
+export function parseLog(text: string): ReadRecord[] {
+  const records: ReadRecord[] = [];
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
+    if (!line.trim()) continue;
+    const value: unknown = JSON.parse(line);
+    const wrong = (what: string) =>
+      new Error(`Line ${String(index + 1)} of the log ${what}`);
+    if (!isRecord(value)) throw wrong("is not a record");
+    const { label = null, note = "", at, ms, counts, actions } = value;
+    if (label !== null && typeof label !== "string")
+      throw wrong("has a label that is not text");
+    if (typeof note !== "string") throw wrong("has a note that is not text");
+    if (typeof at !== "string" || Number.isNaN(Date.parse(at)))
+      throw wrong("has no time it began");
+    if (typeof ms !== "number" || !Number.isFinite(ms))
+      throw wrong("has no duration");
+    if (!isRecord(counts)) throw wrong("has no counts");
+    if (!Array.isArray(actions) || !actions.every(isRecord))
+      throw wrong("has no list of actions");
+    records.push({ label, note, at, ms, counts, actions });
+  }
+  return records;
+}
+
+/** A number in a record, or none. */
+const numberIn = (record: Record<string, unknown>, key: string) => {
+  const value = record[key];
+  return typeof value === "number" ? value : undefined;
+};
+
+/** A key action's key, or empty text. */
+const keyIn = (action: Record<string, unknown>) =>
+  typeof action.key === "string" ? action.key : "";
+
+/** What costs.ts counts for one label. */
+export interface Costs {
+  label: string | null;
+  strokes: number;
+  shapes: number;
+  looksBefore: number;
+  looksAfter: number;
+  undos: number;
+  looks: number;
+  shots: number;
+  keys: number;
+  clicks: number;
+  setupClicks: number;
+  setupKeys: number;
+  setupTyped: number;
+  mostInOneCommand: number;
+  editorClosed: boolean;
+  ms: number;
+  first: string;
+  last: string;
+  note: string;
+}
+
+/** The strokes and shapes an action drew, by what the logger found. */
+function gestures(action: Record<string, unknown>) {
+  return {
+    strokes: numberIn(action, "strokes") ?? Number("stroke" in action),
+    shapes: numberIn(action, "shapes") ?? 0,
+  };
+}
+
+/** Counts each label's costs, in the order the labels first appear. */
+export function countCosts(records: readonly ReadRecord[]): Costs[] {
+  const totals = new Map<string | null, Costs>();
+  for (const { label, note, at, ms, counts, actions } of records) {
+    const end = new Date(Date.parse(at) + ms).toISOString();
+    const row = totals.get(label) ?? {
+      label,
+      strokes: 0,
+      shapes: 0,
+      looksBefore: 0,
+      looksAfter: 0,
+      undos: 0,
+      looks: 0,
+      shots: 0,
+      keys: 0,
+      clicks: 0,
+      setupClicks: 0,
+      setupKeys: 0,
+      setupTyped: 0,
+      mostInOneCommand: 0,
+      editorClosed: false,
+      ms: 0,
+      first: at,
+      last: end,
+      note: "",
+    };
+    row.first = at < row.first ? at : row.first;
+    row.last = end > row.last ? end : row.last;
+    row.ms += ms;
+    row.note = note || row.note;
+    row.undos += numberIn(counts, "undoButton") ?? 0;
+    row.keys += numberIn(counts, "key") ?? 0;
+    // One log record is one command. Nobody has seen a look before the
+    // command that made it ends, so a look with a gesture after it in the
+    // same command does not count as a look before that gesture.
+    const drawn = (action: Record<string, unknown>) => {
+      const { strokes, shapes } = gestures(action);
+      return strokes + shapes;
+    };
+    const lastGesture = actions.findLastIndex((action) => drawn(action) > 0);
+    row.mostInOneCommand = Math.max(
+      row.mostInOneCommand,
+      actions.reduce((sum, action) => sum + drawn(action), 0),
+    );
+    for (const [index, action] of actions.entries()) {
+      const { strokes, shapes } = gestures(action);
+      const clicks = "click" in action ? (numberIn(action, "count") ?? 1) : 0;
+      const hasGesture = strokes + shapes > 0;
+      if (!hasGesture && row.strokes + row.shapes === 0) {
+        row.setupClicks += action.onDrawing ? 0 : clicks;
+        row.setupKeys += Number("key" in action);
+        row.setupTyped += "type" in action ? String(action.type).length : 0;
+      }
+      if ("look" in action) row.looks++;
+      else if ("shot" in action) row.shots++;
+      if ("look" in action || "shot" in action) {
+        if (row.strokes + row.shapes === 0)
+          row.looksBefore += Number(index > lastGesture);
+        else if (!row.editorClosed) row.looksAfter++;
+      }
+      if (hasGesture) {
+        row.looksAfter = 0;
+        row.editorClosed = false;
+      }
+      if (
+        action.editorClosed === true ||
+        /^(?:Escape|(?:Mod|Ctrl)\+(?:Shift\+)?Enter)$/i.test(keyIn(action))
+      )
+        row.editorClosed = true;
+      row.strokes += strokes;
+      row.shapes += shapes;
+      row.clicks += clicks;
+      if (/^(?:Mod|Ctrl)\+Z$/i.test(keyIn(action))) row.undos++;
+    }
+    totals.set(label, row);
+  }
+  return [...totals.values()];
+}
+
+// Copying by eye means a look before the first stroke, one after the last,
+// and no more than a few strokes between two looks.
+const mostBetweenLooks = 3;
+
+/** Whether a label's strokes look drawn without looking, and why. */
+export function blind(r: Costs): string {
+  if (r.strokes + r.shapes === 0) return "n/a";
+  const reasons = [
+    r.looksBefore ? null : "no look before",
+    r.looksAfter ? null : "no look after",
+    r.mostInOneCommand > mostBetweenLooks
+      ? `${String(r.mostInOneCommand)} in one command`
+      : null,
+  ].filter((reason) => reason !== null);
+  return reasons.length ? `yes: ${reasons.join(", ")}` : "no";
+}
+
+/** The costs as the TSV that costs.ts prints. */
+export function costsTable(rows: readonly Costs[]): string {
+  const lines = [
+    [
+      "label",
+      "strokes",
+      "shapes",
+      "gestures",
+      "looksBefore",
+      "looksAfter",
+      "gesturesPerLook",
+      "blind",
+      "undos",
+      "ruled looks",
+      "plain shots",
+      "key presses",
+      "clicks",
+      "setupClicks",
+      "setupKeys",
+      "setupTyped",
+      "mostInOneCommand",
+      "hand seconds",
+      "first",
+      "last",
+      "note",
+    ].join("\t"),
+  ];
+  for (const r of rows) {
+    lines.push(
+      [
+        r.label ?? "(none)",
+        r.strokes,
+        r.shapes,
+        r.strokes + r.shapes,
+        r.looksBefore,
+        r.looksAfter,
+        r.looks + r.shots
+          ? ((r.strokes + r.shapes) / (r.looks + r.shots)).toFixed(3)
+          : "",
+        blind(r),
+        r.undos,
+        r.looks,
+        r.shots,
+        r.keys,
+        r.clicks,
+        r.setupClicks,
+        r.setupKeys,
+        r.setupTyped,
+        r.mostInOneCommand,
+        (r.ms / 1000).toFixed(3),
+        r.first,
+        r.last,
+        r.note.replace(/[\t\r\n]+/g, " "),
+      ].join("\t"),
+    );
+  }
+  return lines.join("\n") + "\n";
 }
