@@ -49,6 +49,9 @@ function geometry() {
       y >= 0 && y <= 192 ? area.y + y * scale : null,
     ]),
   );
+  const flatEnds = buttons.find(
+    (button) => button.dataset.inklineButton === "flat-ends",
+  );
   const gridOn = pressed("grid");
   const guidesOn = pressed("guides");
   const imageEdges = [];
@@ -159,6 +162,7 @@ function geometry() {
     tool: ["pen", "eraser"].find(pressed) ?? null,
     shape: ["ellipse", "polygon", "path"].find(pressed) ?? "freehand",
     brush,
+    flatEnds: flatEnds && !flatEnds.disabled ? pressed("flat-ends") : null,
     brushes,
     symbolScale,
     noteSizes,
@@ -204,13 +208,14 @@ function table(g) {
           .map(([size, diameter]) => `${size} ${n(diameter)}`)
           .join(", ")} px`,
     ),
-    `Grid           ${g.grid.on ? "on" : "off"}, size ${g.grid.size}`,
+    `Flat ends      ${g.flatEnds === null ? "not available with this tool" : g.flatEnds ? "on" : "off"}`,
     ...(g.grid.on
       ? [
+          `Grid           on, size ${g.grid.size}`,
           `Grid y         ${list(g.grid.rows)}`,
           `Grid x         ${list(g.grid.columns)}`,
         ]
-      : []),
+      : ["Grid           off (Shift+G shows it)"]),
     ...Object.entries(g.centres).map(
       ([kind, centre]) =>
         `Centres ${kind.padEnd(6)} ${centre ? list([centre.top, centre.bottom]) : "unavailable"}`,

@@ -24,6 +24,9 @@ for (const line of (await readFile(values.log, "utf8")).split(/\r?\n/)) {
     shots: 0,
     keys: 0,
     clicks: 0,
+    setupClicks: 0,
+    setupKeys: 0,
+    editorClosed: false,
     ms: 0,
     first: at,
     last: end,
@@ -37,16 +40,30 @@ for (const line of (await readFile(values.log, "utf8")).split(/\r?\n/)) {
   for (const action of actions) {
     const strokes = action.strokes ?? Number("stroke" in action);
     const shapes = action.shapes ?? 0;
+    const clicks = "click" in action ? (action.count ?? 1) : 0;
+    const hasGesture = strokes + shapes > 0;
+    if (!hasGesture && row.strokes + row.shapes === 0) {
+      row.setupClicks += clicks;
+      row.setupKeys += Number("key" in action);
+    }
     if ("look" in action) row.looks++;
     else if ("shot" in action) row.shots++;
     if ("look" in action || "shot" in action) {
       if (row.strokes + row.shapes === 0) row.looksBefore++;
-      else row.looksAfter++;
+      else if (!row.editorClosed) row.looksAfter++;
     }
-    if (strokes + shapes > 0) row.looksAfter = 0;
+    if (hasGesture) {
+      row.looksAfter = 0;
+      row.editorClosed = false;
+    }
+    if (
+      action.editorClosed ||
+      /^(?:Escape|(?:Mod|Ctrl)\+(?:Shift\+)?Enter)$/i.test(action.key ?? "")
+    )
+      row.editorClosed = true;
     row.strokes += strokes;
     row.shapes += shapes;
-    if ("click" in action) row.clicks += action.count ?? 1;
+    row.clicks += clicks;
     if (/^(?:Mod|Ctrl)\+Z$/i.test(action.key ?? "")) row.undos++;
   }
   totals.set(label, row);
@@ -66,6 +83,8 @@ const rows = [
     "plain shots",
     "key presses",
     "clicks",
+    "setupClicks",
+    "setupKeys",
     "hand seconds",
     "first",
     "last",
@@ -84,12 +103,18 @@ for (const [label, r] of totals) {
       r.looks + r.shots
         ? ((r.strokes + r.shapes) / (r.looks + r.shots)).toFixed(3)
         : "",
-      r.looksBefore && r.looksAfter ? "no" : "yes",
+      r.strokes + r.shapes === 0
+        ? "n/a"
+        : r.looksBefore && r.looksAfter
+          ? "no"
+          : "yes",
       r.undos,
       r.looks,
       r.shots,
       r.keys,
       r.clicks,
+      r.setupClicks,
+      r.setupKeys,
       (r.ms / 1000).toFixed(3),
       r.first,
       r.last,

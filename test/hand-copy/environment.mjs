@@ -124,9 +124,14 @@ try {
         configuredFont: fontSetting("--font-text-override"),
         themeFont: fontSetting("--font-text-theme"),
       },
-      settings: Object.fromEntries(
-        keys.map((key) => [key, plugin.settingTab.getControlValue(key)]),
-      ),
+      settings: {
+        ...Object.fromEntries(
+          keys.map((key) => [key, plugin.settingTab.getControlValue(key)]),
+        ),
+        brushSizeName: ["S", "M", "L", "XL"][
+          plugin.settingTab.getControlValue("brushSize")
+        ],
+      },
       selector,
     };
   });

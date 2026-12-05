@@ -255,7 +255,11 @@ if (command === "run") {
 }
 
 if (command === "stop") {
-  process.exit(docker(["rm", "--force", container]));
+  const status = docker(["rm", "--force", container], {
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  if (status === 0) console.log("stopped %s", name);
+  process.exit(status);
 }
 
 console.error(`unknown command ${command}`);

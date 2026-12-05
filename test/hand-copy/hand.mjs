@@ -237,20 +237,25 @@ export class Hand {
     );
   }
 
-  async click(at, count = 1, afterPress) {
+  async click(at, count = 1, afterPress, shift = false) {
     if (at !== "here") await this.#glide(at, false);
     for (let press = 1; press <= count; press++) {
-      await this.#mouse("mousePressed", this.#at, {
-        button: "left",
-        buttons: 1,
-        clickCount: press,
-      });
-      await pause(40);
-      await this.#mouse("mouseReleased", this.#at, {
-        button: "left",
-        buttons: 0,
-        clickCount: press,
-      });
+      await this.#shift(shift);
+      try {
+        await this.#mouse("mousePressed", this.#at, {
+          button: "left",
+          buttons: 1,
+          clickCount: press,
+        });
+        await pause(40);
+        await this.#mouse("mouseReleased", this.#at, {
+          button: "left",
+          buttons: 0,
+          clickCount: press,
+        });
+      } finally {
+        await this.#shift(false);
+      }
       await pause(60);
       if (afterPress) await afterPress();
     }
@@ -475,7 +480,10 @@ const crop = async ({ base64, clip, scale, step }) => {
  */
 export async function capture(page, { clip, scale = 1, step } = {}) {
   const { data } = await page.send("Page.captureScreenshot", { format: "png" });
-  if (clip === undefined) return data;
+  if (clip === undefined) {
+    if (scale === 1 && step === undefined) return data;
+    clip = await page.evaluate(() => [0, 0, innerWidth, innerHeight]);
+  }
   return page.evaluate(crop, { base64: data, clip, scale, step });
 }
 
@@ -487,7 +495,14 @@ export async function shot(page, { shot, look, clip, scale, step = 10 }) {
     step: look === undefined ? undefined : step,
   });
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, Buffer.from(data, "base64"));
+  const png = Buffer.from(data, "base64");
+  await writeFile(file, png);
+  // PNG stores the width and height in the first chunk, IHDR.
+  return {
+    path: file,
+    width: png.readUInt32BE(16),
+    height: png.readUInt32BE(20),
+  };
 }
 
 async function readState() {
@@ -540,6 +555,7 @@ function editorGestureState(at) {
     path: button("finish")?.disabled === false,
     surface: Boolean(hit?.closest(".inkline-surface")),
     button: hit?.closest("button")?.dataset.inklineButton,
+    closeButton: Boolean(hit?.closest(".inkline-editor .modal-close-button")),
     surfaceFocused:
       document.activeElement?.classList.contains("inkline-surface"),
   };
@@ -718,20 +734,36 @@ if (import.meta.main) {
           input && windowTitle === null
             ? await page.evaluate(editorGestureState, at)
             : null;
-        const strokes = Number(
+        let strokes = Number(
           "stroke" in action && (!before || (!before.shape && before.surface)),
         );
         let shapes = 0;
+        let editorClosed = false;
         const observeGesture = async () => {
           if (!before) return;
           const after = await page.evaluate(editorGestureState, at);
+          if ("click" in action) {
+            if (action.shift === true && !before.shape && before.surface)
+              strokes++;
+            editorClosed ||=
+              before.closeButton || !after || after.id !== before.id;
+          }
           const result = finishedShape(action, before, after, polygon);
           shapes += Number(result.finished);
           polygon = result.polygon;
           before = after;
         };
-        if ("shot" in action || "look" in action) await shot(page, action);
-        else if ("move" in action) await hand.move(action.move);
+        if ("shot" in action || "look" in action) {
+          const image = await shot(page, action);
+          if (Math.max(image.width, image.height) > 2000)
+            console.error(
+              "Warning: %s is %dx%d px, over 2000 px on a side. Use clip or reduce scale.",
+              image.path,
+              image.width,
+              image.height,
+            );
+          results.push(image);
+        } else if ("move" in action) await hand.move(action.move);
         else if ("wheel" in action)
           await hand.wheel(action.wheel, action.deltaY);
         else if ("click" in action) {
@@ -747,7 +779,12 @@ if (import.meta.main) {
               ),
             at,
           );
-          await hand.click(action.click, action.count, observeGesture);
+          await hand.click(
+            action.click,
+            action.count,
+            observeGesture,
+            action.shift === true,
+          );
           if (undoButton) buttonUndos += action.count ?? 1;
         } else if ("stroke" in action)
           await hand.stroke(action.stroke, action.shift);
@@ -777,11 +814,12 @@ if (import.meta.main) {
           results.push(await page.evaluate(action.eval));
         } else throw new Error(`unknown action ${JSON.stringify(action)}`);
         if (!("click" in action)) await observeGesture();
-        if ("stroke" in action || shapes)
+        if (strokes || shapes || editorClosed || "stroke" in action)
           logged = {
             ...action,
+            strokes,
             shapes,
-            ...("stroke" in action ? { strokes } : {}),
+            ...(editorClosed ? { editorClosed } : {}),
           };
         if (windowTitle !== null && input && !(await page.exists()))
           await returnToMain(windowTitle);
