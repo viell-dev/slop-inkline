@@ -183,11 +183,13 @@ that lists candidates by how much their ink overlaps; choose by eye, since
 overlap misses the small mark that carries the difference. Do not take two
 symbols that are mirror images of each other, which the command marks `mirror`:
 reader models answer those the wrong way round, and that says nothing about
-Inkline. Nor take a picture's exact repeat, which some folders hold, as the
-other of a pair or as a distractor: nobody can tell those apart. A row whose
-`view` says `mirrored` or `flipped` scored as it did with one of the two turned
-over, so look at that pair as it stands before you take it. Where the script has
-them, take one pair of each kind:
+Inkline. A pair that is nearly a mirror image, alike but for the thickness of a
+part, reads the same way: take one only where the script has no other pair of
+its kind, and say so in the report. Nor take a picture's exact repeat, which
+some folders hold, as the other of a pair or as a distractor: nobody can tell
+those apart. A row whose `view` says `mirrored` or `flipped` scored as it did
+with one of the two turned over, so look at that pair as it stands before you
+take it. Where the script has them, take one pair of each kind:
 
 - a few marks with space between them;
 - many lines close together;
