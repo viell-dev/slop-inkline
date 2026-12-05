@@ -18,6 +18,7 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Page } from "./cdp.mjs";
+import { mulberry32 } from "./random.mjs";
 
 const [source, out, ...flags] = process.argv.slice(2);
 if (source === undefined || out === undefined) {
@@ -36,6 +37,18 @@ const pixelated = flags.includes("--pixelated");
 const hideNames = flags.includes("--hide-names");
 const match = new RegExp(flag("match", ""), "u");
 const limit = Number(flag("limit", Infinity));
+const sample = flag("sample");
+const seed = Number(flag("seed", 1));
+if (
+  flags.includes("--sample") &&
+  (!Number.isSafeInteger(Number(sample)) ||
+    Number(sample) <= 0 ||
+    !Number.isSafeInteger(seed) ||
+    flags.includes("--limit"))
+)
+  throw new Error(
+    "--sample needs a positive integer and an integer seed; use either --sample or --limit",
+  );
 
 /** Runs in the page: flattens one picture, and keeps it for the sheets. */
 const flatten = async ({ name, base64, ground, box, pixelated }) => {
@@ -113,10 +126,18 @@ const call = async (fn, argument) => {
 
 try {
   await mkdir(out, { recursive: true });
-  const files = (await readdir(source))
+  const sorted = (await readdir(source))
     .filter((file) => file.toLowerCase().endsWith(".png") && match.test(file))
-    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
-    .slice(0, limit);
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+  const count = Math.min(Number(sample), sorted.length);
+  const offset = mulberry32(seed)();
+  const files =
+    sample === undefined
+      ? sorted.slice(0, limit)
+      : Array.from(
+          { length: count },
+          (_, i) => sorted[Math.floor(((i + offset) * sorted.length) / count)],
+        );
   const width = String(files.length).length;
   const index = [
     hideNames ? "number\twidth\theight" : "number\tfile\twidth\theight",

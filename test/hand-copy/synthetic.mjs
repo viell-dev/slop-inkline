@@ -33,16 +33,23 @@ const flag = (name, fallback) => {
 const seed = Number(flag("seed", 1));
 const each = Number(flag("each", 6));
 const size = Number(flag("size", 200));
-const kinds = flag(
-  "kinds",
-  "blocks,lattice,dense,pixels,brush,marks,holes,gaps,frames,parts,cuts",
-).split(",");
+const kindsAt = flags.indexOf("--kinds");
+const nextFlag = flags.findIndex(
+  (flag, i) => i > kindsAt && flag.startsWith("--"),
+);
+const kinds = (
+  kindsAt === -1
+    ? ["blocks,lattice,dense,pixels,brush,marks,holes,gaps,frames,parts,cuts"]
+    : flags.slice(kindsAt + 1, nextFlag === -1 ? undefined : nextFlag)
+).flatMap((list) => list.split(","));
 if (
   !Number.isSafeInteger(seed) ||
   !Number.isSafeInteger(each) ||
   each < 1 ||
   !Number.isSafeInteger(size) ||
   size < 1 ||
+  kinds.length === 0 ||
+  kinds.includes("") ||
   kinds.some(
     (kind) =>
       ["marks", "holes", "gaps", "frames", "parts", "cuts"].includes(kind) &&

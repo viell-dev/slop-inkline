@@ -8,18 +8,19 @@
 //       [--shots <dir>]
 //
 // Each <name>.png in the directory becomes the symbol <name>, embedded in
-// the note, which is made if it is missing. With --shots, a screenshot of
-// the editor with Make ink's preview is kept for each, to check the ink.
+// the note, which is made if it is missing. With --shots, an enlarged copy
+// of the saved symbol is kept for each, to check the ink.
 //
 // Setting up goes through the page: making and opening the note, putting
 // the cursor at its end, running the Insert symbol command, and putting the
 // picture on the system clipboard. The symbol itself is made only through
 // keys and clicks in the editor.
 
-import { mkdir, readdir } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Page } from "../cdp.mjs";
-import { Hand, shot } from "../hand.mjs";
+import { Hand } from "../hand.mjs";
+import { picturePixels, savedSymbols } from "../pixels.mjs";
 
 const [dir, ...flags] = process.argv.slice(2);
 if (dir === undefined) {
@@ -31,7 +32,18 @@ const flag = (name, fallback) => {
   return at === -1 ? fallback : flags[at + 1];
 };
 const note = flag("note", "Symbols.md");
-const only = flag("only")?.split(",");
+const onlyAt = flags.indexOf("--only");
+const onlyArgs = onlyAt < 0 ? [] : flags.slice(onlyAt + 1);
+const nextFlag = onlyArgs.findIndex((value) => value.startsWith("--"));
+const only =
+  onlyAt < 0
+    ? null
+    : onlyArgs
+        .slice(0, nextFlag < 0 ? undefined : nextFlag)
+        .flatMap((list) => list.split(","))
+        .map((name) => name.trim());
+if (only && (only.length === 0 || only.includes("")))
+  throw new Error("--only needs one or more names");
 const shots = flag("shots");
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -48,99 +60,201 @@ const until = async (expression, what, ms = 8000) => {
   }
   throw new Error(`timed out waiting for ${what}`);
 };
-/** The middle of the editor's button with this text, if it shows. */
-const button = (text) =>
-  evaluate(`(() => {
-    const found = [...document.querySelectorAll(".modal button")].find(
-      (b) => b.textContent.trim() === ${JSON.stringify(text)} &&
-        b.offsetParent !== null && !b.disabled);
-    if (found === undefined) return null;
-    const r = found.getBoundingClientRect();
-    return [r.x + r.width / 2, r.y + r.height / 2];
-  })()`);
+/** The middle of an enabled, visible button. */
+const button = (id, text) =>
+  page.evaluate(
+    ({ id, text }) => {
+      const found = [...document.querySelectorAll(".modal button")].find(
+        (b) =>
+          (id
+            ? b.dataset.inklineButton === id
+            : b.textContent.trim() === text) &&
+          b.offsetParent !== null &&
+          !b.disabled,
+      );
+      if (!found) return null;
+      const r = found.getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    },
+    { id, text },
+  );
 
-const made = [];
-try {
-  const files = (await readdir(dir))
-    .filter((file) => file.endsWith(".png"))
-    .map((file) => file.slice(0, -4))
-    .filter((name) => only === undefined || only.includes(name))
-    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
-  if (shots !== undefined) await mkdir(shots, { recursive: true });
-  for (const name of files) {
-    // Setting up: the note open for editing, the cursor at its end.
-    await evaluate(`(async () => {
-      const notePath = ${JSON.stringify(note)};
+async function convert(name, alreadySaved = false) {
+  // Set up the note and cursor for the app's Insert or Edit symbol command.
+  await page.evaluate(
+    async ({ notePath, name, alreadySaved }) => {
+      const app = window.app;
       let file = app.vault.getFileByPath(notePath);
       if (file === null) file = await app.vault.create(notePath, "");
       const leaf = app.workspace.getLeaf(false);
-      if (app.workspace.activeEditor?.editor == null || app.workspace.getActiveFile()?.path !== notePath) {
+      if (
+        app.workspace.activeEditor?.editor == null ||
+        app.workspace.getActiveFile()?.path !== notePath
+      ) {
         await leaf.openFile(file, { state: { mode: "source" } });
       }
       const editor = app.workspace.activeEditor.editor;
       editor.focus();
+      if (alreadySaved) {
+        const embed = editor.getValue().lastIndexOf(`${name}.ink.png]]`);
+        if (embed < 0)
+          throw new Error(`Could not find the saved embed for ${name}`);
+        editor.setCursor(editor.offsetToPos(embed));
+        if (!app.commands.executeCommandById("inkline:edit-symbol-at-cursor"))
+          throw new Error(`Could not edit ${name}`);
+        return;
+      }
       const last = editor.lastLine();
       editor.setCursor({ line: last, ch: editor.getLine(last).length });
       editor.replaceSelection(" ");
       app.commands.executeCommandById("inkline:insert-symbol");
-    })()`);
-    await until(
-      `document.querySelector(".modal .inkline-surface") !== null`,
-      "the editor",
+    },
+    { notePath: note, name, alreadySaved },
+  );
+  await until(
+    `document.querySelector(".modal .inkline-surface") !== null`,
+    "the editor",
+  );
+  await pause(400);
+  if (!alreadySaved) {
+    // Enter goes from the name field to the drawing, where paste belongs.
+    await page.evaluate(() =>
+      document.querySelector(".modal input[type=text]").focus(),
     );
-    await pause(400);
-    // The name field has the focus as the editor opens; Enter goes back to
-    // the drawing, where a paste is the editor's.
-    await evaluate(`(() => {
-      const field = document.querySelector(".modal input[type=text]");
-      if (document.activeElement !== field) field.focus();
-    })()`);
     await hand.type(name);
     await hand.key("Enter");
-    await hand.clipboard(path.resolve(dir, `${name}.png`));
-    await hand.key("Mod+V");
+  }
+  await hand.clipboard(path.resolve(dir, `${name}.png`));
+  await hand.key("Mod+V");
+  await until(
+    `document.querySelector('.modal button[data-inkline-button="remove"]:not(:disabled)') !== null`,
+    "the pasted picture",
+  );
+  await pause(300);
+  const makeInk = await button("ink");
+  if (makeInk === null) throw new Error(`${name}: Make ink button is missing`);
+  await hand.click(makeInk);
+  let apply = null;
+  for (let tries = 0; tries < 40 && apply === null; tries++) {
+    await pause(100);
+    apply = await button("apply");
+  }
+  if (apply === null) throw new Error(`${name}: Make ink did not open`);
+  if (alreadySaved) {
+    const light = await button("light");
+    if (!light) throw new Error("Light ink button is missing");
+    await hand.click(light);
+  }
+  await hand.click(apply);
+  await until(
+    `document.querySelector('.inkline-editor [data-inkline-button="ink"][aria-pressed="false"]') !== null`,
+    "Make ink to finish applying",
+  );
+  await hand.key("Mod+Enter");
+  if (alreadySaved) {
     await until(
-      `[...document.querySelectorAll(".modal button")].some(
-        (b) => b.textContent.trim() === "Remove picture" && !b.disabled)`,
-      "the pasted picture",
+      `!document.querySelector(".modal .inkline-surface") ||
+        [...document.querySelectorAll(".modal button")].some((b) =>
+          b.textContent.trim() === "Replace" && b.offsetParent !== null)`,
+      "the replacement to save or ask",
     );
-    await pause(300);
-    const makeInk = await button("Make ink");
-    if (makeInk === null)
-      throw new Error(`${name}: Make ink button is missing`);
-    await hand.click(makeInk);
-    let apply = null;
-    for (let tries = 0; tries < 40 && apply === null; tries++) {
-      await pause(100);
-      apply = await button("Apply");
+    const replace = await button(null, "Replace");
+    if (replace) await hand.click(replace);
+  }
+  await until(
+    `document.querySelector(".modal .inkline-surface") === null`,
+    "the editor to close",
+  );
+  return (
+    await savedSymbols(page, [name], {
+      zoom: shots === undefined ? undefined : 3,
+    })
+  )[name];
+}
+
+function compare(saved, source, negative) {
+  const describe = ({ coverage, centre }) => ({
+    coverage,
+    centre: centre ?? null,
+  });
+  const error = (reference) => ({
+    coverage: Math.abs(saved.coverage - reference.coverage),
+    centre:
+      saved.centre && reference.centre
+        ? Math.hypot(
+            saved.centre[0] - reference.centre[0],
+            saved.centre[1] - reference.centre[1],
+          )
+        : 1,
+  });
+  const normal = error(source);
+  const inverted = error(negative);
+  return {
+    saved: describe(saved),
+    normal,
+    inverted,
+    reversed:
+      inverted.coverage + inverted.centre + 0.08 <
+      normal.coverage + normal.centre,
+    agrees: normal.coverage <= 0.2 && normal.centre <= 0.15,
+  };
+}
+
+const totals = { ok: 0, corrected: 0, failed: 0 };
+try {
+  const files = (await readdir(dir))
+    .filter((file) => file.endsWith(".png"))
+    .map((file) => file.slice(0, -4))
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+  if (only?.some((name) => !files.includes(name)))
+    throw new Error("Some --only names were not found in the pictures folder");
+  if (shots !== undefined) await mkdir(shots, { recursive: true });
+  for (const name of files.filter((name) => !only || only.includes(name))) {
+    const report = { name, status: "failed" };
+    let saved;
+    try {
+      const { coverage, centre, negative } = await picturePixels(
+        page,
+        (await readFile(path.join(dir, `${name}.png`))).toString("base64"),
+        undefined,
+        { negative: true },
+      );
+      const source = { coverage, centre };
+      report.source = source;
+      report.negative = {
+        coverage: negative.coverage,
+        centre: negative.centre,
+      };
+      saved = await convert(name);
+      report.first = compare(saved, source, negative);
+      if (report.first.reversed) {
+        report.action = "Retry with Light ink switched";
+        saved = await convert(name, true);
+        report.second = compare(saved, source, negative);
+        if (report.second.agrees && !report.second.reversed)
+          report.status = "corrected";
+      } else if (report.first.agrees) report.status = "ok";
+      if (report.status === "failed")
+        report.error = "Saved ink did not agree with the prepared picture";
+    } catch (error) {
+      report.error = error.message;
     }
-    if (apply === null) throw new Error(`${name}: Make ink did not open`);
-    await pause(500);
-    if (shots !== undefined) {
-      await shot(page, { shot: path.join(shots, `${name}.png`) });
+    if (saved) {
+      const { path: savedPath, width, height, zoom } = saved;
+      report.path = savedPath;
+      report.width = width;
+      report.height = height;
+      if (shots !== undefined)
+        await writeFile(
+          path.join(shots, `${name}.png`),
+          Buffer.from(zoom, "base64"),
+        );
     }
-    await hand.click(apply);
-    await pause(400);
-    await hand.key("Mod+Enter");
-    await until(
-      `document.querySelector(".modal .inkline-surface") === null`,
-      "the editor to close",
-    );
-    const saved = await evaluate(`(async () => {
-      const file = app.vault.getFiles().find(
-        (f) => f.name === ${JSON.stringify(`${name}.ink.png`)});
-      if (file === undefined) return null;
-      const bytes = await app.vault.adapter.readBinary(file.path);
-      const bitmap = await createImageBitmap(new Blob([bytes]));
-      return { path: file.path, width: bitmap.width, height: bitmap.height };
-    })()`);
-    if (saved === null) throw new Error(`${name} was not saved`);
-    made.push(saved);
-    console.log(
-      `${name}: ${saved.path} ${String(saved.width)}x${String(saved.height)}`,
-    );
+    totals[report.status]++;
+    console.log(JSON.stringify(report));
   }
 } finally {
   page.close();
 }
-console.log(`${String(made.length)} symbols made`);
+console.log(JSON.stringify(totals));
+if (totals.failed) process.exitCode = 1;

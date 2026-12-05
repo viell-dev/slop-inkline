@@ -124,8 +124,12 @@ function measureMask(share, w, h, x = 0, y = 0) {
   let faint = 0;
   let some = 0;
   let mass = 0;
+  let massX = 0;
+  let massY = 0;
   for (let i = 0; i < w * h; i++) {
     mass += share[i];
+    massX += ((i % w) + 0.5) * share[i];
+    massY += (Math.floor(i / w) + 0.5) * share[i];
     if (share[i] > 0.1) some++;
     if (share[i] > 0.1 && share[i] < 0.5) faint++;
     if (share[i] >= 0.5) {
@@ -168,6 +172,7 @@ function measureMask(share, w, h, x = 0, y = 0) {
       bottom: bottom + y + 1,
     },
     coverage: inked / (bw * bh),
+    centre: [(massX / mass - left) / bw, (massY / mass - top) / bh],
     mass: mass / (bw * bh),
     faint: some === 0 ? 0 : faint / some,
     ...shape,
@@ -251,10 +256,92 @@ export function withMeasurement(page, fn, argument) {
     measureMask,
     localMeasurements,
     fontGuides,
+    pictureMask,
+    pictureZoom,
   ].join("\n");
   return page.evaluate(
     `(() => {${helpers}\nreturn (${fn})(${JSON.stringify(argument)}, measureMask);})()`,
   );
+}
+
+// Prepared pictures have a flat, opaque margin. For transparent pictures
+// keep the luminance weighted by alpha without subtracting a ground.
+export function pictureMask(data, width, height, ink) {
+  const luminance = (i) =>
+    (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+  const border = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (x !== 0 && x !== width - 1 && y !== 0 && y !== height - 1) continue;
+      const i = (y * width + x) * 4;
+      if (data[i + 3] === 255) border.push(luminance(i));
+    }
+  }
+  border.sort((a, b) => a - b);
+  const ground =
+    border.length >= width + height - 2
+      ? border[Math.floor(border.length / 2)]
+      : undefined;
+  const light = (ink ?? (ground > 0.5 ? "dark" : "light")) === "light";
+  const background = ground ?? (light ? 0 : 1);
+  const direction = light ? 1 : -1;
+  const span = Math.max(1 / 255, light ? 1 - background : background);
+  const shares = new Float32Array(width * height);
+  for (let i = 0; i < shares.length; i++) {
+    const j = i * 4;
+    const value = (direction * (luminance(j) - background)) / span;
+    shares[i] = (Math.min(1, Math.max(0, value)) * data[j + 3]) / 255;
+  }
+  return shares;
+}
+
+async function pictureZoom(canvas, guides, scale) {
+  const ruled = scale === 4;
+  const margin = ruled ? 36 : 0;
+  const big = new OffscreenCanvas(
+    canvas.width * scale + margin,
+    canvas.height * scale + margin,
+  );
+  const context = big.getContext("2d");
+  if (ruled) {
+    context.fillStyle = "#fff8d0";
+    context.fillRect(0, 0, big.width, margin);
+    context.fillRect(0, margin, margin, big.height - margin);
+  }
+  context.imageSmoothingEnabled = false;
+  context.drawImage(
+    canvas,
+    margin,
+    margin,
+    big.width - margin,
+    big.height - margin,
+  );
+  if (ruled) {
+    context.font = "11px monospace";
+    context.fillStyle = "#333";
+    for (let x = 0; x < canvas.width; x += 5) {
+      const at = margin + x * scale;
+      context.fillRect(at, margin - 5, 1, 5);
+      if (x % 10 === 0) context.fillText(String(x), at, margin - 8);
+    }
+    for (let y = 0; y < canvas.height; y += 5) {
+      const at = margin + y * scale;
+      context.fillRect(margin - 5, at, 5, 1);
+      if (y % 10 === 0) context.fillText(String(y), 2, at + 10);
+    }
+    context.fillStyle = "rgba(110, 125, 145, .28)";
+    for (const y of Object.values(guides ?? {})) {
+      if (y >= 0 && y < canvas.height)
+        context.fillRect(
+          margin,
+          margin + Math.round(y * scale),
+          big.width - margin,
+          1,
+        );
+    }
+  }
+  const blob = await big.convertToBlob({ type: "image/png" });
+  return new Uint8Array(await blob.arrayBuffer()).toBase64();
 }
 
 export function fontGuides(height, text) {
@@ -323,6 +410,9 @@ async function source({ names, selection }) {
       color: color ?? [0, 0, 0],
       guides,
       font,
+      zoom: selection.zoom
+        ? await pictureZoom(canvas, guides, selection.zoom)
+        : undefined,
       ...measureMask(share, width, height),
       ...localMeasurements(share, width, height, selection),
     };
@@ -349,22 +439,27 @@ async function picture({ base64, ink, selection }) {
   context.drawImage(bitmap, 0, 0);
   bitmap.close();
   const { data } = context.getImageData(0, 0, width, height);
-  const share = new Float32Array(width * height);
-  for (let i = 0; i < share.length; i++) {
-    const j = i * 4;
-    const light =
-      (0.2126 * data[j] + 0.7152 * data[j + 1] + 0.0722 * data[j + 2]) / 255;
-    share[i] = ((ink === "dark" ? 1 - light : light) * data[j + 3]) / 255;
-  }
+  const share = pictureMask(data, width, height, ink);
+  const negative = selection.negative
+    ? measureMask(
+        share.map((value, i) => data[i * 4 + 3] / 255 - value),
+        width,
+        height,
+      )
+    : undefined;
   return {
     width,
     height,
+    zoom: selection.zoom
+      ? await pictureZoom(canvas, null, selection.zoom)
+      : undefined,
+    negative,
     ...measureMask(share, width, height),
     ...localMeasurements(share, width, height, selection),
   };
 }
 
-export async function picturePixels(page, base64, ink, selection) {
+export async function picturePixels(page, base64, ink, selection = {}) {
   const result = await withMeasurement(page, picture, {
     base64,
     ink,

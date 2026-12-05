@@ -24,7 +24,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { fontGuides } from "../pixels.mjs";
+import { fontGuides, pictureMask } from "../pixels.mjs";
 import { Page } from "../cdp.mjs";
 import { mulberry32, sampleSlots } from "../random.mjs";
 
@@ -48,7 +48,7 @@ function shuffle(items, random) {
  * bright and opaque each pixel is; for dark ink, how dark and opaque. Keeps
  * the mask, cropped to the ink, in window.prepInk under `name`.
  */
-const readInk = async ({ name, base64, ink }) => {
+const readInk = async ({ name, base64, ink, prepared }, maskOf) => {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   const bitmap = await createImageBitmap(new Blob([bytes]));
   const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -60,7 +60,9 @@ const readInk = async ({ name, base64, ink }) => {
     bitmap.width,
     bitmap.height,
   );
-  const mask = new Float32Array(width * height);
+  const mask = prepared
+    ? maskOf(data, width, height, ink)
+    : new Float32Array(width * height);
   let [left, top, right, bottom] = [width, height, -1, -1];
   for (let i = 0; i < width * height; i++) {
     const lum =
@@ -69,7 +71,7 @@ const readInk = async ({ name, base64, ink }) => {
         0.0722 * data[i * 4 + 2]) /
       255;
     const alpha = data[i * 4 + 3] / 255;
-    const value = alpha * (ink === "dark" ? 1 - lum : lum);
+    const value = prepared ? mask[i] : alpha * (ink === "dark" ? 1 - lum : lum);
     mask[i] = value;
     if (value > 0.25) {
       const x = i % width;
@@ -256,24 +258,19 @@ function syllabicsFonts() {
   );
 }
 
-async function sheetNumbers(file) {
-  const mapping = (data) => {
-    const [header, ...rows] = data
-      .trimEnd()
-      .split(/\r?\n/)
-      .map((line) => line.split("\t"));
-    const number = header.indexOf("number");
-    const filename = header.indexOf("file");
-    if (number < 0 || filename < 0) return null;
-    return new Map(rows.map((row) => [row[filename], row[number]]));
+async function sheetIndex(file) {
+  const [header, ...rows] = (await readFile(file, "utf8"))
+    .trimEnd()
+    .split(/\r?\n/)
+    .map((line) => line.split("\t"));
+  const number = header.indexOf("number");
+  const filename = header.indexOf("file");
+  if (number < 0 || rows.some((row) => !/^\d+$/.test(row[number] ?? "")))
+    throw new Error("Invalid sheet numbers in the index");
+  return {
+    hidden: filename < 0,
+    entries: rows.map((row) => ({ number: row[number], file: row[filename] })),
   };
-  const names = mapping(await readFile(file, "utf8"));
-  if (names) return names;
-  const namesFile = path.join(path.dirname(file), "names.tsv");
-  const hidden = mapping(await readFile(namesFile, "utf8"));
-  if (!hidden)
-    throw new Error(`No filename mapping in ${file} or ${namesFile}`);
-  return hidden;
 }
 
 if (command === "fonts") {
@@ -288,40 +285,80 @@ if (command === "fonts") {
 
 const page = await Page.open();
 const call = (fn, value) => page.evaluate(fn, value);
-const load = async (name, file, ink) =>
-  call(readInk, {
-    name,
-    base64: (await readFile(file)).toString("base64"),
-    ink,
-  });
+const load = async (name, file, ink, prepared = false) =>
+  page.evaluate(
+    `(() => (${readInk})(${JSON.stringify({
+      name,
+      base64: (await readFile(file)).toString("base64"),
+      ink,
+      prepared,
+    })}, ${pictureMask}))()`,
+  );
 
 try {
   if (command === "similar") {
     const [folder] = rest;
-    const ink = flag("ink", "light");
+    const ink = flag("ink");
     const top = Number(flag("top", 5));
     const files = (await readdir(folder))
-      .filter((file) => file.toLowerCase().endsWith(".png"))
+      .filter((file) => /\.png$/i.test(file) && !/^sheet-\d+\.png$/i.test(file))
       .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
-    for (const file of files) await load(file, path.join(folder, file), ink);
-    const scores = await call(likeness, { names: files, size: 48 });
     const index = flag("index");
-    const numbers = index === undefined ? null : await sheetNumbers(index);
-    if (numbers) console.log("file\tnumber\tother\tother number\tscore\tview");
-    for (const [a, file] of files.entries()) {
-      const near = files
+    const sheet = await sheetIndex(
+      index ?? path.join(folder, "index.tsv"),
+    ).catch((error) => {
+      if (index === undefined && error.code === "ENOENT") return null;
+      throw error;
+    });
+    const prepared =
+      !index || path.resolve(folder) === path.resolve(path.dirname(index));
+    const sourceEntries =
+      sheet?.hidden && !prepared
+        ? (await sheetIndex(path.join(path.dirname(index), "names.tsv")))
+            .entries
+        : sheet?.entries;
+    const entries = sheet
+      ? sourceEntries.map((entry) => ({
+          ...entry,
+          input: prepared ? `${entry.number}.png` : entry.file,
+        }))
+      : files.map((file) => ({ file, input: file }));
+    if (entries.some(({ input }) => !files.includes(input)))
+      throw new Error(
+        "Pass the prepared folder containing the numbered PNGs, or a source folder with its unhidden index",
+      );
+    const hidden = sheet?.hidden || rest.includes("--hide-names");
+    if (hidden && !sheet)
+      throw new Error("--hide-names requires a sheet index");
+    const names = entries.map(({ input, number }) => number ?? input);
+    for (const [i, { input }] of entries.entries())
+      await load(
+        names[i],
+        path.join(folder, input),
+        ink,
+        prepared && Boolean(sheet),
+      );
+    const scores = await call(likeness, { names, size: 48 });
+    if (sheet)
+      console.log(
+        hidden
+          ? "number\tother number\tscore\tview"
+          : "file\tnumber\tother\tother number\tscore\tview",
+      );
+    for (const [a, entry] of entries.entries()) {
+      const near = entries
         .map((other, b) => ({ other, ...scores[a][b] }))
-        .filter(({ other }) => other !== file)
+        .filter(({ other }) => other !== entry)
         .sort((x, y) => y.score - x.score)
         .slice(0, top);
-      if (numbers) {
+      if (sheet) {
         for (const { other, score, view } of near)
           console.log(
             [
-              file,
-              numbers.get(file),
-              other,
-              numbers.get(other),
+              ...(hidden ? [] : [entry.file]),
+              entry.number,
+              ...(hidden ? [] : [other.file]),
+              other.number,
               score.toFixed(2),
               view,
             ].join("\t"),
@@ -329,9 +366,9 @@ try {
       } else {
         const ranked = near.map(
           ({ other, score, view }) =>
-            `${other} ${score.toFixed(2)}${view === "" ? "" : ` ${view}`}`,
+            `${other.file} ${score.toFixed(2)}${view === "" ? "" : ` ${view}`}`,
         );
-        console.log(`${file}\t${ranked.join("\t")}`);
+        console.log(`${entry.file}\t${ranked.join("\t")}`);
       }
     }
   } else if (command === "build") {
