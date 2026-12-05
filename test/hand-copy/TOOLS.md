@@ -188,10 +188,15 @@ confirming a discard. Ctrl also counts as Mod. Escape counts even when it only
 drops a shape. Older logs can lack shape and button observations.
 `gesturesPerLook` divides by all looks, including any between gestures, and is
 blank without looks. `blind` is `yes` if either end has zero looks and `n/a` for
-a label with no gestures. `setupClicks` and `setupKeys` count actions before the
-first stroke or finished shape, including intermediate placement clicks. They
-exclude the finishing action itself. For a label with no gesture they count
-every click and key action. The existing click and key columns give totals.
+a label with no gestures. `setupClicks` and `setupKeys` count the clicks and key
+actions before the first stroke or finished shape that set something up: every
+key, and every click that is not on the drawing, such as one on a toolbar
+button. The clicks that place a polygon's corners or a path's points are on the
+drawing and are not setup. Opening the editor and leaving the name field are
+keys, so an attempt in an editor opened afresh has two more setup keys than one
+that follows Next. For a label with no gesture they count every such click and
+key action. Logs made by an older hand do not mark clicks on the drawing, and
+count them as setup. The existing click and key columns give totals.
 
 ## geometry.mjs
 

@@ -739,6 +739,8 @@ if (import.meta.main) {
         );
         let shapes = 0;
         let editorClosed = false;
+        // A click on the drawing places ink; one elsewhere sets something up.
+        const onDrawing = "click" in action && Boolean(before?.surface);
         const observeGesture = async () => {
           if (!before) return;
           const after = await page.evaluate(editorGestureState, at);
@@ -814,12 +816,19 @@ if (import.meta.main) {
           results.push(await page.evaluate(action.eval));
         } else throw new Error(`unknown action ${JSON.stringify(action)}`);
         if (!("click" in action)) await observeGesture();
-        if (strokes || shapes || editorClosed || "stroke" in action)
+        if (
+          strokes ||
+          shapes ||
+          editorClosed ||
+          onDrawing ||
+          "stroke" in action
+        )
           logged = {
             ...action,
             strokes,
             shapes,
             ...(editorClosed ? { editorClosed } : {}),
+            ...(onDrawing ? { onDrawing } : {}),
           };
         if (windowTitle !== null && input && !(await page.exists()))
           await returnToMain(windowTitle);

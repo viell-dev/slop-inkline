@@ -43,7 +43,7 @@ for (const line of (await readFile(values.log, "utf8")).split(/\r?\n/)) {
     const clicks = "click" in action ? (action.count ?? 1) : 0;
     const hasGesture = strokes + shapes > 0;
     if (!hasGesture && row.strokes + row.shapes === 0) {
-      row.setupClicks += clicks;
+      row.setupClicks += action.onDrawing ? 0 : clicks;
       row.setupKeys += Number("key" in action);
     }
     if ("look" in action) row.looks++;
