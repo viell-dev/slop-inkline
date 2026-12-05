@@ -1,8 +1,9 @@
 // Makes symbols of prepared pictures through the editor, as a person who
 // has the picture would: opens the editor for a new symbol in a note, types
 // the name, pastes the picture, presses Make ink, Apply, and Save. This is
-// the best copy Inkline can hold of a picture, and the upper bound of what
-// can be read; a hand does no better. Runs in a hand session.
+// Inkline's faithful conversion of each picture, which a reading test can
+// set beside the source and beside a hand's copy: a hand that widens a gap
+// can keep what a faithful conversion loses. Runs in a hand session.
 //
 //   node ink.ts <pictures dir> [--note "Symbols.md"] [--only A1,B2]
 //       [--shots <dir>] [--report <file>]
