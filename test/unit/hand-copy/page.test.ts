@@ -12,6 +12,7 @@ import {
   parseLayout,
   parseLayoutKey,
   parseStart,
+  partsMessage,
   resolveLayout,
   shootOptions,
   shotClip,
@@ -579,6 +580,7 @@ function measurement(
     faint: 0,
     weight: 0.1,
     narrowestGap: null,
+    partGap: 0,
     minimumStroke: 1,
     thinnest: 2,
     median: 3,
@@ -635,7 +637,10 @@ describe("shotLines", () => {
       "characters",
       "symbols",
       "wrapped",
+      "neighbours",
     ]);
+    // One symbol has no neighbour.
+    expect(only?.neighbours).toEqual([]);
     expect(only?.code).toMatchObject({ text: "C", inkWidth: 30 });
     const symbol = only?.symbols[0];
     expect(symbol).toMatchObject({
@@ -749,5 +754,22 @@ describe("shotLines", () => {
     expect(wrapMessage({ line: "B", from: null, to: null })).toBe(
       "Line B wraps within its text; no break falls between its items.",
     );
+  });
+
+  it("says when a run's symbol has parts as far apart as its symbols", () => {
+    const run = (partGaps: number[], gaps: (number | null)[]) => ({
+      label: "C",
+      symbols: partGaps.map((partGap) => ({ partGap })),
+      neighbours: gaps.map((gap) => ({ gap })),
+    });
+    expect(partsMessage(run([0, 9, 4], [5, null, 3]))).toBe(
+      "Line C: a symbol's parts stand 9 px apart, and two symbols 3 px.",
+    );
+    expect(partsMessage(run([3, 3], [3]))).not.toBeNull();
+    // Parts nearer than the symbols, no parts, and no measured neighbours.
+    expect(partsMessage(run([2, 2], [3]))).toBeNull();
+    expect(partsMessage(run([0, 0], [3]))).toBeNull();
+    expect(partsMessage(run([9, 9], [null]))).toBeNull();
+    expect(partsMessage({ label: "A", symbols: [{ partGap: 9 }] })).toBeNull();
   });
 });

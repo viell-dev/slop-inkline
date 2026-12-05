@@ -9,8 +9,10 @@ import type { Page, PageFunction } from "./cdp.ts";
 export const pixelMethod = {
   bounds: "At least half ink. Right and bottom edges are exclusive.",
   stroke:
-    "Diameter on local ridges of an 8-neighbour chamfer distance transform (2d - 1). Reports minimum, tenth percentile and median.",
+    "Diameter on local ridges of an 8-neighbour chamfer distance transform (2d - 1). Reports the minimum, and the tenth percentile and median with each ridge pixel counted by its diameter.",
   gap: "Shortest horizontal or vertical run of ground bounded by ink at both ends. Null if there is no such run. Corners and holes can set the minimum.",
+  partGap:
+    "Widest run of columns without ink between the ink's left and right edges. 0 if every column between them has ink.",
 };
 
 /** A rectangle of pixels, with its right and bottom edges exclusive. */
@@ -44,6 +46,11 @@ export interface MaskMeasurement extends Shapes {
   faint: number;
   weight: number;
   narrowestGap: number | null;
+  /**
+   * How far apart the ink's parts stand side by side: the widest run of
+   * columns without ink between its left and right edges, 0 with none.
+   */
+  partGap: number;
 }
 
 /** A run of ink or of ground along a row or a column. */
@@ -162,8 +169,18 @@ export function shapes(mask: ArrayLike<number>, w: number, h: number): Shapes {
     }
   }
   widths.sort((a, b) => a - b);
-  const quantile = (q: number) =>
-    widths[Math.min(widths.length - 1, Math.floor(q * widths.length))] ?? 0;
+  // Each ridge pixel counts by its width, the ink it stands for. Counted one
+  // each, the single pixel at the middle of a solid shape is outnumbered by
+  // the pixels of width 1 at its sharp corners.
+  const total = widths.reduce((sum, width) => sum + width, 0);
+  const quantile = (q: number) => {
+    let below = 0;
+    for (const width of widths) {
+      below += width;
+      if (below > q * total) return width;
+    }
+    return widths[widths.length - 1] ?? 0;
+  };
   // Holes: ground not joined to the outside, 4-connected.
   const seen = new Uint8Array(w * h);
   const holes: number[] = [];
@@ -215,6 +232,7 @@ export function measureMask(
   y = 0,
 ): MaskMeasurement {
   const mask = new Uint8Array(w * h);
+  const inkedColumns = new Uint8Array(w);
   let [left, top, right, bottom] = [w, h, -1, -1];
   let inked = 0;
   let faint = 0;
@@ -234,6 +252,7 @@ export function measureMask(
       inked++;
       const column = i % w;
       const row = Math.floor(i / w);
+      inkedColumns[column] = 1;
       left = Math.min(left, column);
       right = Math.max(right, column);
       top = Math.min(top, row);
@@ -252,12 +271,19 @@ export function measureMask(
       holes: [],
       inkBox: null,
       narrowestGap: null,
+      partGap: 0,
       minimumStroke: 0,
     };
   }
   const bw = right - left + 1;
   const bh = bottom - top + 1;
   const shape = shapes(mask, w, h);
+  let partGap = 0;
+  let empty = 0;
+  for (let column = left; column <= right; column++) {
+    empty = inkedColumns[column] ? 0 : empty + 1;
+    partGap = Math.max(partGap, empty);
+  }
   return {
     inkWidth: bw,
     inkHeight: bh,
@@ -275,6 +301,7 @@ export function measureMask(
     ...shape,
     weight: shape.median / bh,
     narrowestGap: narrowestGap(mask, w, h),
+    partGap,
   };
 }
 

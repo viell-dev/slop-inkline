@@ -63,6 +63,35 @@ describe("shapes", () => {
     expect(shapes(share, w, h).median).toBe(3);
   });
 
+  it("measures a solid shape by its middle, not by its sharp corners", () => {
+    // A triangle with its point down, and its top edge two pixels off level.
+    const [w, h] = [96, 97];
+    const triangle = Array.from({ length: w * h }, (_, i) => {
+      const [x, y] = [i % w, Math.floor(i / w)];
+      const half = (w / 2) * (1 - y / (h - 1));
+      return y >= (2 * x) / w && Math.abs(x + 0.5 - w / 2) <= half ? 1 : 0;
+    });
+    const measured = shapes(triangle, w, h);
+    // The corners are one pixel wide, and the circle in the middle about 60.
+    expect(measured.minimumStroke).toBe(1);
+    expect(measured.thinnest).toBeGreaterThan(55);
+    expect(measured.median).toBeGreaterThan(55);
+  });
+
+  it("keeps the thinner of two strokes as the thinnest", () => {
+    // A stroke one pixel wide and one three wide, the same length.
+    const { share, w, h } = mask(
+      ".................",
+      ".###############.",
+      ".................",
+      ".###############.",
+      ".###############.",
+      ".###############.",
+      ".................",
+    );
+    expect(shapes(share, w, h)).toMatchObject({ thinnest: 1, median: 3 });
+  });
+
   it("gives zeros with no ink", () => {
     expect(shapes([0, 0, 0, 0], 2, 2)).toEqual({
       minimumStroke: 0,
@@ -103,9 +132,25 @@ describe("measureMask", () => {
       holes: [],
       inkBox: null,
       narrowestGap: null,
+      partGap: 0,
       minimumStroke: 0,
     });
     expect(measureMask([0.3, 0], 2, 1).faint).toBe(1);
+  });
+
+  it("measures how far apart parts stand side by side", () => {
+    // Two columns stand empty between the parts; the lower gap is bridged.
+    const apart = mask(
+      "##..#.#", //
+      "##..###",
+    );
+    expect(measureMask(apart.share, apart.w, apart.h).partGap).toBe(2);
+    // A gap that ink crosses on any row parts nothing.
+    const joined = mask(
+      "#..#", //
+      "####",
+    );
+    expect(measureMask(joined.share, joined.w, joined.h).partGap).toBe(0);
   });
 });
 

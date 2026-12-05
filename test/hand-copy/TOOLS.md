@@ -360,12 +360,14 @@ other guides use the active note's font metrics, since the PNG does not store a
 font.
 
 Stroke widths are estimates from local ridges in an eight-neighbour distance
-transform, reported as the minimum, tenth percentile, and median. The narrowest
-gap is the shortest horizontal or vertical run of ground with ink at both ends,
-or null when none exists. Corners or holes can set that minimum. A
-distinguishing stroke or gap can be elsewhere in the drawing. Weight is the
-median stroke width divided by ink height. Coverage is the share of the ink box
-at least half opaque.
+transform, reported as the minimum, tenth percentile, and median. The last two
+count each ridge pixel by its width, so that the one pixel at the middle of a
+solid shape outweighs the few of width 1 at its sharp corners. The narrowest gap
+is the shortest horizontal or vertical run of ground with ink at both ends, or
+null when none exists. Corners or holes can set that minimum. A distinguishing
+stroke or gap can be elsewhere in the drawing. Weight is the median stroke width
+divided by ink height. Coverage is the share of the ink box at least half
+opaque.
 
 Use `--row <y>` or `--column <x>` for runs of ink and ground along that axis, or
 `--box <x0>,<y0>,<x1>,<y1>` for the shortest ground run between ink pixels in
@@ -399,11 +401,13 @@ pictures in either form. Both forms give `exampleWeight`, `weightRatio` (saved
 divided by example), `solid`, and `weightMatch`. The comparison table gives ink
 height and its fraction of the full picture height. Its weight columns start
 with the ratio, then the match label. The label is `lighter` below 0.67,
-`heavier` above 1.5, or `same` in between. `solid` names what has ink over more
-than half of its ink bounding box: `copy` (the saved symbol), `example`, or
-`both`, and is blank (`null` in JSON) for neither. For `both` the ratio is still
-available and the match label is blank (`null` in JSON). Inspect the channels
-and holes on the zoomed pictures.
+`heavier` above 1.5, or `same` in between. `solid` names what is mostly solid:
+`copy` (the saved symbol), `example`, or `both`, and is blank (`null` in JSON)
+for neither. Ink is mostly solid when over half of its ink bounding box is ink,
+or when its `weight` is over 0.25, which catches a solid shape that fills less
+of its box, such as a triangle. For `both` the ratio is still available and the
+match label is blank (`null` in JSON). Inspect the channels and holes on the
+zoomed pictures.
 
 In PowerShell, quote coordinate lists or pass four separate values.
 
@@ -669,11 +673,15 @@ The `shoot` measurement record has these fields:
 - `lines[].code` gives the code text and its ink measurements.
 - `lines[].characters` gives each font control character, box and measurements.
 - `lines[].symbols` gives one record per displayed symbol.
+- `lines[].neighbours` gives each adjacent pair of a line's symbols, in a run
+  and in a line whose symbols stand apart.
 - `neighbours[].from` numbers the first item in an adjacent pair.
 - `neighbours[].to` numbers the second item.
 - `neighbours[].wraps` says whether the next item starts a new row.
-- `neighbours[].gap` gives the run's horizontal ink-to-ink distance. It is
-  negative for overlap and null across a wrap or without visible ink.
+- `neighbours[].gap` gives the pair's horizontal ink-to-ink distance. It is
+  negative for overlap and null across a wrap or without visible ink. When a
+  symbol of a line has a `partGap` at least as wide as the line's smallest
+  `gap`, `shoot` prints a line saying so, with both.
 
 Each symbol record includes these fields. Font characters and codes carry the
 measurements that apply to them. Lengths and positions are in screenshot pixels
@@ -694,11 +702,14 @@ unless indicated otherwise.
 - `centre` is the ink's centre of mass relative to its bounding box.
 - `mass` is the sum of ink fractions divided by the bounding box area.
 - `coverage` is the fraction of the ink box at least half ink.
+- `partGap` is how far apart the ink's parts stand side by side: the widest run
+  of columns without ink between its left and right edges, or 0.
 - `faint` is the share of pixels above 10% ink that fall below half ink.
 - `contrast` is the luminance contrast ratio between full ink and ground.
 - `minimumStroke` gives the smallest estimated stroke width.
-- `thinnest` gives the tenth percentile of estimated stroke widths.
-- `median` gives the median of estimated stroke widths.
+- `thinnest` gives the tenth percentile of estimated stroke widths, with each
+  ridge pixel counted by its width.
+- `median` gives the median of estimated stroke widths, counted the same way.
 - `weight` is the median stroke width divided by ink height.
 - `narrowestGap` is the shortest ground run bounded by ink, or null.
 - `holes` counts enclosed ground areas. The count is rough at small sizes.

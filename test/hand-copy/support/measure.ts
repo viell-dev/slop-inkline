@@ -142,8 +142,8 @@ export interface Comparison {
   /** The saved symbol's weight divided by the example's. */
   weightRatio: number;
   /**
-   * Which of the two is mostly solid, with over half of its ink box ink: the
-   * saved symbol, its example, both, or neither.
+   * Which of the two is mostly solid, as {@link isSolid} has it: the saved
+   * symbol, its example, both, or neither.
    */
   solid: "copy" | "example" | "both" | null;
   /**
@@ -156,16 +156,28 @@ export interface Comparison {
 /** A measured image, with its comparison when there is one. */
 export type Measured = (SavedSymbol | Picture) & Partial<Comparison>;
 
+/** The two measurements of an image's ink that its weight is judged by. */
+interface Ink {
+  weight: number;
+  coverage: number;
+}
+
+/**
+ * Whether ink is mostly solid: over half of the box around it is ink, or its
+ * usual part is thicker than a quarter of its height. The second catches what
+ * fills less of its box, such as a triangle, or two blocks far apart.
+ */
+export function isSolid({ weight, coverage }: Ink): boolean {
+  return coverage > 0.5 || weight > 0.25;
+}
+
 /** Compares a saved symbol's ink weight with its example's. */
-export function compareWeights(
-  symbol: { weight: number; coverage: number },
-  reference: { weight: number; coverage: number },
-): Comparison {
+export function compareWeights(symbol: Ink, reference: Ink): Comparison {
   if (reference.weight <= 0)
     throw new Error("The example has no measurable ink weight");
   const ratio = symbol.weight / reference.weight;
-  const copySolid = symbol.coverage > 0.5;
-  const exampleSolid = reference.coverage > 0.5;
+  const copySolid = isSolid(symbol);
+  const exampleSolid = isSolid(reference);
   const bothSolid = copySolid && exampleSolid;
   return {
     exampleWeight: reference.weight,

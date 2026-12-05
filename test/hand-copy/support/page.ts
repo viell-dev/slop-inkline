@@ -748,7 +748,7 @@ export function shotLines(
       characters,
       symbols,
       wrapped: line.textWrap || wrappedPairs.length > 0,
-      ...(line.type === "run"
+      ...(symbols.length
         ? {
             neighbours: pairs.map((pair) => ({
               ...pair,
@@ -759,6 +759,27 @@ export function shotLines(
     };
   });
   return { lines, wraps };
+}
+
+/**
+ * What `shoot` prints for a line in which a symbol's parts stand at least as
+ * far apart as the nearest two symbols do, or null for any other line: such a
+ * line reads as other groups than its symbols.
+ */
+export function partsMessage(line: {
+  label: string;
+  symbols: readonly { partGap: number }[];
+  neighbours?: readonly { gap: number | null }[];
+}): string | null {
+  const gaps = (line.neighbours ?? []).flatMap(({ gap }) =>
+    gap === null ? [] : [gap],
+  );
+  const widest = Math.max(0, ...line.symbols.map((symbol) => symbol.partGap));
+  if (!gaps.length || widest === 0) return null;
+  const nearest = Math.min(...gaps);
+  return widest < nearest
+    ? null
+    : `Line ${line.label}: a symbol's parts stand ${String(widest)} px apart, and two symbols ${String(nearest)} px.`;
 }
 
 /** What `shoot` prints for a wrap. */

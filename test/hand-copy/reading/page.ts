@@ -53,6 +53,7 @@ import {
   parseLayout,
   parseLayoutKey,
   parseStart,
+  partsMessage,
   resolveLayout,
   restingPoint,
   setCondition,
@@ -372,6 +373,10 @@ try {
           `at ${String(where.dpr)}x`,
       );
       for (const wrap of wraps) console.log(wrapMessage(wrap));
+      for (const line of lines) {
+        const message = partsMessage(line);
+        if (message !== null) console.log(message);
+      }
     } finally {
       if (metrics.overridden)
         await page.send("Emulation.clearDeviceMetricsOverride");

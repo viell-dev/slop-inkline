@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   briefRuns,
   compareWeights,
+  isSolid,
   measureRequest,
   measureTable,
   type Measured,
@@ -149,6 +150,17 @@ describe("compareWeights", () => {
     expect(
       compareWeights({ weight: 0.14, coverage: 0.55 }, example),
     ).toMatchObject({ solid: "copy", weightMatch: "same" });
+  });
+
+  it("takes a thick part for solid, whatever it fills of its box", () => {
+    // Two triangles side by side: under half of their box, and thick.
+    const triangles = { weight: 0.63, coverage: 0.42 };
+    expect(isSolid(triangles)).toBe(true);
+    expect(isSolid({ weight: 0.25, coverage: 0.5 })).toBe(false);
+    expect(compareWeights(triangles, triangles)).toMatchObject({
+      solid: "both",
+      weightMatch: null,
+    });
   });
 
   it("refuses an example without ink", () => {
