@@ -17,7 +17,9 @@ hand the packets over with your report; do not answer them yourself.
 1. **Start each reader** with one packet folder and nothing else: no recipe, no
    report, no other packet. One reader sees one condition. A reader that sees a
    baseline and then its rescue, or a symbol at two sizes, learns from the
-   first.
+   first. Use three readers a packet, of more than one model if you can. For
+   packets whose scores you will compare with each other, such as the sizes of
+   the ladder in step 8, use six: two of each model.
 2. **Collect** each reader's answer, one JSON file a reader, in the answers
    folder that `reading/score.mjs init` made for that condition.
 3. **Score** them:
@@ -38,7 +40,13 @@ Read the result with care:
 - Look at the count of items each reader gave for a line. A reader that gives
   more items than the line holds has taken one symbol for several: a symbol made
   of separate parts, standing closer to its neighbours than its parts stand to
-  each other. That is a finding about spacing, not a slip.
+  each other. That is a finding about spacing, not a slip. Such a line cannot be
+  scored place by place: the scorer reports it as miscounted for that reader and
+  leaves it out of the totals.
+- Readers differ. The scorer's table of readers shows by how much: in a trial,
+  two sets of three readers given the same packet scored 49 and 53 of 54. A
+  difference between two packets that is no larger than the difference between
+  readers of one packet is no difference.
 - Count by symbol, not by answer. Six slots showing two symbols are two results.
   Three readers of one model show how steady that model is, not how three people
   would do.
