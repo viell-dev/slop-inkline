@@ -4,10 +4,11 @@ You are an agent. Someone has given you this repository and a folder of pictures
 of symbols from a script that no font has. This recipe has you write six of
 those symbols into notes with Inkline as a person with a mouse would: fit
 Inkline's settings to the script, draw each symbol by hand at two sizes, use one
-again, look at them at text size, show the hardest pair larger, and leave
-packets from which fresh readers can say what they can tell apart. You report
-what was hard to draw, what was lost at text size, and what helped. A run takes
-half an hour to an hour once the session is up.
+again, look at them at text size, try to rescue what failed, and leave packets
+from which fresh readers can say what they can tell apart, at the script's size
+and at larger ones. You report what was hard to draw, what was lost at text
+size, and what helped. A run takes half an hour to an hour once the session is
+up.
 
 The recipe gates nothing. It finds difficulties so that they can be reported and
 weighed. A run that finds none is a valid run.
@@ -30,6 +31,11 @@ that every reader matched. What can be told apart is settled by readers who do
 not know the answers, from the packets of step 9. Readers differ among
 themselves too: in a trial, two sets of readers given the same packet differed
 by four answers in 54. Treat a smaller difference between two packets as none.
+Readers have faults of their own as well. In trials one model returned seven
+items for a line of eight on every script, two models answered a mirror pair the
+wrong way round, and the best model read at one size what another could not read
+at twice that. So readers of more than one model answer each packet, and their
+results are reported apart.
 
 ## Rules
 
@@ -55,7 +61,10 @@ by four answers in 54. Treat a smaller difference between two packets as none.
    example's file, and do not write a program that turns a picture into strokes.
    That is tracing by machine: its copies are more exact than a hand's, and its
    strokes, undos, and looks say nothing of what copying costs. Measuring the
-   example is for the contract of step 2 and the grades of step 5 only.
+   example is for the contract of step 2 and the grades of step 5 only. A look
+   counts once you have opened it: a command ends at a look, and the next
+   command is written after you have seen it. An attempt sent as one command,
+   from opening the editor to saving, was drawn blind, whatever looks it holds.
 4. **Look before you go on.** After anything that changes the screen (a command,
    a save, a dialog, a question, a change of layout), look, and only then act.
    Input sent at a screen that is not there is lost, or lands on something else.
@@ -80,7 +89,9 @@ by four answers in 54. Treat a smaller difference between two packets as none.
 [TOOLS.md](TOOLS.md) describes every tool, action, and flag. This recipe says
 what to do with them. Its commands are written for a POSIX shell; in PowerShell,
 write each on one line. [TOOLS.md](TOOLS.md) shows how lists and JSON are
-written there.
+written there. A command that begins `session.mjs run copy node` runs its tool
+inside the session, where Obsidian is: the tools that measure a picture or read
+the page fail with a refused connection when started on the host.
 
 ## 1. Start
 
@@ -109,9 +120,10 @@ Open the note you will draw into:
 node test/hand-copy/session.mjs run copy node reading/page.mjs edit
 ```
 
-It opens the **Welcome** note for editing, with the cursor on an empty line at
-its end. Take a screenshot with the hand's `shot` action and check that. From
-here on, everything you do to a drawing goes through
+It opens the **Welcome** note for editing, puts the cursor on an empty line at
+its end, and prints where. Take a screenshot with the hand's `shot` action and
+check that the note is in front; the cursor itself does not show in a
+screenshot. From here on, everything you do to a drawing goes through
 `session.mjs hand copy <file>`.
 
 ## 2. Choose six symbols, and say what each must keep
@@ -123,28 +135,42 @@ node test/hand-copy/session.mjs examples copy . sheets
 ```
 
 For a large folder, add `--sample <n>` to take that many pictures spread evenly
-over it, or `--match <regex>` to take a part of it, and say in the report which.
-If the pictures' file names say what the symbols mean, add `--hide-names`: the
+over it, or `--match <regex>` to take a part of it, and say in the report which;
+"most detailed" and "nearest" below then mean among the pictures you took. If
+the pictures' file names say what the symbols mean, add `--hide-names`: the
 sheets and the tools then show numbers only, so that you choose by shape and not
 by meaning. For pictures drawn in pixels, add `--pixelated`. Look at the sheets,
 and read a README in the folder if there is one: it may say how the pictures are
 meant to be seen. Many are light shapes on nothing, and some are shapes cut out
-of a solid block.
+of a solid block. For a script cut out of a block, the block is the symbol: you
+will draw the block and cut its channels out of it, unless the folder's notes
+say otherwise.
 
 Choose **three pairs of near look-alikes**: two symbols that a reader could
 confuse. [TOOLS.md](TOOLS.md) gives the `reading/prepare.mjs similar` command
 that lists candidates by how much their ink overlaps; choose by eye, since
-overlap misses the small mark that carries the difference. Where the script has
-them, take one pair of each kind:
+overlap misses the small mark that carries the difference. Do not take two
+symbols that are mirror images of each other, which the command marks `mirror`:
+reader models answer those the wrong way round, and that says nothing about
+Inkline. Where the script has them, take one pair of each kind:
 
 - a few marks with space between them;
 - many lines close together;
 - solid shapes with narrow gaps, notches, or holes.
 
-Among the three, take the most detailed symbol you can find with its nearest
-look-alike, since that is where the limits show, and one pair that is ordinary
-for the script, since three hard pairs say nothing about what is typical. If a
-kind is missing, say so; do not stretch the claim to a whole script.
+One of the three is the most detailed pair you can find, since that is where the
+limits show: the pair with the most separate parts, and the narrowest gaps for
+its height. It has to be a pair. A symbol with no near look-alike cannot be
+taken for another, so readers learn nothing from it, however detailed it is; if
+the most detailed symbol of the script is such a one, say so in the report.
+Another of the three is ordinary for the script, since three hard pairs say
+nothing about what is typical. If a kind is missing, say so; do not stretch the
+claim to a whole script.
+
+The recipe copies single symbols, each fitted to the guides by its own ink. If
+the script builds its signs from parts that share one cell, a short part comes
+out as tall as a whole sign, and how the parts combine is not tested. Say that
+in the report too.
 
 For each of the six, write its **feature contract** in `<out>/contracts.md`
 before you draw anything. Measure on the prepared picture; do not guess.
@@ -152,25 +178,27 @@ before you draw anything. Measure on the prepared picture; do not guess.
 - The two to four features that tell it from its pair and from the others: how
   many bars, openings, holes, dots, or ticks, and where.
 - For each of those features, the gap or the mark that carries it, as a share of
-  the symbol's height, and the row or column of the picture where you measured
-  it. The narrowest gap of a whole picture is usually a corner, so measure
-  through the feature:
+  the height of the symbol's ink, and the row or column of the picture where you
+  measured it. Each feature gets a measurement of its own, taken through that
+  feature: the narrowest gap of a whole picture is usually a corner, and one
+  column down the middle misses what lies beside it.
 
   ```sh
   node test/hand-copy/session.mjs run copy node measure.mjs \
     --picture /out/sheets/<number>.png --zoom /out/looks/<number>-zoom.png
   node test/hand-copy/session.mjs run copy node measure.mjs \
-    --picture /out/sheets/<number>.png --row <y>
+    --picture /out/sheets/<number>.png --row <y> --brief
   ```
 
   The first writes the picture enlarged, with rulers in its own pixels, so that
-  you can choose the row or column; the second measures along it.
+  you can choose the row or column; the second lists the runs of ink and of
+  ground along it.
 
 - Which way up it is, and whether a mirror image would be a different symbol.
 - Whether the light part or the dark part of the picture is the symbol.
-- Its **weight**: which parts are solid and which are lines, and how thick a
-  line is against the symbol's height. The first command above prints both as
-  numbers.
+- Its **weight**: which parts are solid and which are lines, as you see them,
+  and how thick a line is against the height of the ink, which the first command
+  above prints.
 
 A copy succeeds when those features are there and its weight is of the same
 kind. A neat copy with the wrong number of holes has failed, and so has a solid
@@ -181,7 +209,8 @@ End `contracts.md` with the list of the twelve copies you owe, six symbols at
 two sizes, by the labels you will give them (`a1-letter`, `a1-line`, and so on),
 and tick them off as they are saved. If an attempt shows that a contract was
 wrong, such as a miscounted bar, leave its text, add the correction below it
-with the time, and say so in the report.
+with the time, and say so in the report. Take every time you write down from a
+clock or from the hand's log, never from memory.
 
 ## 3. Fit the settings to the script, once
 
@@ -189,60 +218,101 @@ Inkline's settings hold for the whole vault, and the editor has no button for
 them. A person sets them for the script they are working on and leaves them. Do
 the same.
 
-1. **See what the editor offers.** With the cursor in the note, press `Mod+P`,
-   type `Inkline: Insert symbol`, press `Enter`, and look. Then:
+1. **See what the editor offers.** With the cursor in the note, open the editor
+   for a first symbol, `trial-1`, show the grid, and look at the whole window:
+
+   ```json
+   [
+     { "label": "trial-1", "note": "first contact: the editor as it opens" },
+     { "hand": { "wobble": 3, "seed": 1 } },
+     { "key": "Mod+P" },
+     { "type": "Inkline: Insert symbol" },
+     { "key": "Enter" },
+     { "waitFor": "editor" },
+     { "type": "trial-1" },
+     { "key": "Enter" },
+     { "key": "Shift+G" },
+     { "look": "/out/looks/editor.png", "clip": [0, 0, 1594, 976], "scale": 1 }
+   ]
+   ```
+
+   The label names what follows in the hand's log, and `hand` gives the hand its
+   wobble. The editor opens with the cursor in its name field, where single keys
+   are typed and choose nothing, so the name goes in first; `Enter` there goes
+   to the drawing, and `Shift+G` shows the grid. Then:
 
    ```sh
    node test/hand-copy/session.mjs geometry copy --table
    ```
 
    It prints where the drawing area, the guides, and the controls are, how wide
-   each brush is in the editor, how the grid lies, and how wide each brush and
-   how tall a symbol will show in a note at 16 px and at 12 px text. Hold that
-   against your contracts: the thinnest line and the narrowest gap of the
-   script, at each of the two sizes of step 4.
+   each brush is in the editor, the rows and columns of the grid, and how wide
+   each brush and how tall a symbol will show in a note at 16 px and at 12 px
+   text. Hold that against your contracts: the thinnest line and the narrowest
+   gap of the script, at each of the two sizes of step 4.
+   - A gap stays open only while the centre lines of the strokes on its two
+     sides are more than a brush's width apart. The gap that shows is that
+     distance less the brush's width.
+   - The grid's rows pass through the baseline and through each guide that is
+     turned on, and the space between two neighbouring guides is divided evenly.
+     So with every guide on, the rows above the x-height need not be as far
+     apart as those below it, and a script built on one even lattice may want a
+     guide turned off. The dots stand on the corners of the cells.
 
-2. **First contact.** With the editor as it opened, copy the most detailed of
-   your six symbols once, about as tall as a capital letter, and save it as
-   `trial-1` (step 4 says how to draw and save). This is what someone gets
-   before they change anything. Record it as an attempt.
+   Press `Shift+G` again to hide the grid, and leave the editor open.
+
+2. **First contact.** In that editor, which is again as it opened, copy the most
+   detailed of your six symbols once, about as tall as a capital letter, and
+   save it with `Mod+Enter` (step 4 says how to draw and save). This is what
+   someone gets before they change anything.
 
 3. **Decide, for the script**, and write each choice and its reason in
    `<out>/settings.md` before you change anything. Keeping a default is a choice
    too.
-   - **Brush size**: the size each editor starts with.
+   - **Brush size**: the size each editor starts with, for the pen and for the
+     eraser.
    - **Grid size**: how many cells span the x-height, from 2 to 10. More cells
      suit a script of many small parts.
    - **Guides**: which of the font's lines show. The grid's rows pass through
      them, so the choice shapes the grid too.
    - **Symbol size**: how tall every symbol shows in a note, from 50% to 200%.
 
-   `docs/settings.md` describes them. If the thinnest brush is still thicker
-   than the script's lines at one of the two sizes, no setting mends that: write
-   it down as a finding, with the numbers, and go on.
+   `docs/settings.md` describes them. Two limits no setting moves: the thinnest
+   brush can be thicker than the script's lines at one of the two sizes, and the
+   thickest can be thinner than its broad parts. Write either down as a finding,
+   with the numbers, and go on; step 4 says how to draw a broad part.
 
-4. **Set them by hand.** Close the editor, give the hand the label `settings` so
-   that the attempts table shows what this step cost, and press `Mod+,`.
-   Obsidian opens its settings in a window of their own, so begin each command
-   that acts there with `{ "window": "Settings" }`; coordinates and looks are
-   then that window's. While it is open, each of the two windows has half the
-   screen's height, so its lists need scrolling. In the list on the left, scroll
-   to the heading **Community plugins** and click **Inkline** under it. Change
-   each setting, looking before each click. A list of choices, such as Brush
-   size, opens on a click and is then worked with the arrow keys and `Enter`; a
-   click on one of its choices does not reach it. A slider, such as Symbol size
-   or Grid size, moves with the left and right arrow keys once its thumb has
-   been clicked. Close the settings with the close button of that window's title
-   bar, since `Escape` can leave it open. The result of that command says that
-   the hand is back in the main window, and how large the window is. Then record
-   the build's settings again:
+4. **Set them by hand.** Saving `trial-1` closed the editor. Give the hand the
+   label `settings`, so that the attempts table shows what this step cost, press
+   `Mod+,`, and look. Obsidian opens its settings in a window of their own, so
+   begin each command that acts there with `{ "window": "Settings" }`, which
+   waits for that window; coordinates and looks are then that window's. While it
+   is open, each of the two windows has half the screen's height, so its lists
+   need scrolling. In the list on the left, scroll to the heading **Community
+   plugins** and click **Inkline** under it. Change each setting, looking before
+   each click and after each change.
+   - A list of choices, such as Brush size, opens on a click and is then worked
+     with the arrow keys and `Enter`. The open list does not show in a look, and
+     a click on one of its choices does not reach it. Look at the control's
+     value after `Enter`: if it has not changed, the click missed the control,
+     and `Enter` may have pressed another button.
+   - A slider moves with the left and right arrow keys once its thumb has been
+     clicked: Symbol size by 5% a press, Grid size by one cell.
+
+   Close the settings with the close button at the top right corner of that
+   window, since `Escape` can leave it open. The result of that command says
+   that the hand is back in the main window, and how large the window is. Then
+   record the build's settings again:
 
    ```sh
    node test/hand-copy/session.mjs env copy --out <out>/environment-fitted.json
    ```
 
-   If the record carries a warning that a window is still open or that the main
-   window is not its full size, close the settings and record again.
+   It names the starting brush as `brushSizeName`. If the record carries a
+   warning that a window is still open or that the main window is not its full
+   size, close the settings and record again. The table of part 1 changes with
+   the settings: print it again, with the grid shown, in the editor you open for
+   your first copy in step 4.
 
 5. **Keep them** for every symbol of the run. Choosing a brush, Shift, the grid,
    or Zoom in the editor is ordinary drawing and is free. Going back to the
@@ -251,9 +321,10 @@ the same.
    exception is a rescue in step 8, which says that it changed a setting.
 
 While you draw, the line of text under the drawing shows the symbol among
-letters. Check once whether it follows your Symbol size: if it shows the symbol
-at 100% whatever the setting, say so in the report, and judge fine detail from
-the note after saving.
+letters. As this is written, it shows the symbol at Symbol size 100% whatever
+the setting ([#534](https://github.com/viell-dev/slop-inkline/issues/534)), so
+judge fine detail from the note after saving. If your build's line follows the
+setting, say so in the report.
 
 ## 4. Copy each symbol by hand, at two sizes
 
@@ -268,27 +339,31 @@ Keep the symbol's proportions at both: a `line` copy is the `letter` copy
 enlarged, gaps and all. Copy half the symbols at `letter` first and half at
 `line` first, so that practice does not favour one size.
 
-**Begin each attempt** by naming it and setting the hand, before you open the
-editor, with a seed you have not used before. A note says what you mean to do:
+**An attempt is several commands.** Each ends at a look, and you write the next
+one after you have opened that look. The first command names the attempt, sets
+the hand with a seed you have not used before, opens the editor, names the
+symbol, and looks. The label's note says what you mean to do:
 
 ```json
 [
   { "label": "a1-letter-1", "note": "S, grid off; outline first" },
-  { "hand": { "wobble": 3, "seed": 11 } }
-]
-```
-
-**Open the editor**, wait for it, and look, in one command:
-
-```json
-[
+  { "hand": { "wobble": 3, "seed": 11 } },
   { "key": "Mod+P" },
   { "type": "Inkline: Insert symbol" },
   { "key": "Enter" },
   { "waitFor": "editor" },
-  { "look": "/out/looks/editor.png", "clip": [0, 0, 1594, 976] }
+  { "type": "a1-letter-1" },
+  { "key": "Enter" },
+  { "look": "/out/looks/a1-letter-1-0.png", "clip": [325, 395, 944, 330] }
 ]
 ```
+
+The editor opens with the cursor in the name field, so the name goes in first;
+`Enter` there goes to the drawing, where single keys choose tools. The label
+comes before the look, or the look is counted for the attempt before. The clip
+is the drawing area with a margin, as `geometry --table` gave it. A look of the
+whole window, enlarged twice as looks are, is a picture of 3188 by 1952 pixels:
+ask for the area you need.
 
 A look has rulers along its edges, numbered in window coordinates: read
 positions off the rulers, not off the picture's own pixels, which the rulers'
@@ -297,54 +372,140 @@ band and the enlargement shift.
 A stroke is as wide as its brush, so a stroke drawn along a guide reaches half a
 brush past it. `session.mjs geometry copy` gives, for the brush in use, the
 centre lines that put the ink's outer edge on the guides for `letter` and for
-`line`. Run it again after you change the brush.
+`line`. Run it again after you change the brush. A shape drawn with a shape
+tool, filled or not, reaches half its brush past its corners as well, so the
+same centre lines hold for the corners you click.
 
 **Draw**, stroke by stroke:
 
 1. Open the example's prepared picture and look at it, as you would look at a
    game in another window. Never put it into the editor.
-2. Look at the editor, and say which stroke you mean to draw and where, in
-   window coordinates read off the look.
-3. Draw it, move the pointer off the drawing, and take a ruled look.
+2. In the look your last command ended with, find where the next stroke goes,
+   and say which stroke you mean to draw and where, in window coordinates read
+   off that look.
+3. Draw it, move the pointer off the drawing, and take a ruled look, in one
+   command:
+
+   ```json
+   [
+     {
+       "stroke": [
+         [452, 630],
+         [455, 560],
+         [451, 494]
+       ]
+     },
+     { "move": [300, 800] },
+     { "look": "/out/looks/a1-letter-1-1.png", "clip": [325, 395, 944, 330] }
+   ]
+   ```
+
 4. If it is wrong (in the wrong place, closing a gap, joining what should not
    join, too thin or too heavy), undo it with `Mod+Z` and draw it again or
    another way. Write down why. Undo takes back the last stroke first, so a
    fault you see late costs every stroke after it.
 
-Strokes that touch nothing can share a look. A stroke that must meet another,
-close a shape, or keep a gap gets a look of its own; a small mark of a few short
-strokes can be drawn whole and then looked at enlarged. A gap of a pixel or two
-shows only in a look of a small area, about 60 pixels across, enlarged five
-times (`"scale": 5`). To start a stroke on ink that is already there, move, look
-at the brush's circle in an enlarged look, and then press `"here"`.
+Strokes that touch nothing can share a command and its look: plan them from one
+look, draw them, and look. A stroke that must meet another, close a shape, or
+keep a gap gets a look of its own; a small mark of a few short strokes can be
+drawn whole and then looked at enlarged. A gap of a pixel or two shows only in a
+look of a small area, about 60 pixels across, enlarged five times
+(`"scale": 5`). To start a stroke on ink that is already there, move, look at
+the brush's circle in an enlarged look, and then press `"here"`.
 
 **Tools.** Use what the editor offers, as someone who has read `docs/drawing.md`
-would: the brush sizes, Shift for straight lines, the grid, Zoom, the shape
-tools, the Path tool, Toggle fill for solid shapes (it works once a shape tool
-is chosen), the Eraser to cut a gap. Say which you chose for a symbol, and why.
-After Zoom (`Z`), press `F` and look: Zoom enlarges the middle of the view, and
-a symbol drawn at the left can be outside it until Fit brings it back. A solid
-shape filled by scribbling with the Pen must be checked in an enlarged look for
-slivers left open.
+would: the brush sizes, Shift for straight lines, the grid, Flat ends, Zoom, the
+shape tools, the Path tool, Toggle fill for solid shapes (it works once a shape
+tool is chosen), the Eraser to cut a gap. Say which you chose for a symbol, and
+why.
+
+- After Zoom (`Z`), press `F` and look: Zoom enlarges the middle of the view,
+  and a symbol drawn at the left can be outside it until Fit brings it back.
+- A solid shape filled by scribbling with the Pen must be checked in an enlarged
+  look for slivers left open.
+- A part broader than the thickest brush is a filled shape, not a stroke: choose
+  a shape tool, turn Toggle fill on, and take the thinnest brush, so that the
+  shape reaches least past the corners you click.
+- A fast stroke rounds a sharp corner, however many points it passes through.
+  Polygon keeps the corner.
+- The hand's wobble moves each click as it moves a stroke, so the sides of a
+  polygon tilt a little unless Shift puts its corners on the grid.
+
+**On the grid.** The grid (`Shift+G`) is a guide: nothing goes on it unless
+Shift is held at that moment. Held through a whole stroke, Shift draws one
+straight line from the first dot to the last, whatever lies between, so a shape
+with corners is not one stroke with Shift held. Draw it with **Polygon** (`Y`),
+holding Shift at each click, which the hand sends as
+`{ "click": [x, y], "shift": true }`. A click on the first corner closes the
+shape:
+
+```json
+[
+  { "click": [445, 635], "shift": true },
+  { "click": [445, 525], "shift": true },
+  { "click": [534, 525], "shift": true },
+  { "click": [534, 635], "shift": true },
+  { "click": [445, 635], "shift": true },
+  { "move": [300, 800] },
+  { "look": "/out/looks/a1-letter-1-2.png", "clip": [325, 395, 944, 330] }
+]
+```
+
+Read each dot's place off a look with the grid shown, and aim at the dot: Shift
+puts a click on the nearest one, and a click aimed halfway between two rows can
+go to either. The corners of one shape can share a look when each aims at a dot.
+
+A stroke's round end passes its dot by half a brush. **Flat ends** (`T`) stops
+an end that Shift put on a dot flush with the row through it. It cuts along rows
+only: the ends of a level stroke stay round. Shapes are never cut, so a polygon
+still reaches half a brush past its corners.
+
+**From one attempt to the next.** An editor opened with the command starts with
+the grid off, the freehand pen, and the brush of the settings. **Next**
+(`Mod+Shift+Enter`) saves the symbol, puts it in the note, and opens an editor
+for the following one that keeps the grid, Flat ends, the shape tool, Toggle
+fill, Zoom, and the brush. When the following attempt wants the same tools, end
+with Next, and begin the following attempt in the same command:
+
+```json
+[
+  { "key": "Mod+Shift+Enter" },
+  { "waitFor": "editor" },
+  { "label": "a2-letter-1", "note": "as a1: filled polygon on the dots, S" },
+  { "hand": { "wobble": 3, "seed": 12 } },
+  { "type": "a2-letter-1" },
+  { "key": "Enter" },
+  { "look": "/out/looks/a2-letter-1-0.png", "clip": [325, 395, 944, 330] }
+]
+```
+
+The following editor opens with the cursor in its name field, as the first did.
+Check in that look that the drawing is empty. Symbols saved with Next stand side
+by side on one line of the note, which does no harm here.
+
+**Save** the last attempt before a change of tools, and any attempt you want to
+see in the note, with `Mod+Enter`. Wait with `{ "waitFor": "note" }`, and take a
+screenshot of the whole window, with `"scale": 1`, to see that the new copy is
+there; an enlarged look of its place shows its detail. Saving closes the editor
+and puts the symbol where the cursor was; press `End` and `Enter`, so that the
+next one stands on a line of its own. An attempt you could not finish or save is
+recorded as that.
 
 **Attempts.** If the result does not meet the contract, make up to two more
-attempts. Before each, name the one thing you change, and why. Stop at three
-attempts for a symbol and size, whatever the result. Do not spend attempts on
-what no attempt can mend: marks closer together than the thinnest brush is wide,
-at that size, are a finding.
-
-**Save every attempt** under its label: click the name field, type the name,
-press `Mod+Enter`, wait with `{ "waitFor": "note" }`, and look at the note.
-Saving closes the editor and puts the symbol where the cursor was; press `End`
-and `Enter`, so that the next one stands on a line of its own. An attempt you
-could not finish or save is recorded as that.
+attempts. Before each, name the one thing you change, and why. The weight of a
+copy shows in step 5's table and not in the editor, so measure a saved attempt
+before you decide on another. Stop at three attempts for a symbol and size,
+whatever the result. Do not spend attempts on what no attempt can mend: marks
+closer together than the thinnest brush is wide, at that size, are a finding.
 
 **The grid, once.** When the twelve copies are saved, take the symbol whose
-strokes lie most regularly and draw it once more at the size that was harder,
-with the grid the other way: on, with Shift to put strokes on its dots, if you
-drew it with the grid off, and off if you drew it with the grid on. Label it
-`<symbol>-<size>-grid`. The two attempts, side by side, say what the script's
-Grid size is worth.
+strokes lie most regularly and draw it once more with the grid the other way:
+on, with Shift to put strokes on its dots, if you drew it with the grid off, and
+off if you drew it with the grid on. Do it at the size that cost more attempts
+or undos, or at `line` if neither did. Label it `<symbol>-<size>-grid`. The two
+attempts, side by side, say what the script's Grid size is worth. The grid
+changes the way of drawing too, strokes into corners placed one by one, so say
+which differences come from that.
 
 **Record as you go.** The hand writes `hand-log.jsonl` itself, and the attempts
 table comes from it:
@@ -354,13 +515,18 @@ node test/hand-copy/session.mjs run copy node costs.mjs \
   --attempts /out/attempts.tsv
 ```
 
-It gives, for each label, the strokes, shapes, undos, and looks, the hand's
-time, and your note. An attempt with no look before its first stroke or none
-after its last is marked `blind`: it was not copied by eye, and step 5 does not
-grade it. Write `<out>/friction.md` yourself: for each attempt, what you wanted
-to do and could not, what you undid and why, what the editor did that you did
-not expect, and what you looked for and did not find. Write it when it happens,
-not afterwards.
+It gives, for each label, the strokes, shapes, undos, and looks, the clicks and
+keys spent before the first stroke or shape (`setupClicks`, `setupKeys`), the
+hand's time, and your note. An attempt with no look before its first stroke, or
+none between its last and the closing of the editor, is marked `blind`: it was
+not copied by eye, and step 5 does not grade it. Draw it again; that does not
+count among the three attempts. A row with no drawing in it, such as `settings`,
+has `n/a` there.
+
+Write `<out>/friction.md` yourself: for each attempt, what you wanted to do and
+could not, what you undid and why, what the editor did that you did not expect,
+and what you looked for and did not find. Write it when it happens, not
+afterwards; attempts that went the same way can share an entry.
 
 ## 5. Grade the structure and the weight
 
@@ -370,22 +536,32 @@ measure them against their examples:
 ```sh
 node test/hand-copy/session.mjs run copy node keep.mjs /out/symbols
 node test/hand-copy/session.mjs run copy node measure.mjs --table \
-  a1-letter-1 a1-letter-2 --against /out/sheets/<number>.png \
-  --out /out/measurements-a1.tsv
+  --pair a1-letter-1=/out/sheets/<number>.png \
+  --pair a2-letter-1=/out/sheets/<number>.png \
+  --out /out/measurements.tsv
 ```
 
-For each saved attempt, look at it large (`measure.mjs <name> --zoom <file>`)
-and tick each feature of its contract as kept or lost. Then hold the numbers
-against the contract:
+Each `--pair` holds one saved attempt against its example's prepared picture;
+give as many as you have.
+
+Look at every saved attempt large (`measure.mjs <name> --zoom <file>`), and tick
+each feature of its contract as kept or lost. A look at the editor before saving
+is not the saved file. Then hold the numbers against the contract:
 
 - the ink's real height against the line: `letter` and `line` were targets, and
   the measurement is what came out;
 - the weight against the example's: the table says `lighter` or `heavier` when a
   copy's lines are less than two thirds or more than one and a half times as
   thick, for its height, as the example's. Such a copy is another kind of shape,
-  whatever its openings;
+  whatever its openings. `same` says that the lines are about as thick, and
+  nothing about the structure, which the zoom shows. The line between the labels
+  is sharp, so read the ratio beside a label. For a shape that is mostly solid,
+  marked `solid`, [TOOLS.md](TOOLS.md) says what the label is taken from; trust
+  your look at the zoom over it;
 - the gap or mark that carries a feature, measured through it with `--row` or
-  `--column`, as you measured the example.
+  `--column` and `--brief`, as you measured the example. A saved symbol is 192
+  pixels tall and cropped to the width of its ink, so a row or column of the
+  example does not carry over: choose it again on the zoom of the saved symbol.
 
 The best attempt of each symbol and size goes on. The first attempt stays in the
 record beside it. A `blind` attempt is not graded: say in the report how many
@@ -414,10 +590,10 @@ symbol whose look-alike is also saved:
 
 Put the best copy of each symbol and size into a test note, in ordinary text,
 and photograph it. Write `<out>/layout.json`: one line for the `letter` copies,
-one for the `line` copies, and a run of the hardest pair side by side with no
-spaces, which shows whether neighbours crowd each other. Each line has a letter
-for a label, and a code of letters and digits, which is ordinary text to compare
-the symbols with.
+one for the `line` copies, and two runs of the hardest pair side by side with no
+spaces, one of its `letter` copies and one of its `line` copies, which show
+whether neighbours crowd each other. Each line has a letter for a label, and a
+code of letters and digits, which is ordinary text to compare the symbols with.
 
 ```json
 {
@@ -446,6 +622,24 @@ the symbols with.
       "label": "C",
       "type": "run",
       "symbols": [
+        {
+          "name": "a1-letter-2",
+          "id": "A1",
+          "method": "hand",
+          "size": "letter"
+        },
+        {
+          "name": "a2-letter-1",
+          "id": "A2",
+          "method": "hand",
+          "size": "letter"
+        }
+      ]
+    },
+    {
+      "label": "D",
+      "type": "run",
+      "symbols": [
         { "name": "a1-line-1", "id": "A1", "method": "hand", "size": "line" },
         { "name": "a2-line-1", "id": "A2", "method": "hand", "size": "line" }
       ]
@@ -454,8 +648,8 @@ the symbols with.
 }
 ```
 
-Give lines A and B every symbol you drew, and the run eight or more items. If
-one of your pairs is made of separate parts, give it a run of its own as well.
+Give lines A and B every symbol you drew, and each run eight or more items. If
+one of your pairs is made of separate parts, give it runs of its own as well.
 Then:
 
 ```sh
@@ -473,21 +667,26 @@ note at its real size, a copy enlarged by repeating pixels, the layout it
 showed, and a JSON file with each copy's measurements on the screen: its ink's
 height, its share of the line, its thinnest stroke, how much of its ink is
 faint, and, for a run, the distance between neighbours and whether the run broke
-across lines. Look at each capture before you use it.
+across lines. [TOOLS.md](TOOLS.md) lists its fields. Look at each capture before
+you use it.
 
 For each copy, from the capture at its real size, tick each feature of the
 contract as still visible or not; use the enlarged copy only to decide what a
 speck is. Look at the runs: do the two symbols still look like two, and like
 different ones? Does a symbol made of separate parts still look like one symbol
 among its neighbours, or do its parts stand as far from each other as from the
-next symbol's? Compare the `letter` run with the `line` run for that: drawing a
-symbol larger widens the gaps inside it and leaves the space between symbols as
-it was.
+next symbol's? Compare the `letter` run with the `line` run for that. The space
+between two neighbours is part of every saved picture, about a twelfth of its
+height, whatever the size of the drawing in it. So drawing a symbol larger
+widens the gaps inside it and not the space around it, and a larger Symbol size
+widens both alike.
 
 These are your grades of features. Whether a pair can be told apart is not yours
 to say; the packets of step 9 settle it.
 
-Afterwards, put the conditions back and return to the note you draw in:
+`note` and `shoot` leave the test note in front, in Reading view. Afterwards,
+put the conditions back and return to the note you draw in, here and after every
+later `note` or `shoot`:
 
 ```sh
 node test/hand-copy/session.mjs run copy node reading/page.mjs \
@@ -495,29 +694,19 @@ node test/hand-copy/session.mjs run copy node reading/page.mjs \
 node test/hand-copy/session.mjs run copy node reading/page.mjs edit
 ```
 
-## 8. Show the hardest pair larger, and rescue at most two failures
+## 8. Rescue at most two failures
 
-**The ladder.** Whatever you think of them, show the `line` copies of your most
-detailed pair at three sizes, each captured for the readers of step 9:
-
-1. as step 3 set the Symbol size;
-2. at Symbol size 200% (`condition '{"symbolScale": 200}'`), the largest the
-   setting gives;
-3. twice as tall as that, as a size written into the note
-   (`condition '{"embedHeight": 96}'` at 16 px text, where 200% is 48 pixels).
-
-The third is a size no setting reaches. It shows what a larger Symbol size would
-give, if readers can tell the pair apart there and not at 200%. If the pair is
-plainly lost to your own eye even at the third, add `{"embedHeight": 144}`.
-
-**Rescues.** Then pick two failures at most, each of a different kind: the ones
-that matter most to someone writing in this script. For each, try the one change
-that should rescue it. Change one thing at a time, and keep the failed copy
-beside the rescued one. If a failure fits two kinds, try showing it differently
-before drawing it again.
+Pick two failures at most, each of a different kind: the ones that matter most
+to someone writing in this script. For each, try the one change that should
+rescue it. Change one thing at a time, and keep the failed copy beside the
+rescued one. If a failure fits two kinds, try showing it differently before
+drawing it again. If nothing failed, or none of these fits what did, say so and
+go on: a rescue is not owed.
 
 - **A gap closed, strokes merged, or the weight is wrong.** Draw it again with
-  the brush size that fits, or with a shape tool.
+  the brush size that fits, or with a shape tool. If the thinnest brush is
+  already too thick for the gap at that size, drawing again mends nothing: the
+  rescue is to show it larger, as below.
 - **The hand could not place a stroke.** Draw it again with the grid on and
   Shift, and once with the grid off, at the same size.
 - **Every feature is there in the drawing and lost at text size.** Keep the copy
@@ -530,15 +719,21 @@ before drawing it again.
 - **A symbol of separate parts no longer looks like one symbol.** Draw it again
   with its parts closer together and its proportions otherwise kept. Say by how
   much the copy now departs from the source.
+- **Neighbours crowd in a run.** The space between two symbols is no wider than
+  a gap inside one, so a run reads as one long shape, or as more symbols than it
+  holds. Type a space between them and capture the run again. No drawing mends
+  this, since the space around a symbol is not drawn: report it as a finding,
+  with both captures' distances.
 
 A rescue that needs one of step 3's settings changed for one symbol (Grid size,
 the starting brush, Symbol size) says so: the script's settings did not fit that
 symbol, and that is the finding.
 
 Record, for each: the failure, the change, and whether each contract feature is
-now kept, in the drawing and at text size. Put the conditions back afterwards.
+now kept, in the drawing and at text size. A rescue that mends one feature and
+loses another is recorded as both. Put the conditions back afterwards.
 
-## 9. Write packets for readers
+## 9. Write packets for readers, at the script's size and larger
 
 A packet is a folder for one fresh reader: a capture of a note, sheets of
 numbered candidates, and instructions, with nothing in it that gives away the
@@ -547,24 +742,25 @@ answers. Write these:
 - the `letter` copies of all three pairs, at 16 px text and the script's Symbol
   size;
 - the `line` copies of all three pairs, the same way;
-- the `line` copies of the most detailed pair at each further size of step 8's
-  ladder;
+- the `line` copies again at each larger size of the ladder in part 5;
 - one rescued condition, if you rescued anything.
 
 One reader sees one packet, so a symbol's two sizes never share a packet.
 
 1. **Plan the sets** in `<out>/reading-plan.json`: one set for each pair. A set
    holds the pair, two to four of their nearest look-alikes from the folder as
-   distractors on the sheet, one symbol that is on no sheet and is clearly
-   unlike the candidates (`"absent": true`; its right answer is 0; it must not
-   be among the distractors), and one clearly different shape that is on the
-   sheet (`clearControl`). Add a `control` line in a font's own script.
-   [TOOLS.md](TOOLS.md) gives every field. If you hid the names, `names.tsv`
-   beside the sheets maps the numbers to the files; open it now, not before.
+   distractors on the sheet, one symbol that is on none of the sets' sheets and
+   is clearly unlike the candidates (`"absent": true`; its right answer is 0),
+   and one clearly different shape that is on the sheet (`clearControl`). The
+   same absent symbol and the same clear shape may serve every set. Add a
+   `control` line in a font's own script. Name each picture by the number it has
+   on the contact sheets: if you hid the names, they then stay hidden, and
+   `names.tsv` is never opened. [TOOLS.md](TOOLS.md) gives every field.
 
    ```json
    {
      "examples": "/examples",
+     "sheets": "/out/sheets",
      "sizes": ["letter", "line"],
      "sets": [
        {
@@ -572,13 +768,13 @@ One reader sees one packet, so a symbol's two sizes never share a packet.
          "folder": ".",
          "kind": "many lines close together",
          "symbols": [
-           { "file": "first-of-pair.png" },
-           { "file": "second-of-pair.png" },
-           { "file": "unlike-and-off-the-sheet.png", "absent": true },
-           { "file": "clearly-different.png" }
+           { "sheet": 12 },
+           { "sheet": 31 },
+           { "sheet": 58, "absent": true },
+           { "sheet": 7 }
          ],
          "clearControl": 4,
-         "distractors": ["look-alike-1.png", "look-alike-2.png"],
+         "distractors": [{ "sheet": 14 }, { "sheet": 40 }],
          "line": { "count": 8, "seed": 7, "include": [3] }
        }
      ],
@@ -604,14 +800,29 @@ One reader sees one packet, so a symbol's two sizes never share a packet.
      --shots /out/ink-shots
    ```
 
-   The tool says for each whether the copy matches its picture, and whether it
-   had to switch **Light ink** to stop a large solid shape coming out as its own
-   negative. Look at each saved copy in `/out/ink-shots` before you use it, and
-   replace an item the tool reports as failed.
+   The tool prints, for each, `ok`, `corrected`, or `failed`, and writes the
+   details to `/out/prep/pictures/ink-report.jsonl`: whether the copy matches
+   its picture, and whether it had to switch **Light ink** to stop a large solid
+   shape coming out as its own negative. Look at each saved copy in
+   `/out/ink-shots` before you use it, and replace an item the tool reports as
+   failed. The copies look grey there: every saved symbol stores its ink as
+   grey, and a note paints it in the colour of its text.
 
-4. **Lay out, show, and photograph** each condition. `<out>/copies-letter.json`
-   maps each symbol of the key to the saved copy to show, such as
-   `{"A1": {"name": "a1-letter-2", "method": "hand", "size": "letter"}}`:
+4. **Lay out, show, and photograph** the two base conditions.
+   `<out>/copies-letter.json` maps every symbol of the key to the saved copy to
+   show: your best hand copy of each of the six, and the converted items under
+   the names the tool gave them.
+
+   ```json
+   {
+     "A1": { "name": "a1-letter-2", "method": "hand", "size": "letter" },
+     "A2": { "name": "a2-letter-1", "method": "hand", "size": "letter" },
+     "A3": { "name": "A3-letter", "method": "make-ink", "size": "letter" },
+     "A4": { "name": "A4-letter", "method": "make-ink", "size": "letter" }
+   }
+   ```
+
+   With three sets it has twelve entries. Then:
 
    ```sh
    node test/hand-copy/session.mjs run copy node reading/page.mjs \
@@ -623,25 +834,59 @@ One reader sees one packet, so a symbol's two sizes never share a packet.
      shoot /out/shots/read-letter
    ```
 
-   For a size of the ladder, set its condition before `shoot`, and reset it
-   after.
+   and the same with `copies-line.json` into `/out/shots/read-line`.
 
-5. **Seal a packet** for each capture, and make the scoring file, from the
-   repository's root:
+5. **The ladder.** Whatever you think of the copies, capture the `line` note at
+   two larger sizes as well. Leave the note of `layout-line.json` in front, set
+   the condition, and shoot:
+   - Symbol size 200%, the largest the setting gives:
+     `condition '{"symbolScale": 200}'`, into `/out/shots/read-line-200`;
+   - twice as tall as that, as a size written into the note:
+     `condition '{"embedHeight": 96}'` at 16 px text, where 200% is 48 pixels,
+     into `/out/shots/read-line-96`.
+
+   The second is a size no setting reaches. It shows what a larger Symbol size
+   would give, if readers can tell a pair apart there and not at 200%. If your
+   most detailed pair is plainly lost to your own eye even there, add
+   `{"embedHeight": 144}`. From 96 pixels a line of eight no longer fits the
+   note's width and breaks onto a second row; the capture records where. All
+   three pairs stand in each capture, so that the packets of the ladder differ
+   from the `line` packet in size alone. Reset the condition after the last.
+
+   A rescue of step 8 is a capture of its own, made the same way: a copies file
+   with the rescued copy in the failed one's place, or the rescue's condition.
+   The base captures keep the copy that failed.
+
+6. **Seal a packet** for each capture, from the repository's root. Name a
+   packet's folder by a number, never by what it shows, since its reader sees
+   the name:
 
    ```sh
    node test/hand-copy/reading/brief.mjs <out>/shots/read-letter.png \
      <out>/prep/sheets <out>/packets/1 --sealed \
      --layout <out>/shots/read-letter.layout.json
-   node test/hand-copy/reading/score.mjs init <out>/prep/key.json \
-     <out>/readers --condition letter=<out>/shots/read-letter
    ```
 
-6. **Readers.** If you can start fresh agents, give each one packet folder and
+   Then make the scoring file once, with every condition you captured:
+
+   ```sh
+   node test/hand-copy/reading/score.mjs init <out>/prep/key.json \
+     <out>/readers --condition letter=<out>/shots/read-letter \
+     --condition line=<out>/shots/read-line \
+     --condition line-200=<out>/shots/read-line-200 \
+     --condition line-96=<out>/shots/read-line-96
+   ```
+
+   A condition you capture later is added with `init --append`. Keep a list of
+   which packet number is which condition in `<out>/readers`, outside the
+   packets.
+
+7. **Readers.** If you can start fresh agents, give each one packet folder and
    nothing else, and score their answers as [EXTENSIONS.md](EXTENSIONS.md) says:
-   three readers a packet, and six for the packets of the ladder, whose sizes
-   are compared with each other. If you cannot, hand the packets over with your
-   report. Never answer a packet yourself.
+   three readers a packet, of more than one model where you can choose, and six
+   for the `line` packet and the packets of the ladder, whose sizes are compared
+   with each other. If you cannot, hand the packets over with your report. Never
+   answer a packet yourself.
 
 ## 10. Make each finding public-safe
 
@@ -667,18 +912,20 @@ Write `<out>/report.md` with these parts:
   and why, what setting them cost, each symbol that the script's settings did
   not fit, and what the grid comparison of step 4 showed.
 - **Costs**: for each symbol and size, attempts, strokes, shapes, undos, looks,
-  and the hand's time, with failed and unfinished attempts counted, and how many
-  attempts were `blind`.
+  and the hand's time, with failed and unfinished attempts counted; the clicks
+  and keys an attempt spent on setting up before it drew, and which attempts
+  began with Next; and how many attempts were `blind`.
 - **Drawing**: for each symbol and size, which contract features the first
   attempt and the best attempt kept, the size and the weight that came out
   against the example's, and what the change between attempts was.
 - **At text size**: which features were visible at 16 px and at 12 px, for
   `letter` and for `line`, and how the pairs looked side by side.
 - **Reuse**: what happened at each part of step 6.
-- **The ladder and the rescues**: the sizes shown, each failure, the change
-  tried, and the result as you saw it.
-- **Readers**: the packets written, what each shows, and the scores if readers
-  answered them, with the models' names.
+- **The rescues**: each failure, the change tried, and the result as you saw it,
+  or that none was owed.
+- **Readers**: the packets written, what each shows, the sizes of the ladder,
+  and the scores if readers answered them, for each model apart, with the
+  models' names.
 - **Findings**: each difficulty, classed as a defect (the editor does not do
   what its guide says), a usability problem (it does, and it got in the way), a
   documented limit (`docs/limits.md` or the guide says so; quote it), or

@@ -18,10 +18,14 @@ hand the packets over with your report; do not answer them yourself.
    report, no other packet. One reader sees one condition. A reader that sees a
    baseline and then its rescue, or a symbol at two sizes, learns from the
    first. Use three readers a packet, of more than one model if you can. For
-   packets whose scores you will compare with each other, such as the sizes of
-   the ladder in step 8, use six: two of each model.
+   packets whose scores you will compare with each other, such as the `line`
+   packet and the sizes of the ladder in step 9, use six: two of each model.
+   Give a reader the packet under a folder name that says nothing, such as a
+   random word, and keep the list of which is which to yourself.
 2. **Collect** each reader's answer, one JSON file a reader, in the answers
-   folder that `reading/score.mjs init` made for that condition.
+   folder that `reading/score.mjs init` made for that condition. Name the file
+   after the reader's model, such as `opus-1.json`, so that the scorer's table
+   of readers shows the models apart.
 3. **Score** them:
 
    ```sh
@@ -43,15 +47,29 @@ Read the result with care:
   each other. That is a finding about spacing, not a slip. Such a line cannot be
   scored place by place: the scorer reports it as miscounted for that reader and
   leaves it out of the totals.
+- A reader that gives fewer items than the line holds has skipped one, and that
+  is the reader's slip. In a trial 28 lines came back short, 22 of them from one
+  model, which returned seven for eight on every script it was shown. Report
+  such lines apart from those with too many.
 - Readers differ. The scorer's table of readers shows by how much: in a trial,
   two sets of three readers given the same packet scored 49 and 53 of 54. A
   difference between two packets that is no larger than the difference between
   readers of one packet is no difference.
+- Models differ more than readers of one model do. Over five scripts in a trial,
+  one model answered 98% of the places right, another 88%, and a third 72%, on
+  the same packets; the first told two pairs apart at 48 pixels that the others
+  needed 96 pixels or more for. So compare two packets within one model's
+  readers, report each model apart, and never set one model's answers to one
+  packet against another model's answers to the other.
+- Two symbols that mirror each other can be answered the wrong way round by a
+  model even at a large size: in a trial two models did so at 96 pixels, where a
+  third had every place right. That is the model's left and right, not the
+  copies'. The recipe takes no such pair; if a script leaves you no other, say
+  so beside its score.
 - Count by symbol, not by answer. Six slots showing two symbols are two results.
   Three readers of one model show how steady that model is, not how three people
   would do.
-- Use one model for a comparison, then a model of another maker on the case that
-  matters. Name the models in the report.
+- Name the models in the report.
 - A reader that picks the right candidate has told shapes apart with a sheet
   beside it. That is less than reading a script, and it is not a person.
 - Hold the readers' result against your own grade in step 7, and report where
