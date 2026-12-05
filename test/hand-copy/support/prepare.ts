@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { isRecord } from "./cdp.ts";
 import type { InkPolarity, pictureMask } from "./pixels.ts";
-import { sampleSlots } from "./random.ts";
+import { parseSample, sampleSlots } from "./random.ts";
 import type { ScoreKey } from "./score-input.ts";
 
 declare global {
@@ -101,27 +101,6 @@ const isInk = (value: unknown): value is InkPolarity =>
 
 const isNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
-
-/** A sample as a plan or a layout gives it, its items checked by `isItem`. */
-export function parseSample<T>(
-  value: unknown,
-  isItem: (item: unknown) => item is T,
-): { count: number; seed?: number; include?: T[] } {
-  const include: unknown = isRecord(value) ? value.include : undefined;
-  if (
-    !isRecord(value) ||
-    !isNumber(value.count) ||
-    !isOptional(value.seed, isNumber) ||
-    (include !== undefined &&
-      !(Array.isArray(include) && include.every(isItem)))
-  )
-    throw new Error("Invalid sample count, seed, or required slots");
-  return {
-    count: value.count,
-    ...(value.seed === undefined ? {} : { seed: value.seed }),
-    ...(Array.isArray(include) ? { include: include.filter(isItem) } : {}),
-  };
-}
 
 function parseReference(value: unknown, set: string): Reference {
   if (typeof value === "string") return value;

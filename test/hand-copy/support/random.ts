@@ -38,6 +38,31 @@ export interface SampleOptions<T> {
   include?: readonly T[];
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** A sample as a plan or a layout gives it, its items checked by `isItem`. */
+export function parseSample<T>(
+  value: unknown,
+  isItem: (item: unknown) => item is T,
+): SampleOptions<T> {
+  const include: unknown = isRecord(value) ? value.include : undefined;
+  if (
+    !isRecord(value) ||
+    typeof value.count !== "number" ||
+    (value.seed !== undefined && typeof value.seed !== "number") ||
+    (include !== undefined &&
+      !(Array.isArray(include) && include.every(isItem)))
+  )
+    throw new Error("Invalid sample count, seed, or required slots");
+  return {
+    count: value.count,
+    ...(value.seed === undefined ? {} : { seed: value.seed }),
+    ...(Array.isArray(include) ? { include: include.filter(isItem) } : {}),
+  };
+}
+
 /** What a layout or a plan lists: data that JSON can hold. */
 type Listed = string | number | boolean | object | null;
 

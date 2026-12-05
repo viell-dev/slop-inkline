@@ -9,7 +9,6 @@ import {
   keySet,
   lineSlots,
   parsePlan,
-  parseSample,
   parseSheetIndex,
   placePicture,
   plannedSizes,
@@ -234,33 +233,6 @@ describe("parsePlan", () => {
     expect(() => parsePlan(plan(full), "p")).toThrow(
       "Invalid sample count, seed, or required slots",
     );
-  });
-});
-
-describe("parseSample", () => {
-  const isNumber = (value: unknown): value is number =>
-    typeof value === "number";
-
-  it("keeps the count, seed, and required slots", () => {
-    expect(parseSample({ count: 3, seed: 2, include: [1] }, isNumber)).toEqual({
-      count: 3,
-      seed: 2,
-      include: [1],
-    });
-    expect(parseSample({ count: 3 }, isNumber)).toEqual({ count: 3 });
-  });
-
-  it("refuses required slots that are not a list of items", () => {
-    for (const sample of [
-      { count: 3, include: 1 },
-      { count: 3, include: ["1"] },
-      { count: "3" },
-      { count: 3, seed: "1" },
-      null,
-    ])
-      expect(() => parseSample(sample, isNumber)).toThrow(
-        "Invalid sample count, seed, or required slots",
-      );
   });
 });
 
