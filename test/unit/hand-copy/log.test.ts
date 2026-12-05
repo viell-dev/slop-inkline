@@ -66,6 +66,33 @@ describe("observeGesture", () => {
     expect(observeGesture(click, before, before, undefined).strokes).toBe(0);
   });
 
+  it("counts a drag that drew, with the pen or the eraser, and not one that drew nothing", () => {
+    const drag: Action = {
+      stroke: [
+        [10, 10],
+        [40, 10],
+      ],
+    };
+    const before = state({ count: 1, drawing: "one stroke" });
+    const after = state({ count: 2, drawing: "two strokes" });
+    expect(observeGesture(drag, before, after, undefined).strokes).toBe(1);
+    // With Move on, the drag pans and the drawing stays as it was.
+    expect(observeGesture(drag, before, before, undefined).strokes).toBe(0);
+    // Begun off the drawing.
+    expect(
+      observeGesture(drag, state({ surface: false }), after, undefined).strokes,
+    ).toBe(0);
+    // With a shape tool, a drag places the shape.
+    expect(
+      observeGesture(
+        drag,
+        state({ shape: "ellipse" }),
+        state({ shape: "ellipse", count: 1, drawing: "an ellipse" }),
+        undefined,
+      ),
+    ).toMatchObject({ strokes: 0, shapes: 1 });
+  });
+
   it("counts no dot for a click that cannot draw", () => {
     const after = state({ count: 1, drawing: "changed" });
     // Off the drawing, as on a button.

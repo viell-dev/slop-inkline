@@ -151,7 +151,7 @@ export function finishedShape(
 
 /** What one observation of the editor found the input to have done. */
 export interface Gesture {
-  /** Strokes drawn: a clicked dot, or a tap of the eraser. */
+  /** Strokes drawn, with the pen or the eraser: dragged, or a clicked dot. */
   strokes: number;
   /** Shapes finished. */
   shapes: number;
@@ -163,11 +163,12 @@ export interface Gesture {
 
 /**
  * What input did, from the editor's states before and after it: after each
- * press of a click, and after any other input. A press on the drawing with
- * no shape tool chosen draws a dot, as a stroke does, so it counts as one
- * when it changed the strokes. The eraser's tap is a stroke of the eraser's,
- * which the editor adds wherever it lands, on ink or on bare ground. A press
- * that could not draw, as with Move on, changes nothing and does not count.
+ * press of a click, and after any other input. A drag on the drawing with no
+ * shape tool chosen draws a stroke, and a press there a dot, so each counts
+ * as a stroke when it changed the strokes. The eraser's is a stroke too,
+ * which the editor adds wherever it goes, over ink or bare ground. A press
+ * or a drag that could not draw, as with Move on, changes nothing and does
+ * not count, and neither does one where no editor is open.
  */
 export function observeGesture(
   action: Action,
@@ -175,22 +176,18 @@ export function observeGesture(
   after: EditorState | null,
   polygon: string | undefined,
 ): Gesture {
-  let strokes = 0;
-  let editorClosed = false;
-  if ("click" in action) {
-    if (
-      !before.shape &&
-      before.surface &&
-      after !== null &&
-      after.drawing !== before.drawing
-    )
-      strokes++;
-    editorClosed =
-      before.closeButton || after === null || after.id !== before.id;
-  }
+  const drew =
+    ("click" in action || "stroke" in action) &&
+    !before.shape &&
+    before.surface &&
+    after !== null &&
+    after.drawing !== before.drawing;
+  const editorClosed =
+    "click" in action &&
+    (before.closeButton || after === null || after.id !== before.id);
   const result = finishedShape(action, before, after, polygon);
   return {
-    strokes,
+    strokes: Number(drew),
     shapes: Number(result.finished),
     editorClosed,
     polygon: result.polygon,

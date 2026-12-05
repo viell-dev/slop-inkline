@@ -228,6 +228,12 @@ export class Page {
   }
 }
 
+/**
+ * A window's protocol and the code run in its page: all that most tools need
+ * of a {@link Page}, and what a test can stand in for.
+ */
+export type PageCalls = Pick<Page, "send" | "evaluate">;
+
 /** What `waitFor` waits for. */
 export type ScreenName = "editor" | "note";
 
@@ -363,7 +369,7 @@ export function isScreenName(value: unknown): value is ScreenName {
 
 /** Waits for a screen to come up and hold still for 120 ms. */
 export async function waitForScreen(
-  page: Page,
+  page: PageCalls,
   target: unknown,
   timeout: unknown = 5000,
 ): Promise<Screen> {

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   Hand,
+  HandRun,
   parseKey,
   parseState,
   waypoints,
-  type HandPage,
+  type RunPage,
 } from "../../hand-copy/support/hand.ts";
+import type { EditorState } from "../../hand-copy/support/log.ts";
 import { seededRandom } from "../../hand-copy/support/random.ts";
 
 describe("parseKey", () => {
@@ -179,20 +181,22 @@ describe("waypoints", () => {
   });
 });
 
-describe("Hand", () => {
-  /** A page that keeps what the hand sends it. */
-  function recorder() {
-    const sent: { method: string; params: object | undefined }[] = [];
-    const page: HandPage = {
-      send: (method, params) => {
-        sent.push({ method, params });
-        return Promise.resolve(undefined);
-      },
-      evaluate: () => Promise.reject(new Error("no page in this test")),
-    };
-    return { page, sent };
-  }
+/** A page that keeps what the hand sends it. */
+function recorder() {
+  const sent: { method: string; params: object | undefined }[] = [];
+  const page: RunPage = {
+    send: (method, params) => {
+      sent.push({ method, params });
+      return Promise.resolve(undefined);
+    },
+    evaluate: () => Promise.reject(new Error("no page in this test")),
+    exists: () => Promise.resolve(true),
+    close: () => undefined,
+  };
+  return { page, sent };
+}
 
+describe("Hand", () => {
   it("holds Shift for the points it is given for, and reaches each of them", async () => {
     const { page, sent } = recorder();
     const hand = new Hand(page);
@@ -222,5 +226,69 @@ describe("Hand", () => {
     );
     expect(press).toBeGreaterThan(-1);
     expect(hand.state.at).toEqual([14, 14]);
+  });
+});
+
+describe("HandRun", () => {
+  const drag = {
+    stroke: [
+      [10, 10],
+      [30, 10],
+    ],
+  };
+  const open: EditorState = {
+    id: "d1",
+    count: 1,
+    drawing: "one stroke",
+    polygon: null,
+    path: false,
+    surface: true,
+    closeButton: false,
+  };
+
+  /** Logs one drag, with the editor in each of `states` as it is read. */
+  async function logged(states: readonly (EditorState | null)[]) {
+    let read = 0;
+    const run = new HandRun(recorder().page, null, () =>
+      Promise.resolve(states[read++] ?? null),
+    );
+    await run.perform([{ label: "a1" }, drag]);
+    expect(read).toBe(2);
+    const [record] = run.finish();
+    return record?.actions.at(-1);
+  }
+
+  it("logs a drag that changed the drawing as a stroke", async () => {
+    const drawn = { ...open, count: 2, drawing: "two strokes" };
+    expect(await logged([open, drawn])).toMatchObject({
+      strokes: 1,
+      shapes: 0,
+    });
+  });
+
+  it("logs no stroke for a drag that drew nothing", async () => {
+    // As with Move on, which pans the picture under the drawing.
+    expect(await logged([open, open])).toMatchObject({ strokes: 0, shapes: 0 });
+    // Off the drawing, as on a slider of the editor's.
+    expect(
+      await logged([
+        { ...open, surface: false },
+        { ...open, surface: false },
+      ]),
+    ).toMatchObject({ strokes: 0, shapes: 0 });
+  });
+
+  it("logs no stroke for a drag with no editor open", async () => {
+    let read = 0;
+    const run = new HandRun(recorder().page, null, () => {
+      read++;
+      return Promise.resolve(null);
+    });
+    await run.perform([drag]);
+    expect(read).toBe(1);
+    expect(run.finish()[0]?.actions[0]).toMatchObject({
+      strokes: 0,
+      shapes: 0,
+    });
   });
 });

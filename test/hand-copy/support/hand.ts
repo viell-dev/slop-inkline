@@ -14,7 +14,7 @@ import {
   type Point,
   type Pointer,
 } from "./actions.ts";
-import { Page, waitForScreen } from "./cdp.ts";
+import { Page, waitForScreen, type PageCalls } from "./cdp.ts";
 import { isRecord } from "./json.ts";
 import {
   editorGestureState,
@@ -227,23 +227,20 @@ export function waypoints(
   return way;
 }
 
-/** What the hand needs of a window: the protocol, and code run in the page. */
-export type HandPage = Pick<Page, "send" | "evaluate">;
-
 export class Hand {
-  #page: HandPage;
+  #page: PageCalls;
   #at: Point = [0, 0];
   #modifiers = 0;
   #speed = 600;
   #wobble = 0;
   #random: SeededRandom = seededRandom(1);
 
-  constructor(page: HandPage) {
+  constructor(page: PageCalls) {
     this.#page = page;
   }
 
   /** Sends what follows to another window's page. */
-  use(page: HandPage): void {
+  use(page: PageCalls): void {
     this.#page = page;
   }
 
@@ -580,7 +577,7 @@ export interface CaptureOptions {
  * brush's circle and moves it.
  */
 export async function capture(
-  page: Page,
+  page: PageCalls,
   { clip, scale = 1, step }: CaptureOptions = {},
 ): Promise<string> {
   const reply = await page.send("Page.captureScreenshot", { format: "png" });
@@ -603,7 +600,7 @@ export interface Shot {
 
 /** Writes a screenshot, or with `look`, a ruled one, to its file. */
 export async function shot(
-  page: Page,
+  page: PageCalls,
   {
     shot,
     look,
@@ -678,7 +675,7 @@ export async function readState(): Promise<SavedState | null> {
 }
 
 /** Moves the pointer at once, and keeps where it is for the hand. */
-export async function movePointer(page: Page, at: Point): Promise<void> {
+export async function movePointer(page: PageCalls, at: Point): Promise<void> {
   const state = await readState();
   const hand = new Hand(page);
   await page.send("Input.dispatchMouseEvent", {
@@ -697,13 +694,26 @@ interface WindowResult {
   closed?: string;
 }
 
+/** What a run needs of a window, beyond the hand's own needs of it. */
+export type RunPage = PageCalls & Pick<Page, "exists" | "close">;
+
+/** Reads the editor's state in a window, with what is under a point. */
+export type EditorReader = (
+  page: RunPage,
+  at: Point | undefined,
+) => Promise<EditorState | null>;
+
+const readEditor: EditorReader = (page, at) =>
+  page.evaluate(editorGestureState, at);
+
 /**
  * One run of the hand: carries out actions in order, in the main window or
  * the one a `window` action chose, and records what they did for the log.
- * `page` is the window in use, which the caller closes at the end.
+ * `page` is the window in use, which the caller closes at the end. The
+ * editor's state is read with `editor`, which a test replaces.
  */
 export class HandRun {
-  page: Page;
+  page: RunPage;
   readonly hand: Hand;
   readonly recorder: Recorder;
   readonly results: unknown[] = [];
@@ -711,9 +721,15 @@ export class HandRun {
   polygon: string | undefined;
   /** The title the hand's window starts with, or null for the main window. */
   #windowTitle: string | null = null;
+  #editor: EditorReader;
 
-  constructor(page: Page, state: SavedState | null) {
+  constructor(
+    page: RunPage,
+    state: SavedState | null,
+    editor: EditorReader = readEditor,
+  ) {
     this.page = page;
+    this.#editor = editor;
     this.hand = new Hand(page);
     if (state) this.hand.restore(state);
     this.recorder = new Recorder(
@@ -816,21 +832,15 @@ export class HandRun {
       const at = pointer === "here" ? hand.state.at : pointer;
       let before: EditorState | null =
         input && this.#windowTitle === null
-          ? await this.page.evaluate(editorGestureState, at)
+          ? await this.#editor(this.page, at)
           : null;
       // What the input drew, which each look at the editor adds to.
-      const drawn = {
-        strokes: Number(
-          "stroke" in action && (!before || (!before.shape && before.surface)),
-        ),
-        shapes: 0,
-        editorClosed: false,
-      };
+      const drawn = { strokes: 0, shapes: 0, editorClosed: false };
       // A click on the drawing places ink; one elsewhere sets something up.
       const onDrawing = "click" in action && Boolean(before?.surface);
       const observe = async () => {
         if (!before) return;
-        const after = await this.page.evaluate(editorGestureState, at);
+        const after = await this.#editor(this.page, at);
         const gesture = observeGesture(action, before, after, this.polygon);
         drawn.strokes += gesture.strokes;
         drawn.shapes += gesture.shapes;
