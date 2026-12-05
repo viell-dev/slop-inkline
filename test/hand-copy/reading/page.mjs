@@ -44,6 +44,8 @@ const flag = (name, fallback) => {
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const layoutFile = "/tmp/hand-reading-layout.json";
 const startFile = "/tmp/hand-reading-start.json";
+const readingView =
+  "The note is in Reading view. Use page.mjs edit to return to Live Preview.";
 
 async function readJson(file, fallback) {
   try {
@@ -401,8 +403,14 @@ const locate = (layout) => {
     }
     // Font characters standing in for symbols, as in the control line.
     const characters = [];
+    const textRows = [];
     const all = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
     for (let node = all.nextNode(); node; node = all.nextNode()) {
+      const row = document.createRange();
+      row.selectNodeContents(node);
+      for (const rect of row.getClientRects()) {
+        if (rect.width > 0) textRows.push(rect.bottom);
+      }
       for (let at = 0; at < node.data.length; at++) {
         if (/[᐀-ᙿ]/u.test(node.data[at])) {
           const range = document.createRange();
@@ -453,6 +461,7 @@ const locate = (layout) => {
       ascent: capital.fontBoundingBoxAscent,
       descent: capital.fontBoundingBoxDescent,
       code,
+      textWrap: Math.max(...textRows) - Math.min(...textRows) > 2,
       characters,
       symbols,
     };
@@ -578,6 +587,7 @@ try {
     await rememberStart();
     console.log(await saveLayout(layout));
     await settle(1000);
+    console.log(readingView);
   } else if (command === "edit") {
     const file = argument ?? "Welcome.md";
     if (await call(openForEdit, file)) await new Hand(page).key("Enter");
@@ -766,6 +776,7 @@ try {
         );
       }
       let next = 0;
+      const wraps = [];
       const lines = where.lines.map((line) => {
         const lineHeight = line.lineHeight * where.dpr;
         const metrics = (result, baseline, boxHeight = lineHeight) =>
@@ -838,30 +849,34 @@ try {
             },
           };
         });
-        if (line.type === "run") {
-          out.neighbours = out.symbols.slice(1).map((next, i) => {
-            const previous = out.symbols[i];
-            const wraps =
+        const items = out.symbols.length ? out.symbols : out.characters;
+        const pairs = items.slice(1).map((next, i) => {
+          const previous = items[i];
+          return {
+            from: i + 1,
+            to: i + 2,
+            wraps:
               Math.abs(previous.guides.baseline - next.guides.baseline) >
-              2 * where.dpr;
-            return {
-              from: previous.slot,
-              to: next.slot,
-              wraps,
-              gap:
-                wraps || !previous.inkBox || !next.inkBox
-                  ? null
-                  : next.inkBox.left - previous.inkBox.right,
-            };
-          });
-        }
+              2 * where.dpr,
+            gap:
+              !previous.inkBox || !next.inkBox
+                ? null
+                : next.inkBox.left - previous.inkBox.right,
+          };
+        });
+        const wrappedPairs = pairs.filter((pair) => pair.wraps);
+        out.wrapped = line.textWrap || wrappedPairs.length > 0;
+        for (const { from, to } of wrappedPairs)
+          wraps.push({ line: line.label, from, to });
+        if (line.textWrap && !wrappedPairs.length)
+          wraps.push({ line: line.label, from: null, to: null });
+        if (line.type === "run")
+          out.neighbours = pairs.map((pair) => ({
+            ...pair,
+            gap: pair.wraps ? null : pair.gap,
+          }));
         return out;
       });
-      const wraps = lines.flatMap((line) =>
-        (line.neighbours ?? [])
-          .filter((pair) => pair.wraps)
-          .map(({ from, to }) => ({ line: line.label, from, to })),
-      );
       const resolved = {
         ...layout,
         condition,
@@ -901,11 +916,14 @@ try {
       );
       for (const wrap of wraps)
         console.log(
-          `Run line ${wrap.line} wrapped between items ${wrap.from} and ${wrap.to} (new row at item ${wrap.to}).`,
+          wrap.to === null
+            ? `Line ${wrap.line} wrapped without a break between items.`
+            : `Line ${wrap.line} wrapped between items ${wrap.from} and ${wrap.to} (new row at item ${wrap.to}).`,
         );
     } finally {
       if (overridden) await page.send("Emulation.clearDeviceMetricsOverride");
     }
+    console.log(readingView);
   } else {
     console.error("usage: node page.mjs layout|note|edit|condition|shoot …");
     process.exitCode = 2;

@@ -18,38 +18,76 @@
 //   summary.md     per condition: the symbols read, the controls read, and
 //                  how far readers agree; per set and condition; and which
 //                  measurements tell the misread symbols from the read ones
-// Both name the examples' files, from the key: keep them private.
+// Both contain answers from the key: keep them private.
 
-import { readdir, readFile, mkdir, writeFile } from "node:fs/promises";
+import {
+  readdir,
+  readFile,
+  mkdir,
+  mkdtemp,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
+import { parseArgs } from "node:util";
 
-const [runFile, out, ...args] = process.argv.slice(2);
+const [runFile, out] = process.argv.slice(2);
 if (runFile === "init") {
-  const [dir, ...flags] = args;
-  if (!out || !dir || flags.length < 2 || flags.length % 2 !== 0)
+  const {
+    positionals,
+    values: { append, condition: specs },
+  } = parseArgs({
+    args: process.argv.slice(3),
+    allowPositionals: true,
+    options: {
+      append: { type: "boolean" },
+      condition: { type: "string", multiple: true },
+    },
+  });
+  const [keyFile, dir] = positionals;
+  if (positionals.length !== 2 || !specs?.length)
     throw new Error(
-      "Usage: node score.mjs init <key.json> <dir> --condition <name>=<shot prefix> [...]",
+      "Usage: node score.mjs init [--append] <key.json> <dir> --condition <name>=<shot prefix> [...]",
     );
-  JSON.parse(await readFile(out, "utf8"));
-  const names = new Set();
+  const file = path.join(dir, "run.json");
+  const existing = await readFile(file, "utf8").catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+    return undefined;
+  });
+  const exists = new Error(
+    "run.json already exists; use init --append to add conditions",
+  );
+  if (existing !== undefined && !append) throw exists;
+  if (existing === undefined && append)
+    throw new Error("init --append needs an existing run.json");
+  JSON.parse(await readFile(keyFile, "utf8"));
+  const run = existing === undefined ? null : JSON.parse(existing);
+  if (
+    run &&
+    path.relative(path.resolve(dir, run.key), path.resolve(keyFile)) !== ""
+  )
+    throw new Error(
+      "init --append needs the same key as the existing run.json",
+    );
+  const names = new Set(run?.conditions.map(({ name }) => name.toLowerCase()));
   const relative = (file) =>
     path
       .relative(path.resolve(dir), path.resolve(file))
       .split(path.sep)
       .join("/");
   const conditions = [];
-  for (let at = 0; at < flags.length; at += 2) {
-    const equals = flags[at + 1].indexOf("=");
-    const name = flags[at + 1].slice(0, equals);
-    const shot = flags[at + 1].slice(equals + 1);
+  for (const spec of specs) {
+    const equals = spec.indexOf("=");
+    const name = spec.slice(0, equals);
+    const shot = spec.slice(equals + 1);
     if (
-      flags[at] !== "--condition" ||
       equals < 1 ||
       !/^[a-z0-9][a-z0-9_-]*$/i.test(name) ||
       !shot ||
       names.has(name.toLowerCase())
     )
-      throw new Error(`Invalid or repeated --condition: ${flags[at + 1]}`);
+      throw new Error(`Invalid or repeated --condition: ${spec}`);
     names.add(name.toLowerCase());
     conditions.push({
       name,
@@ -63,12 +101,28 @@ if (runFile === "init") {
     if ((await readdir(folder)).length !== 0)
       throw new Error(`Answers folder is in use: ${folder}`);
   }
-  const file = path.join(dir, "run.json");
-  await writeFile(
-    file,
-    JSON.stringify({ key: relative(out), conditions }, null, 2) + "\n",
-    { flag: "wx" },
-  );
+  if (run) {
+    run.conditions.push(...conditions);
+    const staging = await mkdtemp(path.join(dir, ".score-"));
+    try {
+      const replacement = path.join(staging, "run.json");
+      await writeFile(replacement, JSON.stringify(run, null, 2) + "\n");
+      await rename(replacement, file);
+    } finally {
+      await rm(staging, { recursive: true, force: true });
+    }
+  } else {
+    await writeFile(
+      file,
+      JSON.stringify({ key: relative(keyFile), conditions }, null, 2) + "\n",
+      {
+        flag: "wx",
+      },
+    ).catch((error) => {
+      if (error.code === "EEXIST") throw exists;
+      throw error;
+    });
+  }
   console.log(file);
   process.exit(0);
 }
@@ -225,6 +279,7 @@ for (const condition of run.conditions) {
         label,
         items.length,
         actual,
+        actual > items.length ? "more" : "fewer",
       ]);
       summary.miscounted++;
       summary.byReader[i].miscounted++;
@@ -311,6 +366,7 @@ for (const condition of run.conditions) {
         set === undefined
           ? "control"
           : (set.symbols[truthId]?.kind ?? set.kind);
+      const source = set?.symbols[truthId];
       rows.push({
         condition: condition.name,
         line: label,
@@ -319,7 +375,13 @@ for (const condition of run.conditions) {
         symbol: measured.name,
         method: measured.method,
         size: measured.size,
-        file: set === undefined ? truthId : set.symbols[truthId]?.file,
+        file:
+          set === undefined
+            ? truthId
+            : (source?.file ??
+              (source?.sheet === undefined
+                ? undefined
+                : `sheet:${source.sheet}`)),
         kind,
         truth,
         role: absent
@@ -556,7 +618,14 @@ const lines = [
   "## Items counted",
   "",
   ...table(
-    ["Condition", "Reader", "Line", "Items shown", "Answers given"],
+    [
+      "Condition",
+      "Reader",
+      "Line",
+      "Items shown",
+      "Answers given",
+      "Count difference",
+    ],
     itemCounts,
   ),
   ...(itemCounts.length
