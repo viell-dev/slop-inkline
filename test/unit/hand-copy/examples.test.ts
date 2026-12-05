@@ -3,6 +3,7 @@ import {
   exampleIndex,
   exampleNumber,
   exampleOptions,
+  readmeLine,
   selectExamples,
 } from "../../hand-copy/support/examples.ts";
 
@@ -147,5 +148,17 @@ describe("exampleIndex", () => {
       index: "number\twidth\theight\n01\t30\t40\n",
       names: "number\tfile\n01\ta.png\n",
     });
+  });
+});
+
+describe("readmeLine", () => {
+  it("names the folder's README, and says when it has none", () => {
+    expect(readmeLine(["a.png", "ReadMe.md", "b.png"])).toBe(
+      "The folder has a ReadMe.md: it may say how the pictures are meant to be seen.",
+    );
+    expect(readmeLine(["README"])).toContain("has a README:");
+    expect(readmeLine(["a.png", "readme-old.png", "notes.txt"])).toBe(
+      "The folder has no README.",
+    );
   });
 });

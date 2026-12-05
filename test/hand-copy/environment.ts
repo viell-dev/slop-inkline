@@ -4,7 +4,7 @@
 // it in the session and adds what the host knows.
 
 import { parseArgs } from "node:util";
-import { Page, windowStatus } from "./support/cdp.ts";
+import { Page, windowAdvice, windowStatus } from "./support/cdp.ts";
 import {
   fileHashes,
   pageRecord,
@@ -20,7 +20,7 @@ const page = await Page.open();
 try {
   const { dir, selector, ...record } = await page.evaluate(pageRecord);
   const status = await windowStatus(page);
-  for (const warning of status.warnings) console.error(`Warning: ${warning}`);
+  for (const line of windowAdvice(status.warnings)) console.error(line);
   if (!record.obsidian.version || !record.obsidian.electron)
     throw new Error(
       "Could not read the running Obsidian and Electron versions",

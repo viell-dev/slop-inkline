@@ -124,6 +124,17 @@ export function selectExamples(
     .map(({ file }) => file);
 }
 
+/**
+ * What the command says of the folder's notes: a README can say how the
+ * pictures are meant to be seen, and a folder need not have one.
+ */
+export function readmeLine(files: readonly string[]): string {
+  const readme = files.find((file) => /^readme(?:\.\w+)?$/i.test(file));
+  return readme === undefined
+    ? "The folder has no README."
+    : `The folder has a ${readme}: it may say how the pictures are meant to be seen.`;
+}
+
 /** The number a picture is known by, with as many digits as the last's. */
 export function exampleNumber(at: number, total: number): string {
   return String(at + 1).padStart(Math.max(2, String(total).length), "0");

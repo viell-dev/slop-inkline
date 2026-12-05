@@ -130,14 +130,17 @@ node test/hand-copy/session.ts clock copy
 It prints the minutes since the session came up and the minutes left of an hour,
 and names the files that the steps leave and your output folder does not hold
 yet, each with its step. The hour is a limit, and no reason to stop early: a run
-that looks after every command draws its twelve copies in about a quarter of an
-hour, and is done in half an hour to an hour. Go on while the clock leaves time.
-When the hour is up, stop adding conditions, and report what you did not get to.
-Time is a reason to leave a step out only when the clock gives it: run the clock
-before you leave one out, and put its line beside that step in the report. A run
-that has done every step is finished, however much of the hour is left.
+that looks after every command can draw its twelve copies in a quarter of an
+hour and be done in half an hour, and a slower one uses the whole hour. Go on
+while the clock leaves time. When the hour is up, stop adding conditions, and
+report what you did not get to. Time is a reason to leave a step out only when
+the clock gives it: run the clock before you leave one out, and put its line
+beside that step in the report. A run that has done every step is finished,
+however much of the hour is left.
 
-Open the note you will draw into:
+Open the note you will draw into, once the environment record is written. The
+record reads the note that is open, so the two commands run one after the other
+and never at the same time:
 
 ```sh
 node test/hand-copy/session.ts run copy node reading/page.ts edit
@@ -160,16 +163,19 @@ node test/hand-copy/session.ts examples copy . sheets
 
 For a large folder, add `--sample <n>` to take that many pictures spread evenly
 over it, or `--match <regex>` to take a part of it, and say in the report which;
-"most detailed" and "nearest" below then mean among the pictures you took. If
-the pictures' file names say what the symbols mean, add `--hide-names`: the
-sheets and the tools then show numbers only, in an order that says nothing of
-the files', so that you choose by shape and not by meaning. For pictures drawn
-in pixels, add `--pixelated`. Look at the sheets, and read a README in the
-folder if there is one: it may say how the pictures are meant to be seen. If you
-hid the names, read it for that, and do not look up in it what a picture means.
-Many are light shapes on nothing, and some are shapes cut out of a solid block.
-For a script cut out of a block, the block is the symbol: you will draw the
-block and cut its channels out of it, unless the folder's notes say otherwise.
+"most detailed" and "nearest" below then mean among the pictures you took. Add
+`--hide-names` unless you were told that the file names say nothing of what the
+symbols mean: the sheets and the tools then show numbers only, in an order that
+says nothing of the files', so that you choose by shape and not by meaning. For
+pictures drawn in pixels with hard edges, add `--pixelated`, which enlarges them
+without smoothing; leave it out where the edges are soft, and for a folder that
+mixes the two. Look at the sheets. The command says whether the folder has a
+README, and names it: read one if it is there, since it may say how the pictures
+are meant to be seen. If you hid the names, read it for that, and do not look up
+in it what a picture means. Many are light shapes on nothing, and some are
+shapes cut out of a solid block. For a script cut out of a block, the block is
+the symbol: you will draw the block and cut its channels out of it, unless the
+folder's notes say otherwise.
 
 Choose **three pairs of near look-alikes**: two symbols that a reader could
 confuse. [TOOLS.md](TOOLS.md) gives the `reading/prepare.ts similar` command
@@ -319,7 +325,9 @@ the same.
      the weight in your contracts, so the brush whose number is nearest draws
      lines about as thick as the example's. The two sizes seldom want the same
      brush, since a `line` copy is nearly twice as tall: set the brush of the
-     size you will draw most, and change it in the editor for the other.
+     size you will draw most, and change it in the editor for the other. The
+     weight of a solid block chooses no brush: such a script is drawn with
+     filled shapes, which want the thinnest brush at both sizes, as step 4 says.
    - **Grid size**: how many cells span the x-height, from 2 to 10. More cells
      suit a script of many small parts.
    - **Guides**: which of the font's lines show. The grid's rows pass through
@@ -339,10 +347,13 @@ the same.
    opens its settings in a window of their own, so begin each command that acts
    there with `{ "window": "Settings" }`, which waits for that window;
    coordinates and looks are then that window's. While it is open, each of the
-   two windows has half the screen's height, so its lists need scrolling. In the
-   list on the left, scroll to the heading **Community plugins** and click
-   **Inkline** under it. Change each setting, looking before each click and
-   after each change.
+   two windows has half the screen's height, so its lists need scrolling. The
+   list on the left scrolls apart from the settings beside it: roll the wheel
+   with the pointer over that list until the heading **Community plugins**
+   shows, and click **Inkline** under it. Change each setting, looking before
+   each click and after each change. A command that ends in the main window
+   while the settings are open warns that another window is open, which is as it
+   should be until you close them.
    - A list of choices, such as Brush size, opens on a click and is then worked
      with the arrow keys and `Enter`. The open list does not show in a look, and
      a click on one of its choices does not reach it. Look at the control's
@@ -353,8 +364,11 @@ the same.
 
    Close the settings with the close button at the top right corner of that
    window, since `Escape` can leave it open. The result of that command says
-   that the hand is back in the main window, and how large the window is. Then
-   record the build's settings again:
+   that the hand is back in the main window, and how large the window is. A
+   warning after it that names a window still open means that a click opened
+   another one, such as Help. Begin a command with
+   `{ "window": "<the start of the title the warning gives>" }`, look, and close
+   that window by its own close button. Then record the build's settings again:
 
    ```sh
    node test/hand-copy/session.ts env copy --out <out>/environment-fitted.json
@@ -362,9 +376,9 @@ the same.
 
    It names the starting brush as `brushSizeName`. If the record carries a
    warning that a window is still open or that the main window is not its full
-   size, close the settings and record again. The table of part 1 changes with
-   the settings. When you open the editor for your first copy in step 4, press
-   `Shift+G` and print the table again: step 4 uses that one.
+   size, close the window it names and record again. The table of part 1 changes
+   with the settings. When you open the editor for your first copy in step 4,
+   press `Shift+G` and print the table again: step 4 uses that one.
 
 5. **Keep them** for every symbol of the run. Choosing a brush, Shift, the grid,
    or Zoom in the editor is ordinary drawing and is free. Going back to the
@@ -395,6 +409,17 @@ for each size from the table's `Brush weight` line, and change it with its key
 `letter`, then all six at `line`, then the other three at `letter` does that
 with two changes of brush.
 
+The rules of every command, in short; the rest of this step says how and why:
+
+- The label comes first. No stroke is sent until a command under the label has
+  ended with a look, and you have opened that look.
+- A command draws at most three strokes or shapes, and ends with a look.
+- A shape that is being placed is ended before the look: a polygon with a click
+  on its last corner, a path with Finish path. `Esc` drops it.
+- Look after the last stroke, and save in the command after that:
+  `Mod+Shift+Enter` to go on with the same tools, `Mod+Enter` otherwise.
+- The label changes only once that look has been taken.
+
 **An attempt is several commands.** Each ends at a look, and you write the next
 one after you have opened that look. The first command names the attempt, sets
 the hand with a seed you have not used before, opens the editor, names the
@@ -415,12 +440,14 @@ symbol, and looks. The label's note says what you mean to do:
 ```
 
 The editor opens with the cursor in the name field, so the name goes in first;
-`Enter` there goes to the drawing, where single keys choose tools. The label
-comes before the look, or the look is counted for the attempt before. The clip
-is the drawing area with a margin, as `geometry --table` gave it; a smaller one
-around the part you are working on does as well. A look of the whole window,
-enlarged twice as looks are, is a picture of 3188 by 1952 pixels: ask for the
-area you need.
+`Enter` there goes to the drawing, where single keys choose tools. A letter sent
+while the name field has the focus again, as `Tab` can give it, is typed into
+the name, and a symbol renamed so makes Obsidian ask about its links when it is
+saved. The label comes before the look, or the look is counted for the attempt
+before. The clip is the drawing area with a margin, as `geometry --table` gave
+it; a smaller one around the part you are working on does as well. A look of the
+whole window, enlarged twice as looks are, is a picture of 3188 by 1952 pixels:
+ask for the area you need.
 
 A look has rulers along its edges, numbered in window coordinates: read
 positions off the rulers, not off the picture's own pixels, which the rulers'
@@ -431,21 +458,25 @@ lands beside the drawing and draws nothing; the hand warns when one began there.
 command under the attempt's label has ended with a look. It stops at a fourth
 stroke or shape since the last look that ended a command; each press of a click
 can draw one, so a double click needs room for two. It does not save a drawing
-that has had no look since its last stroke: not by Save or Next, not by their
-keys, and not by the Save that the editor offers when you close it with changes.
-It names the action it refused, and carries out neither that one nor those after
-it in the command; what came before it stands, and the editor is as that left
-it. So a command that opens the editor and draws stops at its first stroke, with
-the editor open: open the look, and send the strokes in the next command. A
-refusal costs the command and nothing else, and the attempts table counts it.
+that has had no look since its last stroke: not by Save or Next, clicked or
+pushed with `Enter` or `Space` while one has the focus, not by their keys or
+`Mod+S`, and not by the Save that the editor offers when you close it with
+changes. It names the action it refused, and carries out neither that one nor
+those after it in the command; what came before it stands, and the editor is as
+that left it. So a command that opens the editor and draws stops at its first
+stroke, with the editor open: open the look, and send the strokes in the next
+command. A refusal costs the command and nothing else, and the attempts table
+counts it.
 
 Two more refusals keep a look with the attempt it belongs to:
 
 - **A polygon or a path that is still being placed is not saved.** Saving would
   make it ink, and no look could follow that. End the polygon with a click on
-  its last corner again, or make the path ink with Finish path; then look, and
-  save. Enter works too, but only while the drawing has the focus, which a
-  question of the editor's takes from it.
+  its last corner again, or with `Enter`. A path takes two: the first `Enter`
+  ends it, and the second makes it ink, which Finish path does in one click.
+  Then look, and save. `Enter` reaches the shape only while the drawing has the
+  focus, which a question of the editor's takes from it. `Esc` drops a shape
+  that is being placed, and the hand never refuses it.
 - **The label does not change while its drawing waits for a look**, or while a
   shape is being placed: a look under the next label would not count for this
   one. Look first, and then change the label. To give an attempt up, close the
@@ -492,12 +523,12 @@ Up to three strokes that touch nothing can share a command and its look: plan
 them from one look, draw them, and look. No command draws more than three
 strokes or shapes, however simple the symbol: a symbol of six strokes takes two
 commands at the least, and the second is planned from the look that ended the
-first. A stroke that must meet another, close a shape, or keep a gap gets a look
-of its own; a small mark of two or three short strokes can be drawn whole and
-then looked at enlarged. A gap of a pixel or two shows only in a look of a small
-area, about 60 pixels across, enlarged five times (`"scale": 5`). To start a
-stroke on ink that is already there, move, look at the brush's circle in an
-enlarged look, and then press `"here"`.
+first. A freehand stroke that must meet another, close an outline, or keep a gap
+gets a look of its own; a small mark of two or three short strokes can be drawn
+whole and then looked at enlarged. A gap of a pixel or two shows only in a look
+of a small area, about 60 pixels across, enlarged five times (`"scale": 5`). To
+start a stroke on ink that is already there, move, look at the brush's circle in
+an enlarged look, and then press `"here"`.
 
 **Tools.** Use what the editor offers, as someone who has read `docs/drawing.md`
 would: the brush sizes, Shift for straight lines, the grid, Flat ends, Zoom, the
@@ -542,8 +573,9 @@ Shift is held at that moment. Held through a whole stroke, Shift draws one
 straight line from the first dot to the last, whatever lies between, so a shape
 with corners is not one stroke with Shift held. Draw it with **Polygon** (`Y`),
 holding Shift at each click, which the hand sends as
-`{ "click": [x, y], "shift": true }`. A click on the first corner closes the
-shape:
+`{ "click": [x, y], "shift": true }`. A stroke takes `"shift"` as a list with a
+value for each of its points, as `"shift": [true, true]`. A click on the first
+corner closes the shape:
 
 ```json
 [
@@ -570,11 +602,12 @@ still reaches half a brush past its corners.
 the grid off, the freehand pen, Toggle fill off, and Pen and Eraser at the brush
 of the settings. **Next** (`Mod+Shift+Enter`) saves the symbol, puts it in the
 note, and opens an editor for the following one that keeps the grid, Flat ends,
-the shape tool, Toggle fill, Zoom, and each tool's brush. So a switch that is
-not as you left it was most likely reset by an editor opened with the command,
-or pressed twice. Read the hand's log before you report it as a fault of
-Inkline. When the following attempt wants the same tools, end with Next, and
-begin the following attempt in the same command:
+the shape tool, Toggle fill, Zoom, each tool's brush, and whichever of Pen and
+Eraser was chosen: after an attempt that ended with the Eraser, press `P` before
+you draw. So a switch that is not as you left it was most likely reset by an
+editor opened with the command, or pressed twice. Read the hand's log before you
+report it as a fault of Inkline. When the following attempt wants the same
+tools, end with Next, and begin the following attempt in the same command:
 
 ```json
 [
@@ -598,7 +631,9 @@ see in the note, with `Mod+Enter`. Wait with `{ "waitFor": "note" }`, and take a
 screenshot of the whole window, with `"scale": 1`, to see that the new copy is
 there; an enlarged look of its place shows its detail. Saving closes the editor
 and puts the symbol where the cursor was; press `End` and `Enter`, so that the
-next one stands on a line of its own. An attempt you could not finish or save is
+next one stands on a line of its own. Send those two keys in the following
+attempt's first command, after its label and before `Mod+P`, so that the table
+counts them as that attempt's setup. An attempt you could not finish or save is
 recorded as that.
 
 **Attempts.** If the result does not meet the contract, make up to two more

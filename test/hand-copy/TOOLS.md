@@ -35,7 +35,8 @@ node test/hand-copy/session.ts start <name> --out <dir> --examples <dir>
   session's `/out`. A second line, `Not in /out yet:`, names each file that the
   recipe's steps leave and `/out` does not hold, with its step: the files of the
   table at the end of the recipe's step 11, and the `brief.md` of any one packet
-  in `packets`.
+  in `packets`. One packet's brief satisfies it: it does not check that each
+  condition of step 9 has its packet.
 - `--examples <dir>` mounts a folder read-only at `/examples`.
 - `--image <tag>` selects the image. Default is `inkline-hand:base`.
 - `--plugin <dir>` mounts a built plugin read-only and loads it into the vault.
@@ -58,7 +59,9 @@ node test/hand-copy/session.ts start <name> --out <dir> --examples <dir>
   `brushSize` index. It samples the active note or a probe in the same font
   style when the note has no available font sample. It warns on standard error
   and in `warnings` if another window is open or the main window is smaller than
-  its normal full-screen size.
+  its normal full-screen size, and names the other window by its title. It reads
+  the note that is open, so run it while nothing else is changing the view, and
+  not at the same time as `page.ts edit`.
 - `geometry <name> [--table]` reads the open Inkline editor. See
   [geometry.ts](#geometryts).
 - `stop <name> [--unfinished]` removes the container and its temporary vault.
@@ -165,7 +168,9 @@ the fields each action takes.
 - `{"waitFor": "editor"}` waits for the editor to open and settle.
   `{"waitFor": "note"}` waits for a note in front with no modal or prompt.
   Optional `"timeout"` sets the limit in milliseconds (default 5000). The result
-  identifies the screen that appeared.
+  identifies the screen that appeared. For a note it gives the `path` and the
+  `mode`, which is `source` for a note open for editing, Live Preview included,
+  and `preview` for Reading view.
 - `{"label": "a1-letter-1", "note": "left bar first"}` labels subsequent log
   records across calls. The note is optional. `{"label": null}` clears the
   label.
@@ -184,7 +189,11 @@ the fields each action takes.
   while leaving the window open. To close Settings reliably, click the title
   bar's close button in that window. When the target closes, the hand reports
   `{"window":"main","width":1594,"height":976,"closed":"Settings"}` and sends
-  any following actions to the main window.
+  any following actions to the main window. Any other window is chosen the same
+  way, by the start of its title as a warning gives it after
+  `Another Obsidian window is open:`. One that a stray click opened, such as
+  Help, closes with its title bar's close button in a command that begins with
+  `{"window": "<the start of its title>"}`.
 - `{"hand": {"speed": 600, "wobble": 3, "seed": 7}}` sets any of those fields.
   Speed is in CSS pixels per second. Wobble is drift in CSS pixels. A new hand
   starts at speed 600, wobble 0, and seed 1. Within each stroke, drift continues
@@ -211,15 +220,19 @@ main window, with the editor open, it refuses:
   under the label since the last look that was seen, and a click whose presses
   could draw past the third, since each press can draw one;
 - a save, when the label has drawn something and no look has been taken since
-  with the editor open: Mod+Enter, Mod+Shift+Enter, a click on Save or Next, and
-  a click, Enter, or Space on the Save or Replace of the question that closing
-  an unsaved drawing asks;
+  with the editor open. A save is Mod+Enter, Mod+Shift+Enter, or Mod+S, with the
+  modifiers in any order; a click on Save or Next, or Enter or Space while one
+  of them has the focus; and a click, Enter, or Space on the Save or Replace of
+  the question that closing an unsaved drawing asks;
 - a save while a polygon or a path is being placed, which saving would make ink
   with no look after it;
 - any other click or key while a polygon or a path is being placed, when a press
   on the drawing would be refused: Enter, Finish path, or another tool would
-  make the shape ink. The presses that placed a shape were let through, so this
-  stops only one that Undo brought back after Esc dropped it;
+  make the shape ink. Esc, Clear and its keys, Undo, Tab, and anything sent
+  while a question of the editor's is open are let through, since none of them
+  makes the shape ink, and the refusal ends with `Esc drops it.` The presses
+  that placed a shape were let through, so this stops only one that Undo brought
+  back after Esc dropped it;
 - a change of label while the label's drawing is open and has had no look since
   its last stroke or shape, or while a polygon or a path is being placed.
 
@@ -233,20 +246,41 @@ action, the run exits with status 1, and the log keeps
 label has seen is kept in `HAND_STATE` with the rest.
 
 The hand and `costs.ts` apply the rule with the same code to the same logged
-actions, so the table calls nothing blind that the hand let be saved. It reads a
-click or a key as closing the editor when the editor is gone after it, or holds
-another drawing; a key's logged action says which, as `editorClosed`.
+actions. The hand knows a save by the editor's keys and buttons, as listed
+above, so the table calls nothing blind that the hand let be saved by one of
+them. The rule holds for the hand's input alone: a save that reaches the editor
+another way, as through `eval`, is not held back, and the table does not know of
+it either. The rule reads a click or a key as closing the editor when the editor
+is gone after it, or holds another drawing; a key's logged action says which, as
+`editorClosed`. The keys of Save and of Next count as closing it whatever was
+seen, since their saving can end after the hand has looked.
 
 An action that fails part of the way, as when the page goes away between two
 presses of a click, is logged as
 `{"failed": "<error>", "action": {...}, "strokes": <n>, "shapes": <n>}`, with
 what it was seen to draw before it failed. What else reached the drawing is not
 known, so the hand then refuses to draw, to save, and to change the label until
-a look has been seen.
+a look has been seen. No look from before the failure counts for that: one taken
+earlier in the same command is not seen, and the label is taken to have had no
+look since its last stroke. A `HAND_STATE` in which the hand finds no record of
+what was seen, as one that an older hand wrote, is treated the same way.
+
+The state and the log are written when a command ends, the state first. A
+command that is killed before then, as by a shell's time limit, leaves no record
+of what it drew, or one in the state alone, and neither the hand nor the table
+can hold those strokes to the rule: look before going on, and say so in the
+report. A save that went through before an action failed stands as well.
 
 A drag that begins beside the drawing, on no button of the editor's, draws
 nothing. The hand warns of it on standard error with the place it began, since
 that is most often a place read off a look's pixels and not off its rulers.
+
+A command that ends in the main window while another window of Obsidian's is
+open, or while the main window is not its full size, prints the warnings of
+`env` on standard error, with a line on how to close a window. Places in the
+main window are then not where a look of the full window had them. A command
+that ends in the main window while Settings is open gets the warning too, and
+there it is as it should be.
 
 ## costs.ts
 
@@ -268,10 +302,13 @@ eraser's stroke or tap, which the editor adds whether or not ink lay under it. A
 drag that draws nothing, as with **Move** on or where no editor is open, is not
 counted. A double click that drew two dots counts two. `shapes` counts finished
 polygons, ellipses, and paths. A filled shape counts once, and its intermediate
-placement clicks count only as clicks. A polygon that Esc, Delete, or Clear
-dropped while it was being placed is not counted, and counts once made ink after
-Undo brought it back; Esc that only answered the editor's question about closing
-leaves it being placed. `gestures` is strokes plus shapes.
+placement clicks count only as clicks. A polygon that Esc, Delete, Backspace, or
+Clear dropped while it was being placed is not counted, and counts once made ink
+after Undo brought it back, also when Mod+S saved the drawing in between; Esc
+that only answered the editor's question about closing leaves it being placed. A
+polygon whose only corner Undo took back is gone, and a shape that was still
+being placed when its editor closed without saving is not counted either.
+`gestures` is strokes plus shapes.
 
 A look for these counts is a completed `look` or `shot` action in the hand log.
 The pictures of one run of `hand.ts` can be opened only when the run has ended.
@@ -284,23 +321,27 @@ wrote, is a run of its own.
 were seen. `looksAfter` counts looks after the last gesture and before the
 editor closed: before Mod+Enter or Mod+Shift+Enter, or a click or a key after
 which the editor was gone or held another drawing, such as confirming a discard.
-Ctrl also counts as Mod. Escape, or a click on the close button, that only drops
-a shape or asks about the drawing's changes leaves the editor open, and a look
-after it counts. A log of an older hand does not say what Escape did, and there
-it counts as closing; such logs can lack shape and button observations too.
-`gesturesPerLook` divides by all looks, including any between gestures, and is
-blank without looks. `mostBetweenLooks` is the most gestures of the label drawn
-between two looks that were seen. The runs are taken in the log's order. Each
-adds its gestures of the label to a count, and a run with a seen look, under any
-label, then sets every label's count back to zero. `blind` is `no`, or `yes:`
-with its reasons: `no look before`, `no look after`, or `<n> between looks` when
-`mostBetweenLooks` is over three. It is `n/a` for a label with no gestures.
-`refused` counts the actions that the hand refused under the label. Since the
+Ctrl also counts as Mod, and a key's modifiers can stand in any order. Mod+S
+saves and leaves the editor open, so a look after it counts. So does one after
+Escape, or a click on the close button, that only drops a shape or asks about
+the drawing's changes. A log of an older hand does not say what Escape did, and
+there it counts as closing; such logs can lack shape and button observations
+too. `gesturesPerLook` divides by all looks, including any between gestures, and
+is blank without looks. `mostBetweenLooks` is the most gestures of the label
+drawn between two looks that were seen. The runs are taken in the log's order.
+Each adds its gestures of the label to a count, and a run with a seen look,
+under any label, then sets every label's count back to zero. `blind` is `no`, or
+`yes:` with its reasons: `no look before`, `no look after`, or
+`<n> between looks` when `mostBetweenLooks` is over three. It is `n/a` for a
+label with no gestures. `refused` counts the actions that the hand refused under
+the label, and `failed` those that failed part of the way. A look from before a
+failed action does not count as one after the label's last stroke. Since the
 hand refuses what would make a copy blind, `blind` says `yes: no look after`
 only for an attempt that the hand did not save: one given up, whose editor
 closed with no look after the last stroke, or one whose drawing still waited for
 a look when the log ended. A log of an older hand can say more. The table counts
-what the hand's input drew, so it says nothing of what `eval` did to a drawing.
+what the hand's input drew and saved, so it says nothing of what `eval` did to a
+drawing.
 
 `setupClicks` and `setupKeys` count the clicks and key actions before the first
 stroke or finished shape that set something up: every key, and every click that
@@ -673,8 +714,9 @@ Use `session.ts run <name> node reading/page.ts <command> ...`.
   (defaults to the label), and a `code` of letters and digits. Give it `symbols`
   or a font-control `characters` string. A symbol slot can be a saved name
   without `.ink.png`, in the order recorded by the key. To change the order or
-  group copies, supply the ID, saved name, optional copy method (`make-ink` or
-  `hand`), and drawn size (`letter` or `line`).
+  group copies, give an object. It needs the saved `name` and an `id`, and can
+  give the copy `method` (`make-ink` or `hand`) and the drawn `size` (`letter`
+  or `line`). An object without an `id` is refused.
 
   ```json
   { "name": "saved-copy", "id": "A1", "method": "hand", "size": "letter" }

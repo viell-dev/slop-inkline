@@ -80,6 +80,18 @@ export function windowWarnings(
   return warnings;
 }
 
+/**
+ * What a tool says on standard error of those warnings: each of them, and how
+ * to be rid of a window that was opened by mistake.
+ */
+export function windowAdvice(warnings: readonly string[]): string[] {
+  if (warnings.length === 0) return [];
+  return [
+    ...warnings.map((warning) => `Warning: ${warning}`),
+    'Places in the main window are not where a look of the full window had them, and a part of the editor can lie outside it. A window that was not meant to open closes with the close button of its title bar, in a command of the hand that begins with {"window": "<the start of its title>"}.',
+  ];
+}
+
 export async function windowStatus(page: Page): Promise<WindowStatus> {
   const info = await page.evaluate((): WindowInfo => ({
     width: innerWidth,

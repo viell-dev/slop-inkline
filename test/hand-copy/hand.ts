@@ -33,11 +33,12 @@
 // the label has been seen, or with three strokes or shapes drawn since the
 // last look that was, to save one that no look followed or whose shape is
 // still being placed, and to change the label of one that waits for a look.
-// A look is seen once the run that took it has ended.
+// A look is seen once the run that took it has ended with no stroke or shape
+// after it.
 
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { actionList } from "./support/actions.ts";
-import { Page } from "./support/cdp.ts";
+import { Page, windowAdvice, windowStatus } from "./support/cdp.ts";
 import { isRecord } from "./support/json.ts";
 import { HandRun, readState, statePath } from "./support/hand.ts";
 import { showHelp } from "./support/help.ts";
@@ -73,6 +74,26 @@ const actions = actionList(
 );
 const run = new HandRun(await Page.open(), await readState());
 let refused: Refused | undefined;
+
+/**
+ * Says when the run ends in a main window that shares the screen with another
+ * window of Obsidian's, as one that a stray click opened: places are then
+ * not where a look of the full window had them, and a part of the editor can
+ * lie outside the window.
+ */
+async function warnOfWindows(): Promise<void> {
+  let main: Page | undefined;
+  try {
+    main = await Page.open();
+    const { warnings } = await windowStatus(main);
+    for (const line of windowAdvice(warnings)) console.error(line);
+  } catch {
+    // Only a warning: a main window that cannot be read now says nothing.
+  } finally {
+    main?.close();
+  }
+}
+
 try {
   await run.perform(actions);
 } catch (error) {
@@ -80,6 +101,7 @@ try {
   refused = error;
 } finally {
   const records = run.finish();
+  if (run.inMainWindow) await warnOfWindows();
   run.page.close();
   await writeFile(statePath(), JSON.stringify(run.state));
   await appendFile(

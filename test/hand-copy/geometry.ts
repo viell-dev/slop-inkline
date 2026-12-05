@@ -5,7 +5,7 @@
 //   node geometry.ts [--table]
 
 import { parseArgs } from "node:util";
-import { Page, windowStatus } from "./support/cdp.ts";
+import { Page, windowAdvice, windowStatus } from "./support/cdp.ts";
 import { editorGeometry, geometryTable } from "./support/geometry.ts";
 import { showHelp } from "./support/help.ts";
 
@@ -16,7 +16,7 @@ const page = await Page.open();
 try {
   const result = await editorGeometry(page);
   const status = await windowStatus(page);
-  for (const warning of status.warnings) console.error(`Warning: ${warning}`);
+  for (const line of windowAdvice(status.warnings)) console.error(line);
   if (result)
     console.log(
       values.table

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   evaluationSource,
   isScreenName,
+  windowAdvice,
   windowWarnings,
 } from "../../hand-copy/support/cdp.ts";
 
@@ -73,6 +74,19 @@ describe("windowWarnings", () => {
       [],
     );
     expect(windowWarnings({ ...full, height: 967 }, [])).toHaveLength(1);
+  });
+});
+
+describe("windowAdvice", () => {
+  it("says nothing with nothing to warn of", () => {
+    expect(windowAdvice([])).toEqual([]);
+  });
+
+  it("gives each warning, and then how to close a window", () => {
+    const lines = windowAdvice(["Another Obsidian window is open: Help"]);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe("Warning: Another Obsidian window is open: Help");
+    expect(lines[1]).toContain('{"window": "<the start of its title>"}');
   });
 });
 

@@ -24,6 +24,7 @@ import {
   examplesUsage,
   flatten,
   forgetExamples,
+  readmeLine,
   selectExamples,
   sheet,
   type Example,
@@ -45,7 +46,8 @@ const { source, out, ground, box, pixelated, columns, rows } = options;
 const page = await Page.open();
 try {
   await mkdir(out, { recursive: true });
-  const files = selectExamples(await readdir(source), options);
+  const entries = await readdir(source);
+  const files = selectExamples(entries, options);
   const examples: Example[] = [];
   for (const [at, file] of files.entries()) {
     const name = exampleNumber(at, files.length);
@@ -80,6 +82,7 @@ try {
   }
   await page.evaluate(forgetExamples);
   console.log(`${String(examples.length)} examples prepared in ${out}`);
+  console.log(readmeLine(entries));
 } finally {
   page.close();
 }

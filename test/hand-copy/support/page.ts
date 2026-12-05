@@ -166,7 +166,9 @@ export function checkSlots(
           (slot.method !== undefined && !copyMethods.includes(slot.method)) ||
           (slot.size !== undefined && !["letter", "line"].includes(slot.size)))
       )
-        throw new Error(`Invalid reading slot for ${file}`);
+        throw new Error(
+          `Invalid reading slot for ${file}: an object needs an "id", and takes a "method" of ${copyMethods.join(" or ")} and a "size" of letter or line`,
+        );
     }
   }
 }
