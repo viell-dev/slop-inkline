@@ -314,6 +314,22 @@ reference, as with `git show pen-input:src/editor/pointer.ts`. Do not delete it,
 merge it, or base work on it without the owner's decision. Symbol files hold no
 pressure: bringing pen input back would be a new format version.
 
+## The issue-pictures branch
+
+An issue, a pull request, or a comment about something a person has to see, such
+as how symbols look in a line of text, shows it with a picture beside the
+sentence it supports; words alone are hard to follow. GitHub's API cannot attach
+a picture, so agents keep them on the `issue-pictures` branch, which shares no
+history with `main` and is never merged. Its README says how: one folder for
+each issue or pull request, named by its number, and a link by the commit that
+added the picture, so that the link keeps showing that picture.
+
+Every picture there is made from invented drawings or ordinary characters in a
+synthetic vault, under the [repository boundary](#repository-boundary), and is
+cropped to what it has to show. A ruleset keeps the branch from being deleted or
+rewritten, which would break the pictures in old issues: add pictures in new
+commits only.
+
 ## Instruction files
 
 Agent instructions live in `AGENTS.md` files only. Do not add `CLAUDE.md`,
