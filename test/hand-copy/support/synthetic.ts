@@ -1,80 +1,29 @@
-// Makes synthetic example symbols, of the kinds that invented scripts show,
-// for trying the hand-copying test without anyone's symbols and for showing a
-// finding in public. Every picture comes from a seed, so the same command
-// gives the same set anywhere. They are white on transparency, as symbols
-// extracted from a game usually are.
-//
-//   node test/hand-copy/synthetic.mjs <out dir> [--seed 1] [--each 6]
-//       [--size 200] [--kinds blocks,lattice,dense,pixels,brush]
-//
-// The kinds:
-//   blocks   a symbol cut out of a solid square, on a coarse grid of cells
-//   lattice  thin lines on a lattice, in families that differ by one line
-//   dense    a sign of many strokes, in three parts
-//   pixels   a small sign of pixels, with a mark at a fixed height
-//   brush    a few flowing strokes that swell and taper
-//
-// It also writes <out dir>-sheet.png, the set on a dark ground, to look at,
-// and <out dir>-families.json, which says what each family varies.
-
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { parseArgs } from "node:util";
 import { crc32, deflateSync } from "node:zlib";
-import { mulberry32 } from "./support/random.ts";
+import { mulberry32 } from "./random.ts";
 
-const [out, ...flags] = process.argv.slice(2);
-// A first argument that is a flag, as `--help` is, would name the folder.
-if (out === undefined || out.startsWith("-")) {
-  console.error(
-    "usage: node synthetic.mjs <out dir> [--seed 1] [--each 6] [--size 200] [--kinds blocks,lattice,dense,pixels,brush]",
-  );
-  process.exit(2);
+type Point = [number, number];
+type Region = [number, number, number, number];
+type Random = () => number;
+
+function pick<T>(items: readonly T[], random: Random): T {
+  const item = items[Math.floor(random() * items.length)];
+  if (item === undefined) throw new Error("No synthetic choice is available");
+  return item;
 }
-const flag = (name, fallback) => {
-  const at = flags.indexOf(`--${name}`);
-  return at === -1 ? fallback : flags[at + 1];
-};
-const seed = Number(flag("seed", 1));
-const each = Number(flag("each", 6));
-const size = Number(flag("size", 200));
-const kindsAt = flags.indexOf("--kinds");
-const nextFlag = flags.findIndex(
-  (flag, i) => i > kindsAt && flag.startsWith("--"),
-);
-const kinds = (
-  kindsAt === -1
-    ? ["blocks,lattice,dense,pixels,brush,marks,holes,gaps,frames,parts,cuts"]
-    : flags.slice(kindsAt + 1, nextFlag === -1 ? undefined : nextFlag)
-).flatMap((list) => list.split(","));
-if (
-  !Number.isSafeInteger(seed) ||
-  !Number.isSafeInteger(each) ||
-  each < 1 ||
-  !Number.isSafeInteger(size) ||
-  size < 1 ||
-  kinds.length === 0 ||
-  kinds.includes("") ||
-  kinds.some(
-    (kind) =>
-      ["marks", "holes", "gaps", "frames", "parts", "cuts"].includes(kind) &&
-      size < 32,
-  )
-)
-  throw new Error(
-    "Expected an integer seed, positive integer each and size, and size at least 32 for the named families",
-  );
-if (new Set(kinds).size !== kinds.length)
-  throw new Error("Duplicate synthetic kind");
 
 /** A square of ink coverage, 0 to 1, drawn on with round-ended lines. */
 class Ink {
-  constructor(side) {
+  readonly side: number;
+  readonly cover: Float32Array;
+
+  constructor(side: number) {
     this.side = side;
     this.cover = new Float32Array(side * side);
   }
 
   /** A line from one point to another, `width` wide, with round ends. */
-  line([x0, y0], [x1, y1], width) {
+  line([x0, y0]: Point, [x1, y1]: Point, width: number) {
     const half = width / 2;
     const left = Math.max(0, Math.floor(Math.min(x0, x1) - half - 1));
     const right = Math.min(
@@ -100,13 +49,13 @@ class Ink {
         const distance = Math.hypot(px - along * dx, py - along * dy);
         const cover = Math.min(1, Math.max(0, half - distance + 0.5));
         const at = y * this.side + x;
-        if (cover > this.cover[at]) this.cover[at] = cover;
+        if (cover > (this.cover[at] ?? 0)) this.cover[at] = cover;
       }
     }
   }
 
   /** A curve through sampled points, with a width for each. */
-  curve(point, width, steps = 48) {
+  curve(point: (t: number) => Point, width: (t: number) => number, steps = 48) {
     let last = point(0);
     for (let step = 1; step <= steps; step++) {
       const t = step / steps;
@@ -117,7 +66,7 @@ class Ink {
   }
 
   /** A filled rectangle of whole pixels; `value` 0 cuts it out again. */
-  fill(x0, y0, x1, y1, value = 1) {
+  fill(x0: number, y0: number, x1: number, y1: number, value = 1) {
     for (let y = Math.round(y0); y < Math.round(y1); y++) {
       for (let x = Math.round(x0); x < Math.round(x1); x++) {
         if (x >= 0 && y >= 0 && x < this.side && y < this.side) {
@@ -129,12 +78,12 @@ class Ink {
 }
 
 /** A solid square with a channel of cells cut out of it. */
-function blocks(random, side) {
+function blocks(random: Random, side: number) {
   const cells = 11;
   const cell = side / cells;
   const ink = new Ink(side);
   ink.fill(0, 0, side, side);
-  const cut = (column, row) => {
+  const cut = (column: number, row: number) => {
     ink.fill(
       column * cell,
       row * cell,
@@ -146,37 +95,38 @@ function blocks(random, side) {
   // The channel walks between the nodes at odd cells, and starts or ends at
   // an edge, so that it reads as a path into the square.
   const nodes = [1, 3, 5, 7, 9];
-  let column = nodes[Math.floor(random() * 5)];
-  let row = nodes[Math.floor(random() * 5)];
-  const seen = new Set([`${column},${row}`]);
+  let column = pick(nodes, random);
+  let row = pick(nodes, random);
+  const seen = new Set([`${String(column)},${String(row)}`]);
   cut(column, row);
   if (random() < 0.7) {
     // In from the nearest edge.
     if (row <= 5) for (let r = 0; r < row; r++) cut(column, r);
     else for (let r = cells - 1; r > row; r--) cut(column, r);
   }
+  const directions: Point[] = [
+    [2, 0],
+    [-2, 0],
+    [0, 2],
+    [0, -2],
+  ];
   const steps = 3 + Math.floor(random() * 5);
   for (let step = 0; step < steps; step++) {
-    const moves = [
-      [2, 0],
-      [-2, 0],
-      [0, 2],
-      [0, -2],
-    ].filter(
+    const moves = directions.filter(
       ([dc, dr]) =>
         column + dc >= 1 &&
         column + dc <= 9 &&
         row + dr >= 1 &&
         row + dr <= 9 &&
-        !seen.has(`${column + dc},${row + dr}`),
+        !seen.has(`${String(column + dc)},${String(row + dr)}`),
     );
     if (moves.length === 0) break;
-    const [dc, dr] = moves[Math.floor(random() * moves.length)];
+    const [dc, dr] = pick(moves, random);
     cut(column + dc / 2, row + dr / 2);
     column += dc;
     row += dr;
     cut(column, row);
-    seen.add(`${column},${row}`);
+    seen.add(`${String(column)},${String(row)}`);
   }
   if (random() < 0.4) {
     // Out through the nearest side.
@@ -191,16 +141,16 @@ function blocks(random, side) {
  * family shares a base, and each member adds or leaves out one line, so that
  * its members are easy to take for each other.
  */
-function latticeFamily(random, side, members) {
+function latticeFamily(random: Random, side: number, members: number) {
   const unit = side * 0.19;
-  const centre = [side / 2, side / 2];
+  const centre: Point = [side / 2, side / 2];
   const width = side * 0.045;
-  const at = (i, j) => [
+  const at = (i: number, j: number): Point => [
     centre[0] + i * unit * Math.cos(Math.PI / 6),
     centre[1] + j * unit * 0.5,
   ];
   // Lines above the bar and below it: stems, and slopes of 30°.
-  const candidates = [
+  const candidates: [Point, Point][] = [
     [at(0, 0), at(0, -4)],
     [at(0, -2), at(1.6, -3.6)],
     [at(0, -2), at(-1.6, -3.6)],
@@ -212,7 +162,7 @@ function latticeFamily(random, side, members) {
     [at(0, 2.6), at(1.6, 1.0)],
     [at(0, 2.6), at(-1.6, 1.0)],
   ];
-  const base = new Set();
+  const base = new Set<number>();
   while (base.size < 3) base.add(Math.floor(random() * candidates.length));
   const symbols = [];
   const used = new Set();
@@ -236,24 +186,28 @@ function latticeFamily(random, side, members) {
     used.add([...lines].sort((a, b) => a - b).join(","));
     const ink = new Ink(side);
     ink.line(at(-1.6, 0), at(1.6, 0), width);
-    for (const line of lines) ink.line(...candidates[line], width);
+    for (const line of lines) {
+      const segment = candidates[line];
+      if (segment === undefined) throw new Error("Missing lattice segment");
+      ink.line(...segment, width);
+    }
     symbols.push(ink);
   }
   return symbols;
 }
 
 /** A sign of many thin strokes: three parts, each of a few strokes. */
-function dense(random, side) {
+function dense(random: Random, side: number) {
   const ink = new Ink(side);
   const width = side * 0.032;
   const margin = side * 0.08;
   const middle = side / 2;
-  const regions = [
+  const regions: Region[] = [
     [margin, margin, middle - margin / 2, middle - margin / 2],
     [middle + margin / 2, margin, side - margin, middle - margin / 2],
     [margin, middle + margin / 2, side - margin, side - margin],
   ];
-  const parts = [
+  const parts: ((region: Region) => void)[] = [
     // A box, sometimes with a line across it.
     ([x0, y0, x1, y1]) => {
       ink.line([x0, y0], [x1, y0], width);
@@ -323,17 +277,17 @@ function dense(random, side) {
     },
   ];
   for (const region of regions) {
-    parts[Math.floor(random() * parts.length)](region);
+    pick(parts, random)(region);
   }
   return ink;
 }
 
 /** A sign of pixels, five wide and seven tall, with a mark above or below. */
-function pixels(random, side) {
+function pixels(random: Random, side: number) {
   const ink = new Ink(side);
   const cell = side / 7;
   const left = (side - 5 * cell) / 2;
-  const dot = (column, row) => {
+  const dot = (column: number, row: number) => {
     ink.fill(
       left + column * cell,
       row * cell,
@@ -361,7 +315,7 @@ function pixels(random, side) {
 }
 
 /** Two or three flowing strokes that swell and taper, and sometimes a dot. */
-function brush(random, side) {
+function brush(random: Random, side: number) {
   const ink = new Ink(side);
   const margin = side * 0.12;
   const span = side - margin * 2;
@@ -373,7 +327,7 @@ function brush(random, side) {
     const across = random() < 0.5;
     const from = margin + random() * span * 0.25;
     const to = side - margin - random() * span * 0.25;
-    const points = across
+    const [first, second, third, fourth]: [Point, Point, Point, Point] = across
       ? [
           [from, within()],
           [from + span * 0.3, within()],
@@ -390,28 +344,34 @@ function brush(random, side) {
     ink.curve(
       (t) => {
         const u = 1 - t;
-        const weights = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
-        return [0, 1].map((axis) =>
-          points.reduce((sum, point, at) => sum + point[axis] * weights[at], 0),
-        );
+        const [a, b, c, d] = [
+          u * u * u,
+          3 * u * u * t,
+          3 * u * t * t,
+          t * t * t,
+        ];
+        const axis = (i: 0 | 1) =>
+          first[i] * a + second[i] * b + third[i] * c + fourth[i] * d;
+        return [axis(0), axis(1)];
       },
       // Thin where the brush lands and lifts, thick between.
       (t) => thick * (0.3 + 0.7 * Math.sin(Math.PI * Math.min(1, t * 1.15))),
     );
   }
   if (random() < 0.5) {
-    const at = [within(), within()];
+    const at: Point = [within(), within()];
     ink.line(at, at, side * 0.1);
   }
   return ink;
 }
 
-function marks(random, side) {
+function marks(random: Random, side: number) {
   const slant = (random() - 0.5) * 0.12;
   return ["plain", "dot", "1 tick", "2 ticks", "3 ticks"].map((feature, i) => {
     const ink = new Ink(side);
-    const stroke = (x, y, a, b) =>
+    const stroke = (x: number, y: number, a: number, b: number) => {
       ink.line([x * side, y * side], [a * side, b * side], side * 0.028);
+    };
     stroke(0.13, 0.13, 0.13, 0.87);
     stroke(0.13, 0.87, 0.87, 0.87);
     stroke(0.87, 0.87, 0.87, 0.13);
@@ -428,7 +388,7 @@ function marks(random, side) {
   });
 }
 
-function holes(random, side) {
+function holes(random: Random, side: number) {
   const y = 0.38 + 0.14 * random();
   return ["plain", "small square hole", "notch open at the left"].map(
     (feature, i) => {
@@ -443,7 +403,7 @@ function holes(random, side) {
   );
 }
 
-function gaps(random, side) {
+function gaps(random: Random, side: number) {
   const y = (0.32 + 0.23 * random()) * side;
   const middle = Math.floor(side / 2);
   return [0.03, 0.065, 0.12].map((fraction) => {
@@ -454,16 +414,17 @@ function gaps(random, side) {
     ink.fill(0.78 * side, 0.12 * side, 0.88 * side, 0.88 * side);
     ink.fill(0.22 * side, y, left, y + 0.1 * side);
     ink.fill(left + gap, y, 0.78 * side, y + 0.1 * side);
-    return { ink, feature: `${gap} px gap in the middle bar`, gap };
+    return { ink, feature: `${String(gap)} px gap in the middle bar`, gap };
   });
 }
 
-function frames(_random, side) {
+function frames(_random: Random, side: number) {
   return ["four crossing lines", "arrow", "diamond", "empty"].map(
     (feature, i) => {
       const ink = new Ink(side);
-      const stroke = (x, y, a, b) =>
+      const stroke = (x: number, y: number, a: number, b: number) => {
         ink.line([x * side, y * side], [a * side, b * side], side * 0.035);
+      };
       stroke(0.13, 0.13, 0.87, 0.13);
       stroke(0.87, 0.13, 0.87, 0.87);
       stroke(0.87, 0.87, 0.13, 0.87);
@@ -488,7 +449,7 @@ function frames(_random, side) {
   );
 }
 
-function parts(_random, side) {
+function parts(_random: Random, side: number) {
   const size = Math.round(side * 0.27);
   const top = Math.floor((side - size) / 2);
   return [
@@ -510,12 +471,16 @@ function parts(_random, side) {
           }
         }
       }
-      return { ink, feature: `${shapes.join(" and ")}, ${gap} px gap`, gap };
+      return {
+        ink,
+        feature: `${shapes.join(" and ")}, ${String(gap)} px gap`,
+        gap,
+      };
     }),
   );
 }
 
-function cuts(_random, side) {
+function cuts(_random: Random, side: number) {
   return [1, 2, 3].map((count) => {
     const ink = new Ink(side);
     const min = Math.round(side * 0.13);
@@ -528,15 +493,15 @@ function cuts(_random, side) {
     }
     return {
       ink,
-      feature: `${count} cut-out ${count === 1 ? "line" : "lines"}`,
+      feature: `${String(count)} cut-out ${count === 1 ? "line" : "lines"}`,
       cuts: count,
     };
   });
 }
 
 /** A PNG's bytes, for RGBA pixels. */
-function png(width, height, rgba) {
-  const chunk = (type, data) => {
+function png(width: number, height: number, rgba: Buffer) {
+  const chunk = (type: string, data: Buffer) => {
     const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
     const framed = Buffer.alloc(body.length + 8);
     framed.writeUInt32BE(data.length, 0);
@@ -566,93 +531,222 @@ function png(width, height, rgba) {
 }
 
 /** White ink on transparency. */
-function symbolPng(ink) {
+export function symbolPng(ink: Ink): Buffer {
   const rgba = Buffer.alloc(ink.side * ink.side * 4, 255);
-  for (let at = 0; at < ink.cover.length; at++) {
-    rgba[at * 4 + 3] = Math.round(ink.cover[at] * 255);
+  for (const [at, cover] of ink.cover.entries()) {
+    rgba[at * 4 + 3] = Math.round(cover * 255);
   }
   return png(ink.side, ink.side, rgba);
 }
 
-const made = [];
-const terms = {
-  marks: "secondary mark",
-  holes: "cut-out",
-  gaps: "gap width",
-  frames: "inner mark",
-  parts: "shapes and gap width",
-  cuts: "number of cut-out lines",
-};
-const families = [];
-const maxColumns = Math.max(
-  ...kinds.map(
-    (kind) =>
-      ({ marks: 5, holes: 3, gaps: 3, frames: 4, parts: 9, cuts: 3 })[kind] ??
-      each,
-  ),
-);
-for (const [index, kind] of kinds.entries()) {
-  const random = mulberry32(seed * 1000 + index);
-  const family = { marks, holes, gaps, frames, parts, cuts }[kind];
-  if (family) {
-    const members = family(random, size).map(({ ink, ...member }, at) => {
-      const name = `${kind}-${String(at + 1).padStart(2, "0")}`;
-      made.push({ name, ink, row: index, column: at });
-      return { file: `${name}.png`, ...member };
-    });
-    families.push({ kind, varies: terms[kind], members });
-    continue;
-  }
-  let symbols;
-  if (kind === "lattice") {
+const individuals = {
+  blocks,
+  lattice: (random: Random, size: number, each: number) => {
     // Families of three, so that look-alikes are in every set.
-    symbols = [];
+    const symbols: Ink[] = [];
     while (symbols.length < each) {
       symbols.push(
         ...latticeFamily(random, size, Math.min(3, each - symbols.length)),
       );
     }
-  } else {
-    const make = { blocks, dense, pixels, brush }[kind];
-    if (make === undefined) throw new Error(`no kind ${kind}`);
-    symbols = Array.from({ length: each }, () => make(random, size));
-  }
-  for (const [at, ink] of symbols.entries()) {
-    made.push({
-      name: `${kind}-${String(at + 1).padStart(2, "0")}`,
-      ink,
-      row: index,
-      column: at,
-    });
-  }
+    return symbols;
+  },
+  dense,
+  pixels,
+  brush,
+};
+const namedFamilies = {
+  marks: { make: marks, varies: "secondary mark" },
+  holes: { make: holes, varies: "cut-out" },
+  gaps: { make: gaps, varies: "gap width" },
+  frames: { make: frames, varies: "inner mark" },
+  parts: { make: parts, varies: "shapes and gap width" },
+  cuts: { make: cuts, varies: "number of cut-out lines" },
+};
+type FamilyKind = keyof typeof namedFamilies;
+type Kind = keyof typeof individuals | FamilyKind;
+const defaultKinds: readonly Kind[] = [
+  "blocks",
+  "lattice",
+  "dense",
+  "pixels",
+  "brush",
+  "marks",
+  "holes",
+  "gaps",
+  "frames",
+  "parts",
+  "cuts",
+];
+
+function isFamilyKind(kind: string): kind is FamilyKind {
+  return Object.hasOwn(namedFamilies, kind);
 }
 
-await mkdir(out, { recursive: true });
-for (const { name, ink } of made) {
-  await writeFile(path.join(out, `${name}.png`), symbolPng(ink));
+function isKind(kind: string): kind is Kind {
+  return isFamilyKind(kind) || Object.hasOwn(individuals, kind);
 }
-// Beside the folder, not in it: the list says which feature each family
-// varies, which an agent choosing symbols by eye should not be handed.
-await writeFile(
-  `${path.normalize(out).replace(/[\\/]$/, "")}-families.json`,
-  JSON.stringify({ seed, size, families }, null, 2) + "\n",
-);
 
-// The sheet: every symbol on a dark ground, a row to a kind.
-const gap = Math.round(size * 0.15);
-const cellSide = size + gap;
-const sheetWidth = maxColumns * cellSide + gap;
-const sheetHeight = kinds.length * cellSide + gap;
-const sheet = Buffer.alloc(sheetWidth * sheetHeight * 4);
-for (let at = 0; at < sheetWidth * sheetHeight; at++) {
-  sheet.set([30, 30, 30, 255], at * 4);
+interface SyntheticOptions {
+  seed: number;
+  each: number;
+  size: number;
+  kinds: readonly Kind[];
 }
-for (const { ink, column, row } of made) {
-  const left = gap + column * cellSide;
-  const top = gap + row * cellSide;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const cover = ink.cover[y * size + x];
+
+const optionTypes = {
+  seed: { type: "string" },
+  each: { type: "string" },
+  size: { type: "string" },
+  kinds: { type: "string" },
+  sheet: { type: "string" },
+} satisfies Record<string, { type: "string" }>;
+
+export function parseSyntheticFlags(
+  args: readonly string[],
+): SyntheticOptions & { sheet: string | undefined } {
+  // The documented kinds flag can take several words, and a seed can be
+  // negative. Inspect tokens so both work and unexpected flags still fail.
+  const { tokens } = parseArgs({
+    args: [...args],
+    options: optionTypes,
+    allowPositionals: true,
+    strict: false,
+    tokens: true,
+  });
+  const invalid =
+    "Expected an integer seed, positive integer each and size, and size at least 32 for the named families";
+  const values = new Map<string, string>();
+  let kinds: string[] | undefined;
+  let listedKinds: string[] | undefined;
+  for (const token of tokens) {
+    if (token.kind === "positional" && listedKinds !== undefined) {
+      listedKinds.push(token.value);
+      continue;
+    }
+    listedKinds = undefined;
+    if (token.kind !== "option")
+      throw new Error("Unexpected synthetic argument");
+    if (!Object.hasOwn(optionTypes, token.name))
+      throw new Error(`Unknown synthetic option ${token.rawName}`);
+    const value = token.value;
+    if (value === undefined || (!token.inlineValue && value.startsWith("--")))
+      throw new Error(
+        token.name === "sheet" ? "--sheet needs a file" : invalid,
+      );
+    if (token.name === "kinds") {
+      listedKinds = [value];
+      kinds ??= listedKinds;
+    } else if (!values.has(token.name)) {
+      values.set(token.name, value);
+    }
+  }
+  const seed = Number(values.get("seed") ?? 1);
+  const each = Number(values.get("each") ?? 6);
+  const size = Number(values.get("size") ?? 200);
+  const requested: readonly string[] =
+    kinds?.flatMap((list) => list.split(",")) ?? defaultKinds;
+  if (
+    !Number.isSafeInteger(seed) ||
+    !Number.isSafeInteger(each) ||
+    each < 1 ||
+    !Number.isSafeInteger(size) ||
+    size < 1 ||
+    requested.includes("") ||
+    (size < 32 && requested.some(isFamilyKind))
+  )
+    throw new Error(invalid);
+  if (new Set(requested).size !== requested.length)
+    throw new Error("Duplicate synthetic kind");
+  const checkedKinds = requested.map((kind) => {
+    if (!isKind(kind)) throw new Error(`no kind ${kind}`);
+    return kind;
+  });
+  return { seed, each, size, kinds: checkedKinds, sheet: values.get("sheet") };
+}
+
+interface Picture {
+  name: string;
+  ink: Ink;
+  row: number;
+  column: number;
+}
+
+interface FamilyMember {
+  file: string;
+  feature: string;
+  gap?: number;
+  cuts?: number;
+}
+
+interface Family {
+  kind: FamilyKind;
+  varies: string;
+  members: FamilyMember[];
+}
+
+export function makeSynthetic({ seed, size, each, kinds }: SyntheticOptions): {
+  pictures: Picture[];
+  manifest: { seed: number; size: number; families: Family[] };
+  maxColumns: number;
+  rowCount: number;
+} {
+  const pictures: Picture[] = [];
+  const families: Family[] = [];
+  let maxColumns = 0;
+  for (const [row, kind] of kinds.entries()) {
+    const random = mulberry32(seed * 1000 + row);
+    const add = (ink: Ink, column: number) => {
+      const name = `${kind}-${String(column + 1).padStart(2, "0")}`;
+      pictures.push({ name, ink, row, column });
+      return `${name}.png`;
+    };
+    if (isFamilyKind(kind)) {
+      const { make, varies } = namedFamilies[kind];
+      const members = make(random, size).map(({ ink, ...member }, at) => ({
+        file: add(ink, at),
+        ...member,
+      }));
+      families.push({ kind, varies, members });
+      maxColumns = Math.max(maxColumns, members.length);
+    } else {
+      const symbols =
+        kind === "lattice"
+          ? individuals.lattice(random, size, each)
+          : Array.from({ length: each }, () => individuals[kind](random, size));
+      symbols.forEach(add);
+      maxColumns = Math.max(maxColumns, each);
+    }
+  }
+  return {
+    pictures,
+    manifest: { seed, size, families },
+    maxColumns,
+    rowCount: kinds.length,
+  };
+}
+
+export function sheetPng(
+  made: readonly Picture[],
+  size: number,
+  maxColumns: number,
+  rowCount: number,
+): Buffer {
+  // The sheet: every symbol on a dark ground, a row to a kind.
+  const gap = Math.round(size * 0.15);
+  const cellSide = size + gap;
+  const sheetWidth = maxColumns * cellSide + gap;
+  const sheetHeight = rowCount * cellSide + gap;
+  const sheet = Buffer.alloc(sheetWidth * sheetHeight * 4);
+  for (let at = 0; at < sheetWidth * sheetHeight; at++) {
+    sheet.set([30, 30, 30, 255], at * 4);
+  }
+  for (const { ink, column, row } of made) {
+    const left = gap + column * cellSide;
+    const top = gap + row * cellSide;
+    for (const [at, cover] of ink.cover.entries()) {
+      const x = at % size;
+      const y = Math.floor(at / size);
       const value = Math.round(30 + (255 - 30) * cover);
       sheet.set(
         [value, value, value, 255],
@@ -660,11 +754,5 @@ for (const { ink, column, row } of made) {
       );
     }
   }
+  return png(sheetWidth, sheetHeight, sheet);
 }
-const sheetPath = flag(
-  "sheet",
-  `${path.normalize(out).replace(/[\\/]$/, "")}-sheet.png`,
-);
-await mkdir(path.dirname(sheetPath), { recursive: true });
-await writeFile(sheetPath, png(sheetWidth, sheetHeight, sheet));
-console.log(`${String(made.length)} synthetic symbols in ${out}`);
