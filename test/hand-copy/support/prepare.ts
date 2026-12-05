@@ -203,6 +203,22 @@ function parseControl(value: unknown): PlanControl {
     throw new Error(
       "The plan's control needs characters and a line, as strings, and any font",
     );
+  // A repeated candidate is two numbers of one picture, of which only one
+  // could be keyed right; a character the sheet lacks has no right number.
+  const repeated = new Set(
+    candidates.filter((character, at) => candidates.indexOf(character) !== at),
+  );
+  if (repeated.size)
+    throw new Error(
+      `The control's characters repeat ${[...repeated].join(", ")}`,
+    );
+  const missing = new Set(
+    line.filter((character) => !candidates.includes(character)),
+  );
+  if (missing.size)
+    throw new Error(
+      `The control line holds ${[...missing].join(", ")}, which its characters do not`,
+    );
   return {
     characters: candidates,
     line,
@@ -396,9 +412,33 @@ export async function resolveSets(
   return sets;
 }
 
+/** How a problem names a source: by sheet number, or by its file. */
+function sourceName({ file, sheet }: Source): string {
+  return sheet === undefined ? JSON.stringify(file) : `sheet ${String(sheet)}`;
+}
+
 /**
- * Checks what the sets ask of one another: names, and absent pictures that
- * no sheet shows.
+ * The pictures a set's sheet would show more than once, each as the
+ * candidates that show it: two candidates of one picture would be two
+ * numbers for it, and only one of them keyed right.
+ */
+function repeatedCandidates(set: ResolvedSet): string[][] {
+  const bySource = new Map<string, string[]>();
+  const add = (source: Source, name: string) => {
+    const names = bySource.get(source.source) ?? [];
+    names.push(`${name} (${sourceName(source)})`);
+    bySource.set(source.source, names);
+  };
+  for (const [at, symbol] of set.symbols.entries())
+    if (!symbol.absent) add(symbol, `${set.name}${String(at + 1)}`);
+  for (const [at, entry] of set.distractors.entries())
+    add(entry, `distractor ${String(at + 1)}`);
+  return [...bySource.values()].filter((names) => names.length > 1);
+}
+
+/**
+ * Checks what the sets ask of one another: names, absent pictures that no
+ * sheet shows, and sheets that show each picture once.
  */
 export function checkSets(sets: readonly ResolvedSet[]): void {
   const listed = new Set(
@@ -420,6 +460,13 @@ export function checkSets(sets: readonly ResolvedSet[]): void {
         );
     }
   }
+  const repeated = sets.flatMap((set) =>
+    repeatedCandidates(set).map(
+      (names) =>
+        `Set ${set.name} shows one picture as more than one candidate: ${names.join(", ")}`,
+    ),
+  );
+  if (repeated.length) throw new Error(repeated.join("\n"));
 }
 
 const isSlot = (value: unknown): value is number => Number.isInteger(value);

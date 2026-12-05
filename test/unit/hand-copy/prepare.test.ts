@@ -320,6 +320,80 @@ describe("checkSets", () => {
   });
 });
 
+describe("duplicate candidates", () => {
+  const plain = (symbols: unknown[], distractors: unknown[]) => ({
+    ...recorded,
+    sets: [
+      { name: "A", folder: ".", symbols, distractors, line: [1] },
+      set("B", [7], [8]),
+    ],
+  });
+
+  it("refuses a symbol that is also a distractor", async () => {
+    await expect(
+      prepared(plain([{ file: "mark.png" }], ["mark.png"])),
+    ).rejects.toThrow(
+      'Set A shows one picture as more than one candidate: A1 ("mark.png"), distractor 1 ("mark.png")',
+    );
+  });
+
+  it("refuses two symbols or two distractors of one picture", async () => {
+    await expect(
+      prepared(plain([{ sheet: 3 }, { sheet: 3 }], [{ sheet: 5 }, "5.png"])),
+    ).rejects.toThrow(
+      'Set A shows one picture as more than one candidate: A1 (sheet 3), A2 (sheet 3)\nSet A shows one picture as more than one candidate: distractor 1 (sheet 5), distractor 2 ("5.png")',
+    );
+  });
+
+  it("finds a file and a sheet number of the same picture", async () => {
+    await expect(prepared(plain(["6.png"], [{ sheet: 6 }]))).rejects.toThrow(
+      'A1 ("6.png"), distractor 1 (sheet 6)',
+    );
+  });
+
+  it("allows one picture on two sets' sheets, and an absent repeat", async () => {
+    await expect(
+      prepared(
+        plain(
+          [
+            { sheet: 7 },
+            { sheet: 30, absent: true },
+            { sheet: 30, absent: true },
+          ],
+          [],
+        ),
+      ),
+    ).resolves.toBeDefined();
+  });
+
+  it("refuses control characters that repeat", () => {
+    expect(() =>
+      parsePlan(
+        { ...recorded, control: { characters: "ᐁᐃᐁᐅᐃ", line: "ᐁ" } },
+        "p",
+      ),
+    ).toThrow("The control's characters repeat ᐁ, ᐃ");
+  });
+
+  it("refuses a control line with a character its sheet lacks", () => {
+    expect(() =>
+      parsePlan(
+        { ...recorded, control: { characters: "ᐁᐃ", line: "ᐁᐱᐃᐱᐅ" } },
+        "p",
+      ),
+    ).toThrow("The control line holds ᐱ, ᐅ, which its characters do not");
+  });
+
+  it("allows a control line that repeats a character of the sheet", () => {
+    expect(
+      parsePlan(
+        { ...recorded, control: { characters: "ᐁᐃ", line: "ᐁᐁᐃ" } },
+        "p",
+      ).control?.line,
+    ).toEqual(["ᐁ", "ᐁ", "ᐃ"]);
+  });
+});
+
 describe("lineSlots", () => {
   const symbols = [{ source: "1" }, { source: "2" }, { source: "3" }];
 
