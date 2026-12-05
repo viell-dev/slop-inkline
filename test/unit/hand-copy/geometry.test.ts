@@ -99,7 +99,11 @@ describe("geometryTable", () => {
     centres: { letter: { top: 308, bottom: 476 }, line: null },
     controls: {
       name: button("Name", [150, 180]),
-      buttons: [button("Undo: Mod+Z", [300.25, 180])],
+      buttons: [
+        button("Undo (Mod+Z)", [300.25, 180]),
+        button("Ellipse: drag across a box, or hold Shift (O)", [350, 180]),
+        button("Copy from: start from a copy of another symbol", [400, 180]),
+      ],
     },
   };
 
@@ -120,7 +124,9 @@ describe("geometryTable", () => {
       "Centres letter 308.00, 476.00",
       "Centres line   unavailable",
       "(150.00, 180.00)  Name",
-      "(300.25, 180.00)  Undo",
+      "(300.25, 180.00)  Undo (Mod+Z)",
+      "(350.00, 180.00)  Ellipse (O)",
+      "(400.00, 180.00)  Copy from",
     ]);
   });
 

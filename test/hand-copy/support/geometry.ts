@@ -386,7 +386,18 @@ export function geometryTable(g: Geometry): string {
         `Centres ${kind.padEnd(6)} ${centre ? list([centre.top, centre.bottom]) : "unavailable"}`,
     ),
     ...[g.controls.name, ...g.controls.buttons].map(
-      ({ name, at }) => `(${list(at)})  ${name.split(":")[0] ?? ""}`,
+      ({ name, at }) => `(${list(at)})  ${shortName(name)}`,
     ),
   ].join("\n");
+}
+
+/**
+ * A control's name without the description its tooltip holds between its
+ * label and its key, as "Ellipse: drag across a box (O)" is "Ellipse (O)".
+ */
+function shortName(name: string): string {
+  const [label = ""] = name.split(":");
+  if (label === name) return name;
+  const key = /\([^()]*\)$/.exec(name);
+  return key ? `${label} ${key[0]}` : label;
 }
