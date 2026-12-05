@@ -137,7 +137,30 @@ if (command === "start") {
     }
     await new Promise((resolve) => setTimeout(resolve, 750));
   }
-  if (status === 0) console.log(`${container} is ready; /out is ${outDir}`);
+  if (status === 0) {
+    const inspected = spawnSync(
+      "docker",
+      ["inspect", "--format", "{{.Image}}", container],
+      { encoding: "utf8" },
+    );
+    if (inspected.error) throw inspected.error;
+    if (inspected.status !== 0 || !inspected.stdout.trim())
+      throw new Error(
+        inspected.stderr.trim() || "Could not read the session image ID",
+      );
+    const record = {
+      startedAt: new Date().toISOString(),
+      name,
+      imageId: inspected.stdout.trim(),
+    };
+    writeFileSync(
+      path.join(outDir, "session.json"),
+      JSON.stringify(record, null, 2) + "\n",
+    );
+    console.log(
+      `${container} is ready at ${record.startedAt}; /out is ${outDir}`,
+    );
+  }
   process.exit(status);
 }
 
@@ -149,6 +172,7 @@ if (command === "env") {
     });
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(result.stderr.trim());
+    if (result.stderr) process.stderr.write(result.stderr);
     return result.stdout.trim();
   };
   const state = JSON.parse(

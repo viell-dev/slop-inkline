@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { Page } from "./cdp.mjs";
+import { Page, windowStatus } from "./cdp.mjs";
 
 async function fileHashes(dir, prefix = "") {
   const files = {};
@@ -111,7 +111,6 @@ try {
         version: navigator.userAgent.match(/Obsidian\/([^ ]+)/i)?.[1],
         electron,
       },
-      window: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
       appearance: {
         theme: document.body.classList.contains("theme-dark")
           ? "dark"
@@ -132,6 +131,8 @@ try {
     };
   });
   const { dir, selector, ...out } = record;
+  Object.assign(out, await windowStatus(page));
+  for (const warning of out.warnings) console.error(`Warning: ${warning}`);
   if (!out.obsidian.version || !out.obsidian.electron)
     throw new Error(
       "Could not read the running Obsidian and Electron versions",

@@ -463,7 +463,7 @@ async function replay(page, hand, trial, dir, plan, condition, record) {
   // Live Preview can leave the caret inside a just-saved embed. Set the
   // insertion point before sending keys, so they cannot edit the embed.
   const cursorAtEnd = await page.evaluate(() => {
-    const editor = app.workspace.activeEditor.editor;
+    const editor = window.app.workspace.activeEditor.editor;
     const line = editor.lastLine();
     const ch = editor.getLine(line).length;
     editor.setCursor({ line, ch });
@@ -473,7 +473,7 @@ async function replay(page, hand, trial, dir, plan, condition, record) {
   await waitFor(
     page,
     ({ line }) => {
-      const editor = app.workspace.activeEditor.editor;
+      const editor = window.app.workspace.activeEditor.editor;
       const cursor = editor.getCursor();
       return cursor.line === line + 1 && editor.getLine(cursor.line) === "";
     },

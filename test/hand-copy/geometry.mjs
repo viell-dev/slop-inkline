@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { Page } from "./cdp.mjs";
+import { Page, windowStatus } from "./cdp.mjs";
 import { fontGuides } from "./pixels.mjs";
 
 function geometry() {
@@ -121,6 +121,26 @@ function geometry() {
       return [size, { drawing, screen: drawing * scale }];
     }),
   );
+  const symbolScale =
+    window.app.plugins.plugins.inkline.settingTab.getControlValue(
+      "symbolScale",
+    );
+  const noteSizes = [16, 12].map((textSize) => {
+    const imageHeight = (textSize * 1.5 * symbolScale) / 100;
+    const factor = imageHeight / 192;
+    return {
+      textSize,
+      imageHeight,
+      letter: (drawingGuides.baseline - drawingGuides.cap) * factor,
+      line: (drawingGuides.descender - drawingGuides.ascender) * factor,
+      brushes: Object.fromEntries(
+        Object.entries(brushes).map(([size, { drawing }]) => [
+          size,
+          drawing * factor,
+        ]),
+      ),
+    };
+  });
   const radius = brush === null ? 0 : brushes[brush].screen / 2;
   const centres = (top, bottom) =>
     guides[top] === null || guides[bottom] === null
@@ -140,6 +160,8 @@ function geometry() {
     shape: ["ellipse", "polygon", "path"].find(pressed) ?? "freehand",
     brush,
     brushes,
+    symbolScale,
+    noteSizes,
     grid,
     centres: {
       letter: centres("cap", "baseline"),
@@ -174,6 +196,14 @@ function table(g) {
           `${size} ${n(screen)} CSS px / ${drawing} drawing px`,
       )
       .join(", ")}`,
+    ...g.noteSizes.map(
+      ({ textSize, imageHeight, letter, line, brushes }) =>
+        `In note at ${textSize} px (${g.symbolScale}%): image ${n(imageHeight)} px tall, letter ink ${n(letter)} px, line ink ${n(line)} px; brushes ${Object.entries(
+          brushes,
+        )
+          .map(([size, diameter]) => `${size} ${n(diameter)}`)
+          .join(", ")} px`,
+    ),
     `Grid           ${g.grid.on ? "on" : "off"}, size ${g.grid.size}`,
     ...(g.grid.on
       ? [
@@ -198,9 +228,17 @@ try {
     ${fontGuides}
     return (${geometry})();
   })()`);
+  const status = await windowStatus(page);
+  for (const warning of status.warnings) console.error(`Warning: ${warning}`);
   if (result)
-    console.log(values.table ? table(result) : JSON.stringify(result, null, 2));
+    console.log(
+      values.table
+        ? table(result)
+        : JSON.stringify({ ...result, ...status }, null, 2),
+    );
   else {
+    if (!values.table)
+      console.log(JSON.stringify({ editor: null, ...status }, null, 2));
     console.error("The Inkline editor is closed.");
     process.exitCode = 1;
   }
