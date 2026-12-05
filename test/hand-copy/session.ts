@@ -4,6 +4,7 @@
 //
 //   node test/hand-copy/session.ts start <name> --out <dir> [--examples <dir>]
 //       [--image inkline-hand:base] [--screen 1600x1000x24] [--plugin <dir>]
+//   node test/hand-copy/session.ts clock <name>
 //   node test/hand-copy/session.ts env <name> [--out <file>]
 //   node test/hand-copy/session.ts geometry <name> [--table]
 //   node test/hand-copy/session.ts hand <name> <actions.json | ->
@@ -12,7 +13,8 @@
 //   node test/hand-copy/session.ts stop <name>
 //
 // `start` mounts this checkout's test/hand-copy at /hc, <out> at /out, and
-// the examples, read-only, at /examples. `hand` passes a list of actions to
+// the examples, read-only, at /examples. `clock` prints the minutes since the
+// session came up and those left of an hour. `hand` passes a list of actions to
 // hand.ts, from a file or from standard input. `examples` prepares
 // /examples/<subfolder> into /out/<out name>. `run` runs any command in the
 // container, in /hc. The container is named inkline-hand-<name>.
@@ -26,13 +28,16 @@ import path from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import {
+  clockLine,
   containerName,
   environmentArgs,
   examplesArgs,
   geometryArgs,
   handArgs,
   inspectedImage,
+  recordArgs,
   runArgs,
+  sessionStart,
   startArgs,
   type Shell,
 } from "./support/session.ts";
@@ -40,7 +45,7 @@ import {
 const [command, name, ...rest] = process.argv.slice(2);
 if (command === undefined || name === undefined) {
   console.error(
-    "usage: node session.ts start|env|geometry|hand|examples|run|stop <name> …",
+    "usage: node session.ts start|clock|env|geometry|hand|examples|run|stop <name> …",
   );
   process.exit(2);
 }
@@ -147,6 +152,12 @@ if (command === "start") {
     );
   }
   process.exit(status);
+}
+
+if (command === "clock") {
+  const start = sessionStart(output("docker", recordArgs(container)));
+  console.log(clockLine(start, new Date()));
+  process.exit(0);
 }
 
 if (command === "env") {

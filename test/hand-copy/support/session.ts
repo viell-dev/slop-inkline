@@ -150,6 +150,44 @@ export function environmentArgs(container: string): string[] {
   return ["exec", container, "node", "/hc/environment.ts"];
 }
 
+/** The arguments of `docker exec` that print the record `start` wrote. */
+export function recordArgs(container: string): string[] {
+  return ["exec", container, "cat", "/out/session.json"];
+}
+
+/** When the session came up, from the record `start` wrote. */
+export function sessionStart(json: string): Date {
+  const record: unknown = JSON.parse(json);
+  const startedAt =
+    typeof record === "object" && record !== null && "startedAt" in record
+      ? record.startedAt
+      : undefined;
+  const start = typeof startedAt === "string" ? new Date(startedAt) : undefined;
+  if (start === undefined || Number.isNaN(start.getTime()))
+    throw new Error("session.json does not say when the session started");
+  return start;
+}
+
+/** How long a run may take, in minutes. */
+const hour = 60;
+
+/**
+ * What `clock` prints: the whole minutes since the session came up, and how
+ * many of the hour are left. The record's time is in UTC, and whoever reads
+ * a clock of their own may not be, so the tool does the subtraction.
+ */
+export function clockLine(start: Date, now: Date): string {
+  const used = Math.max(
+    0,
+    Math.floor((now.getTime() - start.getTime()) / 60_000),
+  );
+  const left =
+    used < hour
+      ? `${String(hour - used)} min of the hour left`
+      : `the hour ended ${String(used - hour)} min ago`;
+  return `${String(used)} min since the session came up at ${start.toISOString()}; ${left}`;
+}
+
 /** The image a container runs, from `docker inspect`'s JSON. */
 export function inspectedImage(json: string): { tag: string; id: string } {
   const state: unknown = JSON.parse(json);

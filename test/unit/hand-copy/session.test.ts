@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  clockLine,
   containerArg,
   examplesArgs,
   geometryArgs,
   gitRoot,
   handArgs,
   inspectedImage,
+  recordArgs,
   runArgs,
+  sessionStart,
   startArgs,
   type Shell,
 } from "../../hand-copy/support/session.ts";
@@ -218,5 +221,53 @@ describe("inspectedImage", () => {
     expect(() => inspectedImage("{}")).toThrow(
       "docker inspect gave no image for the session",
     );
+  });
+});
+
+describe("clock", () => {
+  const start = new Date("2026-12-05T04:01:23.797Z");
+  const after = (minutes: number, seconds = 0) =>
+    new Date(start.getTime() + (minutes * 60 + seconds) * 1000);
+
+  it("reads the record that start wrote, in the session", () => {
+    expect(recordArgs("inkline-hand-copy")).toEqual([
+      "exec",
+      "inkline-hand-copy",
+      "cat",
+      "/out/session.json",
+    ]);
+    expect(
+      sessionStart('{"startedAt":"2026-12-05T04:01:23.797Z","name":"copy"}'),
+    ).toEqual(start);
+  });
+
+  it("refuses a record that does not say when the session started", () => {
+    const message = "session.json does not say when the session started";
+    expect(() => sessionStart("{}")).toThrow(message);
+    expect(() => sessionStart('{"startedAt":5}')).toThrow(message);
+    expect(() => sessionStart('{"startedAt":"soon"}')).toThrow(message);
+    expect(() => sessionStart("null")).toThrow(message);
+  });
+
+  it("gives the whole minutes used and those left of the hour", () => {
+    expect(clockLine(start, after(8, 38))).toBe(
+      "8 min since the session came up at 2026-12-05T04:01:23.797Z; 52 min of the hour left",
+    );
+    expect(clockLine(start, start)).toContain("0 min since");
+    expect(clockLine(start, after(59, 59))).toContain("1 min of the hour left");
+  });
+
+  it("says how long ago the hour ended", () => {
+    expect(clockLine(start, after(60))).toContain(
+      "60 min since the session came up",
+    );
+    expect(clockLine(start, after(60))).toContain("the hour ended 0 min ago");
+    expect(clockLine(start, after(64, 30))).toContain(
+      "the hour ended 4 min ago",
+    );
+  });
+
+  it("counts nothing for a clock that is behind the session's", () => {
+    expect(clockLine(start, after(-3))).toContain("0 min since");
   });
 });
