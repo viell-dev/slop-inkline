@@ -16,7 +16,6 @@ export interface Run {
 
 type Sheet = Record<string, string>;
 interface CandidateSheet {
-  line: string[];
   sheet: Sheet;
 }
 
@@ -28,6 +27,7 @@ interface SymbolSource {
 }
 
 interface SetKey extends CandidateSheet {
+  line: string[];
   symbols: Record<string, SymbolSource>;
   kind?: string;
   clearControl?: string;
@@ -173,7 +173,6 @@ export function relativeTo(dir: string, file: string): string {
 function isSheet(value: unknown): value is CandidateSheet {
   return (
     isRecord(value) &&
-    isList(value.line, isString) &&
     hasValues(value.sheet, isString) &&
     Object.keys(value.sheet).every(
       (number) =>
@@ -198,6 +197,7 @@ function isSource(value: unknown): value is SymbolSource {
 function isSetKey(value: unknown): value is SetKey {
   return (
     isRecord(value) &&
+    isList(value.line, isString) &&
     hasValues(value.symbols, isSource) &&
     optionalString(value.kind) &&
     optionalString(value.clearControl) &&
@@ -212,7 +212,7 @@ export function parseScoreKey(value: unknown, source: string): ScoreKey {
     (value.control !== undefined && !isSheet(value.control))
   )
     throw new Error(
-      `${source} must hold scoring sets and any font control, with numbered sheets and line orders`,
+      `${source} must hold scoring sets and any font control, with numbered sheets and set line orders`,
     );
   return value.control === undefined
     ? { sets: value.sets }

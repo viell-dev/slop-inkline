@@ -176,7 +176,7 @@ function scoreCondition(
     }
     if (set?.clearControl)
       summary.unshownControls.set(setName, set.clearControl);
-    const { line: truthIds, sheet } = candidates;
+    const { sheet } = candidates;
     const numberOf = new Map(
       Object.entries(sheet).map(([number, id]) => [id, Number(number)]),
     );
@@ -214,7 +214,10 @@ function scoreCondition(
     ).length;
     const setGroups = new Set<string>();
     for (const [slot, measured] of items.entries()) {
-      const truthId = measured.id ?? truthIds[slot];
+      const truthId =
+        set === undefined
+          ? measured.character
+          : (measured.id ?? set.line[slot]);
       const source = truthId === undefined ? undefined : set?.symbols[truthId];
       const absent = source?.absent === true;
       const clear = truthId !== undefined && truthId === set?.clearControl;
@@ -223,10 +226,18 @@ function scoreCondition(
         : truthId === undefined
           ? undefined
           : numberOf.get(truthId);
-      if (truthId === undefined || truth === undefined)
+      if (truthId === undefined || truth === undefined) {
+        if (set === undefined) {
+          const character =
+            truthId === undefined ? "(missing)" : JSON.stringify(truthId);
+          throw new Error(
+            `No candidate for captured character ${character} on line ${label}, slot ${String(slot + 1)}`,
+          );
+        }
         throw new Error(
           `No candidate for ${truthId ?? "undefined"} on line ${label}`,
         );
+      }
       const byReader = scoring.map(({ given }) => given?.[slot] ?? null);
       const answers = byReader.filter((answer) => answer !== null);
       const right = answers.filter(({ n }) => n === truth).length;

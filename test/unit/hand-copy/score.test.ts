@@ -93,6 +93,66 @@ function slots(tsv: string) {
 }
 
 describe("scoreReading", () => {
+  it("uses the captured font characters when their order differs from the key", () => {
+    const reordered = parseShot(
+      {
+        lines: [
+          {
+            ...fontLine,
+            characters: [
+              { character: "ᐃ", inkHeight: 8 },
+              { character: "ᐁ", inkHeight: 8 },
+            ],
+          },
+        ],
+      },
+      "shot.json",
+    );
+    const fontKey = parseScoreKey(
+      { sets: {}, control: { sheet: { 1: "ᐁ", 2: "ᐃ" }, line: ["ᐁ", "ᐃ"] } },
+      "key.json",
+    );
+    const answers = parseAnswers(
+      {
+        B: {
+          symbols: [
+            [2, 5],
+            [1, 5],
+          ],
+        },
+      },
+      "reader.json",
+    );
+    const result = scoreReading(fontKey, [
+      { condition, shot: reordered, readers: [{ name: "perfect", answers }] },
+    ]);
+    expect(result.summary).toContain("| base | 1 | 0/0 | 0 | 2/2 | 0/0 |");
+    expect(slots(result.slots)).toMatchObject([
+      { id: "ᐃ", file: "ᐃ", truth: "2", taken: "=" },
+      { id: "ᐁ", file: "ᐁ", truth: "1", taken: "=" },
+    ]);
+  });
+
+  it("names the captured character and slot when the font sheet has no such candidate", () => {
+    const captured = parseShot(
+      {
+        lines: [
+          {
+            ...fontLine,
+            characters: [
+              { character: "ᐁ", inkHeight: 8 },
+              { character: "ᐅ", inkHeight: 8 },
+            ],
+          },
+        ],
+      },
+      "shot.json",
+    );
+    expect(() =>
+      scoreReading(key, [{ condition, shot: captured, readers: [] }]),
+    ).toThrow('No candidate for captured character "ᐅ" on line B, slot 2');
+  });
+
   it("counts right and wrong placements, controls, and totals by condition, set and reader", () => {
     const right = reader("right", [1, 2, 0, 3, 1]);
     const wrong = reader("wrong", [1, 1, 2, 3, 2], 0, "q2");
