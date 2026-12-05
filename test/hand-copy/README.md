@@ -56,15 +56,18 @@ results are reported apart.
    between conditions, writing the text of a test note. Never to draw, and never
    to change a saved symbol.
 3. **Copy by eye.** Place each stroke from what you see: the example's picture,
-   and a look at the editor. Read where a stroke should go off the rulers of a
-   look, as a hand aims by eye. Do not compute a stroke from measurements of the
+   and a look at the editor. Judge where a stroke goes against the guides and
+   the ink already drawn, as a hand aims by eye, and read that place off the
+   rulers of the editor's look. Do not compute a stroke from measurements of the
    example's file, and do not write a program that turns a picture into strokes.
-   That is tracing by machine: its copies are more exact than a hand's, and its
-   strokes, undos, and looks say nothing of what copying costs. Measuring the
-   example is for the contract of step 2 and the grades of step 5 only. A look
-   counts once you have opened it: a command ends at a look, and the next
-   command is written after you have seen it. An attempt sent as one command,
-   from opening the editor to saving, was drawn blind, whatever looks it holds.
+   A position read off the example's enlarged picture and scaled into the window
+   is computed too. That is tracing by machine: its copies are more exact than a
+   hand's, and its strokes, undos, and looks say nothing of what copying costs.
+   Measuring the example is for the contract of step 2 and the grades of step 5
+   only. A look counts once you have opened it: a command ends at a look, and
+   the next command is written after you have seen it. No command draws more
+   than three strokes or shapes. An attempt sent as one command, from opening
+   the editor to saving, was drawn blind, whatever looks it holds.
 4. **Look before you go on.** After anything that changes the screen (a command,
    a save, a dialog, a question, a change of layout), look, and only then act.
    Input sent at a screen that is not there is lost, or lands on something else.
@@ -152,7 +155,9 @@ that lists candidates by how much their ink overlaps; choose by eye, since
 overlap misses the small mark that carries the difference. Do not take two
 symbols that are mirror images of each other, which the command marks `mirror`:
 reader models answer those the wrong way round, and that says nothing about
-Inkline. Where the script has them, take one pair of each kind:
+Inkline. A row whose `view` says `mirrored` or `flipped` scored as it did with
+one of the two turned over, so look at that pair as it stands before you take
+it. Where the script has them, take one pair of each kind:
 
 - a few marks with space between them;
 - many lines close together;
@@ -161,11 +166,12 @@ Inkline. Where the script has them, take one pair of each kind:
 One of the three is the most detailed pair you can find, since that is where the
 limits show: the pair with the most separate parts, and the narrowest gaps for
 its height. It has to be a pair. A symbol with no near look-alike cannot be
-taken for another, so readers learn nothing from it, however detailed it is; if
-the most detailed symbol of the script is such a one, say so in the report.
-Another of the three is ordinary for the script, since three hard pairs say
-nothing about what is typical. If a kind is missing, say so; do not stretch the
-claim to a whole script.
+taken for another, so readers learn nothing from it, however detailed it is. If
+the most detailed symbol of the script is such a one, say so in the report, and
+take the most detailed symbol that has a look-alike. Two detailed symbols that
+do not look like each other are not a pair. Another of the three is ordinary for
+the script, since three hard pairs say nothing about what is typical. If a kind
+is missing, say so; do not stretch the claim to a whole script.
 
 The recipe copies single symbols, each fitted to the guides by its own ink. If
 the script builds its signs from parts that share one cell, a short part comes
@@ -192,13 +198,16 @@ before you draw anything. Measure on the prepared picture; do not guess.
 
   The first writes the picture enlarged, with rulers in its own pixels, so that
   you can choose the row or column; the second lists the runs of ink and of
-  ground along it.
+  ground along it. A feature's share is its run's length divided by the
+  `inkHeight` that the first prints. The picture is taller than its ink by a
+  border, and the `heightShares` there are shares of the whole picture: do not
+  take those.
 
 - Which way up it is, and whether a mirror image would be a different symbol.
 - Whether the light part or the dark part of the picture is the symbol.
 - Its **weight**: which parts are solid and which are lines, as you see them,
   and how thick a line is against the height of the ink, which the first command
-  above prints.
+  above prints as `weight`.
 
 A copy succeeds when those features are there and its weight is of the same
 kind. A neat copy with the wrong number of holes has failed, and so has a solid
@@ -263,14 +272,21 @@ the same.
 
 2. **First contact.** In that editor, which is again as it opened, copy the most
    detailed of your six symbols once, about as tall as a capital letter, and
-   save it with `Mod+Enter` (step 4 says how to draw and save). This is what
-   someone gets before they change anything.
+   save it with `Mod+Enter` (step 4 says how to draw and save). Keep the brush
+   it opened with, which is one of the settings you are about to weigh; the
+   tools are yours to choose. This is what someone gets before they change a
+   setting.
 
 3. **Decide, for the script**, and write each choice and its reason in
    `<out>/settings.md` before you change anything. Keeping a default is a choice
    too.
    - **Brush size**: the size each editor starts with, for the pen and for the
-     eraser.
+     eraser. The table's `Brush weight` line gives each brush's width as a share
+     of the ink's height, at `letter` and at `line`. It is the same measure as
+     the weight in your contracts, so the brush whose number is nearest draws
+     lines about as thick as the example's. The two sizes seldom want the same
+     brush, since a `line` copy is nearly twice as tall: set the brush of the
+     size you will draw most, and change it in the editor for the other.
    - **Grid size**: how many cells span the x-height, from 2 to 10. More cells
      suit a script of many small parts.
    - **Guides**: which of the font's lines show. The grid's rows pass through
@@ -311,8 +327,8 @@ the same.
    It names the starting brush as `brushSizeName`. If the record carries a
    warning that a window is still open or that the main window is not its full
    size, close the settings and record again. The table of part 1 changes with
-   the settings: print it again, with the grid shown, in the editor you open for
-   your first copy in step 4.
+   the settings. When you open the editor for your first copy in step 4, press
+   `Shift+G` and print the table again: step 4 uses that one.
 
 5. **Keep them** for every symbol of the run. Choosing a brush, Shift, the grid,
    or Zoom in the editor is ordinary drawing and is free. Going back to the
@@ -336,8 +352,12 @@ Each symbol is copied twice, at two sizes within the line:
   descender) to the highest (the ascender), filling the line.
 
 Keep the symbol's proportions at both: a `line` copy is the `letter` copy
-enlarged, gaps and all. Copy half the symbols at `letter` first and half at
-`line` first, so that practice does not favour one size.
+enlarged, gaps and all. That takes a thicker brush at `line`: choose the brush
+for each size from the table's `Brush weight` line, and change it with its key
+(`1` to `4` for S to XL). Copy half the symbols at `letter` first and half at
+`line` first, so that practice does not favour one size. Three symbols at
+`letter`, then all six at `line`, then the other three at `letter` does that
+with two changes of brush.
 
 **An attempt is several commands.** Each ends at a look, and you write the next
 one after you have opened that look. The first command names the attempt, sets
@@ -405,20 +425,32 @@ same centre lines hold for the corners you click.
    another way. Write down why. Undo takes back the last stroke first, so a
    fault you see late costs every stroke after it.
 
-Strokes that touch nothing can share a command and its look: plan them from one
-look, draw them, and look. A stroke that must meet another, close a shape, or
-keep a gap gets a look of its own; a small mark of a few short strokes can be
-drawn whole and then looked at enlarged. A gap of a pixel or two shows only in a
-look of a small area, about 60 pixels across, enlarged five times
-(`"scale": 5`). To start a stroke on ink that is already there, move, look at
-the brush's circle in an enlarged look, and then press `"here"`.
+Up to three strokes that touch nothing can share a command and its look: plan
+them from one look, draw them, and look. No command draws more than three
+strokes or shapes, however simple the symbol: a symbol of six strokes takes two
+commands at the least, and the second is planned from the look that ended the
+first. A stroke that must meet another, close a shape, or keep a gap gets a look
+of its own; a small mark of two or three short strokes can be drawn whole and
+then looked at enlarged. A gap of a pixel or two shows only in a look of a small
+area, about 60 pixels across, enlarged five times (`"scale": 5`). To start a
+stroke on ink that is already there, move, look at the brush's circle in an
+enlarged look, and then press `"here"`.
 
 **Tools.** Use what the editor offers, as someone who has read `docs/drawing.md`
 would: the brush sizes, Shift for straight lines, the grid, Flat ends, Zoom, the
 shape tools, the Path tool, Toggle fill for solid shapes (it works once a shape
-tool is chosen), the Eraser to cut a gap. Say which you chose for a symbol, and
-why.
+tool is chosen), the Eraser to cut a gap, Clear (`Delete`) to start the drawing
+again. Say which you chose for a symbol, and why.
 
+- **Ellipse** (`O`), **Polygon** (`Y`), and **Path** (`A`) are switches. A shape
+  tool stays on after its shape is drawn, and through Next, until you press its
+  key again; that key brings the freehand pen back. **Pen** (`P`) and **Eraser**
+  (`E`) only choose between drawing and erasing, and leave the shape tool on. A
+  stroke sent while Polygon is on is not a stroke: its two ends become corners
+  of a polygon. The `Tool` line of `geometry --table` names what is on, as
+  `pen, polygon` or `pen, freehand`. Before a freehand stroke that follows a
+  shape, press the shape's key, and see in the look that the stroke came out as
+  one.
 - After Zoom (`Z`), press `F` and look: Zoom enlarges the middle of the view,
   and a symbol drawn at the left can be outside it until Fit brings it back.
 - A solid shape filled by scribbling with the Pen must be checked in an enlarged
@@ -430,6 +462,13 @@ why.
   Polygon keeps the corner.
 - The hand's wobble moves each click as it moves a stroke, so the sides of a
   polygon tilt a little unless Shift puts its corners on the grid.
+- A click within the brush's circle of a polygon's last corner ends the shape
+  there, left open, and one within it of the first corner closes it. So no side
+  of a polygon can be shorter than that reach, which in the editor is about 6
+  pixels with S, 10 with M, 14 with L, and 19 with XL: a step of 8 pixels cannot
+  be clicked with M, and can with S. While a side still follows the pointer in a
+  look, the shape is not finished; when none does before you meant to finish, it
+  ended early.
 
 **On the grid.** The grid (`Shift+G`) is a guide: nothing goes on it unless
 Shift is held at that moment. Held through a whole stroke, Shift draws one
@@ -480,8 +519,9 @@ with Next, and begin the following attempt in the same command:
 ```
 
 The following editor opens with the cursor in its name field, as the first did.
-Check in that look that the drawing is empty. Symbols saved with Next stand side
-by side on one line of the note, which does no harm here.
+Draw nothing in that command: check in its look that the drawing is empty, and
+plan the first stroke from it. Symbols saved with Next stand side by side on one
+line of the note, which does no harm here.
 
 **Save** the last attempt before a change of tools, and any attempt you want to
 see in the note, with `Mod+Enter`. Wait with `{ "waitFor": "note" }`, and take a
@@ -496,7 +536,10 @@ attempts. Before each, name the one thing you change, and why. The weight of a
 copy shows in step 5's table and not in the editor, so measure a saved attempt
 before you decide on another. Stop at three attempts for a symbol and size,
 whatever the result. Do not spend attempts on what no attempt can mend: marks
-closer together than the thinnest brush is wide, at that size, are a finding.
+closer together than the thinnest brush is wide, at that size, are a finding. An
+attempt lost to the tools and not to the drawing, such as strokes that a shape
+tool left on turned into corners, is written down in `friction.md` with its
+label, and does not count among the three.
 
 **The grid, once.** When the twelve copies are saved, take the symbol whose
 strokes lie most regularly and draw it once more with the grid the other way:
@@ -505,7 +548,10 @@ off if you drew it with the grid on. Do it at the size that cost more attempts
 or undos, or at `line` if neither did. Label it `<symbol>-<size>-grid`. The two
 attempts, side by side, say what the script's Grid size is worth. The grid
 changes the way of drawing too, strokes into corners placed one by one, so say
-which differences come from that.
+which differences come from that. Take the dots nearest to where the first copy
+has its corners. A corner on a guide's row puts half a brush of ink beyond the
+guide, so the copy on the grid comes out a few pixels taller: that belongs to
+the grid, and is not a fault of the copy.
 
 **Record as you go.** The hand writes `hand-log.jsonl` itself, and the attempts
 table comes from it:
@@ -517,11 +563,19 @@ node test/hand-copy/session.mjs run copy node costs.mjs \
 
 It gives, for each label, the strokes, shapes, undos, and looks, the clicks and
 keys spent on setting up before the first stroke or shape (`setupClicks`,
-`setupKeys`), the hand's time, and your note. An attempt with no look before its
-first stroke, or none between its last and the closing of the editor, is marked
-`blind`: it was not copied by eye, and step 5 does not grade it. Draw it again;
-that does not count among the three attempts. A row with no drawing in it, such
-as `settings`, has `n/a` there.
+`setupKeys`), the most strokes and shapes any one command drew
+(`mostInOneCommand`), the hand's time, and your note. The `blind` column says
+`yes`, with the reason, for an attempt that was not copied by eye:
+
+- no look ended a command before its first stroke (a look in the same command as
+  the stroke was not seen before the stroke was sent);
+- no look came between its last stroke and the closing of the editor;
+- one command drew more than three strokes or shapes.
+
+Step 5 does not grade a blind attempt. Draw it again under a new label; that
+does not count among the three attempts. Run `costs.mjs` after your first two
+attempts, so that a habit shows before it has cost twelve. A row with no drawing
+in it, such as `settings`, has `n/a` there.
 
 Write `<out>/friction.md` yourself: for each attempt, what you wanted to do and
 could not, what you undid and why, what the editor did that you did not expect,
@@ -721,9 +775,10 @@ go on: a rescue is not owed.
   much the copy now departs from the source.
 - **Neighbours crowd in a run.** The space between two symbols is no wider than
   a gap inside one, so a run reads as one long shape, or as more symbols than it
-  holds. Type a space between them and capture the run again. No drawing mends
-  this, since the space around a symbol is not drawn: report it as a finding,
-  with both captures' distances.
+  holds. Put a space between them, which a person would type, and capture the
+  run again: give the run's line `"separator": " "` in the layout of step 7. No
+  drawing mends this, since the space around a symbol is not drawn: report it as
+  a finding, with both captures' distances.
 
 A rescue that needs one of step 3's settings changed for one symbol (Grid size,
 the starting brush, Symbol size) says so: the script's settings did not fit that
@@ -745,7 +800,11 @@ answers. Write these:
 - the `line` copies again at each larger size of the ladder in part 5;
 - one rescued condition, if you rescued anything.
 
-One reader sees one packet, so a symbol's two sizes never share a packet.
+One reader sees one packet, so a symbol's two sizes never share a packet. In a
+packet each symbol stands apart from the next, with a space between, and the
+reader matches it to a candidate. Whether a reader finds where one symbol ends
+and the next begins in a run is not asked: step 7's distances are what a run has
+to show for that.
 
 1. **Plan the sets** in `<out>/reading-plan.json`: one set for each pair. A set
    holds the pair, two to four of their nearest look-alikes from the folder as
@@ -848,18 +907,26 @@ One reader sees one packet, so a symbol's two sizes never share a packet.
    The second is a size no setting reaches. It shows what a larger Symbol size
    would give, if readers can tell a pair apart there and not at 200%. If your
    most detailed pair is plainly lost to your own eye even there, add
-   `{"embedHeight": 144}`. From 96 pixels a line of eight no longer fits the
-   note's width and breaks onto a second row; the capture records where. All
-   three pairs stand in each capture, so that the packets of the ladder differ
-   from the `line` packet in size alone. Reset the condition after the last.
+   `{"embedHeight": 144}`. At these sizes a line of eight may no longer fit the
+   note's width, and breaks onto a second row; the capture records where, and
+   how tall each symbol really shows, which is what to report. All three pairs
+   stand in each capture, so that the packets of the ladder differ from the
+   `line` packet in size alone.
+
+   A `condition` call changes only what it names, and the rest stays as it was.
+   A height written into the note holds whatever Symbol size is set, so the
+   capture at 96 pixels follows the one at 200% with no reset between. After the
+   last, put everything back with `condition --reset`.
 
    A rescue of step 8 is a capture of its own, made the same way: a copies file
    with the rescued copy in the failed one's place, or the rescue's condition.
    The base captures keep the copy that failed.
 
-6. **Seal a packet** for each capture, from the repository's root. Name a
-   packet's folder by a number, never by what it shows, since its reader sees
-   the name:
+6. **Seal a packet** for each capture, from the repository's root. `brief.mjs`
+   and `score.mjs` run on your machine and not in the session, so they take the
+   output folder's own path, written `<out>` here, where the session's commands
+   had `/out`. Name a packet's folder by a number, never by what it shows, since
+   its reader sees the name:
 
    ```sh
    node test/hand-copy/reading/brief.mjs <out>/shots/read-letter.png \
@@ -933,6 +1000,25 @@ Write `<out>/report.md` with these parts:
   happened, how sure you are, and the invented drawing that shows it.
 - **Where a finding points**: if a failure would be solved by something Inkline
   does not do, say what, and what evidence you have that it would.
+- **Not done**: each step or part you left out, and why. A run that stopped
+  early is still worth its report, if the report says where it stopped.
+
+Before you stop, see that the output folder holds what the steps asked for:
+
+| File                                          | From step |
+| --------------------------------------------- | --------- |
+| `environment.json`, `environment-fitted.json` | 1, 3      |
+| `contracts.md`, with each feature ticked      | 2, 5, 7   |
+| `settings.md`                                 | 3         |
+| `friction.md`                                 | 4         |
+| `attempts.tsv`, with no attempt left `blind`  | 4         |
+| `measurements.tsv` and the zooms              | 5         |
+| `shots/t16` and `shots/t12`, with their files | 7         |
+| `packets`, and the list of which is which     | 9         |
+| `report.md`                                   | 11        |
+
+Steps 6, 8, and 10 leave no file of their own: the report says what happened at
+each.
 
 ## 12. Stop
 

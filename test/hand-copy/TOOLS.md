@@ -180,23 +180,29 @@ newlines flattened to spaces.
 `shapes` counts finished polygons, ellipses, and paths. A filled shape counts
 once, and its intermediate placement clicks count only as clicks. `gestures` is
 strokes plus shapes. A look for these counts is a completed `look` or `shot`
-action in the hand log. `looksBefore` counts looks before the first gesture.
-`looksAfter` counts looks after the last gesture and before Mod+Enter,
-Mod+Shift+Enter, Escape, or a detected click on Save, Next, or the editor's
-close button. A click that closes or replaces the editor also counts, such as
-confirming a discard. Ctrl also counts as Mod. Escape counts even when it only
-drops a shape. Older logs can lack shape and button observations.
-`gesturesPerLook` divides by all looks, including any between gestures, and is
-blank without looks. `blind` is `yes` if either end has zero looks and `n/a` for
-a label with no gestures. `setupClicks` and `setupKeys` count the clicks and key
-actions before the first stroke or finished shape that set something up: every
-key, and every click that is not on the drawing, such as one on a toolbar
-button. The clicks that place a polygon's corners or a path's points are on the
-drawing and are not setup. Opening the editor and leaving the name field are
-keys, so an attempt in an editor opened afresh has two more setup keys than one
-that follows Next. For a label with no gesture they count every such click and
-key action. Logs made by an older hand do not mark clicks on the drawing, and
-count them as setup. The existing click and key columns give totals.
+action in the hand log. `looksBefore` counts looks before the first gesture that
+ended their command: one log record is one command, and a look with a gesture
+after it in the same command was not seen before that gesture. `looksAfter`
+counts looks after the last gesture and before Mod+Enter, Mod+Shift+Enter,
+Escape, or a detected click on Save, Next, or the editor's close button. A click
+that closes or replaces the editor also counts, such as confirming a discard.
+Ctrl also counts as Mod. Escape counts even when it only drops a shape. Older
+logs can lack shape and button observations. `gesturesPerLook` divides by all
+looks, including any between gestures, and is blank without looks.
+`mostInOneCommand` is the largest number of strokes and shapes that one command
+sent. `blind` is `no`, or `yes:` with its reasons: no look before the first
+gesture, none after the last, or more than three gestures in one command. It is
+`n/a` for a label with no gestures. `setupClicks` and `setupKeys` count the
+clicks and key actions before the first stroke or finished shape that set
+something up: every key, and every click that is not on the drawing, such as one
+on a toolbar button. `setupTyped` counts the characters typed in that time, such
+as a command's name and the symbol's. The clicks that place a polygon's corners
+or a path's points are on the drawing and are not setup. Opening the editor and
+leaving the name field are keys, so an attempt in an editor opened afresh has
+two more setup keys than one that follows Next. For a label with no gesture they
+count every such click and key action. Logs made by an older hand do not mark
+clicks on the drawing, and count them as setup. The existing click and key
+columns give totals.
 
 ## geometry.mjs
 
@@ -209,15 +215,19 @@ with an error if the editor is closed. Coordinates are window CSS pixels. The
 JSON includes the main window size and `warnings`, also printed to standard
 error. The table shows each brush's diameter and the letter-sized and line-sized
 ink heights at 16 px and 12 px text and the vault's current Symbol size. At
-100%, the 192 px picture is 1.5 times the text size tall. The result gives the
-drawing and preview rectangles, font guide rows, visible saved-image edges,
-drawing scale, Zoom, tool, brush diameters, Grid size and visible grid points,
-and the editor controls by accessible name. The dashed edge lines may be hidden
-or outside the view. Grid and edge positions come from the surface's pixels, so
-ink over those marks can hide them. With the grid off, the table gives the
-Shift+G shortcut. With it on, the table lists detectable rows and columns. Flat
-ends shows on, off, or unavailable for the current tool. In JSON, the
-corresponding `flatEnds` values are `true`, `false`, and `null`.
+100%, the 192 px picture is 1.5 times the text size tall. `Brush weight` gives
+each brush's width as a share of the ink's height when the ink is letter-sized
+and when it is line-sized (`brushWeights` in JSON). It is the same measure as
+the `weight` that `measure.mjs` prints for an example, so the brush whose number
+is nearest the example's draws lines of about the example's thickness. The
+result gives the drawing and preview rectangles, font guide rows, visible
+saved-image edges, drawing scale, Zoom, tool, brush diameters, Grid size and
+visible grid points, and the editor controls by accessible name. The dashed edge
+lines may be hidden or outside the view. Grid and edge positions come from the
+surface's pixels, so ink over those marks can hide them. With the grid off, the
+table gives the Shift+G shortcut. With it on, the table lists detectable rows
+and columns. Flat ends shows on, off, or unavailable for the current tool. In
+JSON, the corresponding `flatEnds` values are `true`, `false`, and `null`.
 
 The `centres.letter` and `centres.line` rows are half the current brush's
 diameter inside the guide span. To make a vertical letter-height stroke with
@@ -272,8 +282,9 @@ node test/hand-copy/synthetic.mjs <out dir> [flags]
   including an empty variant), `parts` (three pairs of solid squares or
   triangles with three gap widths each), and `cuts` (a solid block with one,
   two, or three thin cuts). These six families need a side of at least 32 px.
-  `families.json` records the seed and size, their members, and which feature
-  changes.
+  `<out dir>-families.json`, beside the folder, records the seed and size, their
+  members, and which feature changes. It is kept out of the folder so that an
+  agent given the folder chooses by eye.
 
 ```powershell
 node test/hand-copy/synthetic.mjs ./invented --kinds blocks,brush,marks
@@ -439,9 +450,9 @@ node test/hand-copy/session.mjs run demo node keep.mjs /out/symbols
 ```
 
 Copies `.ink.png` files to the given folder (default `/out/symbols`) and `.md`
-notes to `/out/notes`, keeping their paths within the vault. Each run adds or
-replaces files and prints a count for each kind. It can run repeatedly before
-the vault disappears at session stop.
+notes to `/out/notes`, whatever folder is given, keeping their paths within the
+vault. Each run adds or replaces files and prints a count for each kind. It can
+run repeatedly before the vault disappears at session stop.
 
 ## diff.mjs
 
@@ -519,11 +530,12 @@ fields are:
   Relative paths start at the plan's directory. Keep the mapping with the
   scoring material.
 - `line` takes one-based indices into `symbols`, or
-  `{"count": 6, "seed": 7, "include": [1, 3]}` to sample with replacement. The
-  seed defaults to the plan's seed. Every ordinary symbol, each explicitly
-  included index, and the clear control get a slot before sampling repeats from
-  the ordinary symbols. The count must cover those required slots. The tool
-  shuffles the slots and records the order in the key.
+  `{"count": 6, "seed": 7, "include": [1, 3]}` to sample. The seed defaults to
+  the plan's seed. Every ordinary symbol, each explicitly included index, and
+  the clear control get a slot first. Each slot left goes to an ordinary symbol
+  that has the fewest so far, so the ordinary symbols' counts differ by one at
+  most. The count must cover the required slots. The tool shuffles the slots and
+  records the order in the key.
 - A symbol's optional `"absent": true` prepares its picture and keeps it off
   every candidate sheet. Its answer is 0. Sampled lines include it only when
   specified in `include`. A set's optional `clearControl` is the one-based index
@@ -628,14 +640,15 @@ Use `session.mjs run <name> node reading/page.mjs <command> ...`.
   ```
 
   A line's optional `sample` takes `count`, `seed` (default 1), and an optional
-  `include` array of required slots. Draws come from that line's `symbols` with
-  replacement. Required slots and draws are shuffled together. Sampled matching
-  lines require slot objects with IDs.
+  `include` array of required slots. The slots left go to that line's `symbols`,
+  each to one that has the fewest so far. Required slots and draws are shuffled
+  together. Sampled matching lines require slot objects with IDs.
 
   A `"type": "run"` line places consecutive embeds without spaces in a paragraph
   of ordinary text that can wrap. A per-line `template` can set the prose with
-  `{label}` and `{run}` placeholders. Run lines are omitted from scoring and
-  have no candidate sheet.
+  `{label}` and `{run}` placeholders, and `"separator": " "` puts a space, or
+  several, between neighbours. Run lines are omitted from scoring and have no
+  candidate sheet.
 
   Names must exist unambiguously in the vault. Resolved slots and embed size are
   stored in `/out/reading-layout.json` and survive a window reload. Each new

@@ -14,7 +14,8 @@
 //   pixels   a small sign of pixels, with a mark at a fixed height
 //   brush    a few flowing strokes that swell and taper
 //
-// It also writes <out dir>-sheet.png, the set on a dark ground, to look at.
+// It also writes <out dir>-sheet.png, the set on a dark ground, to look at,
+// and <out dir>-families.json, which says what each family varies.
 
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -22,8 +23,11 @@ import { crc32, deflateSync } from "node:zlib";
 import { mulberry32 } from "./random.mjs";
 
 const [out, ...flags] = process.argv.slice(2);
-if (out === undefined) {
-  console.error("usage: node synthetic.mjs <out dir> [flags]");
+// A first argument that is a flag, as `--help` is, would name the folder.
+if (out === undefined || out.startsWith("-")) {
+  console.error(
+    "usage: node synthetic.mjs <out dir> [--seed 1] [--each 6] [--size 200] [--kinds blocks,lattice,dense,pixels,brush]",
+  );
   process.exit(2);
 }
 const flag = (name, fallback) => {
@@ -627,8 +631,10 @@ await mkdir(out, { recursive: true });
 for (const { name, ink } of made) {
   await writeFile(path.join(out, `${name}.png`), symbolPng(ink));
 }
+// Beside the folder, not in it: the list says which feature each family
+// varies, which an agent choosing symbols by eye should not be handed.
 await writeFile(
-  path.join(out, "families.json"),
+  `${path.normalize(out).replace(/[\\/]$/, "")}-families.json`,
   JSON.stringify({ seed, size, families }, null, 2) + "\n",
 );
 

@@ -144,6 +144,22 @@ function geometry() {
       ),
     };
   });
+  // A brush's width as a share of the ink's height at each drawn size, to
+  // hold against the weight that measure.mjs gives for an example.
+  const brushWeights = Object.fromEntries(
+    Object.entries({
+      letter: drawingGuides.baseline - drawingGuides.cap,
+      line: drawingGuides.descender - drawingGuides.ascender,
+    }).map(([kind, span]) => [
+      kind,
+      Object.fromEntries(
+        Object.entries(brushes).map(([size, { drawing }]) => [
+          size,
+          drawing / span,
+        ]),
+      ),
+    ]),
+  );
   const radius = brush === null ? 0 : brushes[brush].screen / 2;
   const centres = (top, bottom) =>
     guides[top] === null || guides[bottom] === null
@@ -164,6 +180,7 @@ function geometry() {
     brush,
     flatEnds: flatEnds && !flatEnds.disabled ? pressed("flat-ends") : null,
     brushes,
+    brushWeights,
     symbolScale,
     noteSizes,
     grid,
@@ -200,6 +217,14 @@ function table(g) {
           `${size} ${n(screen)} CSS px / ${drawing} drawing px`,
       )
       .join(", ")}`,
+    `Brush weight   ${Object.entries(g.brushWeights)
+      .map(
+        ([kind, weights]) =>
+          `${kind} ${Object.entries(weights)
+            .map(([size, weight]) => `${size} ${weight.toFixed(3)}`)
+            .join(", ")}`,
+      )
+      .join("; ")} of the ink's height`,
     ...g.noteSizes.map(
       ({ textSize, imageHeight, letter, line, brushes }) =>
         `In note at ${textSize} px (${g.symbolScale}%): image ${n(imageHeight)} px tall, letter ink ${n(letter)} px, line ink ${n(line)} px; brushes ${Object.entries(

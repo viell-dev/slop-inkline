@@ -162,7 +162,8 @@ const writeNote = async ({ path, lines, template, embedSize, embedWidths }) => {
       let out = pattern
         .replace("{label}", line.label)
         .replace("{code}", line.code);
-      if (line.type === "run") return out.replace("{run}", items.join(""));
+      if (line.type === "run")
+        return out.replace("{run}", items.join(line.separator ?? ""));
       for (const [at, item] of items.entries()) {
         const marker = `{${at + 1}}`;
         if (!out.includes(marker))
@@ -209,6 +210,10 @@ function resolveLayout(layout) {
       if (!line.symbols?.length || !line.template.includes("{run}"))
         throw new Error(
           `Run line ${line.label} needs symbols and a {run} placeholder`,
+        );
+      if (line.separator !== undefined && !/^ *$/.test(line.separator))
+        throw new Error(
+          `Run line ${line.label}'s separator holds spaces only, or nothing`,
         );
     }
   }
@@ -917,7 +922,7 @@ try {
       for (const wrap of wraps)
         console.log(
           wrap.to === null
-            ? `Line ${wrap.line} wrapped without a break between items.`
+            ? `Line ${wrap.line} wraps within its text; no break falls between its items.`
             : `Line ${wrap.line} wrapped between items ${wrap.from} and ${wrap.to} (new row at item ${wrap.to}).`,
         );
     } finally {

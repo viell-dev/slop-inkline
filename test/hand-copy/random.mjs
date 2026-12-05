@@ -22,8 +22,19 @@ export function sampleSlots(pool, { count, seed = 1, include = [] }) {
     throw new Error("Invalid sample count, seed, or required slots");
   const random = mulberry32(seed);
   const slots = [...include];
-  while (slots.length < count)
-    slots.push(pool[Math.floor(random() * pool.length)]);
+  // The slots left over go to whichever of the pool has the fewest so far,
+  // so that no item of a pair stands five times beside the other's once.
+  const key = (item) => JSON.stringify(item);
+  const used = new Map(pool.map((item) => [key(item), 0]));
+  for (const item of slots)
+    if (used.has(key(item))) used.set(key(item), used.get(key(item)) + 1);
+  while (slots.length < count) {
+    const fewest = Math.min(...used.values());
+    const rarest = pool.filter((item) => used.get(key(item)) === fewest);
+    const item = rarest[Math.floor(random() * rarest.length)];
+    used.set(key(item), fewest + 1);
+    slots.push(item);
+  }
   for (let i = slots.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [slots[i], slots[j]] = [slots[j], slots[i]];
