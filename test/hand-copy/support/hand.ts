@@ -18,11 +18,14 @@ import { Page, waitForScreen, type PageCalls } from "./cdp.ts";
 import { isRecord } from "./json.ts";
 import {
   editorGestureState,
+  Eye,
   observeGesture,
   Recorder,
+  Refused,
   type EditorState,
   type LogRecord,
   type LoggedAction,
+  type Sight,
 } from "./log.ts";
 import { seededRandom, type SeededRandom } from "./random.ts";
 
@@ -644,14 +647,28 @@ export interface SavedState extends Partial<HandState> {
   note?: string;
   /** The draft whose polygon is still open. */
   polygon?: string;
+  /** What the label has seen, for the rule of copying by eye. */
+  sight?: Sight;
 }
 
 /** Keeps what the saved state holds of the right type, and drops the rest. */
 export function parseState(value: unknown): SavedState | null {
   if (!isRecord(value)) return null;
-  const { at, speed, wobble, random, label, note, polygon } = value;
+  const { at, speed, wobble, random, label, note, polygon, sight } = value;
   const number = (field: unknown) =>
     typeof field === "number" && Number.isFinite(field);
+  const seen =
+    isRecord(sight) &&
+    typeof sight.looked === "boolean" &&
+    typeof sight.sinceLook === "number" &&
+    number(sight.sinceLook) &&
+    typeof sight.lookedAfter === "boolean"
+      ? {
+          looked: sight.looked,
+          sinceLook: sight.sinceLook,
+          lookedAfter: sight.lookedAfter,
+        }
+      : undefined;
   return {
     ...(Array.isArray(at) && at.length === 2 && at.every(number)
       ? { at: [Number(at[0]), Number(at[1])] }
@@ -662,6 +679,7 @@ export function parseState(value: unknown): SavedState | null {
     ...(label === null || typeof label === "string" ? { label } : {}),
     ...(typeof note === "string" ? { note } : {}),
     ...(typeof polygon === "string" ? { polygon } : {}),
+    ...(seen ? { sight: seen } : {}),
   };
 }
 
@@ -722,6 +740,9 @@ export class HandRun {
   /** The title the hand's window starts with, or null for the main window. */
   #windowTitle: string | null = null;
   #editor: EditorReader;
+  #eye: Eye;
+  /** What the label has seen, once the run has finished. */
+  #sight: Sight | undefined;
 
   constructor(
     page: RunPage,
@@ -738,6 +759,7 @@ export class HandRun {
       state?.note ?? "",
     );
     this.polygon = state?.polygon;
+    this.#eye = new Eye(state?.sight);
   }
 
   /** What carries over to the next run. */
@@ -747,12 +769,17 @@ export class HandRun {
       label: this.recorder.label,
       note: this.recorder.note,
       ...(this.polygon === undefined ? {} : { polygon: this.polygon }),
+      ...(this.#sight ? { sight: this.#sight } : {}),
     };
   }
 
-  /** Ends the run's last record and gives every record of the run. */
+  /**
+   * Ends the run's last record and gives every record of the run. The run's
+   * last look counts as seen from here on, so the state is read after this.
+   */
   finish(): LogRecord[] {
     this.recorder.record();
+    this.#sight = this.#eye.end();
     return this.recorder.records;
   }
 
@@ -792,20 +819,49 @@ export class HandRun {
     this.results.push(await this.#windowResult(closed));
   }
 
-  /** Carries out the actions, each checked as it comes. */
+  /**
+   * Carries out the actions, each checked as it comes. Stops with `Refused`
+   * at one that would draw or save without the looks that copying by eye
+   * takes, leaving it and those after it undone.
+   */
   async perform(actions: readonly unknown[]): Promise<void> {
-    for (const value of actions) await this.#perform(parseAction(value));
+    for (const [index, value] of actions.entries()) {
+      const action = parseAction(value);
+      const refusal = await this.#perform(action);
+      if (refusal === null) continue;
+      this.recorder.add({ refused: refusal, action });
+      const left = actions.length - index;
+      throw new Refused(
+        `${refusal} Action ${String(index + 1)} of ${String(actions.length)} was not carried out${
+          left > 1 ? `, nor the ${String(left - 1)} after it` : ""
+        }. End a command with a look, open its picture, and send the rest in the next command.`,
+      );
+    }
   }
 
-  async #perform(action: Action): Promise<void> {
+  /** Why the rule of copying by eye refuses the action now, or null. */
+  #refusal(action: Action, editor: EditorState): string | null {
+    const pointer = "stroke" in action || "click" in action;
+    if (pointer && editor.surface)
+      return this.#eye.beforeDrawing(this.recorder.label);
+    const saves =
+      "key" in action
+        ? /^(?:Mod|Ctrl)\+(?:Shift\+)?Enter$/i.test(action.key)
+        : pointer && (editor.button === "save" || editor.button === "next");
+    return saves ? this.#eye.beforeSaving() : null;
+  }
+
+  /** Carries out one action, or gives the reason it is refused. */
+  async #perform(action: Action): Promise<string | null> {
     const { recorder, hand } = this;
     if ("label" in action) {
       if (recorder.busy) recorder.record();
+      if (action.label !== recorder.label) this.#eye.relabel();
       recorder.label = action.label;
       recorder.note = action.note ?? "";
       recorder.restart();
       recorder.add(action);
-      return;
+      return null;
     }
     if ("window" in action) {
       const title =
@@ -815,7 +871,7 @@ export class HandRun {
       await this.#useWindow(title, action.timeout);
       this.results.push(await this.#windowResult());
       recorder.add(action);
-      return;
+      return null;
     }
     const windowTitle = this.#windowTitle;
     if (windowTitle !== null && !(await this.page.exists()))
@@ -834,10 +890,18 @@ export class HandRun {
         input && this.#windowTitle === null
           ? await this.#editor(this.page, at)
           : null;
+      const refusal = before && this.#refusal(action, before);
+      if (refusal) return refusal;
       // What the input drew, which each look at the editor adds to.
       const drawn = { strokes: 0, shapes: 0, editorClosed: false };
       // A click on the drawing places ink; one elsewhere sets something up.
       const onDrawing = "click" in action && Boolean(before?.surface);
+      // A drag that begins beside the drawing, on no button, draws nothing.
+      const astray =
+        "stroke" in action &&
+        before !== null &&
+        !before.surface &&
+        before.button === undefined;
       const observe = async () => {
         if (!before) return;
         const after = await this.#editor(this.page, at);
@@ -851,6 +915,13 @@ export class HandRun {
       await this.#act(action, observe);
       if (!("click" in action)) await observe();
       const { strokes, shapes, editorClosed } = drawn;
+      if (astray && at)
+        console.error(
+          "Warning: the stroke began off the drawing, at (%d, %d), and drew nothing. Read places off a look's rulers, not off the picture's pixels.",
+          ...at,
+        );
+      this.#eye.drew(strokes + shapes);
+      if ("look" in action || "shot" in action) this.#eye.look();
       if (strokes || shapes || editorClosed || onDrawing || "stroke" in action)
         logged = {
           ...action,
@@ -868,6 +939,7 @@ export class HandRun {
       await this.#returnToMain(title);
     }
     recorder.add(logged);
+    return null;
   }
 
   /** Carries out one action other than a label or a window. */

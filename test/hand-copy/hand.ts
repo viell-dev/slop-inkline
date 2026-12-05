@@ -28,6 +28,11 @@
 // state from one run to the next, in HAND_STATE (/tmp/hand-state.json), as a
 // hand stays where it was put down. Each run is also appended to HAND_LOG
 // (/out/hand-log.jsonl), when its folder exists, to count what a symbol cost.
+//
+// The hand copies by eye: it refuses to touch a drawing before a look under
+// the label has been seen, or with three strokes or shapes drawn since the
+// last look that was, and to save one that no look followed. A look is seen
+// once the run that took it has ended.
 
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { actionList } from "./support/actions.ts";
@@ -35,6 +40,7 @@ import { Page } from "./support/cdp.ts";
 import { isRecord } from "./support/json.ts";
 import { HandRun, readState, statePath } from "./support/hand.ts";
 import { showHelp } from "./support/help.ts";
+import { Refused } from "./support/log.ts";
 
 const usage = `usage: node hand.ts '<json actions>' | @<file.json> | -`;
 await showHelp(usage);
@@ -65,8 +71,12 @@ const actions = actionList(
   ),
 );
 const run = new HandRun(await Page.open(), await readState());
+let refused: Refused | undefined;
 try {
   await run.perform(actions);
+} catch (error) {
+  if (!(error instanceof Refused)) throw error;
+  refused = error;
 } finally {
   const records = run.finish();
   run.page.close();
@@ -79,3 +89,8 @@ try {
   });
 }
 if (run.results.length > 0) console.log(JSON.stringify(run.results, null, 1));
+// What came before a refused action was done, so its results stand.
+if (refused) {
+  console.error(refused.message);
+  process.exitCode = 1;
+}

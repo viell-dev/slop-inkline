@@ -3,6 +3,7 @@ import {
   blind,
   costsTable,
   countCosts,
+  Eye,
   parseLog,
   type ReadRecord,
 } from "../../hand-copy/support/log.ts";
@@ -198,6 +199,112 @@ describe("blind", () => {
   });
 });
 
+describe("Eye", () => {
+  const seen = { looked: true, sinceLook: 0, lookedAfter: true };
+
+  it("lets nothing be drawn before a look has ended a run", () => {
+    const eye = new Eye();
+    expect(eye.beforeDrawing("a1")).toBe(
+      'Not drawn: no look under the label "a1" has been seen yet.',
+    );
+    expect(eye.beforeDrawing(null)).toBe(
+      "Not drawn: no look has been seen yet.",
+    );
+    eye.look();
+    // Taken, but nobody has seen it before its run ends.
+    expect(eye.beforeDrawing("a1")).not.toBeNull();
+    expect(new Eye(eye.end()).beforeDrawing("a1")).toBeNull();
+  });
+
+  it("lets three strokes or shapes be drawn between two looks that were seen", () => {
+    const eye = new Eye(seen);
+    eye.drew(2);
+    expect(eye.beforeDrawing("a1")).toBeNull();
+    eye.look();
+    eye.drew(1);
+    expect(eye.beforeDrawing("a1")).toBe(
+      "Not drawn: 3 strokes or shapes have been drawn since the last look that was seen.",
+    );
+    // A look that follows them counts once the run has ended.
+    eye.look();
+    expect(eye.beforeDrawing("a1")).not.toBeNull();
+    expect(eye.end()).toEqual(seen);
+  });
+
+  it("counts on through a run that did not end with a look", () => {
+    const eye = new Eye(seen);
+    eye.look();
+    eye.drew(2);
+    const next = new Eye(eye.end());
+    next.drew(1);
+    expect(next.beforeDrawing("a1")).not.toBeNull();
+    expect(next.end()).toEqual({
+      looked: true,
+      sinceLook: 3,
+      lookedAfter: false,
+    });
+  });
+
+  it("lets a drawing be saved once a look has followed its last stroke", () => {
+    const eye = new Eye(seen);
+    expect(eye.beforeSaving()).toBeNull();
+    eye.drew(1);
+    expect(eye.beforeSaving()).toBe(
+      "Not saved: no look has been taken since the last stroke or shape.",
+    );
+    // In the same run will do, as it does for the table.
+    eye.look();
+    expect(eye.beforeSaving()).toBeNull();
+    eye.drew(0);
+    expect(eye.beforeSaving()).toBeNull();
+  });
+
+  it("starts another label with nothing seen", () => {
+    const eye = new Eye(seen);
+    eye.look();
+    eye.relabel();
+    expect(eye.end()).toEqual({
+      looked: false,
+      sinceLook: 0,
+      lookedAfter: true,
+    });
+  });
+
+  it("allows only what the table does not call blind", () => {
+    // Each run draws as much as the eye allows, then looks, or does not.
+    const runs = [
+      { looks: true, wants: 0 },
+      { looks: true, wants: 5 },
+      { looks: false, wants: 2 },
+      { looks: true, wants: 4 },
+      { looks: true, wants: 1 },
+    ];
+    let sight = new Eye().end();
+    const log: ReadRecord[] = [];
+    for (const [minute, { looks, wants }] of runs.entries()) {
+      const eye = new Eye(sight);
+      const actions: Record<string, unknown>[] = [];
+      for (let drawn = 0; drawn < wants; drawn++) {
+        if (eye.beforeDrawing("a1") !== null) break;
+        eye.drew(1);
+        actions.push(stroke);
+      }
+      if (looks) {
+        eye.look();
+        actions.push(look);
+      }
+      sight = eye.end();
+      log.push(record(minute, "a1", actions, { run: String(minute) }));
+    }
+    const final = new Eye(sight);
+    expect(final.beforeSaving()).toBeNull();
+    log.push(record(runs.length, "a1", [save], { run: "save" }));
+    const [row] = countCosts(log);
+    expect(row).toMatchObject({ strokes: 7, mostBetweenLooks: 3 });
+    expect(row && blind(row)).toBe("no");
+  });
+});
+
 describe("counting by runs", () => {
   /** The records of one run of the hand, which share its id. */
   const run = (id: string, ...records: ReadRecord[]) =>
@@ -282,11 +389,12 @@ describe("costsTable", () => {
       countCosts([
         record(0, null, [look]),
         record(1, "a", [look], { note: "tab\there\nand a line" }),
-        record(2, "a", [stroke, look]),
+        record(2, "a", [stroke, look], { counts: { refused: 2 } }),
       ]),
     );
     const [header, none, a, end] = table.split("\n");
-    expect(header?.split("\t")).toHaveLength(21);
+    expect(header?.split("\t")).toHaveLength(22);
+    expect(header?.split("\t").slice(7, 9)).toEqual(["blind", "refused"]);
     expect(none?.split("\t").slice(0, 8)).toEqual([
       "(none)",
       "0",
@@ -306,6 +414,7 @@ describe("costsTable", () => {
       "1",
       "0.500",
       "no",
+      "2",
       "0",
       "2",
       "0",

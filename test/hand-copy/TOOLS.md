@@ -194,6 +194,28 @@ segment with the actions, counts, and elapsed time to `HAND_LOG` (default
 `/out/hand-log.jsonl`) if its directory exists. Every record that one run writes
 carries the same `run` id, and runs differ in it.
 
+The hand copies by eye, by the rule that `costs.ts` reports as `blind`. In the
+main window, with the editor open, it refuses:
+
+- a press or a drag on the drawing while no look under the current label has
+  been seen;
+- a press or a drag on the drawing once three strokes or shapes have been drawn
+  under the label since the last look that was seen;
+- Mod+Enter, Mod+Shift+Enter, or a click on Save or Next, when the label has
+  drawn something and no look has been taken since.
+
+A look is seen once the run that took it has ended with no stroke or shape after
+it. A label that differs from the one before starts with nothing seen. The
+refused action is not carried out, and neither are those after it in the run.
+What came before it stands, and its results are printed. The reason goes to
+standard error with the number of the action, the run exits with status 1, and
+the log keeps `{"refused": "<reason>", "action": {...}}` in the action's place.
+What the label has seen is kept in `HAND_STATE` with the rest.
+
+A drag that begins beside the drawing, on no button of the editor's, draws
+nothing. The hand warns of it on standard error with the place it began, since
+that is most often a place read off a look's pixels and not off its rulers.
+
 ## costs.ts
 
 `costs.ts [--log <file>] [--attempts <file.tsv>]` prints a TSV from the hand
@@ -236,6 +258,10 @@ adds its gestures of the label to a count, and a run with a seen look, under any
 label, then sets every label's count back to zero. `blind` is `no`, or `yes:`
 with its reasons: `no look before`, `no look after`, or `<n> between looks` when
 `mostBetweenLooks` is over three. It is `n/a` for a label with no gestures.
+`refused` counts the actions that the hand refused under the label. Since the
+hand refuses what would make a copy blind, `blind` says `yes` only for what got
+past it, such as an editor closed with no look after the last stroke, and for
+logs of an older hand.
 
 `setupClicks` and `setupKeys` count the clicks and key actions before the first
 stroke or finished shape that set something up: every key, and every click that

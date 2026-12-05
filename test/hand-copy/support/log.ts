@@ -194,14 +194,19 @@ export function observeGesture(
   };
 }
 
-/** An action as the log keeps it, with what it drew. */
-export type LoggedAction = Action & {
-  strokes?: number;
-  shapes?: number;
-  editorClosed?: boolean;
-  /** A click on the drawing, which places ink rather than sets things up. */
-  onDrawing?: boolean;
-};
+/**
+ * An action as the log keeps it, with what it drew, or the reason the hand
+ * gave for refusing one, with that action beside it.
+ */
+export type LoggedAction =
+  | (Action & {
+      strokes?: number;
+      shapes?: number;
+      editorClosed?: boolean;
+      /** A click on the drawing, which places ink and sets nothing up. */
+      onDrawing?: boolean;
+    })
+  | { refused: string; action: Action };
 
 /** One line of the hand's log: a run's actions under one label. */
 export interface LogRecord {
@@ -345,6 +350,8 @@ export interface Costs {
   shapes: number;
   looksBefore: number;
   looksAfter: number;
+  /** Actions the hand refused, as drawing or saving without a look. */
+  refused: number;
   undos: number;
   looks: number;
   shots: number;
@@ -407,6 +414,7 @@ export function countCosts(records: readonly ReadRecord[]): Costs[] {
       shapes: 0,
       looksBefore: 0,
       looksAfter: 0,
+      refused: 0,
       undos: 0,
       looks: 0,
       shots: 0,
@@ -444,6 +452,7 @@ export function countCosts(records: readonly ReadRecord[]): Costs[] {
       row.ms += ms;
       row.note = note || row.note;
       row.undos += numberIn(counts, "undoButton") ?? 0;
+      row.refused += numberIn(counts, "refused") ?? 0;
       row.keys += numberIn(counts, "key") ?? 0;
       for (const action of done) {
         const { strokes, shapes } = gestures(action);
@@ -507,6 +516,91 @@ export function blind(r: Costs): string {
   return reasons.length ? `yes: ${reasons.join(", ")}` : "no";
 }
 
+/** What the hand keeps, from one run to the next, of what a label has seen. */
+export interface Sight {
+  /** Whether a look taken under the label has been seen. */
+  looked: boolean;
+  /** Strokes and shapes drawn under it since a look was last seen. */
+  sinceLook: number;
+  /** Whether a look came after the last of them, seen or not yet. */
+  lookedAfter: boolean;
+}
+
+/** A label that has seen and drawn nothing. */
+const unseen = (): Sight => ({
+  looked: false,
+  sinceLook: 0,
+  lookedAfter: true,
+});
+
+/**
+ * Holds the hand to copying by eye while it draws, by the rule that `blind`
+ * applies to the log afterwards, so that the hand refuses what the table
+ * would call blind. As there, a look is seen once its run has ended with no
+ * stroke or shape after it.
+ */
+export class Eye {
+  #sight: Sight;
+  /** Whether the run holds a look that nothing drawn in it follows. */
+  #lookPending = false;
+
+  constructor(sight: Sight = unseen()) {
+    this.#sight = { ...sight };
+  }
+
+  /** Starts another label, which has seen nothing yet. */
+  relabel(): void {
+    this.#sight = unseen();
+    this.#lookPending = false;
+  }
+
+  look(): void {
+    this.#lookPending = true;
+    this.#sight.lookedAfter = true;
+  }
+
+  /** Counts strokes and shapes that the hand drew. */
+  drew(count: number): void {
+    if (count === 0) return;
+    this.#sight.sinceLook += count;
+    this.#sight.lookedAfter = false;
+    this.#lookPending = false;
+  }
+
+  /** Why the hand may not touch the drawing now, or null if it may. */
+  beforeDrawing(label: string | null): string | null {
+    if (!this.#sight.looked)
+      return `Not drawn: no look ${
+        label === null ? "" : `under the label "${label}" `
+      }has been seen yet.`;
+    if (this.#sight.sinceLook >= mostBetweenLooks)
+      return `Not drawn: ${String(this.#sight.sinceLook)} strokes or shapes have been drawn since the last look that was seen.`;
+    return null;
+  }
+
+  /** Why the hand may not save the drawing now, or null if it may. */
+  beforeSaving(): string | null {
+    return this.#sight.lookedAfter
+      ? null
+      : "Not saved: no look has been taken since the last stroke or shape.";
+  }
+
+  /** Ends the run, whose last look is seen if nothing was drawn after it. */
+  end(): Sight {
+    if (this.#lookPending) {
+      this.#sight.looked = true;
+      this.#sight.sinceLook = 0;
+    }
+    this.#lookPending = false;
+    return { ...this.#sight };
+  }
+}
+
+/** The hand's refusal of an action that would draw or save without looking. */
+export class Refused extends Error {
+  override name = "Refused";
+}
+
 /** The costs as the TSV that costs.ts prints. */
 export function costsTable(rows: readonly Costs[]): string {
   const lines = [
@@ -519,6 +613,7 @@ export function costsTable(rows: readonly Costs[]): string {
       "looksAfter",
       "gesturesPerLook",
       "blind",
+      "refused",
       "undos",
       "ruled looks",
       "plain shots",
@@ -547,6 +642,7 @@ export function costsTable(rows: readonly Costs[]): string {
           ? ((r.strokes + r.shapes) / (r.looks + r.shots)).toFixed(3)
           : "",
         blind(r),
+        r.refused,
         r.undos,
         r.looks,
         r.shots,

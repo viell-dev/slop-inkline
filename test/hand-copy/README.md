@@ -69,7 +69,10 @@ results are reported apart.
    look counts once you have opened it: a command ends at a look, and the next
    command is written after you have seen it. Draw no more than three strokes or
    shapes between two looks you have seen. An attempt sent as one command, from
-   opening the editor to saving, was drawn blind, whatever looks it holds.
+   opening the editor to saving, would be drawn blind, whatever looks it holds.
+   The hand holds you to this: it refuses a stroke that no look came before, a
+   fourth stroke or shape since the last look you saw, and a save that no look
+   came before. Step 4 says what a refusal looks like.
 4. **Look before you go on.** After anything that changes the screen (a command,
    a save, a dialog, a question, a change of layout), look, and only then act.
    Input sent at a screen that is not there is lost, or lands on something else.
@@ -420,7 +423,18 @@ area you need.
 
 A look has rulers along its edges, numbered in window coordinates: read
 positions off the rulers, not off the picture's own pixels, which the rulers'
-band and the enlargement shift.
+band and the enlargement shift. A stroke sent to a place read off the pixels
+lands beside the drawing and draws nothing; the hand warns when one began there.
+
+**The hand refuses to draw blind.** It does not touch the drawing until a
+command under the attempt's label has ended with a look. It stops at a fourth
+stroke or shape since the last look that ended a command. It does not save a
+drawing that has had no look since its last stroke. It names the action it
+refused, and carries out neither that one nor those after it in the command;
+what came before it stands, and the editor is as that left it. So a command that
+opens the editor and draws stops at its first stroke, with the editor open: open
+the look, and send the strokes in the next command. A refusal costs the command
+and nothing else, and the attempts table counts it.
 
 A stroke is as wide as its brush, so a stroke drawn along a guide reaches half a
 brush past it. `session.ts geometry copy` gives, for the brush in use, the
@@ -606,12 +620,14 @@ node test/hand-copy/session.ts run copy node costs.ts \
 It gives, for each label, the strokes, shapes, undos, and looks, the clicks and
 keys spent on setting up before the first stroke or shape (`setupClicks`,
 `setupKeys`), the most strokes and shapes drawn between two looks you had seen
-(`mostBetweenLooks`), the hand's time, and your note. The `blind` column says
-`yes`, with the reason, for an attempt that was not copied by eye:
+(`mostBetweenLooks`), the hand's time, and your note. `refused` counts the
+actions the hand would not carry out. The `blind` column says `yes`, with the
+reason, for an attempt that was not copied by eye all the same:
 
 - no look under its label ended a command before its first stroke (a look in the
   same command as a stroke was not seen before the stroke was sent);
-- no look came between its last stroke and the closing of the editor;
+- no look came between its last stroke and the closing of the editor, as when
+  the editor was closed without saving;
 - more than three strokes or shapes were drawn between two looks that had been
   seen.
 

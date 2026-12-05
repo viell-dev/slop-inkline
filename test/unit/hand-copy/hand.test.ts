@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   Hand,
   HandRun,
@@ -7,7 +7,11 @@ import {
   waypoints,
   type RunPage,
 } from "../../hand-copy/support/hand.ts";
-import type { EditorState } from "../../hand-copy/support/log.ts";
+import {
+  Refused,
+  type EditorState,
+  type Sight,
+} from "../../hand-copy/support/log.ts";
 import { seededRandom } from "../../hand-copy/support/random.ts";
 
 describe("parseKey", () => {
@@ -68,6 +72,7 @@ describe("parseState", () => {
         label: "a1",
         note: "",
         polygon: "draft",
+        sight: { looked: true, sinceLook: 2, lookedAfter: false, more: 1 },
       }),
     ).toEqual({
       at: [10, 20],
@@ -77,13 +82,20 @@ describe("parseState", () => {
       label: "a1",
       note: "",
       polygon: "draft",
+      sight: { looked: true, sinceLook: 2, lookedAfter: false },
     });
     expect(parseState({ label: null })).toEqual({ label: null });
   });
 
   it("drops what is not, and takes no state from anything but an object", () => {
     expect(
-      parseState({ at: [1], speed: "fast", label: 3, polygon: null }),
+      parseState({
+        at: [1],
+        speed: "fast",
+        label: 3,
+        polygon: null,
+        sight: { looked: true, sinceLook: "2", lookedAfter: true },
+      }),
     ).toEqual({});
     expect(parseState([1, 2])).toBeNull();
   });
@@ -246,11 +258,16 @@ describe("HandRun", () => {
     closeButton: false,
   };
 
+  /** A label that has seen a look, and drawn nothing since. */
+  const looked: Sight = { looked: true, sinceLook: 0, lookedAfter: true };
+
   /** Logs one drag, with the editor in each of `states` as it is read. */
   async function logged(states: readonly (EditorState | null)[]) {
     let read = 0;
-    const run = new HandRun(recorder().page, null, () =>
-      Promise.resolve(states[read++] ?? null),
+    const run = new HandRun(
+      recorder().page,
+      { label: "a1", sight: looked },
+      () => Promise.resolve(states[read++] ?? null),
     );
     await run.perform([{ label: "a1" }, drag]);
     expect(read).toBe(2);
@@ -269,13 +286,16 @@ describe("HandRun", () => {
   it("logs no stroke for a drag that drew nothing", async () => {
     // As with Move on, which pans the picture under the drawing.
     expect(await logged([open, open])).toMatchObject({ strokes: 0, shapes: 0 });
-    // Off the drawing, as on a slider of the editor's.
+    // Begun beside the drawing, which the hand warns of.
+    const warned = vi.spyOn(console, "error").mockReturnValue();
     expect(
       await logged([
         { ...open, surface: false },
         { ...open, surface: false },
       ]),
     ).toMatchObject({ strokes: 0, shapes: 0 });
+    expect(warned).toHaveBeenCalledOnce();
+    warned.mockRestore();
   });
 
   it("logs no stroke for a drag with no editor open", async () => {
@@ -290,5 +310,100 @@ describe("HandRun", () => {
       strokes: 0,
       shapes: 0,
     });
+  });
+
+  /**
+   * A run under the label a1 with an editor open, whose drawing differs each
+   * time it is read, so that every drag on it draws a stroke.
+   */
+  function drawing(sight?: Sight, state: Partial<EditorState> = {}) {
+    let read = 0;
+    const { page, sent } = recorder();
+    const run = new HandRun(
+      page,
+      { label: "a1", ...(sight ? { sight } : {}) },
+      () => Promise.resolve({ ...open, drawing: String(read++), ...state }),
+    );
+    return { run, sent };
+  }
+
+  it("refuses to draw before a look under the label has been seen", async () => {
+    const { run, sent } = drawing();
+    const refusal = run.perform([drag, { key: "P" }]);
+    await expect(refusal).rejects.toBeInstanceOf(Refused);
+    await expect(refusal).rejects.toThrow(
+      'Not drawn: no look under the label "a1" has been seen yet. Action 1 of 2 was not carried out, nor the 1 after it. End a command with a look,',
+    );
+    expect(sent).toEqual([]);
+    const [record] = run.finish();
+    expect(record?.counts).toEqual({ refused: 1 });
+    expect(record?.actions).toEqual([
+      {
+        refused: 'Not drawn: no look under the label "a1" has been seen yet.',
+        action: drag,
+      },
+    ]);
+  });
+
+  it("refuses to draw under another label until that has seen a look", async () => {
+    const { run } = drawing(looked);
+    await expect(run.perform([{ label: "a1" }, drag])).resolves.toBeUndefined();
+    await expect(run.perform([{ label: "a2" }, drag])).rejects.toThrow(
+      'no look under the label "a2"',
+    );
+  });
+
+  it("refuses a fourth stroke since the last look that was seen", async () => {
+    const { run } = drawing(looked);
+    await expect(run.perform([drag, drag, drag, drag])).rejects.toThrow(
+      "Not drawn: 3 strokes or shapes have been drawn since the last look that was seen. Action 4 of 4 was not carried out. End a command",
+    );
+    run.finish();
+    expect(run.state.sight).toEqual({
+      looked: true,
+      sinceLook: 3,
+      lookedAfter: false,
+    });
+  });
+
+  it("refuses to save a drawing that no look followed", async () => {
+    const { run } = drawing(looked);
+    await expect(run.perform([drag, { key: "Mod+Enter" }])).rejects.toThrow(
+      "Not saved: no look has been taken since the last stroke or shape. Action 2 of 2",
+    );
+    const next = drawing(
+      { looked: true, sinceLook: 1, lookedAfter: false },
+      { surface: false, button: "next" },
+    );
+    await expect(next.run.perform([{ click: [5, 5] }])).rejects.toThrow(
+      "Not saved",
+    );
+    expect(next.sent).toEqual([]);
+  });
+
+  it("saves a drawing that a look followed, and one with nothing drawn", async () => {
+    const seen = drawing({ looked: true, sinceLook: 2, lookedAfter: true });
+    await expect(
+      seen.run.perform([{ key: "Mod+Shift+Enter" }]),
+    ).resolves.toBeUndefined();
+    const empty = drawing();
+    await expect(
+      empty.run.perform([{ key: "Mod+Enter" }]),
+    ).resolves.toBeUndefined();
+  });
+
+  it("refuses nothing off the drawing, and warns of a drag that began there", async () => {
+    const warned = vi.spyOn(console, "error").mockReturnValue();
+    const { run } = drawing(undefined, { surface: false });
+    await expect(
+      run.perform([drag, { key: "Shift+G" }]),
+    ).resolves.toBeUndefined();
+    expect(run.finish()[0]?.counts).toEqual({ stroke: 1, key: 1 });
+    expect(warned).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("the stroke began off the drawing"),
+      10,
+      10,
+    );
+    warned.mockRestore();
   });
 });
