@@ -247,17 +247,23 @@ try {
         if (entry.id === null) continue;
         for (const [size, box] of Object.entries(sizes)) {
           const suffix = plan.sizes ? `-${size}` : (plan.suffix ?? "");
+          const picture = `${entry.id}${suffix}`;
           const data = await page.evaluate(
             drawPicture,
             {
               name: entry.name,
-              placement: placePicture(ink, box, plan.pictureHeight ?? 600),
+              placement: placePicture(
+                ink,
+                box,
+                plan.pictureHeight ?? 600,
+                picture,
+              ),
               pixelated,
             },
             [encodePng],
           );
           await writeFile(
-            path.join(staging, "pictures", `${entry.id}${suffix}.png`),
+            path.join(staging, "pictures", `${picture}.png`),
             Buffer.from(data, "base64"),
           );
         }

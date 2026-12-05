@@ -564,19 +564,41 @@ export interface PicturePlacement {
 }
 
 /**
+ * How many times as wide as it is tall a pasted picture can be for the
+ * editor to fit its height to the drawing's. A new symbol's surface shows
+ * `visibleWidth`, 4.5 em, across a line box 1.5 em tall
+ * (src/editor/view.ts), and `placePicture` in src/editor/reference.ts scales
+ * a picture down until it fits both; a wider one would be scaled by its
+ * width, and its ink would miss the guides.
+ */
+export const widestPicture = 3;
+
+/**
  * The picture for ink of `ink` size: `height` pixels tall, with the ink
- * scaled to lie between the box's top and bottom, in the middle across.
+ * scaled to lie between the box's top and bottom, in the middle across, and
+ * as wide as the ink needs. Refuses ink that is wider than the editor takes,
+ * naming the picture `name`.
  */
 export function placePicture(
   ink: { width: number; height: number },
   box: Box,
   height: number,
+  name: string,
 ): PicturePlacement {
   const inkHeight = (box.bottom - box.top) * height;
   const scale = inkHeight / ink.height;
   const inkWidth = ink.width * scale;
-  const width = Math.round(
-    Math.min(height * 2.8, Math.max(inkWidth + height * 0.2, height * 0.5)),
+  const widest = Math.floor(height * widestPicture);
+  if (inkWidth > widest)
+    throw new Error(
+      `${name} is too wide for the editor: at the height asked its ink is ${String(Math.ceil(inkWidth))} px wide, and a picture ${String(height)} px tall can be at most ${String(widest)} px wide. The widest ink that fits is ${(widest / inkHeight).toFixed(2)} times as wide as it is tall.`,
+    );
+  const width = Math.min(
+    widest,
+    Math.max(
+      Math.round(Math.max(inkWidth + height * 0.2, height * 0.5)),
+      Math.ceil(inkWidth),
+    ),
   );
   return {
     width,
