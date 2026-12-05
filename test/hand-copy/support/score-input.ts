@@ -219,6 +219,57 @@ export function parseScoreKey(value: unknown, source: string): ScoreKey {
     : { sets: value.sets, control: value.control };
 }
 
+function symbolSource(set: SetKey, id: string): string {
+  const symbol = Object.hasOwn(set.symbols, id) ? set.symbols[id] : undefined;
+  if (symbol?.file !== undefined)
+    return `file ${JSON.stringify(path.normalize(symbol.file))}`;
+  if (symbol?.sheet !== undefined)
+    return `sheet number ${String(symbol.sheet)}`;
+  if (!id.startsWith("distractor:")) return `symbol ${JSON.stringify(id)}`;
+  // The key encodes distractors inline, unlike the sources of regular symbols.
+  const source = id.slice("distractor:".length);
+  if (/^sheet:[1-9]\d*$/.test(source))
+    return `sheet number ${source.slice("sheet:".length)}`;
+  return `file ${JSON.stringify(path.normalize(source))}`;
+}
+
+function duplicateCandidates(
+  sheet: Sheet,
+  sourceOf: (id: string) => string,
+): string[] {
+  const bySource = new Map<string, string[]>();
+  for (const [number, id] of Object.entries(sheet)) {
+    const source = sourceOf(id);
+    const candidates = bySource.get(source) ?? [];
+    candidates.push(`#${number} ${id}`);
+    bySource.set(source, candidates);
+  }
+  return Array.from(bySource).flatMap(([source, candidates]) =>
+    candidates.length > 1 ? [`${source} (${candidates.join(", ")})`] : [],
+  );
+}
+
+export function checkCandidateSheets(key: ScoreKey): void {
+  const problems: string[] = [];
+  for (const [name, set] of Object.entries(key.sets)) {
+    const duplicates = duplicateCandidates(set.sheet, (id) =>
+      symbolSource(set, id),
+    );
+    if (duplicates.length)
+      problems.push(`set ${name}: ${duplicates.join("; ")}`);
+  }
+  if (key.control) {
+    const duplicates = duplicateCandidates(
+      key.control.sheet,
+      (id) => `character ${JSON.stringify(id)}`,
+    );
+    if (duplicates.length)
+      problems.push(`font control: ${duplicates.join("; ")}`);
+  }
+  if (problems.length)
+    throw new Error(`Duplicate candidates on ${problems.join("\n")}`);
+}
+
 function isMeasurement(value: unknown): value is Measurement {
   return (
     isRecord(value) &&

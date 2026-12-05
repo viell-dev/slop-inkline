@@ -1,5 +1,6 @@
 // Scores lines from a capture against the key and formats the scored run.
 
+import { checkCandidateSheets } from "./score-input.ts";
 import type {
   Answer,
   Answers,
@@ -416,6 +417,7 @@ export function scoreReading(
   key: ScoreKey,
   inputs: readonly ConditionInput[],
 ): { slots: string; summary: string; consoleSummary: string } {
+  checkCandidateSheets(key);
   const scored = inputs.map((input) => scoreCondition(key, input));
   const rows = scored.flatMap((condition) => condition.rows);
   const itemCounts = scored.flatMap((condition) => condition.itemCounts);

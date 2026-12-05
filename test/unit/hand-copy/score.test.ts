@@ -93,6 +93,75 @@ function slots(tsv: string) {
 }
 
 describe("scoreReading", () => {
+  it("names symbol and distractor candidates that reuse the same filename or sheet number", () => {
+    const duplicate = parseScoreKey(
+      {
+        sets: {
+          A: {
+            sheet: {
+              1: "A1",
+              2: "A2",
+              3: "distractor:mark.png",
+              4: "distractor:sheet:7",
+            },
+            symbols: { A1: { file: "sub/../mark.png" }, A2: { sheet: 7 } },
+            line: [],
+          },
+        },
+      },
+      "key.json",
+    );
+    expect(() => scoreReading(duplicate, [])).toThrow(
+      'Duplicate candidates on set A: file "mark.png" (#1 A1, #3 distractor:mark.png); sheet number 7 (#2 A2, #4 distractor:sheet:7)',
+    );
+  });
+
+  it("refuses two ordinary candidates from the same source but allows reuse across sheets", () => {
+    const sameSource = { file: "mark.png" };
+    const separateSheets = parseScoreKey(
+      {
+        sets: {
+          A: {
+            sheet: { 1: "A1" },
+            symbols: { A1: sameSource, A2: { ...sameSource, absent: true } },
+            line: [],
+          },
+          B: { sheet: { 1: "B1" }, symbols: { B1: sameSource }, line: [] },
+        },
+      },
+      "key.json",
+    );
+    expect(() => scoreReading(separateSheets, [])).not.toThrow();
+    const duplicate = parseScoreKey(
+      {
+        sets: {
+          A: {
+            sheet: { 1: "A1", 2: "A2" },
+            symbols: { A1: sameSource, A2: sameSource },
+            line: [],
+          },
+        },
+      },
+      "key.json",
+    );
+    expect(() => scoreReading(duplicate, [])).toThrow(
+      'file "mark.png" (#1 A1, #2 A2)',
+    );
+  });
+
+  it("names duplicate font characters and their candidate numbers", () => {
+    const duplicate = parseScoreKey(
+      {
+        sets: {},
+        control: { sheet: { 1: "ᐁ", 2: "ᐃ", 3: "ᐁ", 4: "ᐃ" } },
+      },
+      "key.json",
+    );
+    expect(() => scoreReading(duplicate, [])).toThrow(
+      'Duplicate candidates on font control: character "ᐁ" (#1 ᐁ, #3 ᐁ); character "ᐃ" (#2 ᐃ, #4 ᐃ)',
+    );
+  });
+
   it("uses the captured font characters when their order differs from the key", () => {
     const reordered = parseShot(
       {
