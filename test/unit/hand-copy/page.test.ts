@@ -23,6 +23,7 @@ import {
   type LocatedLine,
   type RegionMeasurement,
 } from "../../hand-copy/support/page.ts";
+import { parseShot } from "../../hand-copy/support/score-input.ts";
 
 const key = {
   seed: 1,
@@ -705,6 +706,40 @@ describe("shotLines", () => {
       boxHeight: 20,
     });
     expect(lines[0]).not.toHaveProperty("neighbours");
+  });
+
+  it("records an item that shows no ink as the scorer reads it", () => {
+    // A symbol too faint or too small to leave a pixel of ink is a result
+    // of the test, not a fault of the capture.
+    const { lines } = shotLines(
+      {
+        viewport,
+        dpr: 1,
+        lines: [
+          line({
+            characters: [
+              { character: "ᐁ", box: { x: 80, y: 30, w: 10, h: 20 } },
+            ],
+            symbols: [
+              { name: "a1", id: "A1", box: { x: 50, y: 30, w: 20, h: 24 } },
+            ],
+          }),
+        ],
+      },
+      clip,
+      [measurement(null), measurement(null)],
+      sources,
+    );
+    expect(lines[0]?.symbols[0]).toMatchObject({
+      inkHeight: 0,
+      lineShare: 0,
+      inkAgainstGuides: null,
+    });
+    // As the scorer gets it: written as JSON and read back.
+    const written: unknown = JSON.parse(JSON.stringify({ lines }));
+    const read = parseShot(written, "shot.json");
+    expect(read.lines[0]?.symbols[0]?.inkAgainstGuides).toBeNull();
+    expect(read.lines[0]?.characters[0]?.inkAgainstGuides).toBeNull();
   });
 
   it("says where a line wraps", () => {

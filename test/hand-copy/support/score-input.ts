@@ -54,7 +54,8 @@ interface Measurement {
   faint?: number | null;
   contrast?: number | null;
   holes?: number[] | number | null;
-  inkAgainstGuides?: { baseline: { top: number; bottom: number } };
+  /** Null for an item that shows no ink, which has no place to give. */
+  inkAgainstGuides?: { baseline: { top: number; bottom: number } } | null;
   expected?: { thinnest?: number | null; smallestHole?: number | null };
   source?: { holes?: number | null };
 }
@@ -277,7 +278,7 @@ function isMeasurement(value: unknown): value is Measurement {
       value.contrast,
     ].every(optionalMetric) &&
     (optionalMetric(value.holes) || isList(value.holes, isNumber)) &&
-    (value.inkAgainstGuides === undefined ||
+    (value.inkAgainstGuides == null ||
       (isRecord(value.inkAgainstGuides) &&
         isRecord(value.inkAgainstGuides.baseline) &&
         isNumber(value.inkAgainstGuides.baseline.top) &&
