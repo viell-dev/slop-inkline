@@ -1,52 +1,64 @@
 # Going further than the core run
 
-The [recipe](README.md) is one agent's run of about an hour. Each test here
+The [recipe](README.md) is one agent's run of an hour at most. Each test here
 answers one more question. Do one when a finding from the core run needs it, not
 all of them every time. The recipe's rules hold in each, and
 [TOOLS.md](TOOLS.md) describes every tool and flag.
 
-## Fresh readers: can the copies be told apart?
+## Readers: can the copies be told apart?
 
-In the core run you looked at copies whose identity you knew. Here, agents that
-know nothing are shown a capture of the note and a sheet of numbered candidates,
-and say which candidate each item is. Use it for a finding that matters: a
-baseline and its rescue first.
+Step 9 of the recipe leaves sealed packets. Here, agents that know nothing
+answer them: each is shown a capture of a note and sheets of numbered
+candidates, and says which candidate each item is.
 
 A reader is a fresh agent with no memory of your run. If you cannot start one,
-write the packets and hand them over with your report; do not answer them
-yourself.
+hand the packets over with your report; do not answer them yourself.
 
-1. **Plan the sets.** A set is a few symbols a reader must tell apart, with
-   their nearest look-alikes added to the sheet as distractors. Give each set
-   one symbol that is on no sheet (`"absent": true`; its right answer is 0) and
-   one clearly different shape that must be found (`clearControl`). Draw the
-   line's items with repeats (`"line": {"count": 6, "seed": 7}`). Add a
-   `control` line in a font's own script.
-2. **Prepare** with `reading/prepare.mjs build`: it writes the candidate sheets
-   and the key that scoring uses.
-3. **Write the note** with `reading/page.mjs note`, giving each slot the saved
-   copy to show: your hand copies, and converted copies if you made them (see
-   below). Then set one condition and `shoot` it.
-4. **Write a packet for each reader** with `reading/brief.mjs --sealed`: a
-   folder holding the capture, the sheets, and the reader's instructions, with
-   nothing in its names or text that gives away the answers or the condition.
-5. **Start each reader** with its packet folder and nothing else. One reader
-   sees one condition. A reader that sees a baseline and then its rescue learns
-   from the first.
-6. **Score** the answers with `reading/score.mjs`.
+1. **Start each reader** with one packet folder and nothing else: no recipe, no
+   report, no other packet. One reader sees one condition. A reader that sees a
+   baseline and then its rescue, or a symbol at two sizes, learns from the
+   first.
+2. **Collect** each reader's answer, one JSON file a reader, in the answers
+   folder that `reading/score.mjs init` made for that condition.
+3. **Score** them:
+
+   ```sh
+   node test/hand-copy/reading/score.mjs <out>/readers/run.json \
+     <out>/readers/results
+   ```
 
 Read the result with care:
 
-- The clear shape must be found, the font's script must be read, and an absent
+- The clear shape must be found, the font's script must be read, and the absent
   item must be answered 0. If not, the packet or the reader is at fault, and the
   other answers mean little. Keep the result and say so.
+- An absent item catches a reader that matches anything, and no more. Readers
+  seldom answer 0 for a symbol that resembles the candidates, which is why the
+  absent item is one that does not.
+- Look at the count of items each reader gave for a line. A reader that gives
+  more items than the line holds has taken one symbol for several: a symbol made
+  of separate parts, standing closer to its neighbours than its parts stand to
+  each other. That is a finding about spacing, not a slip.
 - Count by symbol, not by answer. Six slots showing two symbols are two results.
   Three readers of one model show how steady that model is, not how three people
   would do.
-- Use one model for a comparison, then another model on the case that matters.
-  Name the models in the report.
+- Use one model for a comparison, then a model of another maker on the case that
+  matters. Name the models in the report.
 - A reader that picks the right candidate has told shapes apart with a sheet
   beside it. That is less than reading a script, and it is not a person.
+- Hold the readers' result against your own grade in step 7, and report where
+  they differ. They differ in both directions.
+
+## Two scripts in one vault: what do shared settings cost?
+
+Step 3 fits Inkline's settings to one script. A person who keeps two scripts in
+one vault has one Brush size, one Grid size, one choice of guides, and one
+Symbol size for both. If you ran the recipe for two scripts and their fitted
+settings differ, start a session with the first script's settings, copy the
+second script's most detailed pair in it at both sizes, and show it beside the
+first script's copies. Report what each setting cost the script it was not
+chosen for, and which setting it was: the brush an editor starts with is a click
+to change, the grid's fineness and the size in notes are not.
 
 ## An agent told nothing: can the way be found?
 
@@ -106,7 +118,7 @@ slower, so do one journey with it, not every drawing.
 
 ## Others
 
-Each of these changes one thing and repeats step 6 of the recipe: the light and
+Each of these changes one thing and repeats step 7 of the recipe: the light and
 dark themes; **Text colour** off, which shows the ink's stored colour; a pixel
 ratio of 2 (`shoot --dpr 2`), which stands in for a dense display and is not
 one; another text font; tracing over a picture, by hand, against copying from
