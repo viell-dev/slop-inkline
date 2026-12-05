@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { Page, windowStatus } from "./cdp.mjs";
+import { Page, windowStatus } from "./support/cdp.ts";
 
 async function fileHashes(dir, prefix = "") {
   const files = {};

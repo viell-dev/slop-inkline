@@ -24,7 +24,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
-import { Page } from "../cdp.mjs";
+import { Page } from "../support/cdp.ts";
 import { Hand } from "../hand.mjs";
 import { picturePixels, savedSymbols } from "../pixels.mjs";
 

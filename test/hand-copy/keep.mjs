@@ -4,7 +4,7 @@
 //
 import { cp, mkdir, readdir } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
-import { Page } from "./cdp.mjs";
+import { Page } from "./support/cdp.ts";
 
 const outDir = process.argv[2] ?? "/out/symbols";
 

@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { Page, windowStatus } from "./cdp.mjs";
+import { Page, windowStatus } from "./support/cdp.ts";
 import { fontGuides } from "./pixels.mjs";
 
 function geometry() {

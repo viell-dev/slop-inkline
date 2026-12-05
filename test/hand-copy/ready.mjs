@@ -1,5 +1,5 @@
 import { setTimeout as pause } from "node:timers/promises";
-import { Page } from "./cdp.mjs";
+import { Page } from "./support/cdp.ts";
 
 for (;;) {
   try {

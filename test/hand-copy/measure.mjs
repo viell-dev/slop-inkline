@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { Page } from "./cdp.mjs";
+import { Page } from "./support/cdp.ts";
 import { picturePixels, pixelMethod, savedSymbols } from "./pixels.mjs";
 
 const args = process.argv.slice(2);

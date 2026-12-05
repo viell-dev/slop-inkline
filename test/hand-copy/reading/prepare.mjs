@@ -33,7 +33,7 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { fontGuides, pictureMask } from "../pixels.mjs";
-import { Page } from "../cdp.mjs";
+import { Page } from "../support/cdp.ts";
 import { mulberry32, sampleSlots } from "../support/random.ts";
 
 const [command, ...rest] = process.argv.slice(2);

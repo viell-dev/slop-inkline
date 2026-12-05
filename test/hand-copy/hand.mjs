@@ -35,8 +35,7 @@
 
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { Page } from "./cdp.mjs";
-import { waitForScreen } from "./screen.mjs";
+import { Page, waitForScreen } from "./support/cdp.ts";
 
 const statePath = process.env.HAND_STATE ?? "/tmp/hand-state.json";
 const logPath = process.env.HAND_LOG ?? "/out/hand-log.jsonl";
