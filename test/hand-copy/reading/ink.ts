@@ -70,6 +70,25 @@ const until = async (expression: string, what: string, ms = 8000) => {
 const button = (id: string | null, text?: string) =>
   page.evaluate(findButton, text === undefined ? { id } : { id, text });
 
+const modalOpen = async () =>
+  (await page.evaluate(`document.querySelector(".modal") !== null`)) === true;
+
+/**
+ * Closes the editor that a failed symbol left open, and discards its
+ * drawing: the next symbol's name and buttons would otherwise go to it.
+ * Returns whether nothing is left open.
+ */
+async function closeLeftover(): Promise<boolean> {
+  for (let tries = 0; tries < 8; tries++) {
+    if (!(await modalOpen())) return true;
+    const discard = await button(null, "Discard");
+    if (discard) await hand.click(discard);
+    else await hand.key("Escape");
+    await pause(300);
+  }
+  return !(await modalOpen());
+}
+
 async function convert(
   name: string,
   alreadySaved = false,
@@ -142,9 +161,13 @@ try {
   const names = pictureNames(await readdir(dir), only);
   if (shots !== undefined) await mkdir(shots, { recursive: true });
   await mkdir(path.dirname(reportFile), { recursive: true });
+  // The tool types and clicks in the first editor or dialog on the page.
+  if (await modalOpen())
+    throw new Error("Close the open editor or dialog before making ink");
   for (const name of names) {
     const report: InkReport = { name, status: "failed" };
     let saved: SavedSymbol | undefined;
+    let stuck = false;
     try {
       const { coverage, centre, negative } = await picturePixels(
         page,
@@ -172,6 +195,7 @@ try {
       Object.assign(report, inkStatus(report.first, report.second));
     } catch (error) {
       report.error = error instanceof Error ? error.message : String(error);
+      stuck = !(await closeLeftover());
     }
     if (saved) {
       const { path: savedPath, width, height, zoom } = saved;
@@ -190,6 +214,8 @@ try {
     failed ||= report.status === "failed";
     await appendFile(reportFile, JSON.stringify(report) + "\n");
     console.log("%s %s", name, report.status);
+    if (stuck)
+      throw new Error(`The editor that ${name} left open could not be closed`);
   }
 } finally {
   page.close();
