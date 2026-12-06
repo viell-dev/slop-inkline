@@ -552,6 +552,37 @@ async function previewInk(): Promise<number> {
   });
 }
 
+/**
+ * Where the drawing area shows anything across, as fractions of its width,
+ * or undefined where it shows nothing: with the guides hidden, and the grid
+ * off as a new editor has it, that is the ink alone.
+ */
+async function inkAcross(): Promise<
+  { left: number; right: number } | undefined
+> {
+  const span = await browser.execute(() => {
+    const surface = document.querySelector(".inkline-editor .inkline-surface");
+    if (!(surface instanceof HTMLCanvasElement)) throw new Error("no surface");
+    const context = surface.getContext("2d");
+    if (context === null) throw new Error("no context");
+    const { width, height } = surface;
+    const { data } = context.getImageData(0, 0, width, height);
+    let left = width;
+    let right = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if ((data[(y * width + x) * 4 + 3] ?? 0) > 0) {
+          left = Math.min(left, x);
+          right = Math.max(right, x + 1);
+        }
+      }
+    }
+    // Null, as WebDriver gives undefined back.
+    return left < right ? { left: left / width, right: right / width } : null;
+  });
+  return span ?? undefined;
+}
+
 describe("Zoom", function () {
   before(async function () {
     await loadModules();
@@ -665,6 +696,119 @@ describe("Zoom", function () {
     const middle = await tap(0.5, 0.5);
     // Fit centres the drawing's ink with its side bearings, to a few pixels.
     expect(Math.abs(middle.x - centre)).toBeLessThanOrEqual(12);
+  });
+
+  // A new drawing starts at the left of the drawing area, and magnified about
+  // the middle of the view, a small symbol drawn there was out of sight, or
+  // left a sliver at the edge (#541).
+  it("shows a small symbol drawn at the left, where a new drawing starts, whole in the middle", async function () {
+    await openEditor();
+    // No guides, so that the drawing area shows the ink alone.
+    await browser.keys("g");
+    const usualSize = await surfaceSize();
+    const usualAcross = await shownAcross();
+    await draw([
+      [0.04, 0.4],
+      [0.12, 0.6],
+    ]);
+    await browser.waitUntil(async () => (await storedDrafts()).length === 1);
+    await framesDrawn();
+    const usual = await inkAcross();
+    if (usual === undefined) throw new Error("no ink shown");
+    await browser.keys("z");
+    await waitForStatus("Zoomed in");
+    const across = await shownAcross();
+    await framesDrawn();
+    await saveScreenshot("zoom-onto-small-symbol");
+    // Magnified about the middle of the usual view, the view would start
+    // right of the ink.
+    expect(usual.right * usualAcross).toBeLessThan((usualAcross - across) / 2);
+    const zoomed = await inkAcross();
+    if (zoomed === undefined) throw new Error("no ink shown zoomed in");
+    // Whole and in the middle, as Fit puts it, at the drawing's own width,
+    // to two pixels of the drawing for the ink's soft edges.
+    const width = usual.right - usual.left;
+    expect(zoomed.left).toBeGreaterThan(0);
+    expect(zoomed.right).toBeLessThan(1);
+    expect(
+      Math.abs((zoomed.right - zoomed.left) * across - width * usualAcross),
+    ).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs((zoomed.left + zoomed.right) / 2 - 0.5) * across,
+    ).toBeLessThanOrEqual(2);
+    // Zooming out keeps the middle of the view, as ever, so the symbol stays
+    // whole in the middle of the usual view.
+    await browser.keys("z");
+    await waitForStatus("Zoomed out");
+    await browser.waitUntil(
+      async () => Math.abs((await surfaceSize()).height - usualSize.height) < 1,
+    );
+    await framesDrawn();
+    const back = await inkAcross();
+    if (back === undefined) throw new Error("no ink shown zoomed out");
+    expect(
+      Math.abs((back.right - back.left - width) * usualAcross),
+    ).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs((back.left + back.right) / 2 - 0.5) * usualAcross,
+    ).toBeLessThanOrEqual(2);
+  });
+
+  // A shape still being placed is part of what Zoom keeps in view, as a path
+  // ended there to adjust its handles in detail would be.
+  it("shows a polygon being placed at the left, with nothing else drawn, when zoomed in", async function () {
+    await openEditor();
+    await browser.keys("g");
+    await browser.keys("y");
+    // Where the symbol of the test above is, which magnified about the
+    // middle of the view shows none of.
+    await clickAt(await inWindow(0.04, 0.4));
+    await clickAt(await inWindow(0.12, 0.6));
+    await framesDrawn();
+    expect(await inkAcross()).toBeDefined();
+    await browser.keys("z");
+    await waitForStatus("Zoomed in");
+    await settledSurface();
+    await framesDrawn();
+    const zoomed = await inkAcross();
+    if (zoomed === undefined) throw new Error("no polygon shown zoomed in");
+    expect(zoomed.left).toBeGreaterThan(0);
+    expect(zoomed.right).toBeLessThan(1);
+    // Still being placed: Enter ends it, as one stroke with both corners.
+    await browser.keys("Enter");
+    expect((await strokeAt(1))?.points).toHaveLength(4);
+  });
+
+  // A drawing wider than the zoomed view is cut wherever the view is, so it
+  // magnifies about the middle of the view, as it always has.
+  it("keeps the middle of the view for a drawing wider than the zoomed view", async function () {
+    await openEditor();
+    // From near the left edge to well past the middle, so that the drawing's
+    // middle is not the view's.
+    await draw([
+      [0.02, 0.5],
+      [0.4, 0.5],
+      [0.8, 0.5],
+    ]);
+    await browser.waitUntil(async () => (await storedDrafts()).length === 1);
+    const usualAcross = await shownAcross();
+    const middle = await tap(0.5, 0.5);
+    await browser.keys("z");
+    await waitForStatus("Zoomed in");
+    expect((0.8 - 0.02) * usualAcross).toBeGreaterThan(await shownAcross());
+    const again = await tap(0.5, 0.5);
+    expect(Math.abs(again.x - middle.x)).toBeLessThanOrEqual(1.5);
+  });
+
+  it("keeps the middle of the view for an empty drawing", async function () {
+    await openEditor();
+    await browser.keys("z");
+    await waitForStatus("Zoomed in");
+    const middle = await tap(0.5, 0.5);
+    // A new symbol's view has its middle at 2.25 em, half its usual width.
+    expect(
+      Math.abs(middle.x - (4.5 * lineBox.pxPerEm) / 2),
+    ).toBeLessThanOrEqual(1);
   });
 
   // Zooming moves what the pointer is over, so a release where the pointer

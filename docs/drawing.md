@@ -331,6 +331,15 @@ or a path's point or handle being pressed then goes where you let go, as ever.
 **Unreleased:** opening or closing **Readings and translations** while you draw
 counts as a change to the editor's size.
 
+**Unreleased:** Zoom magnifies about the middle of the view, unless that would
+show none of the drawing, or cut off part of a drawing that the zoomed view has
+room for, as with a small symbol drawn at the left of the drawing area, where a
+new drawing starts. Then the zoomed view has the drawing in its middle, as
+**Fit** puts it. A polygon or a path still being placed counts as part of the
+drawing. A drawing wider than the zoomed view can't be shown whole, so while
+part of it would be in view, Zoom keeps the middle. Zooming out keeps the middle
+of the zoomed view.
+
 **Unreleased:** while zoomed, a scroll bar below the drawing area shows where
 the view is whenever the drawing reaches past it, or the view has moved off the
 drawing: its thumb is the part in view. Drag the thumb to move along the

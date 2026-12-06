@@ -90,6 +90,23 @@ export function surfaceWidth(width: number): number {
   return Math.max(visibleWidth, width + lineBox.pxPerEm);
 }
 
+/**
+ * Whether a view of `visible` misses a drawing that reaches across
+ * `drawing`, both in document pixels: it shows none of it, or cuts it,
+ * showing part of it with the rest past one of its edges, by any amount,
+ * though the view is wide enough to show it whole. A drawing that reaches
+ * just up to an edge from inside is shown whole, and one up to an edge from
+ * outside is not shown at all. One wider than the view is never missed while
+ * the view shows part of it, as no view shows all of it.
+ */
+export function missesDrawing(visible: Span, drawing: Span): boolean {
+  if (drawing.left >= visible.left && drawing.right <= visible.right) {
+    return false;
+  }
+  const none = drawing.right <= visible.left || drawing.left >= visible.right;
+  return none || drawing.right - drawing.left <= visible.right - visible.left;
+}
+
 function offscreen2d(
   canvas: OffscreenCanvas,
   options?: CanvasRenderingContext2DSettings,
@@ -339,6 +356,17 @@ export class InkView {
   centerOn(center: number): void {
     this.#center = center;
     this.#place();
+  }
+
+  /**
+   * Puts the middle of a drawing that reaches across `drawing` in the middle
+   * of the surface, as {@link fit} does, if the surface misses it
+   * ({@link missesDrawing}), and otherwise leaves the view where it is.
+   */
+  showDrawing(drawing: Span): void {
+    if (missesDrawing(this.visible, drawing)) {
+      this.centerOn((drawing.left + drawing.right) / 2);
+    }
   }
 
   /** Moves the view with a document moved by `dx` pixels, so it stays put. */
