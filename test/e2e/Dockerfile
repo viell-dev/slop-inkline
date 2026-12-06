@@ -7,7 +7,7 @@
 # Node.js is a release of the major version .nvmrc names, pinned by digest.
 # The tag names the whole version: while it named only `24`, Dependabot
 # offered no update, and the image kept 24.22.0 past two security releases.
-FROM node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54
+FROM node:24.22.3-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
 
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends \
