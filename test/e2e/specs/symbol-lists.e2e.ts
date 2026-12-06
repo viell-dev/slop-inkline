@@ -726,9 +726,11 @@ describe("Lists of symbols", function () {
       if (row === undefined || dot === undefined) throw new Error("no row");
       expectOneLine(row);
       expect(row.shortened).toBe(false);
-      // One line of text, as tall as the shortest name's.
-      expect(row.label.bottom - row.label.top).toBe(
-        dot.label.bottom - dot.label.top,
+      // Beside the picture, whether it takes one line or two: the row is as
+      // tall as the shortest name's, its picture's height.
+      expect(row.insert.bottom - row.insert.top).toBeCloseTo(
+        dot.insert.bottom - dot.insert.top,
+        0,
       );
     });
 

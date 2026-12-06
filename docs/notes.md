@@ -179,7 +179,9 @@ in a square 48 pixels on a side, twice as tall as a symbol in Obsidian's default
 16-pixel text. The square grows and shrinks with Obsidian's zoom, but not with
 **Font size** or **Symbol size**, which size symbols in notes. A symbol wider
 than it is tall shows a little smaller, to fit. The insert trigger's list shows
-four rows at a time without scrolling.
+four rows at a time without scrolling. In the library, a name has a little less
+room beside its picture, so a shorter one wraps onto its second line, which
+still fits beside the picture.
 
 ## Edit a symbol
 

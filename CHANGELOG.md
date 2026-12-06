@@ -20,7 +20,9 @@ even one a public release; earlier pre-releases carry a suffix such as
   **Symbol size**, and the library 26. The square follows Obsidian's zoom, and
   no longer **Symbol size**, which now sizes symbols in notes only. A symbol
   wider than it is tall shows a little smaller, and the insert trigger's list
-  shows four rows at a time without scrolling, where it showed seven
+  shows four rows at a time without scrolling, where it showed seven. In the
+  library, a name has a little less room, so a shorter one wraps onto its second
+  line, beside the picture
   ([#539](https://github.com/viell-dev/slop-inkline/issues/539)).
 
 ### Fixed
