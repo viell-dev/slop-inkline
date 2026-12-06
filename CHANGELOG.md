@@ -9,10 +9,36 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.1.3 - 2026-12-06
+
+This is the fourth pre-release of the 1.1 line, and the first beta of 1.2.0, the
+next public release: the owner agreed the goal for 1.2.0 in
+[#453](https://github.com/viell-dev/slop-inkline/issues/453), and this build
+completes its features, so only fixes and polish follow. It shows each symbol
+larger in every list of them, so that look-alike symbols can be told apart; the
+owner is asked to look at that in
+[the test request](https://github.com/viell-dev/slop-inkline/issues/571), which
+the release candidate waits for. It also shows the symbol at **Symbol size** in
+the editor's line of text, brings a small drawing into view when **Zoom** turns
+on, puts the focus back on the drawing after **Keep drawing**, starts **Make
+ink** the right way round for a symbol cropped close, and no longer deletes a
+file another program put at a new symbol's path when a save is cut short. The
+guide says more about drawing symbols that read well at text size.
+
+Obsidian does not offer pre-releases: it goes on offering 1.0.2 from the
+community plugins. To try 1.1.3, install `inkline-1.1.3.zip` from this release's
+assets by hand, or choose version `1.1.3` in BRAT, as
+[the install guide](https://viell-dev.github.io/slop-inkline/install) says.
+Where Inkline is installed already, copy only `main.js`, `manifest.json`, and
+`styles.css` into its folder, and keep `data.json`, which holds your settings.
+BRAT's **latest** choice moves to 1.1.3 by itself. To go back, install 1.1.2 or
+1.0.2 the same way.
+
+The file format is unchanged: a symbol saved with 1.1.3 opens in 1.0.0 to 1.1.2,
+and drafts keep the layout that every release from 0.9.2 on uses.
+
 ### Changed
 
-- The hand-copy test can report difficulties encountered while drawing a symbol
-  through a usability issue. A proposed change is optional.
 - The insert trigger's list, **Inkline: Insert existing symbol**, **Copy from**,
   **Inkline: Recover drafts**, and the library show each symbol larger, in a
   square 48 pixels on a side, so that a small mark that tells two symbols apart
