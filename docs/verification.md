@@ -887,6 +887,13 @@ must keep released files readable and looking the same, as
   picture that will not load. A symbol as wide as the editor's surface, or
   wider, shows whole and in proportion, in the text colour and its stored colour
   ([symbol-lists.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-lists.e2e.ts)).
+  **Unreleased:** in each of those lists, at both ends of Symbol size, every
+  picture's box is a square 48 pixels on a side, to half a pixel, while the
+  note's symbol takes that Symbol size; a symbol narrower than the square fills
+  its height, and one a little wider than it is tall shows whole and in
+  proportion (the same file). The list of drafts shows its picture in the same
+  square
+  ([draft-recovery.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/draft-recovery.e2e.ts)).
 - With Obsidian's interface in Hebrew, which mirrors its layout, each of those
   lists puts a narrow symbol's picture right of its name and its ink in the
   right half of the column, in the text colour and its stored colour, and in

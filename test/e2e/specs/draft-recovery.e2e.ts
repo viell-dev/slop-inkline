@@ -102,11 +102,16 @@ describe("Draft recovery", function () {
   }
 
   /**
-   * The rows the list of drafts shows: their text, and their picture's width
-   * and height in pixels, 0 for none.
+   * The rows the list of drafts shows: their text, their picture's width and
+   * height in pixels, 0 for none, and the size of the box it shows in.
    */
   async function listedRows(): Promise<
-    { text: string; picture: number; height: number }[]
+    {
+      text: string;
+      picture: number;
+      height: number;
+      box: { width: number; height: number };
+    }[]
   > {
     await browser.waitUntil(
       async () => (await browser.$$(".prompt .inkline-suggestion").length) > 0,
@@ -117,10 +122,12 @@ describe("Draft recovery", function () {
         (row) => {
           const picture = row.querySelector("img");
           const drawn = picture?.src.startsWith("data:image/png") === true;
+          const box = picture?.getBoundingClientRect();
           return {
             text: row.textContent,
             picture: drawn ? picture.naturalWidth : 0,
             height: drawn ? picture.naturalHeight : 0,
+            box: { width: box?.width ?? 0, height: box?.height ?? 0 },
           };
         },
       ),
@@ -585,12 +592,15 @@ describe("Draft recovery", function () {
     expect(rows[0]?.text).toMatch(
       /^towerRunesKept .+\. Its file was deleted or moved: opens its unsaved changes as a new symbol\.$/,
     );
-    // A picture of the two strokes, as the first save would draw them, and
-    // no larger than its row needs.
+    // A picture of the two strokes, as the first save would draw them, in
+    // the 48-pixel square every list shows a symbol in, and no larger than
+    // that square needs on a screen of up to three device pixels to each.
     expect(rows[0]?.picture).toBeGreaterThan(0);
-    expect(rows[0]?.picture).toBeLessThanOrEqual(256);
+    expect(rows[0]?.picture).toBeLessThanOrEqual(144);
     expect(rows[0]?.height).toBeGreaterThan(0);
-    expect(rows[0]?.height).toBeLessThanOrEqual(64);
+    expect(rows[0]?.height).toBeLessThanOrEqual(144);
+    expect(Math.abs((rows[0]?.box.width ?? 0) - 48)).toBeLessThan(0.5);
+    expect(Math.abs((rows[0]?.box.height ?? 0) - 48)).toBeLessThan(0.5);
     await browser.keys(["Enter"]);
     await browser.waitUntil(
       async () => (await topButton("Open as new symbol")) !== undefined,

@@ -13,6 +13,15 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 - The hand-copy test can report difficulties encountered while drawing a symbol
   through a usability issue. A proposed change is optional.
+- The insert trigger's list, **Inkline: Insert existing symbol**, **Copy from**,
+  **Inkline: Recover drafts**, and the library show each symbol larger, in a
+  square 48 pixels on a side, so that a small mark that tells two symbols apart
+  shows there. The lists showed a symbol 22.5 pixels tall at the default
+  **Symbol size**, and the library 26. The square follows Obsidian's zoom, and
+  no longer **Symbol size**, which now sizes symbols in notes only. A symbol
+  wider than it is tall shows a little smaller, and the insert trigger's list
+  shows four rows at a time without scrolling, where it showed seven
+  ([#539](https://github.com/viell-dev/slop-inkline/issues/539)).
 
 ### Fixed
 
