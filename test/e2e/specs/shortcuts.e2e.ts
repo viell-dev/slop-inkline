@@ -2,12 +2,15 @@ import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import { pressed } from "../support/editing.ts";
 import {
+  clickTop,
   draw,
   openAtMarker,
   settledSurface,
   startOver,
   storedDrafts,
+  topButton,
   waitForEditor,
+  waitForTop,
 } from "../support/editor.ts";
 
 /**
@@ -132,5 +135,53 @@ describe("The editor's shortcuts", function () {
     expect(await pressed("ellipse")).toBe("false");
     expect(await pressed("zoom")).toBe("false");
     expect(await pressed("guides")).toBe("true");
+  });
+
+  it("gives the single keys back to the drawing after Esc in a field and Keep drawing", async function () {
+    await draw(stroke);
+    await waitForStrokes(1);
+    await browser.$(".inkline-text-toggle").click();
+    const fields = {
+      name: ".inkline-name",
+      reading: 'textarea[data-inkline-field="reading"]',
+      translation: 'textarea[data-inkline-field="translation"]',
+    };
+    // Keep drawing, from its button or with Esc, goes back to the drawing
+    // area rather than to the field Esc left, whose keys would type (#528).
+    const keepDrawing = {
+      "its button": async () => {
+        await clickTop("Keep drawing");
+      },
+      Esc: async () => {
+        await waitForTop("Keep drawing");
+        await browser.keys("Escape");
+      },
+    };
+    for (const [field, selector] of Object.entries(fields)) {
+      for (const [how, answer] of Object.entries(keepDrawing)) {
+        const typed = browser.$(selector);
+        await typed.click();
+        await typed.setValue("ring");
+        await browser.keys("Escape");
+        await answer();
+        await browser.waitUntil(
+          async () => (await topButton("Keep drawing")) === undefined,
+          { timeoutMsg: "the question stayed open" },
+        );
+        await browser.keys("e");
+        await browser.waitUntil(
+          async () => (await pressed("eraser")) === "true",
+          {
+            timeoutMsg: `after Keep drawing by ${how} from the ${field}, E did not choose the eraser`,
+          },
+        );
+        expect([field, how, await typed.getValue()]).toEqual([
+          field,
+          how,
+          "ring",
+        ]);
+        await press("p", "pen", true);
+      }
+    }
   });
 });
