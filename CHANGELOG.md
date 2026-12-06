@@ -66,6 +66,17 @@ even one a public release; earlier pre-releases carry a suffix such as
   writes does. For such a draft the question now says that restoring puts its
   drawing in place of the saved one
   ([#520](https://github.com/viell-dev/slop-inkline/issues/520)).
+- A save that makes a symbol's file, the first of a new symbol or one that makes
+  a deleted symbol again, could delete a file that another program, such as a
+  sync tool, put at the symbol's path. When the copy that puts the file in place
+  stopped part-way, as on a full disk, and left the start of the symbol there,
+  Inkline read that part and then removed the file at the path, which by then
+  could be the other program's. Now the part stays: the editor says that the
+  file holds what was written before it stopped, and saving again writes the
+  whole symbol over it while the file still holds only that part. If another
+  file has taken its place, the editor asks about it, as about any change, and a
+  new symbol is saved under the next number, or its name is refused as taken
+  ([#560](https://github.com/viell-dev/slop-inkline/issues/560)).
 
 ## 1.1.2 - 2026-11-28
 

@@ -148,9 +148,10 @@ export function withoutPaths(error: unknown, said: string): unknown {
 /**
  * Thrown when the save's own write stopped part-way, as on a full disk, and
  * left a part of the file where it was writing: by {@link saveFile} for a write
- * over a file, and by {@link makeFile} for a file it could not take back.
- * `held` is what was left, the start of what was being written, or none of it.
- * The message is the write's own reason.
+ * over a file, and by {@link makeFile} for a copy into place. `held` is what
+ * was left, the start of what was being written, or none of it, which stays
+ * there for the save to know as its own. The message is the write's own
+ * reason.
  */
 export class CutShort extends Error {
   override name = "CutShort";
@@ -422,8 +423,6 @@ export interface NewFile {
   readonly taken: (error: unknown) => boolean;
   /** Reads what the disk has at the path, listed or not. */
   readonly read: () => Promise<Uint8Array>;
-  /** Removes what the disk has at the path. */
-  readonly clear: () => Promise<void>;
   /** Removes the save's own file, which `stage` wrote. */
   readonly unstage: () => Promise<void>;
 }
@@ -443,11 +442,15 @@ export interface NewFile {
  * so nothing else the disk is asked, however much, can hold the save up.
  *
  * A write of its own file that stops part-way leaves nothing at the path. A copy
- * that stops part-way can leave the start of the bytes there: this takes away a
- * file there that holds only that, as {@link leftBy} says, which is the copy's
- * own, as the copy made that file, or one nobody would miss, and the failure
- * stands. Only if it cannot does it reject with {@link CutShort}, with that
- * part, for the save to know it as its own. Its own file goes in every case.
+ * that stops part-way can leave the start of the bytes there, where the
+ * computer's copy does not take that away itself: for a file there that holds
+ * only that, as {@link leftBy} says, which is the copy's own, as the copy made
+ * that file, or one nobody would miss, this rejects with {@link CutShort}, with
+ * that part, for the save to know it as its own and write over it only while
+ * it still holds that. It leaves the file where it is: removing it would be
+ * another step of the disk's after the read, by the path, and another writer,
+ * as a sync tool bringing a file of that name, could put its file there in
+ * between, which would then go instead (#560). Its own file goes in every case.
  */
 export async function makeFile(made: NewFile): Promise<void> {
   if (await made.exists()) throw new PathTaken();
@@ -458,13 +461,7 @@ export async function makeFile(made: NewFile): Promise<void> {
     } catch (error) {
       if (made.taken(error)) throw new PathTaken();
       const left = await leftBy(made.read, made.bytes);
-      if (left !== undefined) {
-        try {
-          await made.clear();
-        } catch {
-          throw new CutShort(error, left);
-        }
-      }
+      if (left !== undefined) throw new CutShort(error, left);
       throw error;
     }
   } finally {

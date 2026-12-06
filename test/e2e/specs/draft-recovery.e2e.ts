@@ -360,13 +360,13 @@ describe("Draft recovery", function () {
   });
 
   it("keeps a draft it opened as a new symbol for its own file through a first save cut short, and writes whole the part that save's copy left", async function () {
-    // #425's part, which the save cannot take away: the next save writes it
+    // #425's part, which the save leaves (#560): the next save writes it
     // whole, where the name would otherwise be refused by the save's own
     // part. The draft stays the old symbol's until then, as that part holds
     // only the start of what the save wrote (#487).
     await gateAsNew();
     await nameSymbol("tower");
-    await cutCopyAt("tower.ink.png", 64, { stays: true });
+    await cutCopyAt("tower.ink.png", 64);
     await browser.keys(["Control", "s"]);
     await waitForNotice(
       "tower.ink.png holds what was written before it stopped, which saving again writes whole",

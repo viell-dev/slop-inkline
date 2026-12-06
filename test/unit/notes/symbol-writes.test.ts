@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fingerprintOf } from "../../../src/format/ink-file.ts";
 import { readChunks } from "../../../src/format/png.ts";
 import {
   readText,
@@ -106,7 +107,7 @@ class FakeDisk implements SymbolDisk {
   /** Every request, as its kind and path, in the order run. */
   readonly ran: string[] = [];
   /** Runs as each request is asked, once it has joined the line. */
-  afterAsking?: (request: string) => void;
+  afterAsking: ((request: string) => void) | undefined;
   /** Has the next copy stop after this many bytes, as on a full disk. */
   copyStopsAfter: number | undefined;
   /** Runs in a copy's turn before it copies, and can throw to fail it. */
@@ -944,6 +945,106 @@ describe("an editor's save", () => {
     expect(refreshed).toEqual([]);
   });
 
+  /**
+   * What an editor checks before its save writes once a save cut short has told
+   * it `known`, the fingerprint of what that save left: it reads the file again,
+   * as {@link editorCheck} does, and asks, here by throwing, unless that holds
+   * what `known` is a fingerprint of, or nothing is there.
+   */
+  function partCheck(
+    writes: SymbolWrites<Fake>,
+    file: Fake,
+    known: string | undefined,
+  ): () => Promise<void> {
+    return async () => {
+      const now = await writes.symbolFile(file.path).read();
+      if (now !== undefined && (await fingerprintOf(now)) !== known) {
+        throw new Error("the editor asks first");
+      }
+    };
+  }
+
+  /**
+   * An editor's save of a drawing over the file at `at`, deleted, whose copy
+   * into place stops after 32 bytes, as on a full disk. `meanwhile` runs as
+   * the save asks the disk to read what the copy left. Returns the vault, its
+   * writes, the deleted file, what the save wrote, how it failed, and the
+   * fingerprints its `took` heard.
+   */
+  async function cutAsMadeAgain(meanwhile?: (disk: FakeDisk) => void): Promise<{
+    vault: FakeVault;
+    writes: SymbolWrites<Fake>;
+    old: Fake;
+    drawn: Uint8Array;
+    failure: unknown;
+    took: string[];
+  }> {
+    const vault = new FakeVault();
+    const disk = vault.adapter;
+    const writes = writesOf(vault);
+    const old = vault.put(at);
+    vault.delete(old);
+    const drawn = await writeText(pinned, "translation", ["DRAWN"]);
+    disk.copyStopsAfter = 32;
+    disk.afterAsking = (request) => {
+      if (request !== `read ${at}`) return;
+      disk.afterAsking = undefined;
+      meanwhile?.(disk);
+    };
+    const took: string[] = [];
+    const failure = await writes
+      .save(old, drawn, editorCheck(writes, old, pinned), unwatched, (held) =>
+        took.push(held),
+      )
+      .catch((error: unknown) => error);
+    return { vault, writes, old, drawn, failure, took };
+  }
+
+  it("leaves what its copy cut short left as it made the file again, and writes over that the next time", async () => {
+    const { vault, writes, old, drawn, failure, took } = await cutAsMadeAgain();
+    expect(String(failure)).toContain(
+      `ENOSPC: no space left on device; ${at} holds what was written before it stopped, which saving again writes whole`,
+    );
+    expect(vault.adapter.bytesAt(at)).toEqual(drawn.slice(0, 32));
+    expect(vault.adapter.ran).not.toContain(`remove ${at}`);
+    expect(took).toEqual([await fingerprintOf(drawn.slice(0, 32))]);
+    const saved = await writes.save(
+      old,
+      drawn,
+      partCheck(writes, old, took[0]),
+      unwatched,
+      untold,
+    );
+    expect(saved).toBe(vault.at(at));
+    expect(saved.bytes).toEqual(drawn);
+  });
+
+  it("leaves a file that replaces what its copy cut short left as it reads that, and asks about it the next time", async () => {
+    // #560: the save took the part away by its path once it had read it, and
+    // a file that a sync tool put there in between went instead.
+    const theirs = await writeText(pinned, "reading", ["THEIRS"]);
+    const { vault, writes, old, drawn, failure, took } = await cutAsMadeAgain(
+      (disk) => void disk.writeBinary(at, theirs.slice().buffer),
+    );
+    expect(vault.adapter.bytesAt(at)).toEqual(theirs);
+    expect(String(failure)).toContain(
+      `${at} holds what was written before it stopped`,
+    );
+    expect(took).toEqual([await fingerprintOf(drawn.slice(0, 32))]);
+    const replacement = vault.at(at);
+    await expect(
+      writes.save(
+        old,
+        drawn,
+        partCheck(writes, old, took[0]),
+        unwatched,
+        untold,
+      ),
+    ).rejects.toThrow("asks first");
+    expect(replacement?.writes).toBe(0);
+    expect(replacement?.bytes).toEqual(theirs);
+  });
+
   it("refuses a file deleted or replaced as it was written", async () => {
     const vault = new FakeVault();
     const writes = writesOf(vault);
@@ -1512,35 +1613,47 @@ describe("making a symbol's file", () => {
     ["the start of", 2],
     ["none of", 0],
   ] as const) {
-    it(`takes away ${left} the file that a copy cut short left, and fails as it did`, async () => {
+    it(`leaves the file that a copy cut short left with ${left} it, and says what that holds`, async () => {
       const vault = new FakeVault();
       const disk = vault.adapter;
       disk.copyStopsAfter = stops;
       const failure = await make(writesOf(vault)).catch(
         (error: unknown) => error,
       );
-      expect(failure).toBeInstanceOf(Error);
-      expect(failure).not.toBeInstanceOf(CutShort);
+      expect(failure).toBeInstanceOf(CutShort);
+      expect(failure instanceof CutShort && failure.held).toEqual(
+        ours.slice(0, stops),
+      );
       expect(String(failure)).toContain("ENOSPC");
-      expect(disk.bytesAt(at)).toBeUndefined();
+      expect(disk.bytesAt(at)).toEqual(ours.slice(0, stops));
+      expect(disk.ran).not.toContain(`remove ${at}`);
       expect(disk.bytesAt(ownOf(disk))).toBeUndefined();
     });
   }
 
-  it("says what a copy cut short left, when it cannot take that away", async () => {
+  it("leaves a file that replaces what a copy cut short left as it reads that", async () => {
+    // #560: it took the part away by its path once it had read it, and a file
+    // that a sync tool put there in between went instead. The part it says it
+    // left is not what is there now, so the editor's next save does not take
+    // that file as its own.
     const vault = new FakeVault();
     const disk = vault.adapter;
     disk.copyStopsAfter = 2;
-    disk.removeRefuses = (path) => path === at;
+    disk.afterAsking = (request) => {
+      if (request !== `read ${at}`) return;
+      disk.afterAsking = undefined;
+      void disk.writeBinary(at, theirs.slice().buffer);
+    };
     const failure = await make(writesOf(vault)).catch(
       (error: unknown) => error,
     );
+    expect(disk.bytesAt(at)).toEqual(theirs);
     expect(failure).toBeInstanceOf(CutShort);
-    expect(failure instanceof CutShort && failure.held).toEqual(
-      ours.slice(0, 2),
+    const held = failure instanceof CutShort ? failure.held : undefined;
+    expect(held).toEqual(ours.slice(0, 2));
+    expect(await fingerprintOf(theirs)).not.toBe(
+      await fingerprintOf(held ?? ours),
     );
-    expect(String(failure)).toContain("ENOSPC");
-    expect(disk.bytesAt(at)).toEqual(ours.slice(0, 2));
     expect(disk.bytesAt(ownOf(disk))).toBeUndefined();
   });
 

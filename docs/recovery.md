@@ -201,12 +201,17 @@ elsewhere, by sync, another app, or another editor, is not lost to a save:
   symbol first to a hidden file in Inkline's own folder,
   `.obsidian/plugins/inkline`, which it then removes; saving again once there is
   room makes it whole. A save of a symbol whose file is there leaves only the
-  start of the symbol, which no version of Inkline can read. The editor says so,
-  with the reason, and takes that part as its own: once there is room, saving
-  again writes the whole symbol over it, which loses nothing, as it held only
-  the start of what that save writes. So it does however many times in a row the
-  write stops. In 1.0.2, every later save refused that file until you deleted
-  it.
+  start of the symbol, which no version of Inkline can read, and so can the copy
+  that puts a symbol's file in place, where the computer's copy leaves what it
+  wrote. The editor says so, with the reason, and takes that part as its own:
+  once there is room, saving again writes the whole symbol over it, which loses
+  nothing, as it held only the start of what that save writes. So it does
+  however many times in a row the write stops. Inkline does not remove that part
+  itself, as a file that another program, such as a sync tool, puts at the
+  symbol's path meanwhile would go instead: if the file there no longer holds
+  only that part, the editor asks about it, as about any change, and a new
+  symbol is saved under the next number, or its name is refused as taken. In
+  1.0.2, every later save refused that file until you deleted it.
 - **A file that is not a valid PNG**, as one cut short by a failed copy, does
   not open, and a notice says why.
 - A symbol whose image is damaged, but whose strokes are whole, opens as usual,

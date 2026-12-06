@@ -816,19 +816,24 @@ must keep released files readable and looking the same, as
   run of writes leaves a file the run makes at its path before the copy,
   wherever it comes in the run. A save whose own write stops part-way, as
   Obsidian's own file system stands in for a full disk, says so: a save that
-  makes the file leaves nothing at its path, and takes away what a copy that
-  stopped part-way left there, or, where it cannot, takes that part as its own;
-  a save of a symbol whose file is there takes the part as its own; and the next
-  save writes the symbol whole, after a second write that stops part-way too,
-  and after a draft kept then is restored once Inkline starts again. A new
-  symbol saved again before Obsidian lists a part its copy left says so and
-  keeps that part, which the save after writes whole. A failed copy names the
-  symbol's path, not Inkline's own file. Inkline removes, as it starts, a file
-  of its own that such a save left, once it is old enough to be no save's still
-  under way. A write that lands once the file was replaced says so, and keeps
-  what was typed. A save over a file waits for what was asked of the disk during
-  its last look, and writes as before once the disk stays busy, or where
-  Obsidian's line of disk operations cannot be seen
+  makes the file leaves nothing at its path when the write of its own file
+  stops, and leaves what a copy that stopped part-way left there, taking that
+  part as its own; a save of a symbol whose file is there takes the part as its
+  own; and the next save writes the symbol whole, after a second write that
+  stops part-way too, and after a draft kept then is restored once Inkline
+  starts again. A file that another program puts at the path as the save reads
+  that part stays: the editor asks about it, and a new symbol's next save takes
+  the next number; a unit test shows, in the model of Obsidian's line, that the
+  next save sees another fingerprint than the part's, and writes nothing
+  ([#560](https://github.com/viell-dev/slop-inkline/issues/560)). A new symbol
+  saved again before Obsidian lists a part its copy left says so and keeps that
+  part, which the save after writes whole. A failed copy names the symbol's
+  path, not Inkline's own file. Inkline removes, as it starts, a file of its own
+  that such a save left, once it is old enough to be no save's still under way.
+  A write that lands once the file was replaced says so, and keeps what was
+  typed. A save over a file waits for what was asked of the disk during its last
+  look, and writes as before once the disk stays busy, or where Obsidian's line
+  of disk operations cannot be seen
   ([write-identity.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/write-identity.e2e.ts),
   [symbol-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/symbol-writes.test.ts),
   and

@@ -163,13 +163,14 @@ function usesOf(app: App, path: string): SymbolUses {
  * and a numbered symbol takes the next free number, up to three times. Once
  * Inkline is disabled, nothing more is made.
  *
- * Its own write that stops part-way, as on a full disk, leaves nothing at the
- * path, unless what it left there could not be taken away, as
- * `SymbolWrites.make` says. `claimed` then hears that path again with a
- * fingerprint of what was left, which the claim keeps as what the file may
- * hold, so that the next save takes that file as its own and writes it whole
- * (#425), rather than leave it for good and take another name, or refuse the
- * name typed.
+ * A write of its own file that stops part-way, as on a full disk, leaves
+ * nothing at the path, but the copy that puts that file in place can leave
+ * the start of it there, as `SymbolWrites.make` says. `claimed` then hears
+ * that path again with a fingerprint of what was left, which the claim keeps
+ * as what the file may hold, so that the next save takes that file as its own,
+ * while it still holds that, and writes it whole (#425), rather than leave it
+ * for good and take another name, or refuse the name typed. A file that took
+ * its place meanwhile, as one a sync tool brought, is left as it is (#560).
  */
 async function makeNewSymbol(
   host: EditorHost,
@@ -210,12 +211,12 @@ async function makeNewSymbol(
 /**
  * Throws if the disk holds, at the claim's path, the part that a cut-short
  * write of the save's own left there (#425), as its `previous` says, and the
- * vault does not list it yet. After a copy that stopped part-way and whose part
- * could not be taken away, Obsidian lists that part only once its watch of the
- * disk sees it. A save meanwhile would find the path taken, go on to another,
- * and claim that one, so that the part stayed for good, or, with a name typed,
- * the name was refused until the part was deleted by hand. This keeps the
- * claim, for the next save to take that file as its own once it is listed.
+ * vault does not list it yet. After a copy that stopped part-way, Obsidian
+ * lists the part it left only once its watch of the disk sees it. A save
+ * meanwhile would find the path taken, go on to another, and claim that one,
+ * so that the part stayed for good, or, with a name typed, the name was
+ * refused until the part was deleted by hand. This keeps the claim, for the
+ * next save to take that file as its own once it is listed.
  */
 async function waitForOwnPart(app: App, claim: Claim): Promise<void> {
   const { path, previous } = claim;

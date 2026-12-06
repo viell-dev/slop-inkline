@@ -33,6 +33,7 @@ import {
   symbolFiles,
   waitForNotice,
   waitForStatus,
+  waitForTop,
 } from "../support/editor.ts";
 
 /** What the symbol at `path` says as its reading, from the file itself. */
@@ -207,6 +208,50 @@ async function landAt(path: string, when: "before" | "after"): Promise<void> {
 }
 
 /**
+ * Has the next read of `path` through Obsidian's adapter, as a save reads what
+ * its copy left there, ask Obsidian's file system to write another symbol
+ * there, whose reading is "theirs", once the read has joined Obsidian's line,
+ * as a sync tool bringing a file of the same name can: the write runs after
+ * the read, and before anything the save asks once it has read.
+ * {@link waitForReplaced} waits for it.
+ */
+async function replaceAsRead(path: string): Promise<void> {
+  await browser.executeObsidian(async ({ app }, wanted) => {
+    Reflect.set(window, "inklineReplaced", false);
+    const { canvas, text } = window.inklineTest;
+    const { bytes } = await canvas.saveInk(
+      {
+        strokes: [
+          {
+            tool: "pen" as const,
+            size: 256,
+            points: [2000, 800, 6000, 2000],
+          },
+        ],
+      },
+      undefined,
+      [],
+    );
+    const theirs = (await text.writeText(bytes, "reading", ["theirs"])).slice()
+      .buffer;
+    const { adapter } = app.vault;
+    const read = adapter.readBinary.bind(adapter);
+    adapter.readBinary = (asked) => {
+      const reading = read(asked);
+      if (asked === wanted) {
+        Reflect.deleteProperty(adapter, "readBinary");
+        queueMicrotask(() => {
+          void adapter
+            .writeBinary(wanted, theirs)
+            .then(() => Reflect.set(window, "inklineReplaced", true));
+        });
+      }
+      return reading;
+    };
+  }, path);
+}
+
+/**
  * Has Obsidian's adapter answer a look at the disk as on Windows and macOS,
  * whose file systems do not tell names apart by letter case: anything in the
  * vault whose path differs only in letter case is there, as Obsidian 1.13.4's
@@ -363,6 +408,7 @@ describe("A symbol replaced at its path as it is saved", function () {
       Reflect.deleteProperty(app.vault, "createBinary");
       Reflect.deleteProperty(app.vault, "createFolder");
       Reflect.deleteProperty(app.vault.adapter, "exists");
+      Reflect.deleteProperty(app.vault.adapter, "readBinary");
     });
   });
 
@@ -817,24 +863,73 @@ describe("A symbol replaced at its path as it is saved", function () {
     expect(await strokeCount("gate.ink.png")).toBe(2);
   });
 
-  it("takes away what a copy that stops part-way left at a deleted symbol's path, and makes it whole the next time", async function () {
+  it("keeps what a copy that stops part-way left at a deleted symbol's path, and writes it whole the next time", async function () {
+    // The part the copy left is the save's own, as nothing else can have
+    // made that file, and stays for the next save to write over (#560).
     await deletedAsEdited();
     await cutCopyAt("gate.ink.png", 64);
     await browser.keys(["Control", "s"]);
-    await waitForStatus("Not saved: ENOSPC: no space left on device, copyfile");
-    expect(await sizeOnDisk("gate.ink.png")).toBeNull();
+    await waitForNotice(
+      "Could not save the symbol: ENOSPC: no space left on device, copyfile; gate.ink.png holds what was written before it stopped, which saving again writes whole",
+    );
+    expect(await sizeOnDisk("gate.ink.png")).toBe(64);
     expect(await stagedFiles()).toEqual([]);
+    await waitForListed("gate.ink.png");
+    await browser.keys(["Control", "s"]);
+    await waitForStatus("Saved");
+    expect(await symbolFiles()).toEqual(["gate.ink.png"]);
+    expect(await strokeCount("gate.ink.png")).toBe(2);
+  });
+
+  it("leaves a file that replaces what a copy that stops part-way left at a deleted symbol's path, and asks about it", async function () {
+    // #560: the save took the part away by its path once it had read it, and
+    // a file that a sync tool put there in between went instead.
+    await deletedAsEdited();
+    await cutCopyAt("gate.ink.png", 64);
+    await replaceAsRead("gate.ink.png");
+    await browser.keys(["Control", "s"]);
+    expect(await waitForReplaced()).toBe(true);
+    await waitForNotice(
+      "gate.ink.png holds what was written before it stopped, which saving again writes whole",
+    );
+    expect(await stagedFiles()).toEqual([]);
+    // Not the part the editor takes as its own: it asks, as about any change.
+    await waitForTop("Keep mine");
+    expect(await readingOf("gate.ink.png")).toEqual(["theirs"]);
+    expect(await strokeCount("gate.ink.png")).toBe(1);
+    await clickTop("Keep mine");
     await browser.keys(["Control", "s"]);
     await waitForStatus("Saved");
     expect(await strokeCount("gate.ink.png")).toBe(2);
   });
 
-  it("writes a deleted symbol whole once a part it could not take away, and a write over that, have stopped part-way", async function () {
-    // The part the copy left is the save's own, as nothing else can have
-    // made that file; the next write goes over it, as a save of any file
-    // does, and leaves less of other bytes, with a stroke drawn between.
+  it("leaves a file that replaces what a new symbol's copy that stops part-way left, and saves the symbol as the next number", async function () {
+    // #560, for a first save: the next one finds a file there that holds
+    // neither the part it claimed nor what it writes, and leaves it.
+    await insert();
+    await drawStroke();
+    await cutCopyAt("001.ink.png", 64);
+    await replaceAsRead("001.ink.png");
+    await browser.keys(["Control", "s"]);
+    expect(await waitForReplaced()).toBe(true);
+    await waitForNotice(
+      "001.ink.png holds what was written before it stopped, which saving again writes whole",
+    );
+    await waitForListed("001.ink.png");
+    await browser.keys(["Control", "s"]);
+    await waitForStatus("Saved");
+    expect(await symbolFiles()).toEqual(["001.ink.png", "002.ink.png"]);
+    expect(await readingOf("001.ink.png")).toEqual(["theirs"]);
+    expect(await strokeCount("002.ink.png")).toBe(1);
+    expect(await noteText()).toContain("![[002.ink.png]]");
+    expect(await noteText()).not.toContain("![[001.ink.png]]");
+  });
+
+  it("writes a deleted symbol whole once its copy, and a write over the part that left, have stopped part-way", async function () {
+    // The next write goes over the part, as a save of any file does, and
+    // leaves less of other bytes, with a stroke drawn between.
     await deletedAsEdited();
-    await cutCopyAt("gate.ink.png", 64, { stays: true });
+    await cutCopyAt("gate.ink.png", 64);
     await browser.keys(["Control", "s"]);
     await waitForNotice(
       "Could not save the symbol: ENOSPC: no space left on device, copyfile; gate.ink.png holds what was written before it stopped, which saving again writes whole",
@@ -891,14 +986,14 @@ describe("A symbol replaced at its path as it is saved", function () {
   });
 
   /**
-   * A new symbol's first save, whose copy stops part-way and leaves a part it
-   * cannot take away, then a second save, after `between`, that takes that
-   * part as the file it made and writes over it, which stops part-way too.
+   * A new symbol's first save, whose copy stops part-way and leaves a part,
+   * then a second save, after `between`, that takes that part as the file it
+   * made and writes over it, which stops part-way too.
    */
   async function newCutTwice(between: () => Promise<void>): Promise<void> {
     await insert();
     await drawStroke();
-    await cutCopyAt("001.ink.png", 64, { stays: true });
+    await cutCopyAt("001.ink.png", 64);
     await browser.keys(["Control", "s"]);
     await waitForNotice(
       "001.ink.png holds what was written before it stopped, which saving again writes whole",
@@ -921,7 +1016,7 @@ describe("A symbol replaced at its path as it is saved", function () {
     await insert();
     await drawStroke();
     await holdWatch("001.ink.png");
-    await cutCopyAt("001.ink.png", 64, { stays: true });
+    await cutCopyAt("001.ink.png", 64);
     await browser.keys(["Control", "s"]);
     await waitForNotice(
       "001.ink.png holds what was written before it stopped, which saving again writes whole",
@@ -970,7 +1065,7 @@ describe("A symbol replaced at its path as it is saved", function () {
     expect(await strokeCount("Signs/gate.ink.png")).toBe(2);
   });
 
-  it("writes a new symbol whole once a part it could not take away, and a write over that, have stopped part-way", async function () {
+  it("writes a new symbol whole once its copy, and a write over the part that left, have stopped part-way", async function () {
     await newCutTwice(() => Promise.resolve());
     await browser.keys(["Control", "s"]);
     await waitForStatus("Saved");
