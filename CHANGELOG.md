@@ -121,6 +121,16 @@ even one a public release; earlier pre-releases carry a suffix such as
   which adds about 4 pixels and does not grow with Symbol size, and that no
   setting changes the space beside a symbol
   ([#537](https://github.com/viell-dev/slop-inkline/issues/537)).
+- [Symbols in notes](https://viell-dev.github.io/slop-inkline/notes#how-symbols-show)
+  and
+  [Known limits](https://viell-dev.github.io/slop-inkline/limits#symbols-in-a-line-of-text)
+  now say that a line can break before or after any symbol, between two symbols
+  or a symbol and a letter, even with a word joiner, a no-break space, or a
+  narrow no-break space between them, so that a word written as several symbols
+  can start on one line and end on the next. In Reading view, an HTML span with
+  `white-space:nowrap` keeps symbols together, but Live Preview then shows the
+  embeds as their text
+  ([#538](https://github.com/viell-dev/slop-inkline/issues/538)).
 
 ## 1.1.2 - 2026-11-28
 

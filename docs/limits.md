@@ -139,6 +139,16 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   screen in 16-pixel text and does not grow with Symbol size, so for symbols
   with a wide gap by nature, draw them smaller, which narrows the gap in the
   drawing's pixels.
+- **A line can break between any two symbols.** Nothing typed between two
+  symbols keeps them on one line: a word joiner (U+2060), a no-break space, or a
+  narrow no-break space (U+202F) still lets the line break there, in Reading
+  view and in Live Preview, and a line can also break between a symbol and a
+  letter written against it
+  ([#538](https://github.com/viell-dev/slop-inkline/issues/538)). So a word
+  written as several symbols can start on one line and end on the next. In
+  Reading view, `<span style="white-space:nowrap">` around the embeds keeps them
+  together, but Live Preview then shows the embeds as their text, such as
+  `![[sign.ink.png]]`, rather than the symbols.
 
 ## Links Obsidian writes
 
