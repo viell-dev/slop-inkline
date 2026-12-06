@@ -1,23 +1,18 @@
 // Faults of the disk a save writes to, stood in for in real Obsidian: a copy
-// that stops part-way, a removal that fails, and a watch of the disk that has
-// not reported yet. Shared by the specs that test what a save leaves.
+// that stops part-way, and a watch of the disk that has not reported yet.
+// Shared by the specs that test what a save leaves.
 
 import { browser } from "@wdio/globals";
 
 /**
  * Has the next copy to `path` by Obsidian's file system stop after its first
  * `cut` bytes and fail as on a full disk, leaving those bytes at `path`, as a
- * system whose copy does not take away what it left would. With `stays`, the
- * next removal of `path` fails too, as of a file another program has open.
- * Taken off by their first such calls, or by `undoStubs()`.
+ * system whose copy does not take away what it left would. Taken off by its
+ * first such call, or by `undoStubs()`.
  */
-export async function cutCopyAt(
-  path: string,
-  cut: number,
-  { stays = false }: { stays?: boolean } = {},
-): Promise<void> {
+export async function cutCopyAt(path: string, cut: number): Promise<void> {
   await browser.executeObsidian(
-    ({ app }, wanted, at, held) => {
+    ({ app }, wanted, at) => {
       const promises: unknown = Reflect.get(app.vault.adapter, "fsPromises");
       if (typeof promises !== "object" || promises === null) {
         throw new Error("no file system to fill");
@@ -25,26 +20,18 @@ export async function cutCopyAt(
       const copy: unknown = Reflect.get(promises, "copyFile");
       const write: unknown = Reflect.get(promises, "writeFile");
       const readFile: unknown = Reflect.get(promises, "readFile");
-      const unlink: unknown = Reflect.get(promises, "unlink");
       if (
         typeof copy !== "function" ||
         typeof write !== "function" ||
-        typeof readFile !== "function" ||
-        typeof unlink !== "function"
+        typeof readFile !== "function"
       ) {
         throw new Error("no file system to stub");
       }
       const restoreCopy = (): void => {
         Reflect.set(promises, "copyFile", copy);
-      };
-      const restoreUnlink = (): void => {
-        Reflect.set(promises, "unlink", unlink);
-      };
-      Reflect.set(window, "inklineAtEnd-cut-copy", () => {
-        restoreCopy();
-        restoreUnlink();
         Reflect.deleteProperty(window, "inklineAtEnd-cut-copy");
-      });
+      };
+      Reflect.set(window, "inklineAtEnd-cut-copy", restoreCopy);
       Reflect.set(
         promises,
         "copyFile",
@@ -75,29 +62,9 @@ export async function cutCopyAt(
           );
         },
       );
-      if (!held) return;
-      Reflect.set(
-        promises,
-        "unlink",
-        async (file: unknown, ...rest: unknown[]) => {
-          if (typeof file !== "string" || !file.endsWith(wanted)) {
-            const removed: unknown = await Reflect.apply(unlink, promises, [
-              file,
-              ...rest,
-            ]);
-            return removed;
-          }
-          restoreUnlink();
-          throw Object.assign(
-            new Error("EBUSY: resource busy or locked, unlink"),
-            { code: "EBUSY" },
-          );
-        },
-      );
     },
     path,
     cut,
-    stays,
   );
 }
 

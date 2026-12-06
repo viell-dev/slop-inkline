@@ -247,7 +247,9 @@ export class NotListed extends Error {
  * nothing else asked of Obsidian, nor a program writing to the disk outside it,
  * can come between a look at the path and the write, and nothing waits for the
  * disk to be quiet. Rejects with {@link PathTaken}, with nothing written there,
- * where the disk has something at the path.
+ * where the disk has something at the path, and with {@link CutShort} for the
+ * start of the symbol that a copy that stopped part-way left there, which
+ * stays there, as `makeFile` says.
  */
 async function makeSymbolFile<File extends VaultFile>(
   vault: SymbolVault<File>,
@@ -274,7 +276,6 @@ async function makeSymbolFile<File extends VaultFile>(
       }),
     taken: (error) => errorCode(error) === "EEXIST",
     read: async () => new Uint8Array(await adapter.readBinary(path)),
-    clear: () => adapter.remove(path),
     unstage: () => adapter.remove(own),
   });
   const made = vault.getFileByPath(path);
@@ -513,11 +514,12 @@ export class SymbolWrites<File extends VaultFile> {
    *
    * A write of its own over the file that stops part-way, as on a full disk,
    * leaves the start of these bytes there, which no version of Inkline can read,
-   * and so can one that makes the file again, if what it left cannot be taken
-   * away. `took` hears its fingerprint, so that the editor knows that file as its
-   * own (#425): the next save then writes over it, which loses nothing, as it
-   * holds only the start of what that save writes, where the editor would
-   * otherwise refuse every save until the file was deleted.
+   * and so can the copy that makes the file again. `took` hears its
+   * fingerprint, so that the editor knows that file as its own (#425): the next
+   * save then writes over it, which loses nothing, as it holds only the start of
+   * what that save writes, where the editor would otherwise refuse every save
+   * until the file was deleted. A file that has taken its place meanwhile has
+   * another fingerprint, and the editor asks about it.
    *
    * It does not look at the plugin's unload signal. What keeps it from writing
    * once Inkline unloads is its callers in editor/symbols.ts, which look at the

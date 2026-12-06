@@ -273,8 +273,8 @@ describe("saveFile", () => {
   });
 
   it("passes on the part of its own that its create says it left", async () => {
-    // As makeFile says of a copy that stopped part-way and could not be taken
-    // away, for the editor to know that file as its own.
+    // As makeFile says of a copy that stopped part-way, which leaves that part
+    // where it is, for the editor to know that file as its own.
     const vault = new FakeVault();
     const drawn = await writeText(pinned, "translation", ["DRAWN"]);
     const part = drawn.slice(0, 64);
