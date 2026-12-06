@@ -56,7 +56,7 @@ with `Needs: Owner`, record the agreement there, and link it here. With a goal
 agreed, they move to beta and rc on the evidence, recorded in the release pull
 request; a case the goal does not settle goes back to the owner. The agreed goal
 is [below](#the-stable-release-goal); the owner decided on 2026-11-05 that the
-builds after 0.3.0-alpha.8 are betas.
+builds after 0.3.0-alpha.8 are betas. The goal for `1.2.0` follows it.
 
 Each new version must be higher than every published version, in SemVer's order
 and in Obsidian's, or someone on that version is never offered it. The two
@@ -92,7 +92,9 @@ requests and remaining work: #5 for `1.0.0`, and
 also holds the goal that leaving alpha needs. For `1.0.0`, the goal's
 conditions, the human evidence, and the open defects are recorded in
 [Why 1.0.0 meets the goal](#why-100-meets-the-goal), and the owner lifted the
-hold for it in #5 on 2026-11-16.
+hold for it in #5 on 2026-11-16. For `1.2.0`, the owner gave their word in #453
+on 2026-12-06: the agents may publish it once it is ready, as
+[The goal for 1.2.0](#the-goal-for-120) says.
 
 Submitting the plugin to Obsidian's community directory is the owner's own step,
 with their sign-in, as [The community directory](#the-community-directory) says.
@@ -276,6 +278,40 @@ It meets each condition of the stable stage above:
 **The owner lifted the hold in
 [#5](https://github.com/viell-dev/slop-inkline/issues/5) for `1.0.0` on
 2026-11-16,** the stable stage's last condition, after the evidence above.
+
+### The goal for 1.2.0
+
+The owner agreed the goal for `1.2.0`, the next public release, in
+[#453](https://github.com/viell-dev/slop-inkline/issues/453) on 2026-12-06. It
+is `1.0.0`'s goal above, with what the `1.1.x` pre-releases add:
+
+- **Path** in the editor, for curves placed by their points
+  ([#340](https://github.com/viell-dev/slop-inkline/issues/340));
+- **Inkline: Recover drafts**, and opening a draft as a new symbol when its
+  symbol's file is gone or does not open
+  ([#298](https://github.com/viell-dev/slop-inkline/issues/298),
+  [#390](https://github.com/viell-dev/slop-inkline/issues/390));
+- larger pictures in the symbol lists, so that look-alike symbols can be told
+  apart ([#539](https://github.com/viell-dev/slop-inkline/issues/539));
+- the fixes the line's changelog records.
+
+Its formats, platforms, and what stays out are `1.0.0`'s: version 1 of the
+format, unchanged, so that every file from `1.0.0` on keeps opening and looking
+the same, and a symbol `1.2.0` saves opens in `1.0.x`.
+
+**Stages:**
+
+- **Beta:** the goal is agreed and its features are complete. `1.1.3` is the
+  first beta.
+- **rc:** the owner's look at #539 in a pre-release, which
+  [#571](https://github.com/viell-dev/slop-inkline/issues/571) asks for, is
+  handled, and no known defect blocks ordinary use. The owner's report on
+  `1.1.2` in [#483](https://github.com/viell-dev/slop-inkline/issues/483) is the
+  human test of what the line changed up to `1.1.2`.
+- **Stable:** no known defect blocks ordinary use, and the release review
+  passes. The owner gave their word for `1.2.0` in #453: the agents may publish
+  it once it is ready, without asking again, and no pass on the rc is asked for
+  unless the rc changes something a person would see.
 
 ## Where a version is recorded
 
