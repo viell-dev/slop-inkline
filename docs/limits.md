@@ -349,6 +349,18 @@ the mark before renaming what it links to.
   from dim strokes, leaving them no ink: move the slider down to the strokes, or
   move the picture to keep the element out
   ([#147](https://github.com/viell-dev/slop-inkline/issues/147)).
+- **Make ink** of an opaque picture takes the smaller part of what the drawing
+  area shows as the ink. A symbol that covers more than half of it, as a sign
+  cropped close from a screenshot or a solid block scaled up to fill the line,
+  starts inverted: **Light ink** is on for a dark symbol, and off for a light
+  one, so that the ground is the ink and the symbol a hole. Press **Light ink**
+  to swap them ([#535](https://github.com/viell-dev/slop-inkline/issues/535)).
+  **Unreleased:** fixed: Make ink takes the edges of what the drawing area shows
+  as the ground, however much of it the symbol covers. A picture cropped along a
+  dark frame around a light ground now starts inverted instead, as its frame
+  looks like a dark ground, and where the edges are mixed, as where the drawing
+  area cuts through a large symbol, Make ink still takes the smaller part as the
+  ink: press **Light ink** for either.
 - **Make ink** counts a capture of a window with transparent corners or a shadow
   as a transparent picture, so it can start with the ink inverted: the window's
   ground as the ink, and its strokes as holes. Press **Light ink** to swap them,
