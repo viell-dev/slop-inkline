@@ -702,7 +702,7 @@ export async function reduceBaseAlpha(
  * {@link borderLightInk} judges, or where the border is mixed, the smaller
  * part, as {@link lightInk} does. Where the picture has transparency, its
  * fairly opaque pixels are the ink, and their own luminance says whether it
- * is light.
+ * is light; where it has none, the smaller part is the ink.
  */
 export function inkDefaults(part: Luminance): {
   threshold: number;
@@ -715,7 +715,12 @@ export function inkDefaults(part: Luminance): {
   for (let index = 0; index < alpha.length; index++) {
     if ((alpha[index] ?? 0) >= 128) count++;
   }
-  if (count === 0) return opaqueDefaults(part);
+  if (count === 0) {
+    // Nothing fairly opaque to go by, and a border of clear pixels says
+    // nothing of the ground: the smaller part is the ink.
+    const threshold = otsuThreshold(values);
+    return { threshold, light: lightInk(values, threshold) };
+  }
   const ink = new Uint8ClampedArray(count);
   let at = 0;
   for (let index = 0; index < alpha.length; index++) {
@@ -754,7 +759,7 @@ export function inkDefaults(part: Luminance): {
   return { threshold, light: !lightInk(ink, threshold) };
 }
 
-/** {@link inkDefaults} of a part with no alpha, or no fairly opaque pixel. */
+/** {@link inkDefaults} of a part with no alpha. */
 function opaqueDefaults(part: Luminance): {
   threshold: number;
   light: boolean;

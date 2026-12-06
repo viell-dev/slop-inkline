@@ -808,6 +808,19 @@ describe("inkDefaults", () => {
     );
   });
 
+  it("takes the smaller part as the ink where no pixel is fairly opaque", () => {
+    // A faint light outline along the edge of a clear picture, which is also
+    // its border: by the border, the ground would be light, and nothing ink.
+    const side = 72;
+    const edge = (x: number, y: number) =>
+      Number(x === 0 || y === 0 || x === side - 1 || y === side - 1);
+    const { values } = opaquePart(side, side, edge, { ground: 0, ink: 255 });
+    const alpha = opaquePart(side, side, edge, { ground: 0, ink: 100 }).values;
+    expect(
+      inkDefaults({ values, alpha, width: side, height: side }).light,
+    ).toBe(true);
+  });
+
   it("leaves a capture with clear corners or a shadow as it was (#148)", () => {
     // A light window with dark strokes, its corners clear, then with a faint
     // shadow round it. Its fairly opaque pixels are the ink, mostly the
