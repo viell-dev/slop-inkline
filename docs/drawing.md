@@ -50,9 +50,9 @@ a pixel wide, as a grey line rather than one as dark as the text. Two strokes
 show apart there only with about 4 to 8 of the drawing's pixels between them,
 half a pixel of the screen to a pixel; closer, they run together into one band.
 A larger **Symbol size** in the [settings](./settings.md) shows finer detail: at
-200%, S shows mostly as dark as the text, and strokes 4 apart stay apart. The
-line of text under the drawing area shows the symbol at the size notes show it,
-so look there for strokes that run together.
+200%, S shows mostly as dark as the text, and strokes 4 apart stay apart. At the
+default Symbol size, the line of text under the drawing area shows the symbol at
+the size notes show it, so look there for strokes that run together.
 
 A brush's width is fixed in the drawing's pixels, so it is a heavier part of a
 small symbol than of a tall one. In a symbol as tall as a capital letter, from
