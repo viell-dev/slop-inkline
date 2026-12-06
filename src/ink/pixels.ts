@@ -229,6 +229,44 @@ export function lightInk(
 }
 
 /**
+ * The share of a part's border that one side of the threshold needs for
+ * {@link borderLightInk} to take it as the ground. A symbol against one edge
+ * of a square part, as in a crop that leaves no margin there, covers at most
+ * a quarter of it; a part cut through a symbol has more of it mixed.
+ */
+const groundBorder = 3 / 4;
+
+/**
+ * Whether the ink in a part of a picture is light, by the pixels along its
+ * four edges. A symbol is cropped or framed with some of its ground around
+ * it, so they are almost always ground, and the ink is on the other side of
+ * `threshold`, however much of the part it covers. Undefined where neither
+ * side holds {@link groundBorder} of them, as where the part is cut through a
+ * symbol.
+ */
+export function borderLightInk(
+  part: Luminance,
+  threshold: number,
+): boolean | undefined {
+  const { values, width, height } = part;
+  let dark = 0;
+  let count = 0;
+  for (let y = 0; y < height; y++) {
+    // Every pixel of the top and bottom rows, and the two ends of each other.
+    const step = y === 0 || y === height - 1 ? 1 : Math.max(1, width - 1);
+    const end = (y + 1) * width;
+    for (let index = y * width; index < end; index += step) {
+      if ((values[index] ?? 0) < threshold) dark++;
+      count++;
+    }
+  }
+  const share = dark / count;
+  if (share >= groundBorder) return true;
+  if (share <= 1 - groundBorder) return false;
+  return undefined;
+}
+
+/**
  * How many luminance levels a threshold's edge spans in a picture of black
  * and white: pixels within half of it from the threshold get part of an ink's
  * alpha, so that the edges of a picture's shapes stay as smooth as they were.
@@ -660,25 +698,26 @@ export async function reduceBaseAlpha(
 /**
  * Where to start making ink of part of a picture: the threshold by Otsu's
  * method, and whether the ink is light. On an opaque picture the ink is the
- * smaller part, as {@link lightInk} judges. Where the picture has
- * transparency, its fairly opaque pixels are the ink, and their own
- * luminance says whether it is light.
+ * other side of the threshold from the part's border, as
+ * {@link borderLightInk} judges, or where the border is mixed, the smaller
+ * part, as {@link lightInk} does. Where the picture has transparency, its
+ * fairly opaque pixels are the ink, and their own luminance says whether it
+ * is light; where it has none, the smaller part is the ink.
  */
-export function inkDefaults(part: {
-  readonly values: Uint8ClampedArray;
-  readonly alpha?: Uint8ClampedArray;
-}): { threshold: number; light: boolean } {
+export function inkDefaults(part: Luminance): {
+  threshold: number;
+  light: boolean;
+} {
   const { values, alpha } = part;
-  if (alpha === undefined) {
-    const threshold = otsuThreshold(values);
-    return { threshold, light: lightInk(values, threshold) };
-  }
+  if (alpha === undefined) return opaqueDefaults(part);
   let count = 0;
   // eslint-disable-next-line @typescript-eslint/prefer-for-of -- for...of over a typed array is many times slower in V8
   for (let index = 0; index < alpha.length; index++) {
     if ((alpha[index] ?? 0) >= 128) count++;
   }
   if (count === 0) {
+    // Nothing fairly opaque to go by, and a border of clear pixels says
+    // nothing of the ground: the smaller part is the ink.
     const threshold = otsuThreshold(values);
     return { threshold, light: lightInk(values, threshold) };
   }
@@ -718,6 +757,18 @@ export function inkDefaults(part: {
   const threshold = otsuThreshold(ink);
   // The ink is all there is: light if most of it is.
   return { threshold, light: !lightInk(ink, threshold) };
+}
+
+/** {@link inkDefaults} of a part with no alpha. */
+function opaqueDefaults(part: Luminance): {
+  threshold: number;
+  light: boolean;
+} {
+  const threshold = otsuThreshold(part.values);
+  return {
+    threshold,
+    light: borderLightInk(part, threshold) ?? lightInk(part.values, threshold),
+  };
 }
 
 /** Part of a picture's luminance, and where it starts in the picture. */

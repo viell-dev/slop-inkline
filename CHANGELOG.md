@@ -13,6 +13,17 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 - The hand-copy test can report difficulties encountered while drawing a symbol
   through a usability issue. A proposed change is optional.
+- The insert trigger's list, **Inkline: Insert existing symbol**, **Copy from**,
+  **Inkline: Recover drafts**, and the library show each symbol larger, in a
+  square 48 pixels on a side, so that a small mark that tells two symbols apart
+  shows there. The lists showed a symbol 22.5 pixels tall at the default
+  **Symbol size**, and the library 26. The square follows Obsidian's zoom, and
+  no longer **Symbol size**, which now sizes symbols in notes only. A symbol
+  wider than it is tall shows a little smaller, and the insert trigger's list
+  shows four rows at a time without scrolling, where it showed seven. In the
+  library, a name has a little less room, so a shorter one wraps onto its second
+  line, beside the picture
+  ([#539](https://github.com/viell-dev/slop-inkline/issues/539)).
 
 ### Fixed
 
@@ -66,6 +77,22 @@ even one a public release; earlier pre-releases carry a suffix such as
   writes does. For such a draft the question now says that restoring puts its
   drawing in place of the saved one
   ([#520](https://github.com/viell-dev/slop-inkline/issues/520)).
+- **Keep drawing**, in the question that closing with unsaved changes asks, left
+  the focus where it had been before the question. After Esc in the name field,
+  or in the readings or translations, the next keys meant for the tools, such as
+  E for the eraser, were typed into that field. After the close button or a
+  click outside the editor, the focus was on nothing, and Enter did not end a
+  polygon or a path being placed, though the status line said it would. Keep
+  drawing, by its button or Esc, now puts the focus on the drawing area, as
+  closing Help does
+  ([#528](https://github.com/viell-dev/slop-inkline/issues/528)).
+- The line of text under the editor's drawing area now shows the symbol at the
+  **Symbol size** setting, as notes do. It showed it at 100% whatever the
+  setting was, so that at 200% the symbol there was half as tall as in a note.
+  It stands on the line's baseline as in a note, and at 200% makes the line two
+  lines tall, for which the drawing area makes room while zoomed. A symbol wider
+  than the line shrinks evenly to fit it, as in a note
+  ([#534](https://github.com/viell-dev/slop-inkline/issues/534)).
 - **Zoom** magnified about the middle of the view, so a small symbol drawn at
   the left of the drawing area, where a new drawing starts, was out of sight in
   the zoomed view, or showed as a sliver at its edge. Now, when the zoomed view
@@ -74,13 +101,17 @@ even one a public release; earlier pre-releases carry a suffix such as
   path still being placed. An empty drawing, and one wider than the zoomed view
   with part of it in view, are magnified about the middle as before
   ([#541](https://github.com/viell-dev/slop-inkline/issues/541)).
-- The line of text under the editor's drawing area now shows the symbol at the
-  **Symbol size** setting, as notes do. It showed it at 100% whatever the
-  setting was, so that at 200% the symbol there was half as tall as in a note.
-  It stands on the line's baseline as in a note, and at 200% makes the line two
-  lines tall, for which the drawing area makes room while zoomed. A symbol wider
-  than the line shrinks evenly to fit it, as in a note
-  ([#534](https://github.com/viell-dev/slop-inkline/issues/534)).
+- **Make ink** started with **Light ink** on for a dark symbol that covered more
+  than half of what the drawing area showed of an opaque picture, as a sign
+  cropped close from a screenshot or a solid block scaled up to fill the line,
+  so that its preview was a hollow frame: the white ground as ink and the symbol
+  as a hole. A light symbol on a dark ground started the other way round. Now
+  Make ink takes the edges of what the drawing area shows as the ground, and the
+  ink as the other side of the threshold, however much of the picture the symbol
+  covers. Where the edges are mixed, as where the drawing area cuts through a
+  symbol, it takes the smaller part as the ink, as before. Pictures with
+  transparency start as before
+  ([#535](https://github.com/viell-dev/slop-inkline/issues/535)).
 
 ## 1.1.2 - 2026-11-28
 

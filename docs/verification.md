@@ -370,6 +370,15 @@ must keep released files readable and looking the same, as
   it moves away from the ink, and no edge is softer than the contrast there
   alone would make it
   ([threshold-ramp.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/threshold-ramp.test.ts)).
+  **Unreleased:** a square cropped close, covering four fifths of an opaque
+  picture, starts with the square as the ink, dark on light and light on dark
+  ([make-ink.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/make-ink.e2e.ts)).
+  Unit tests pin the start by the edges of the part shown: for the pictures of
+  [#535](https://github.com/viell-dev/slop-inkline/issues/535), margins of a
+  pixel and wide ones, symbols that reach the edges, and dim screenshots with
+  and without a bright label. They also pin the smaller part as the ink where
+  the edges are mixed, and pictures with transparency starting as before
+  ([pixels.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/pixels.test.ts)).
 - Each brush size, drawn with a mouse and measured in the saved symbol, is as
   wide as its size. M is within 15% of the stems of regular text, L lies between
   1.3 times regular and 1.1 times bold, and XL is at least about as heavy as
@@ -406,7 +415,9 @@ must keep released files readable and looking the same, as
   back both ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); and
   the close button leaves it as it is and asks about it as unsaved work, where
   **Keep drawing** goes back to it
-  ([#489](https://github.com/viell-dev/slop-inkline/issues/489))
+  ([#489](https://github.com/viell-dev/slop-inkline/issues/489)), by its button
+  or Esc, and Enter then ends it, as the drawing area has the focus again
+  ([#528](https://github.com/viell-dev/slop-inkline/issues/528))
   ([polygon.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/polygon.e2e.ts)).
 - **Unreleased:** A path placed with the mouse and the keys, of corners clicked
   and smooth points dragged out, on the grid with Shift and off it, is saved as
@@ -431,12 +442,13 @@ must keep released files readable and looking the same, as
   own steps ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); the
   close button and a click outside the editor leave it as it is and ask about it
   as unsaved work, where **Keep drawing** goes back to it and says how to finish
-  or drop it, and **Save** makes it ink and saves. Enter again, **Finish path**,
-  another shape, Mod+S, and **Next** make it ink, **Next** keeping Path on and a
-  closed path saved closed. Afterwards one Undo takes back all of it. The
-  eraser's path takes away the ink along its curve, Flat ends cuts an end Shift
-  put on a row, and the symbol reopened holds the same strokes, with nothing
-  left to place
+  or drop it, with the focus on the drawing area, so that Enter does as it says
+  ([#528](https://github.com/viell-dev/slop-inkline/issues/528)), and **Save**
+  makes it ink and saves. Enter again, **Finish path**, another shape, Mod+S,
+  and **Next** make it ink, **Next** keeping Path on and a closed path saved
+  closed. Afterwards one Undo takes back all of it. The eraser's path takes away
+  the ink along its curve, Flat ends cuts an end Shift put on a row, and the
+  symbol reopened holds the same strokes, with nothing left to place
   ([path.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/path.e2e.ts)).
   **Zoom** pressed while a path's handle is dragged waits for its release, and
   the path saves the points it would without Zoom
@@ -909,6 +921,13 @@ must keep released files readable and looking the same, as
   picture that will not load. A symbol as wide as the editor's surface, or
   wider, shows whole and in proportion, in the text colour and its stored colour
   ([symbol-lists.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-lists.e2e.ts)).
+  **Unreleased:** in each of those lists, at both ends of Symbol size, every
+  picture's box is a square 48 pixels on a side, to half a pixel, while the
+  note's symbol takes that Symbol size; a symbol narrower than the square fills
+  its height, and one a little wider than it is tall shows whole and in
+  proportion (the same file). The list of drafts shows its picture in the same
+  square
+  ([draft-recovery.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/draft-recovery.e2e.ts)).
 - With Obsidian's interface in Hebrew, which mirrors its layout, each of those
   lists puts a narrow symbol's picture right of its name and its ink in the
   right half of the column, in the text colour and its stored colour, and in
@@ -1032,6 +1051,11 @@ must keep released files readable and looking the same, as
   Which buttons are pressed and which are off, for every state of the editor
   they show, is pinned in
   [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts).
+- **Unreleased:** After Esc in the name field, or in the readings or
+  translations, **Keep drawing**, by its button or Esc, gives the focus to the
+  drawing area, so that the single keys choose tools rather than type in the
+  field ([#528](https://github.com/viell-dev/slop-inkline/issues/528))
+  ([shortcuts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/shortcuts.e2e.ts)).
 - This site lists every command and every button's key as the code has them
   ([docs.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/docs.test.ts)).
 

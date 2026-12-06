@@ -710,6 +710,12 @@ export class InkEditorModal extends Modal {
               : "Path kept: Enter ends it, Finish path makes it ink, and Esc drops it",
         );
       },
+      // Keep drawing goes back to drawing, with its keys, wherever the focus
+      // was: the close button and a click outside leave it on nothing, and
+      // Esc in a field leaves it there, where the keys would type (#528).
+      resume: () => {
+        this.#refocus();
+      },
     });
   }
 
@@ -738,9 +744,9 @@ export class InkEditorModal extends Modal {
   /**
    * Asks a question in a modal of its own, which closes with the editor. Its
    * answers do nothing once the editor has closed. `dismissed` runs when it
-   * closes without an answer.
+   * closes without an answer, and then `resume`, while the editor is open.
    */
-  #ask({ title, content, answers, cancel, dismissed }: Question): void {
+  #ask({ title, content, answers, cancel, dismissed, resume }: Question): void {
     const question = new ConfirmationModal(this.app);
     question.setTitle(title);
     question.setContent(content);
@@ -761,6 +767,17 @@ export class InkEditorModal extends Modal {
       this.#questions.delete(question);
       if (!answered) dismissed?.();
     });
+    // Obsidian gives the focus back to what had it before the question within
+    // close(), after the close callback, and has no hook for after that, as
+    // with Help; so `resume` runs once close() returns. Obsidian 1.13.4 to
+    // 1.15.1 do so. Should a later version give the focus back later, it
+    // goes back to the field, and shortcuts.e2e.ts fails on it.
+    const close = question.close.bind(question);
+    question.close = () => {
+      const wasOpen = this.#questions.has(question);
+      close();
+      if (wasOpen && !answered && !this.#ended()) resume?.();
+    };
     this.#questions.add(question);
     question.open();
   }
