@@ -93,6 +93,11 @@ eraser strokes that end on the row across its middle: with the grid and **Flat
 ends** on, bring them up or down to that row and hold Shift as they end, and
 their ends stop flush with it.
 
+An unfilled ellipse whose box is no more than one and a half times the brush's
+width across has no hole, as the brush covers it all; up to about twice the
+width across, its hole comes out a little smaller than the box less the brush.
+Draw a small ring with a thinner brush.
+
 ## Polygons
 
 **Polygon** (Y) draws a shape with straight sides and sharp corners, such as a
@@ -129,7 +134,11 @@ an open shape keeps its square ends, past the line they lie on, and **Up** and
 A click within the brush's circle of the first or last corner counts as that
 corner, or within 4 of the drawing's pixels for a smaller brush, with the grid
 on or off. So does a click with Shift held that snaps to such a corner, if Shift
-put it on the grid.
+put it on the grid. No side can therefore be as short as half the brush's width,
+or 4 of the drawing's pixels with S, unless Shift puts both its corners on the
+grid: a click with Shift then counts as such a corner only where it snaps to it,
+so a side can be one grid cell long. For a shape with short sides, choose a
+thinner brush, or place its corners on the grid with Shift.
 
 ## Paths
 
@@ -210,14 +219,18 @@ filled and an unfilled shape drawn across the same corners, or the same box,
 have the same outer edge. **Unreleased:** Path, closed on its first point, is
 filled the same way. A filled triangle drawn on the grid reaches half the
 brush's width past the line its base lies on, as an unfilled one does, and
-**Up** and **Down** can sit it on the line. While you drag an ellipse, or point
-at a polygon's first corner, the editor shows the shape exactly as letting go,
-or the click, leaves it, and one Undo takes back the whole shape. An open
-polygon and a freehand stroke are not filled. With the eraser, a filled shape
-takes away its whole area, as far as the eraser's line would reach, for a hole
-of its shape. The button is off while drawing freehand. Turning it on or off
-while placing a polygon decides for that shape, as it closes. **Next** keeps it;
-an editor opened afresh does not fill.
+**Up** and **Down** can sit it on the line. To keep a filled shape close to the
+grid's lines, choose S before you draw it: it then reaches 3 of the drawing's
+pixels past its sides, under half a pixel of the screen in a note at the default
+size. While you drag an ellipse, or point at a polygon's first corner, the
+editor shows the shape exactly as letting go, or the click, leaves it, and one
+Undo takes back the whole shape. An open polygon and a freehand stroke are not
+filled. With the eraser, a filled shape takes away its whole area, as far as the
+eraser's line would reach, for a hole of its shape that reaches half the brush's
+width past its sides: place its corners that much inside the hole you want, or
+choose S. The button is off while drawing freehand. Turning it on or off while
+placing a polygon decides for that shape, as it closes. **Next** keeps it; an
+editor opened afresh does not fill.
 
 Before 1.0.1, a filled shape's edges ran through its corners, or round the box
 dragged, without the brush's width around them. Symbols saved then keep their

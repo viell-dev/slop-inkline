@@ -103,6 +103,27 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   within a pixel at other zoom levels, and in Obsidian's default 16-pixel text
   at 100% zoom a symbol stands exactly on the letters' baseline.
 
+## Shapes
+
+- **A filled shape reaches past its corners.** A filled ellipse or polygon is
+  its line at the brush's width with its inside filled, so it reaches half the
+  brush's width past the corners you place, and cannot fill the grid's cells
+  exactly ([#533](https://github.com/viell-dev/slop-inkline/issues/533)). Choose
+  S on the grid: it reaches 3 of the drawing's pixels past them, under half a
+  pixel of the screen in a note at the default size. With the eraser, place the
+  corners half the brush's width inside the hole you want.
+- **A small ring has a smaller hole, or none.** An unfilled ellipse no more than
+  one and a half times the brush's width across has no hole, and one up to about
+  twice the width across has a hole smaller than its box less the brush
+  ([#527](https://github.com/viell-dev/slop-inkline/issues/527)). Draw small
+  rings with a thinner brush.
+- **A polygon's side cannot be as short as half the brush's width.** A click
+  within the brush's circle of the last corner ends the shape there, and of the
+  first closes it, so with a thick brush a short side ends the shape instead
+  ([#542](https://github.com/viell-dev/slop-inkline/issues/542)). Choose a
+  thinner brush, or place both corners of a short side on the grid with Shift,
+  as [Polygons](./drawing.md#polygons) says.
+
 ## Links Obsidian writes
 
 With **Use \[\[Wikilinks\]\]** off, Obsidian writes Markdown links, and leaves a

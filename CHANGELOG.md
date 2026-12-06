@@ -93,6 +93,16 @@ even one a public release; earlier pre-releases carry a suffix such as
   only in a window about 1,130 pixels tall or taller.
   [Drawing](https://viell-dev.github.io/slop-inkline/drawing#guides-view-and-width)
   now says so ([#529](https://github.com/viell-dev/slop-inkline/issues/529)).
+- [Drawing](https://viell-dev.github.io/slop-inkline/drawing) and
+  [Known limits](https://viell-dev.github.io/slop-inkline/limits#shapes) now say
+  what to do about three things the brush does to shapes: a filled shape reaches
+  half the brush's width past its corners, so choose S to fill on the grid, and
+  place an eraser shape's corners that much inside the hole; an unfilled ellipse
+  no more than one and a half times the brush's width across has no hole, so
+  draw small rings with a thinner brush; and a polygon's side cannot be as short
+  as half the brush's width, so choose a thinner brush, or place both its
+  corners on the grid with Shift
+  ([#551](https://github.com/viell-dev/slop-inkline/issues/551)).
 
 ## 1.1.2 - 2026-11-28
 
