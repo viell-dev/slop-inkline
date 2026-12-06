@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { measuredAlone, toMeasureAlone } from "../../../src/editor/view.ts";
+import {
+  measuredAlone,
+  missesDrawing,
+  toMeasureAlone,
+} from "../../../src/editor/view.ts";
 import type { Stroke } from "../../../src/format/record.ts";
 import { addedStrokes } from "../../../src/ink/document.ts";
 
@@ -58,5 +62,46 @@ describe("toMeasureAlone", () => {
     expect(toMeasureAlone(added)).toBeUndefined();
     // So is a frame that finds three pen strokes together.
     expect(toMeasureAlone([pen, penFill, penSides])).toBeUndefined();
+  });
+});
+
+describe("missesDrawing", () => {
+  // 288 pixels of the drawing, from 144 to 432: what Zoom shows about the
+  // middle of a new symbol's usual view, where the window allows it.
+  const view = { left: 144, right: 432 };
+  /** A sixteenth of a pixel, the finest step of a stroke's points. */
+  const step = 1 / 16;
+
+  it("leaves a view that shows the whole drawing, up to its edges", () => {
+    expect(missesDrawing(view, { left: 200, right: 300 })).toBe(false);
+    expect(missesDrawing(view, { left: 144, right: 200 })).toBe(false);
+    expect(missesDrawing(view, { left: 300, right: 432 })).toBe(false);
+    expect(missesDrawing(view, view)).toBe(false);
+  });
+
+  it("moves a view that shows none of the drawing, however wide it is", () => {
+    expect(missesDrawing(view, { left: 20, right: 90 })).toBe(true);
+    expect(missesDrawing(view, { left: 500, right: 560 })).toBe(true);
+    // Up to an edge from outside, which shows nothing of it.
+    expect(missesDrawing(view, { left: 20, right: 144 })).toBe(true);
+    expect(missesDrawing(view, { left: 432, right: 500 })).toBe(true);
+    expect(missesDrawing(view, { left: -1000, right: 144 })).toBe(true);
+  });
+
+  it("moves a view that cuts a drawing it has room for, by any part of a pixel", () => {
+    // A sliver in view, as of a symbol drawn at the left (#541).
+    expect(missesDrawing(view, { left: 50, right: 150 })).toBe(true);
+    expect(missesDrawing(view, { left: 144 - step, right: 200 })).toBe(true);
+    expect(missesDrawing(view, { left: 300, right: 432 + step })).toBe(true);
+    // Exactly as wide as the view.
+    expect(missesDrawing(view, { left: 144 + step, right: 432 + step })).toBe(
+      true,
+    );
+  });
+
+  it("leaves a view that cuts a drawing wider than itself, which no view shows whole", () => {
+    expect(missesDrawing(view, { left: 144 - step, right: 432 })).toBe(false);
+    expect(missesDrawing(view, { left: 20, right: 440 })).toBe(false);
+    expect(missesDrawing(view, { left: 0, right: 576 })).toBe(false);
   });
 });
