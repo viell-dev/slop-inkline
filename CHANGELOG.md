@@ -66,6 +66,14 @@ even one a public release; earlier pre-releases carry a suffix such as
   writes does. For such a draft the question now says that restoring puts its
   drawing in place of the saved one
   ([#520](https://github.com/viell-dev/slop-inkline/issues/520)).
+- **Zoom** magnified about the middle of the view, so a small symbol drawn at
+  the left of the drawing area, where a new drawing starts, was out of sight in
+  the zoomed view, or showed as a sliver at its edge. Now, when the zoomed view
+  would show none of the drawing, or cut off part of a drawing it has room for,
+  Zoom puts the drawing in its middle, as **Fit** does, counting a polygon or a
+  path still being placed. An empty drawing, and one wider than the zoomed view
+  with part of it in view, are magnified about the middle as before
+  ([#541](https://github.com/viell-dev/slop-inkline/issues/541)).
 
 ## 1.1.2 - 2026-11-28
 
