@@ -540,19 +540,21 @@ describe("The editor", function () {
       // WebDriver types as the container's US layout does, so the key is sent
       // as that layout sends it: six times, so that the steps add up to more
       // than the tolerance.
+      // The key code is deprecated in the DOM's types, but Obsidian still
+      // reads it, so it is set on each event rather than named in its options.
       await browser.execute(() => {
         const target = activeDocument.activeElement ?? activeDocument.body;
         for (let step = 0; step < 6; step++) {
-          target.dispatchEvent(
-            new KeyboardEvent("keydown", {
-              key: "+",
-              code: "Digit1",
-              keyCode: 49,
-              which: 49,
-              bubbles: true,
-              cancelable: true,
-            }),
-          );
+          const event = new KeyboardEvent("keydown", {
+            key: "+",
+            code: "Digit1",
+            bubbles: true,
+            cancelable: true,
+          });
+          for (const legacy of ["keyCode", "which"]) {
+            Object.defineProperty(event, legacy, { value: 49 });
+          }
+          target.dispatchEvent(event);
         }
       });
       const { x, y } = middleOf(placed);
