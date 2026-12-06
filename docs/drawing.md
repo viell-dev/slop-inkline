@@ -431,6 +431,19 @@ A symbol is as wide as its ink: saving crops the image to the ink, with a little
 space on each side, as a font spaces its letters. Its height is always one line
 of text.
 
+That space is 8 of the drawing's pixels on each side, or more for ink under 32
+pixels wide, as an image is at least 48 wide. So two symbols with nothing typed
+between them stand 16 of the drawing's pixels apart: 2 pixels of the screen in
+16-pixel text at Symbol size 100%. The dashed lines show that space as you draw.
+It grows with Symbol size, but not with the size you draw a symbol at. Keep the
+parts of one symbol closer together than that, about 8 apart or less, or a row
+of such symbols does not show which part belongs to which; drawing a symbol
+larger widens the gaps between its parts. Where the script has a space between
+symbols, type one in the note: it is typed, not drawn, and adds about 4 pixels
+of the screen in 16-pixel text, whatever the Symbol size. Nothing changes the
+space beside a symbol, as [Known limits](./limits.md#symbols-in-a-line-of-text)
+says.
+
 ## Trace over a picture
 
 Paste a picture with Mod+V, drop one on the editor, or open one with **Choose

@@ -124,6 +124,22 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   thinner brush, or place both corners of a short side on the grid with Shift,
   as [Polygons](./drawing.md#polygons) says.
 
+## Symbols in a line of text
+
+- **The space between symbols is fixed.** Every symbol has 8 of the drawing's
+  pixels of space on each side, so that two symbols with nothing typed between
+  them stand 2 pixels of the screen apart in 16-pixel text at Symbol size 100%.
+  No setting changes that space or a symbol's width, and a size written in an
+  embed, as `|60`, scales the symbol with its space. A symbol whose parts stand
+  as far apart as that, or further, reads as two in a row of them
+  ([#537](https://github.com/viell-dev/slop-inkline/issues/537)). Draw its parts
+  closer together, about 8 of the drawing's pixels apart or less, as
+  [Drawing](./drawing.md#guides-view-and-width) says, and type a space between
+  symbols where the script has one. A typed space adds about 4 pixels of the
+  screen in 16-pixel text and does not grow with Symbol size, so for symbols
+  with a wide gap by nature, draw them smaller, which narrows the gap in the
+  drawing's pixels.
+
 ## Links Obsidian writes
 
 With **Use \[\[Wikilinks\]\]** off, Obsidian writes Markdown links, and leaves a

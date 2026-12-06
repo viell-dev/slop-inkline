@@ -111,6 +111,16 @@ even one a public release; earlier pre-releases carry a suffix such as
   apart stay apart. Drawing also says how heavy each brush is against a symbol's
   height, to draw fine lines large and broad parts as filled shapes
   ([#536](https://github.com/viell-dev/slop-inkline/issues/536)).
+- [Drawing](https://viell-dev.github.io/slop-inkline/drawing#guides-view-and-width)
+  and
+  [Known limits](https://viell-dev.github.io/slop-inkline/limits#symbols-in-a-line-of-text)
+  now say how far apart symbols stand: 16 of the drawing's pixels with nothing
+  typed between them, 2 pixels of the screen in 16-pixel text at Symbol size
+  100%, so that the parts of one symbol must stand closer, about 8 apart or
+  less, to read as one. They also say to type a space where the script has one,
+  which adds about 4 pixels and does not grow with Symbol size, and that no
+  setting changes the space beside a symbol
+  ([#537](https://github.com/viell-dev/slop-inkline/issues/537)).
 
 ## 1.1.2 - 2026-11-28
 
