@@ -50,14 +50,14 @@
   },
   "overrides": {
     "eslint-plugin-n": {
-      "minimatch@^9.0.5": "11.0.8"
+      "minimatch@^9.0.5": "11.0.10"
     },
     "mocha": {
       "glob@^13.0.0": "14.0.6",
-      "minimatch@^10.2.2": "11.0.8"
+      "minimatch@^10.2.2": "11.0.10"
     },
     "readdir-glob": {
-      "minimatch@^10.2.2": "11.0.8"
+      "minimatch@^10.2.2": "11.0.10"
     },
     "wdio-obsidian-service": {
       "tar@^7.5.3": "8.0.4"
