@@ -255,12 +255,14 @@ describe("The editor's line of text", function () {
       expect(Math.abs(shown.belowText - noted.belowText)).toBeLessThan(0.5);
       expect(Math.abs(shown.textApart)).toBeLessThan(0.5);
       expect(Math.abs(noted.textApart)).toBeLessThan(0.5);
-      // At 200% the symbol makes both lines two lines tall, which the
-      // editor's leaves room for.
-      expect(shown.lineHeight).toBeCloseTo(
-        percent > 100 ? 2 * 1.5 * fontSize : 1.5 * fontSize,
-        0,
-      );
+      // The editor's line is as tall as the note's: at 200% the symbol makes
+      // both two lines tall, which the editor's leaves room for, and in a
+      // font that puts the text's top below the symbol's, as the CI
+      // runner's does, it makes both a pixel taller at 100%.
+      expect(Math.abs(shown.lineHeight - noted.lineHeight)).toBeLessThan(1);
+      if (percent > 100) {
+        expect(shown.lineHeight).toBeGreaterThan(2 * 1.5 * fontSize - 0.5);
+      }
       expect(shown.scrolls).toBe(false);
       expect(shown.shown).toBe(true);
     });

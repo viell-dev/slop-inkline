@@ -259,9 +259,10 @@ must keep released files readable and looking the same, as
 - **Unreleased:** the line of text below the drawing area shows the symbol as
   tall as the same symbol in a note in Reading view, at Symbol size 50%, 100%,
   and 200%, as far below the text before it, and with the text after it on the
-  same line. At 200% the line is two lines tall, and the editor keeps it and the
-  status line in the window without scrolling, zoomed or not; a symbol wider
-  than the line shrinks to fit it, keeping its height
+  same line, which is as tall as the note's. At 200% the line is two lines tall,
+  and the editor keeps it and the status line in the window without scrolling,
+  zoomed or not; a symbol wider than the line shrinks to fit it, keeping its
+  height
   ([preview-size.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/preview-size.e2e.ts),
   [#534](https://github.com/viell-dev/slop-inkline/issues/534)).
 - The brush replaces the native crosshair only while visible. Leaving,
