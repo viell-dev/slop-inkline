@@ -9,6 +9,11 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- The hand-copy test can report difficulties encountered while drawing a symbol
+  through a usability issue. A proposed change is optional.
+
 ### Fixed
 
 - **Clear** with a polygon or a path still being placed, or a path waiting for

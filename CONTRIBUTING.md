@@ -31,6 +31,20 @@ report. Agents should open an issue only when their operator has authorized
 publishing it. Report vulnerabilities privately, as [SECURITY.md](SECURITY.md)
 describes.
 
+## Report a usability problem
+
+When something in Inkline gets in the way while you draw or use a symbol, an
+observation can start a design discussion. Describe what you were trying to do,
+the relevant settings and actions, and what happened or what extra work it took.
+Documented behavior can still cause difficulty. A proposed change is optional.
+
+Search the open and closed
+[issues](https://github.com/viell-dev/slop-inkline/issues) first. If one already
+covers the problem, add a comment with what your experience adds. Otherwise open
+an issue with the usability form, which applies `Type: Discussion`. Use
+synthetic examples only. Agents need their operator's authorization to post an
+issue or comment.
+
 ## Request a feature
 
 Search the open and closed issues first, then use the feature form. Saying what
@@ -440,11 +454,11 @@ Its [recipe](test/hand-copy/README.md) has an agent copy example symbols into
 the editor by hand, as a person with a mouse would, and read them back in a note
 at text size, to find what is hard to draw or to read. The repository holds no
 examples for it: whoever runs it brings a folder of pictures, or has
-`synthetic.ts` invent some. What it finds is reported with invented drawings
-only, as [Report a defect](#report-a-defect) says. Its tools are type-checked,
-linted, and unit-tested with the rest, in `test/unit/hand-copy/`, and CI runs
-none of them against Obsidian: after a change to one that needs it, run a
-session as the recipe describes.
+`synthetic.ts` invent some. To post a finding, follow the recipe's
+[posting instructions](test/hand-copy/README.md#post-findings-when-authorized).
+Its tools are type-checked, linted, and unit-tested with the rest, in
+`test/unit/hand-copy/`, and CI runs none of them against Obsidian: after a
+change to one that needs it, run a session as the recipe describes.
 
 ## Documentation
 
