@@ -33,6 +33,15 @@ hover previews, text cards on a canvas, and popout windows.
   whole and on the baseline, rather than being squeezed sideways. It still takes
   the whole width of that space, so in Live Preview a click beside its ink on
   that line selects the symbol.
+- **A line can break before or after any symbol**, as between two words: between
+  two symbols with nothing typed between them, and between a symbol and a letter
+  written against it. A word joiner, a no-break space, or a narrow no-break
+  space between them does not stop it. So a script written without spaces breaks
+  between its symbols, and a word written as several symbols can start on one
+  line and end on the next. In Reading view, the embeds keep together inside
+  `<span style="white-space:nowrap">…</span>`, but Live Preview shows each embed
+  there as text, such as `![[sign.ink.png]]`; see
+  [Known limits](./limits.md#symbols-in-a-line-of-text).
 - **Hovering** a symbol shows its name, or what its embed's alias or alt text
   says; screen readers read it too.
 - **A symbol file shown on its own**, in its own tab or as an image on a canvas,

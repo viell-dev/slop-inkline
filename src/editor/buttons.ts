@@ -346,7 +346,7 @@ export const controls: readonly Control[] = [
     row: "view",
     text: "Zoom",
     description:
-      "a taller view of the drawing, twice as large, with twice as many grid cells each way; its scroll bar moves along it, and so do the wheel and the left and right arrow keys while Move is off",
+      "a taller view of the drawing, up to twice as large, with twice as many grid cells each way; its scroll bar moves along it, and so do the wheel and the left and right arrow keys while Move is off",
     keys: [chord("z")],
     run: (editor) => {
       editor.toggleZoom();

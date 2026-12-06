@@ -45,6 +45,27 @@ text, L near bold text, and XL heavier still; S is about half as thick as
 regular text, for fine detail. Fonts differ, so the match is close rather than
 exact.
 
+A symbol shows in a note far smaller than in the drawing area: in 16-pixel text
+at Symbol size 100%, a pixel of the screen is 8 of the drawing's. The brushes
+are 6, 12, 18, and 24 of the drawing's pixels wide, so S shows three quarters of
+a pixel wide, as a grey line rather than one as dark as the text. Two strokes
+show apart there only with about 4 to 8 of the drawing's pixels between them,
+half a pixel of the screen to a pixel; closer, they run together into one band.
+A larger **Symbol size** in the [settings](./settings.md) shows finer detail: at
+200%, S shows mostly as dark as the text, and strokes 4 apart stay apart. At the
+default Symbol size, the line of text under the drawing area shows the symbol at
+the size notes show it, so look there for strokes that run together.
+
+A brush's width is fixed in the drawing's pixels, so it is a heavier part of a
+small symbol than of a tall one. In a symbol as tall as a capital letter, from
+the baseline to the cap height, S is about a fifteenth of its height, M an
+eighth, L a fifth, and XL a quarter; in one that fills the line, from the
+descender to the ascender, each is about half that. For a script of fine lines,
+draw the symbols large, and show them large. For parts broader than XL, draw a
+[filled shape](#filled-shapes), which can be any width. Drawing a symbol larger
+widens the gaps between its parts too, which can then
+[read as separate symbols](#guides-view-and-width).
+
 A circle shows the brush's diameter, scaled with the drawing area. Pen and
 Eraser keep separate sizes while the editor is open and through **Next**. A
 separately opened editor starts both tools at the configured default size.
@@ -95,6 +116,11 @@ eraser strokes that end on the row across its middle: with the grid and **Flat
 ends** on, bring them up or down to that row and hold Shift as they end, and
 their ends stop flush with it.
 
+An unfilled ellipse whose box is no more than one and a half times the brush's
+width across has no hole, as the brush covers it all; up to about twice the
+width across, its hole comes out a little smaller than the box less the brush.
+Draw a small ring with a thinner brush.
+
 ## Polygons
 
 **Polygon** (Y) draws a shape with straight sides and sharp corners, such as a
@@ -116,8 +142,11 @@ draw freehand; **Next** keeps it on.
 Its corners are sharp on the outer side. A very sharp corner, under about 29°,
 has its point cut off square twice the stroke's width past the corner, so that
 it never reaches far beyond. An open shape's ends are square, half the stroke's
-width past its end corners, so that two shapes meeting at a corner make a sharp
-one.
+width past its end corners, so that two open shapes meeting at a right angle
+make a sharp corner. At any other angle their square ends stick out past the
+corner, or stop short of its point: draw such a corner as one polygon through
+it. Two straight strokes of the pen meet without notches at any angle, but round
+the corner off.
 
 With the grid on, a corner goes on it only if Shift is held as you click it, so
 one shape can have some corners on the grid and some off it. The next side shows
@@ -128,7 +157,11 @@ an open shape keeps its square ends, past the line they lie on, and **Up** and
 A click within the brush's circle of the first or last corner counts as that
 corner, or within 4 of the drawing's pixels for a smaller brush, with the grid
 on or off. So does a click with Shift held that snaps to such a corner, if Shift
-put it on the grid.
+put it on the grid. No side can therefore be as short as half the brush's width,
+or 4 of the drawing's pixels with S, unless Shift puts both its corners on the
+grid: a click with Shift then counts as such a corner only where it snaps to it,
+so a side can be one grid cell long. For a shape with short sides, choose a
+thinner brush, or place its corners on the grid with Shift.
 
 ## Paths
 
@@ -209,14 +242,18 @@ filled and an unfilled shape drawn across the same corners, or the same box,
 have the same outer edge. **Unreleased:** Path, closed on its first point, is
 filled the same way. A filled triangle drawn on the grid reaches half the
 brush's width past the line its base lies on, as an unfilled one does, and
-**Up** and **Down** can sit it on the line. While you drag an ellipse, or point
-at a polygon's first corner, the editor shows the shape exactly as letting go,
-or the click, leaves it, and one Undo takes back the whole shape. An open
-polygon and a freehand stroke are not filled. With the eraser, a filled shape
-takes away its whole area, as far as the eraser's line would reach, for a hole
-of its shape. The button is off while drawing freehand. Turning it on or off
-while placing a polygon decides for that shape, as it closes. **Next** keeps it;
-an editor opened afresh does not fill.
+**Up** and **Down** can sit it on the line. To keep a filled shape close to the
+grid's lines, choose S before you draw it: it then reaches 3 of the drawing's
+pixels past its sides, under half a pixel of the screen in a note at the default
+size. While you drag an ellipse, or point at a polygon's first corner, the
+editor shows the shape exactly as letting go, or the click, leaves it, and one
+Undo takes back the whole shape. An open polygon and a freehand stroke are not
+filled. With the eraser, a filled shape takes away its whole area, as far as the
+eraser's line would reach, for a hole of its shape that reaches half the brush's
+width past its sides: place its corners that much inside the hole you want, or
+choose S. The button is off while drawing freehand. Turning it on or off while
+placing a polygon decides for that shape, as it closes. **Next** keeps it; an
+editor opened afresh does not fill.
 
 Before 1.0.1, a filled shape's edges ran through its corners, or round the box
 dragged, without the brush's width around them. Symbols saved then keep their
@@ -260,6 +297,13 @@ the edges of the drawing area. Columns are as far apart as the x-height's rows,
 so cells there are square, and cells between other lines are close to square. No
 even grid could meet every line of every font. In a font such as Inter, at the
 default grid size, the cap height then lies 7 cells above the baseline.
+
+For a script built on an even lattice, such as signs made of square cells, or
+lines that all keep one slope, turn off the ascender, cap height, and descender
+lines under **Guides** in the [settings](./settings.md). The rows then run as
+far apart as the columns from the top of the drawing area to the bottom, in Zoom
+too, through the baseline, and through the x-height if it stays on. The guides
+then show only the lines left on.
 
 **Flat ends** (T) stops a stroke's ends flush with a row of the grid, instead of
 rounding past it, but only the ends that Shift put on the grid, and only along a
@@ -310,24 +354,29 @@ and can be moved back, but it isn't in the saved image while it is out there.
 While **Move** is on, the arrow keys move the picture instead, and while **Make
 ink** is open they do nothing to the drawing.
 
-**Zoom** (Z) shows the drawing twice as large, in a taller drawing area, for
-fine detail; it grows no taller than a little over half the window, or than
-leaves the editor's controls in view, and shows more width instead. The wheel,
-or the left and right arrow keys, move along the drawing, unless **Move** is on,
-when they scale and move the picture, and **Fit** centres it while staying
-zoomed. **Next** keeps the zoom for the following symbol. Zooming changes only
-the view: the symbol is the same size in notes, and the brushes stay the same
-size against it. **Unreleased:** pressed while you draw a stroke, a shape, a
-polygon's corner, or a path's point or handle, Zoom waits until you let go, so
-that what you draw ends where it shows; pressed twice meanwhile, it leaves the
-view as it is. Fit pressed while you draw waits the same way. Moving along with
-the wheel or the left and right arrow keys while you draw takes what you draw
-with it, on to where the pointer is in the drawing as the view moves, so a long
-stroke can go on past the edge of the view. If the window or the editor changes
-size while you draw a stroke or a shape, or Obsidian's page zoom changes (Ctrl+=
-and Ctrl+−), and that moves the drawing under the pointer, the stroke or shape
-ends where it showed, and the rest of the drag draws nothing; a polygon's corner
-or a path's point or handle being pressed then goes where you let go, as ever.
+**Zoom** (Z) shows the drawing up to twice as large, in a taller drawing area,
+for fine detail; it grows no taller than a little over half the window, or than
+leaves the editor's controls in view, and shows more width instead. So the
+drawing is twice as large only in a window about 1.2 times as tall as the
+drawing area is wide, or taller: about 1,130 pixels tall for the editor at its
+full width, as in any window over about 1,050 pixels wide. In a window 976
+pixels tall it is about 1.7 times as large, in one 800 pixels tall about 1.2
+times, and in one 700 pixels tall no larger. The wheel, or the left and right
+arrow keys, move along the drawing, unless **Move** is on, when they scale and
+move the picture, and **Fit** centres it while staying zoomed. **Next** keeps
+the zoom for the following symbol. Zooming changes only the view: the symbol is
+the same size in notes, and the brushes stay the same size against it.
+**Unreleased:** pressed while you draw a stroke, a shape, a polygon's corner, or
+a path's point or handle, Zoom waits until you let go, so that what you draw
+ends where it shows; pressed twice meanwhile, it leaves the view as it is. Fit
+pressed while you draw waits the same way. Moving along with the wheel or the
+left and right arrow keys while you draw takes what you draw with it, on to
+where the pointer is in the drawing as the view moves, so a long stroke can go
+on past the edge of the view. If the window or the editor changes size while you
+draw a stroke or a shape, or Obsidian's page zoom changes (Ctrl+= and Ctrl+−),
+and that moves the drawing under the pointer, the stroke or shape ends where it
+showed, and the rest of the drag draws nothing; a polygon's corner or a path's
+point or handle being pressed then goes where you let go, as ever.
 **Unreleased:** opening or closing **Readings and translations** while you draw
 counts as a change to the editor's size.
 
@@ -383,6 +432,19 @@ hides those together. A CSS snippet can change a line's colour by setting
 A symbol is as wide as its ink: saving crops the image to the ink, with a little
 space on each side, as a font spaces its letters. Its height is always one line
 of text.
+
+That space is 8 of the drawing's pixels on each side, or more for ink under 32
+pixels wide, as an image is at least 48 wide. So two symbols with nothing typed
+between them stand 16 of the drawing's pixels apart: 2 pixels of the screen in
+16-pixel text at Symbol size 100%. The dashed lines show that space as you draw.
+It grows with Symbol size, but not with the size you draw a symbol at. Keep the
+parts of one symbol closer together than that, about 8 apart or less, or a row
+of such symbols does not show which part belongs to which; drawing a symbol
+larger widens the gaps between its parts. Where the script has a space between
+symbols, type one in the note: it is typed, not drawn, and adds about 4 pixels
+of the screen in 16-pixel text, whatever the Symbol size. Nothing changes the
+space beside a symbol, as [Known limits](./limits.md#symbols-in-a-line-of-text)
+says.
 
 ## Trace over a picture
 

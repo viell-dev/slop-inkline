@@ -123,6 +123,63 @@ even one a public release; earlier pre-releases carry a suffix such as
   symbol, it takes the smaller part as the ink, as before. Pictures with
   transparency start as before
   ([#535](https://github.com/viell-dev/slop-inkline/issues/535)).
+- [Drawing](https://viell-dev.github.io/slop-inkline/drawing#straight-lines-and-the-grid)
+  and [Settings](https://viell-dev.github.io/slop-inkline/settings) now say how
+  to get a grid whose rows are as far apart as its columns, for a script built
+  on an even lattice: turn off the ascender, cap height, and descender under
+  **Guides**. With every line on, the rows are spaced to meet each line, so a
+  diagonal drawn dot by dot bends where it crosses one
+  ([#531](https://github.com/viell-dev/slop-inkline/issues/531)).
+- [Drawing](https://viell-dev.github.io/slop-inkline/drawing#polygons) said that
+  two open polygons meeting at a corner make a sharp one. They do only at a
+  right angle: at any other, their square ends stick out past the corner or stop
+  short of its point. It now says to draw such a corner as one polygon through
+  it ([#530](https://github.com/viell-dev/slop-inkline/issues/530)).
+- The **Zoom** button's tooltip, the guide, and its table of keys said that Zoom
+  shows the drawing twice as large. It shows it up to twice as large, as
+  **Help** says: the drawing area grows no taller than a little over half the
+  window, so with the editor at its full width the drawing is twice as large
+  only in a window about 1,130 pixels tall or taller.
+  [Drawing](https://viell-dev.github.io/slop-inkline/drawing#guides-view-and-width)
+  now says so ([#529](https://github.com/viell-dev/slop-inkline/issues/529)).
+- [Drawing](https://viell-dev.github.io/slop-inkline/drawing) and
+  [Known limits](https://viell-dev.github.io/slop-inkline/limits#shapes) now say
+  what to do about three things the brush does to shapes: a filled shape reaches
+  half the brush's width past its corners, so choose S to fill on the grid, and
+  place an eraser shape's corners that much inside the hole; an unfilled ellipse
+  no more than one and a half times the brush's width across has no hole, so
+  draw small rings with a thinner brush; and a polygon's side cannot be as short
+  as half the brush's width, so choose a thinner brush, or place both its
+  corners on the grid with Shift
+  ([#551](https://github.com/viell-dev/slop-inkline/issues/551)).
+- [Drawing](https://viell-dev.github.io/slop-inkline/drawing#pen-and-eraser) and
+  [Settings](https://viell-dev.github.io/slop-inkline/settings) now say what
+  detail a symbol keeps in a note: at Symbol size 100% in 16-pixel text, brush S
+  shows as a grey line, and strokes run together under about 8 of the drawing's
+  pixels apart, where at 200% S shows mostly as dark as the text and strokes 4
+  apart stay apart. Drawing also says how heavy each brush is against a symbol's
+  height, to draw fine lines large and broad parts as filled shapes
+  ([#536](https://github.com/viell-dev/slop-inkline/issues/536)).
+- [Drawing](https://viell-dev.github.io/slop-inkline/drawing#guides-view-and-width)
+  and
+  [Known limits](https://viell-dev.github.io/slop-inkline/limits#symbols-in-a-line-of-text)
+  now say how far apart symbols stand: 16 of the drawing's pixels with nothing
+  typed between them, 2 pixels of the screen in 16-pixel text at Symbol size
+  100%, so that the parts of one symbol must stand closer, about 8 apart or
+  less, to read as one. They also say to type a space where the script has one,
+  which adds about 4 pixels and does not grow with Symbol size, and that no
+  setting changes the space beside a symbol
+  ([#537](https://github.com/viell-dev/slop-inkline/issues/537)).
+- [Symbols in notes](https://viell-dev.github.io/slop-inkline/notes#how-symbols-show)
+  and
+  [Known limits](https://viell-dev.github.io/slop-inkline/limits#symbols-in-a-line-of-text)
+  now say that a line can break before or after any symbol, between two symbols
+  or a symbol and a letter, even with a word joiner, a no-break space, or a
+  narrow no-break space between them, so that a word written as several symbols
+  can start on one line and end on the next. In Reading view, an HTML span with
+  `white-space:nowrap` keeps symbols together, but Live Preview then shows the
+  embeds as their text
+  ([#538](https://github.com/viell-dev/slop-inkline/issues/538)).
 
 ## 1.1.2 - 2026-11-28
 

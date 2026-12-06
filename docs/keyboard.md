@@ -78,7 +78,7 @@ that closing with unsaved changes asks, even after Esc in a field.
 | F                         | Fit         | Centre the drawing; out of Zoom, show a wide one whole.  |
 | ArrowUp                   | Up          | Move the drawing up a pixel; Shift, a grid cell's width. |
 | ArrowDown                 | Down        | Move it down the same way.                               |
-| Z                         | Zoom        | Show the drawing twice as large, or as usual again.      |
+| Z                         | Zoom        | Show the drawing up to twice as large, or as usual.      |
 | M                         | Move        | Move and scale the picture being traced, or draw again.  |
 | I                         | Make ink    | Turn the picture being traced into ink.                  |
 | Mod+Enter                 | Save        | Save and close.                                          |

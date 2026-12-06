@@ -19,6 +19,11 @@ the text's size, the usual line height. A size written in an embed, as in
 `![[tower.ink.png|24]]`, stays as written. These settings change how symbols
 show, leaving the PNG files and their strokes as they are.
 
+A larger Symbol size, such as 150% or 200%, shows finer detail. At 100%, brush S
+shows grey and strokes under about 8 of the drawing's pixels apart can run
+together; at 200%, S shows mostly as dark as the text and strokes 4 apart stay
+apart, as [Drawing](./drawing.md#pen-and-eraser) says.
+
 Obsidian keeps these settings in `data.json`, in Inkline's folder,
 `.obsidian/plugins/inkline/`, or `plugins/inkline/` in the vault's own
 configuration directory if it uses another. When you update Inkline by hand,
@@ -41,7 +46,9 @@ note's font: more cells make a finer grid. The grid's rows also pass through
 each font line turned on under **Guides**, whether the guides are shown or not,
 and divide the space between two lines evenly;
 [Drawing](./drawing.md#straight-lines-and-the-grid) explains the grid. Both
-apply the next time the drawing area redraws.
+apply the next time the drawing area redraws. With the ascender, cap height, and
+descender turned off, the rows are as far apart as the columns, for a script
+built on an even lattice.
 
 While **Zoom** is on, the grid has twice as many cells each way as **Grid size**
 says, so 5 cells across the x-height become 10. The setting keeps its range of 2
