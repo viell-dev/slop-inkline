@@ -889,6 +889,8 @@ describe("A symbol replaced at its path as it is saved", function () {
     await replaceAsRead("gate.ink.png");
     await browser.keys(["Control", "s"]);
     expect(await waitForReplaced()).toBe(true);
+    await waitForStatus("Not saved: ENOSPC: no space left on device, copyfile");
+    expect(await sizeOnDisk("gate.ink.png")).not.toBeNull();
     await waitForNotice(
       "gate.ink.png holds what was written before it stopped, which saving again writes whole",
     );
@@ -912,6 +914,8 @@ describe("A symbol replaced at its path as it is saved", function () {
     await replaceAsRead("001.ink.png");
     await browser.keys(["Control", "s"]);
     expect(await waitForReplaced()).toBe(true);
+    await waitForStatus("Not saved: ENOSPC: no space left on device, copyfile");
+    expect(await sizeOnDisk("001.ink.png")).not.toBeNull();
     await waitForNotice(
       "001.ink.png holds what was written before it stopped, which saving again writes whole",
     );
