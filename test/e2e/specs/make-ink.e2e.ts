@@ -304,6 +304,34 @@ describe("The editor", function () {
       expect(await baseSize("001.ink.png")).toEqual([60, 60]);
     });
 
+    it("starts with a symbol cropped close as the ink, though it is most of the picture", async function () {
+      await insert();
+      // A 36 px square in a 40 px picture, four fifths of it, with a margin
+      // of 2 px, as a sign cropped close from a screenshot: 5 document pixels
+      // once enlarged.
+      const closeCrop = (ground: string, ink: string) =>
+        pasteMarked(40, 40, ground, [
+          { x: 2, y: 2, width: 36, height: 36, colour: ink },
+        ]);
+      const side = 40 * enlarged;
+      await closeCrop("white", "black");
+      await enlarge();
+      await browser.keys(["i"]);
+      expect(await pressed("light")).toBe("false");
+      await browser.waitUntil(inkInMiddle);
+      // The margin is the ground, not ink.
+      expect(await inkInPicture(0.025, 0.5, side)).toBe(false);
+      await saveScreenshot("make-ink-close-crop", browser.$(".inkline-editor"));
+      await browser.$('[data-inkline-button="cancel"]').click();
+      await waitForStatus("No ink made");
+      await closeCrop("black", "white");
+      await enlarge();
+      await browser.keys(["i"]);
+      expect(await pressed("light")).toBe("true");
+      await browser.waitUntil(inkInMiddle);
+      expect(await inkInPicture(0.025, 0.5, side)).toBe(false);
+    });
+
     it("makes ink only of what the surface shows across", async function () {
       await insert();
       // Three symbols in a row: enlarged, only the middle one is on the

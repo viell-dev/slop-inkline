@@ -361,6 +361,15 @@ must keep released files readable and looking the same, as
   it moves away from the ink, and no edge is softer than the contrast there
   alone would make it
   ([threshold-ramp.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/threshold-ramp.test.ts)).
+  **Unreleased:** a square cropped close, covering four fifths of an opaque
+  picture, starts with the square as the ink, dark on light and light on dark
+  ([make-ink.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/make-ink.e2e.ts)).
+  Unit tests pin the start by the edges of the part shown: for the pictures of
+  [#535](https://github.com/viell-dev/slop-inkline/issues/535), margins of a
+  pixel and wide ones, symbols that reach the edges, and dim screenshots with
+  and without a bright label. They also pin the smaller part as the ink where
+  the edges are mixed, and pictures with transparency starting as before
+  ([pixels.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/pixels.test.ts)).
 - Each brush size, drawn with a mouse and measured in the saved symbol, is as
   wide as its size. M is within 15% of the stems of regular text, L lies between
   1.3 times regular and 1.1 times bold, and XL is at least about as heavy as
@@ -908,6 +917,13 @@ must keep released files readable and looking the same, as
   picture that will not load. A symbol as wide as the editor's surface, or
   wider, shows whole and in proportion, in the text colour and its stored colour
   ([symbol-lists.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-lists.e2e.ts)).
+  **Unreleased:** in each of those lists, at both ends of Symbol size, every
+  picture's box is a square 48 pixels on a side, to half a pixel, while the
+  note's symbol takes that Symbol size; a symbol narrower than the square fills
+  its height, and one a little wider than it is tall shows whole and in
+  proportion (the same file). The list of drafts shows its picture in the same
+  square
+  ([draft-recovery.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/draft-recovery.e2e.ts)).
 - With Obsidian's interface in Hebrew, which mirrors its layout, each of those
   lists puts a narrow symbol's picture right of its name and its ink in the
   right half of the column, in the text colour and its stored colour, and in

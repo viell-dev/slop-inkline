@@ -13,6 +13,17 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 - The hand-copy test can report difficulties encountered while drawing a symbol
   through a usability issue. A proposed change is optional.
+- The insert trigger's list, **Inkline: Insert existing symbol**, **Copy from**,
+  **Inkline: Recover drafts**, and the library show each symbol larger, in a
+  square 48 pixels on a side, so that a small mark that tells two symbols apart
+  shows there. The lists showed a symbol 22.5 pixels tall at the default
+  **Symbol size**, and the library 26. The square follows Obsidian's zoom, and
+  no longer **Symbol size**, which now sizes symbols in notes only. A symbol
+  wider than it is tall shows a little smaller, and the insert trigger's list
+  shows four rows at a time without scrolling, where it showed seven. In the
+  library, a name has a little less room, so a shorter one wraps onto its second
+  line, beside the picture
+  ([#539](https://github.com/viell-dev/slop-inkline/issues/539)).
 
 ### Fixed
 
@@ -94,6 +105,17 @@ even one a public release; earlier pre-releases carry a suffix such as
   file has taken its place, the editor asks about it, as about any change, and a
   new symbol is saved under the next number, or its name is refused as taken
   ([#560](https://github.com/viell-dev/slop-inkline/issues/560)).
+- **Make ink** started with **Light ink** on for a dark symbol that covered more
+  than half of what the drawing area showed of an opaque picture, as a sign
+  cropped close from a screenshot or a solid block scaled up to fill the line,
+  so that its preview was a hollow frame: the white ground as ink and the symbol
+  as a hole. A light symbol on a dark ground started the other way round. Now
+  Make ink takes the edges of what the drawing area shows as the ground, and the
+  ink as the other side of the threshold, however much of the picture the symbol
+  covers. Where the edges are mixed, as where the drawing area cuts through a
+  symbol, it takes the smaller part as the ink, as before. Pictures with
+  transparency start as before
+  ([#535](https://github.com/viell-dev/slop-inkline/issues/535)).
 
 ## 1.1.2 - 2026-11-28
 
