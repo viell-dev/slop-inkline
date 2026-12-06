@@ -712,8 +712,11 @@ such as `settings`, has `n/a` there.
 
 Write `<out>/friction.md` yourself: for each attempt, what you wanted to do and
 could not, what you undid and why, what the editor did that you did not expect,
-and what you looked for and did not find. Write it when it happens, not
-afterwards; attempts that went the same way can share an entry.
+and what you looked for and did not find. Record what you had to do differently
+to get the drawing you wanted, even when the copy succeeded. Write it when it
+happens. Attempts that went the same way can share an entry. Leave deliberate
+fault tests, such as forcing a reload mid-edit to exercise recovery, to a
+separate test.
 
 ## 5. Grade the structure and the weight
 
@@ -1119,14 +1122,21 @@ it into your list of packets, since a line a reader miscounts is not scored.
 
 ## 10. Make each finding public-safe
 
-A finding is worth reporting when you can show it without the examples. For each
-one that still stands after step 8, make an invented shape that shows the same
-thing: a ring too small to keep its hole, two bars a gap apart, a block with a
-notch. `synthetic.ts` makes families of such shapes that differ in one feature;
-a shape you draw by hand in the editor does as well. Name invented symbols so
-that they can be told from the private copies, such as `inv-ring`; they are
-saved in the session's vault and kept with the run like the others. Say exactly
-how to draw each, with which tool and brush, at which size, and what happens.
+A finding is worth reporting when you can show it without the examples. Include
+difficulties encountered while trying to draw the symbol, even when the final
+copy succeeds or a rescue works. Describe the intended result, the settings and
+actions that mattered, what happened, and the effect on the drawing. For
+example, when trying to draw closely spaced parallel lines on adjacent grid
+rows, the S brush may leave too wide a gap while the M brush makes the lines
+touch. Describe what you saw and how it affected the result.
+
+Where a shape is needed to show the finding, use an invented one, such as a ring
+too small to keep its hole, two bars a gap apart, or a block with a notch.
+`synthetic.ts` makes families of such shapes that differ in one feature. You can
+also draw one by hand. Name invented symbols so that they can be told from the
+private copies, such as `inv-ring`. They are saved in the session's vault and
+kept with the run like the others. Say how to draw each, with which tool and
+brush, at which size, and what happens.
 
 If the invented shape does not show what the example showed, say so, and try
 once with a shape nearer to the example's kind. A finding that only the private
@@ -1160,9 +1170,8 @@ Write `<out>/report.md` with these parts:
   what its guide says), a usability problem (it does, and it got in the way), a
   documented limit (`docs/limits.md` or the guide says so; quote it), or
   uncertain. For each: the kind of symbol by shape, the conditions, what
-  happened, how sure you are, and the invented drawing that shows it.
-- **Where a finding points**: if a failure would be solved by something Inkline
-  does not do, say what, and what evidence you have that it would.
+  happened, the effect on the task, how sure you are, and any invented drawing
+  that shows it. A proposed change is optional.
 - **Not done**: each step or part you left out, and why, with the clock's line
   for one left out for time. A run that stopped early is still worth its report,
   if the report says where it stopped.
@@ -1202,6 +1211,17 @@ what was left out and why.
 
 The output folder stays. It holds private material: treat it as the examples'
 owner would.
+
+## Post findings when authorized
+
+Search open and closed issues for the difficulty before posting. If an issue
+already covers it, add a comment with the run's public-safe evidence when it
+adds to the record. Otherwise, follow
+[the reporting instructions](../../CONTRIBUTING.md#report-a-usability-problem)
+and use the usability form for a difficulty with the current design. The
+observation is enough to open the discussion. Include the tested versions and
+the evidence from step 10. Report defects and proposed changes through their
+respective forms.
 
 ## Going further
 
