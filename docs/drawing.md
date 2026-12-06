@@ -114,8 +114,11 @@ draw freehand; **Next** keeps it on.
 Its corners are sharp on the outer side. A very sharp corner, under about 29°,
 has its point cut off square twice the stroke's width past the corner, so that
 it never reaches far beyond. An open shape's ends are square, half the stroke's
-width past its end corners, so that two shapes meeting at a corner make a sharp
-one.
+width past its end corners, so that two open shapes meeting at a right angle
+make a sharp corner. At any other angle their square ends stick out past the
+corner, or stop short of its point: draw such a corner as one polygon through
+it. Two straight strokes of the pen meet without notches at any angle, but round
+the corner off.
 
 With the grid on, a corner goes on it only if Shift is held as you click it, so
 one shape can have some corners on the grid and some off it. The next side shows

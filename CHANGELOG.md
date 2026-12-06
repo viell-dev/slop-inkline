@@ -81,6 +81,11 @@ even one a public release; earlier pre-releases carry a suffix such as
   **Guides**. With every line on, the rows are spaced to meet each line, so a
   diagonal drawn dot by dot bends where it crosses one
   ([#531](https://github.com/viell-dev/slop-inkline/issues/531)).
+- [Drawing](https://viell-dev.github.io/slop-inkline/drawing#polygons) said that
+  two open polygons meeting at a corner make a sharp one. They do only at a
+  right angle: at any other, their square ends stick out past the corner or stop
+  short of its point. It now says to draw such a corner as one polygon through
+  it ([#530](https://github.com/viell-dev/slop-inkline/issues/530)).
 
 ## 1.1.2 - 2026-11-28
 
