@@ -9,7 +9,7 @@ import {
   emptyDocument,
   type InkDocument,
 } from "../ink/document.ts";
-import { display, lineBox } from "../ink/geometry.ts";
+import { lineBox } from "../ink/geometry.ts";
 import { measureAdded, measureInk, type InkMeasure } from "../ink/canvas.ts";
 import { drawInk, type DrawableBase } from "../ink/render.ts";
 import {
@@ -685,16 +685,18 @@ export class InkView {
   }
 
   /**
-   * Draws the symbol into `target` as it would show in text of `fontSize`
-   * CSS pixels, in the text colour, as last rendered: the whole image, with
-   * the stroke being drawn, however much of it the surface shows, up to
+   * Draws the symbol into `target`, `height` CSS pixels tall, as the
+   * stylesheet makes it from its text's size and Symbol size, as tall as a
+   * note shows the symbol: as wide as that height makes the image, in the
+   * text colour, as last rendered. It draws the whole image, with the stroke
+   * being drawn, however much of it the surface shows, up to
    * {@link maxPreview} across about the middle of the surface. Its ink is
    * put together at one pixel per document pixel, as a save draws it, so
    * that an eraser cuts it exactly, and then scaled down. That is always from
    * a canvas of the image's own width: scaling samples from a canvas's left
    * edge, so any other would shift the ink's edges when a stroke starts.
    */
-  drawPreview(target: HTMLCanvasElement, fontSize: number): void {
+  drawPreview(target: HTMLCanvasElement, height: number): void {
     let left = this.#image.left;
     let right = Math.max(left + 1, this.#image.right);
     if (right - left > maxPreview) {
@@ -706,15 +708,10 @@ export class InkView {
       right = left + maxPreview;
     }
     const width = Math.max(1, Math.ceil(right - left));
-    const scale = fontSize / lineBox.pxPerEm;
-    const shape = display();
-    const cssWidth = width * scale;
-    const cssHeight = shape.heightEm * fontSize;
+    const cssWidth = (width * height) / lineBox.height;
     target.style.width = `${String(cssWidth)}px`;
-    target.style.height = `${String(cssHeight)}px`;
-    target.style.verticalAlign = `${String(shape.verticalAlignEm)}em`;
     target.width = Math.max(1, Math.round(cssWidth * this.#ratio));
-    target.height = Math.max(1, Math.round(cssHeight * this.#ratio));
+    target.height = Math.max(1, Math.round(height * this.#ratio));
     const ink = this.#previewCommitted(left, width);
     // A copy of the image's part, with the stroke being drawn over it, at the
     // same resolution.

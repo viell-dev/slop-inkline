@@ -775,7 +775,7 @@ export class EditorSurface {
       this.#updateCursor();
       view.drawPreview(
         this.#preview,
-        Number.parseFloat(getComputedStyle(this.#previewLine).fontSize),
+        Number.parseFloat(getComputedStyle(this.#preview).height),
       );
     });
   }

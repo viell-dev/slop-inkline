@@ -13,7 +13,9 @@ symbol**, or for one you have, from **Edit symbol** or a
   in its tooltip;
 - the **picture bar**, for a picture you trace over;
 - the **drawing area**, one line of text tall, with its guides;
-- a **line of text** that shows the symbol at its real size as you draw;
+- a **line of text** that shows the symbol beside text as you draw, at its real
+  size while **Symbol size** in the [settings](./settings.md) is 100%, its
+  default. **Unreleased:** at its real size at any Symbol size;
 - a **status line**, which says what the editor did last, such as "Saved".
   Whatever you do next replaces it, so it is empty after something with nothing
   to say, such as a tool's button, rather than keep an earlier message. Through

@@ -36,8 +36,11 @@ const surfaceWidth = 803;
 /** How wide a full measurement's tiles are, in pixels. */
 const tileWidth = 4096;
 
-/** A font size a preview is usually shown at, in CSS pixels. */
-const textSize = 16;
+/**
+ * A height a preview is usually shown at, in CSS pixels: the line box's in
+ * 16-pixel text, at the usual Symbol size.
+ */
+const textHeight = 24;
 
 /** What a seeded run did, and the first difference it found, if any. */
 export interface SequenceReport {
@@ -191,8 +194,8 @@ export async function runSequence(
     return place;
   };
 
-  // The font size that shows the preview pixel for pixel.
-  const fullSize = lineBox.pxPerEm / ratio;
+  // The height that shows the preview pixel for pixel.
+  const fullHeight = lineBox.height / ratio;
   const session = new DrawingSession({ strokes: [] });
   let fitted = { left: 0, right: reach };
   const kept = new InkView(keptSurface);
@@ -247,16 +250,16 @@ export async function runSequence(
     frames++;
 
     kept.render(document, base, active, erasing);
-    kept.drawPreview(keptPreview, fullSize);
-    kept.drawPreview(keptText, textSize);
+    kept.drawPreview(keptPreview, fullHeight);
+    kept.drawPreview(keptText, textHeight);
     const fresh = new InkView(newSurface);
     fresh.fit(fitted.left, fitted.right);
     fresh.magnified = kept.magnified;
     fresh.resize(surfaceWidth, ratio);
     fresh.centerOn(kept.center);
     fresh.render(document, base, active, erasing);
-    fresh.drawPreview(newPreview, fullSize);
-    fresh.drawPreview(newText, textSize);
+    fresh.drawPreview(newPreview, fullHeight);
+    fresh.drawPreview(newText, textHeight);
 
     const at = `seed ${String(seed)}, after ${recent.slice(-6).join(", ")}`;
     const image = kept.image;
@@ -294,7 +297,7 @@ export async function runSequence(
       };
       kept.render(document, base, [dot]);
       if (sameSpan(kept.image, image)) {
-        kept.drawPreview(keptText, textSize);
+        kept.drawPreview(keptText, textHeight);
         const started = difference(inText, pixelsOf(keptText));
         if (started !== undefined) {
           mismatch = `${at}: the preview in text changes as a stroke starts ${started}`;
@@ -685,7 +688,7 @@ export function timeChanges(count: number, span: number): ChangeTimes {
   const show = (document: InkDocument, active?: Stroke): number => {
     const started = performance.now();
     view.render(document, undefined, active === undefined ? [] : [active]);
-    view.drawPreview(preview, 16);
+    view.drawPreview(preview, textHeight);
     context2d(surface).getImageData(0, 0, 1, 1);
     context2d(preview).getImageData(0, 0, 1, 1);
     return performance.now() - started;

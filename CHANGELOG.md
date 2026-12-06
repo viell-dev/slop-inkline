@@ -66,6 +66,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   writes does. For such a draft the question now says that restoring puts its
   drawing in place of the saved one
   ([#520](https://github.com/viell-dev/slop-inkline/issues/520)).
+- The line of text under the editor's drawing area now shows the symbol at the
+  **Symbol size** setting, as notes do. It showed it at 100% whatever the
+  setting was, so that at 200% the symbol there was half as tall as in a note.
+  It stands on the line's baseline as in a note, and at 200% makes the line two
+  lines tall, for which the drawing area makes room while zoomed. A symbol wider
+  than the line shrinks evenly to fit it, as in a note
+  ([#534](https://github.com/viell-dev/slop-inkline/issues/534)).
 
 ## 1.1.2 - 2026-11-28
 

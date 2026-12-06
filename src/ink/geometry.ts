@@ -42,15 +42,3 @@ export function crop(bounds: Bounds | undefined): {
   if (width >= minWidth) return { left, width };
   return { left: left - Math.floor((minWidth - width) / 2), width: minWidth };
 }
-
-/**
- * How to show a symbol in text: its height in em, and the `vertical-align` in
- * em that puts its baseline on the text's.
- */
-export function display(): { heightEm: number; verticalAlignEm: number } {
-  const { pxPerEm, height, baseline } = lineBox;
-  return {
-    heightEm: height / pxPerEm,
-    verticalAlignEm: -(height - baseline) / pxPerEm,
-  };
-}
