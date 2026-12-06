@@ -330,6 +330,19 @@ must keep released files readable and looking the same, as
   same file, with its arithmetic in
   [scroll.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/scroll.test.ts),
   [#477](https://github.com/viell-dev/slop-inkline/issues/477)).
+- **Unreleased:** **Zoom** shows a small symbol drawn at the left of a new
+  drawing whole, in the middle of the zoomed view and as wide as it is in the
+  drawing, where magnified about the middle of the usual view none of it showed,
+  and zooming out keeps it whole in the middle; so it shows a polygon being
+  placed there with nothing else drawn. A drawing wider than the zoomed view,
+  and an empty one, keep the view's middle
+  ([zoom.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/zoom.e2e.ts)).
+  A unit test checks the rule at its edges: a drawing that reaches just up to an
+  edge of the view from inside leaves the view where it is, a sixteenth of a
+  pixel past it moves the view, and so does a drawing as wide as the view, while
+  one a sixteenth of a pixel wider does not
+  ([view.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/view.test.ts),
+  [#541](https://github.com/viell-dev/slop-inkline/issues/541)).
 - **Make ink** of a synthetic H, enlarged from about 1.2 to 11.5 times, leaves
   at most two partly covered document pixels at each edge of the saved symbol,
   and the reopened symbol draws the same pixels. The editor's own redraw, which
