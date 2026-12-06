@@ -259,6 +259,13 @@ so cells there are square, and cells between other lines are close to square. No
 even grid could meet every line of every font. In a font such as Inter, at the
 default grid size, the cap height then lies 7 cells above the baseline.
 
+For a script built on an even lattice, such as signs made of square cells, or
+lines that all keep one slope, turn off the ascender, cap height, and descender
+lines under **Guides** in the [settings](./settings.md). The rows then run as
+far apart as the columns from the top of the drawing area to the bottom, in Zoom
+too, through the baseline, and through the x-height if it stays on. The guides
+then show only the lines left on.
+
 **Flat ends** (T) stops a stroke's ends flush with a row of the grid, instead of
 rounding past it, but only the ends that Shift put on the grid, and only along a
 row. It is a switch, off in a new editor, and **Next** keeps it. The button is

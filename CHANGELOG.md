@@ -74,6 +74,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   path still being placed. An empty drawing, and one wider than the zoomed view
   with part of it in view, are magnified about the middle as before
   ([#541](https://github.com/viell-dev/slop-inkline/issues/541)).
+- [Drawing](https://viell-dev.github.io/slop-inkline/drawing#straight-lines-and-the-grid)
+  and [Settings](https://viell-dev.github.io/slop-inkline/settings) now say how
+  to get a grid whose rows are as far apart as its columns, for a script built
+  on an even lattice: turn off the ascender, cap height, and descender under
+  **Guides**. With every line on, the rows are spaced to meet each line, so a
+  diagonal drawn dot by dot bends where it crosses one
+  ([#531](https://github.com/viell-dev/slop-inkline/issues/531)).
 
 ## 1.1.2 - 2026-11-28
 

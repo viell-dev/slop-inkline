@@ -41,7 +41,9 @@ note's font: more cells make a finer grid. The grid's rows also pass through
 each font line turned on under **Guides**, whether the guides are shown or not,
 and divide the space between two lines evenly;
 [Drawing](./drawing.md#straight-lines-and-the-grid) explains the grid. Both
-apply the next time the drawing area redraws.
+apply the next time the drawing area redraws. With the ascender, cap height, and
+descender turned off, the rows are as far apart as the columns, for a script
+built on an even lattice.
 
 While **Zoom** is on, the grid has twice as many cells each way as **Grid size**
 says, so 5 cells across the x-height become 10. The setting keeps its range of 2
