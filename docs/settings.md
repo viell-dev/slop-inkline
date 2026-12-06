@@ -19,6 +19,11 @@ the text's size, the usual line height. A size written in an embed, as in
 `![[tower.ink.png|24]]`, stays as written. These settings change how symbols
 show, leaving the PNG files and their strokes as they are.
 
+A larger Symbol size, such as 150% or 200%, shows finer detail. At 100%, brush S
+shows grey and strokes under about 8 of the drawing's pixels apart can run
+together; at 200%, S shows mostly as dark as the text and strokes 4 apart stay
+apart, as [Drawing](./drawing.md#pen-and-eraser) says.
+
 Obsidian keeps these settings in `data.json`, in Inkline's folder,
 `.obsidian/plugins/inkline/`, or `plugins/inkline/` in the vault's own
 configuration directory if it uses another. When you update Inkline by hand,

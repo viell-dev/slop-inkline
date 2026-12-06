@@ -103,6 +103,14 @@ even one a public release; earlier pre-releases carry a suffix such as
   as half the brush's width, so choose a thinner brush, or place both its
   corners on the grid with Shift
   ([#551](https://github.com/viell-dev/slop-inkline/issues/551)).
+- [Drawing](https://viell-dev.github.io/slop-inkline/drawing#pen-and-eraser) and
+  [Settings](https://viell-dev.github.io/slop-inkline/settings) now say what
+  detail a symbol keeps in a note: at Symbol size 100% in 16-pixel text, brush S
+  shows as a grey line, and strokes run together under about 8 of the drawing's
+  pixels apart, where at 200% S shows mostly as dark as the text and strokes 4
+  apart stay apart. Drawing also says how heavy each brush is against a symbol's
+  height, to draw fine lines large and broad parts as filled shapes
+  ([#536](https://github.com/viell-dev/slop-inkline/issues/536)).
 
 ## 1.1.2 - 2026-11-28
 

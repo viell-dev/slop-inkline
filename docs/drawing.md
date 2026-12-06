@@ -43,6 +43,27 @@ text, L near bold text, and XL heavier still; S is about half as thick as
 regular text, for fine detail. Fonts differ, so the match is close rather than
 exact.
 
+A symbol shows in a note far smaller than in the drawing area: in 16-pixel text
+at Symbol size 100%, a pixel of the screen is 8 of the drawing's. The brushes
+are 6, 12, 18, and 24 of the drawing's pixels wide, so S shows three quarters of
+a pixel wide, as a grey line rather than one as dark as the text. Two strokes
+show apart there only with about 4 to 8 of the drawing's pixels between them,
+half a pixel of the screen to a pixel; closer, they run together into one band.
+A larger **Symbol size** in the [settings](./settings.md) shows finer detail: at
+200%, S shows mostly as dark as the text, and strokes 4 apart stay apart. The
+line of text under the drawing area shows the symbol at the size notes show it,
+so look there for strokes that run together.
+
+A brush's width is fixed in the drawing's pixels, so it is a heavier part of a
+small symbol than of a tall one. In a symbol as tall as a capital letter, from
+the baseline to the cap height, S is about a fifteenth of its height, M an
+eighth, L a fifth, and XL a quarter; in one that fills the line, from the
+descender to the ascender, each is about half that. For a script of fine lines,
+draw the symbols large, and show them large. For parts broader than XL, draw a
+[filled shape](#filled-shapes), which can be any width. Drawing a symbol larger
+widens the gaps between its parts too, which can then
+[read as separate symbols](#guides-view-and-width).
+
 A circle shows the brush's diameter, scaled with the drawing area. Pen and
 Eraser keep separate sizes while the editor is open and through **Next**. A
 separately opened editor starts both tools at the configured default size.
