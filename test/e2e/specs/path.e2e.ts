@@ -933,7 +933,7 @@ describe("Path", function () {
     });
   });
 
-  it("ends with its points on Next, closed once closed, which keeps Path on, and the close button and a click outside ask about one rather than drop it", async function () {
+  it("ends with its points on Next, closed once closed, which keeps Path on, and the close button and a click outside ask about one rather than drop it, and Keep drawing goes back to it", async function () {
     await openPath();
     await click([0.3, 0.5]);
     await drag([0.6, 0.5], [0.7, 0.3]);
@@ -995,18 +995,32 @@ describe("Path", function () {
             : "Path kept: Enter ends it, Finish path makes it ink, and Esc drops it",
         );
         await waitForMarks([0.3, 0.5], [0.6, 0.5]);
+        // The drawing area has the focus back, which the close button or the
+        // click outside took, so that Enter does what the line says (#528).
         expect([
           how,
           await browser.$(".inkline-editor").isExisting(),
           await finishOn(),
           await draftStrokes(1),
-        ]).toEqual([how, true, true, kept]);
+          await browser.execute(() =>
+            document.activeElement?.classList.contains("inkline-surface"),
+          ),
+        ]).toEqual([how, true, true, kept, true]);
       }
-      // Esc, the deliberate key, drops it.
-      await browser.keys("Escape");
-      await waitForStatus("Path dropped: Undo brings it back");
+      // Enter ends a path being placed, which then waits, and Esc, the
+      // deliberate key, drops it; or Enter makes a waiting path ink, which
+      // Undo takes back.
+      await browser.keys("Enter");
+      if (ended) {
+        await waitForFinish(false);
+        await browser.keys(["Control", "z"]);
+      } else {
+        await waitForStatus(waiting("ended"));
+        await browser.keys("Escape");
+        await waitForStatus("Path dropped: Undo brings it back");
+      }
       await browser.waitUntil(async () => (await draftNow()) === 0, {
-        timeoutMsg: "the dropped path stayed in the draft",
+        timeoutMsg: "the path stayed in the draft",
       });
     }
     // Save, from the question, makes it ink as it is, and closes.

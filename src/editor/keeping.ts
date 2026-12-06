@@ -207,6 +207,11 @@ export interface Question {
   readonly cancel: string;
   /** Runs when the question closes without an answer. */
   readonly dismissed?: () => void;
+  /**
+   * Runs after `dismissed`, once Obsidian has given the focus back to what had
+   * it before the question, to move it elsewhere.
+   */
+  readonly resume?: () => void;
 }
 
 /**

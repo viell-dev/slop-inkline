@@ -330,6 +330,19 @@ must keep released files readable and looking the same, as
   same file, with its arithmetic in
   [scroll.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/scroll.test.ts),
   [#477](https://github.com/viell-dev/slop-inkline/issues/477)).
+- **Unreleased:** **Zoom** shows a small symbol drawn at the left of a new
+  drawing whole, in the middle of the zoomed view and as wide as it is in the
+  drawing, where magnified about the middle of the usual view none of it showed,
+  and zooming out keeps it whole in the middle; so it shows a polygon being
+  placed there with nothing else drawn. A drawing wider than the zoomed view,
+  and an empty one, keep the view's middle
+  ([zoom.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/zoom.e2e.ts)).
+  A unit test checks the rule at its edges: a drawing that reaches just up to an
+  edge of the view from inside leaves the view where it is, a sixteenth of a
+  pixel past it moves the view, and so does a drawing as wide as the view, while
+  one a sixteenth of a pixel wider does not
+  ([view.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/view.test.ts),
+  [#541](https://github.com/viell-dev/slop-inkline/issues/541)).
 - **Make ink** of a synthetic H, enlarged from about 1.2 to 11.5 times, leaves
   at most two partly covered document pixels at each edge of the saved symbol,
   and the reopened symbol draws the same pixels. The editor's own redraw, which
@@ -384,7 +397,9 @@ must keep released files readable and looking the same, as
   back both ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); and
   the close button leaves it as it is and asks about it as unsaved work, where
   **Keep drawing** goes back to it
-  ([#489](https://github.com/viell-dev/slop-inkline/issues/489))
+  ([#489](https://github.com/viell-dev/slop-inkline/issues/489)), by its button
+  or Esc, and Enter then ends it, as the drawing area has the focus again
+  ([#528](https://github.com/viell-dev/slop-inkline/issues/528))
   ([polygon.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/polygon.e2e.ts)).
 - **Unreleased:** A path placed with the mouse and the keys, of corners clicked
   and smooth points dragged out, on the grid with Shift and off it, is saved as
@@ -409,12 +424,13 @@ must keep released files readable and looking the same, as
   own steps ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); the
   close button and a click outside the editor leave it as it is and ask about it
   as unsaved work, where **Keep drawing** goes back to it and says how to finish
-  or drop it, and **Save** makes it ink and saves. Enter again, **Finish path**,
-  another shape, Mod+S, and **Next** make it ink, **Next** keeping Path on and a
-  closed path saved closed. Afterwards one Undo takes back all of it. The
-  eraser's path takes away the ink along its curve, Flat ends cuts an end Shift
-  put on a row, and the symbol reopened holds the same strokes, with nothing
-  left to place
+  or drop it, with the focus on the drawing area, so that Enter does as it says
+  ([#528](https://github.com/viell-dev/slop-inkline/issues/528)), and **Save**
+  makes it ink and saves. Enter again, **Finish path**, another shape, Mod+S,
+  and **Next** make it ink, **Next** keeping Path on and a closed path saved
+  closed. Afterwards one Undo takes back all of it. The eraser's path takes away
+  the ink along its curve, Flat ends cuts an end Shift put on a row, and the
+  symbol reopened holds the same strokes, with nothing left to place
   ([path.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/path.e2e.ts)).
   **Zoom** pressed while a path's handle is dragged waits for its release, and
   the path saves the points it would without Zoom
@@ -1010,6 +1026,11 @@ must keep released files readable and looking the same, as
   Which buttons are pressed and which are off, for every state of the editor
   they show, is pinned in
   [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts).
+- **Unreleased:** After Esc in the name field, or in the readings or
+  translations, **Keep drawing**, by its button or Esc, gives the focus to the
+  drawing area, so that the single keys choose tools rather than type in the
+  field ([#528](https://github.com/viell-dev/slop-inkline/issues/528))
+  ([shortcuts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/shortcuts.e2e.ts)).
 - This site lists every command and every button's key as the code has them
   ([docs.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/docs.test.ts)).
 

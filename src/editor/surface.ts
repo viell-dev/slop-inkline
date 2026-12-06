@@ -24,9 +24,11 @@ import {
   finerGrid,
   fontGrid,
   fontGuides,
+  joinSpans,
   type FontMetrics,
   type Guide,
   type GuideName,
+  type Span,
 } from "./guides.ts";
 import { dragsPicture, type PictureTracing } from "./picture.ts";
 import { PointerGate } from "./pointer.ts";
@@ -496,6 +498,19 @@ export class EditorSurface {
     this.#options.host.released(waits);
   }
 
+  /**
+   * How far what the surface shows of the drawing reaches, in document
+   * pixels: the drawing, or the ink being made, with any polygon or path
+   * still being placed; undefined while it shows none.
+   */
+  #drawingSpan(): Span | undefined {
+    const { host, session } = this.#options;
+    return joinSpans(
+      documentSpan(host.shown(this.#view).document),
+      documentSpan({ strokes: session.activeStrokes }),
+    );
+  }
+
   /** Fits the surface to the whole drawing, as one restored from a draft. */
   fitView(): void {
     const view = this.#view;
@@ -727,7 +742,12 @@ export class EditorSurface {
     this.#options.host.say("Fitting once you let go");
   }
 
-  /** Magnifies the drawing, or shows it as usual again, now. */
+  /**
+   * Magnifies the drawing, or shows it as usual again, now, about the middle
+   * of the view. Magnified there, the view could miss the drawing, as it did
+   * a small symbol drawn at the left, where a new drawing starts (#541):
+   * then it shows the drawing in its middle, as Fit does.
+   */
   zoom(): void {
     const view = this.#view;
     const { host } = this.#options;
@@ -736,6 +756,11 @@ export class EditorSurface {
     this.#scroll.zoomed(view.magnified);
     this.#layOutGrid(this.#chosenLines());
     this.resizeView();
+    // Once fitted to the window, which sets how much the view shows across.
+    if (view.magnified) {
+      const drawing = this.#drawingSpan();
+      if (drawing !== undefined) view.showDrawing(drawing);
+    }
     host.updateControls();
     this.render();
     host.say(

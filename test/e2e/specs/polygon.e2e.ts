@@ -13,6 +13,7 @@ import {
   surface,
   waitForEditor,
   waitForStatus,
+  waitForTop,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
@@ -184,7 +185,7 @@ describe("Polygon", function () {
     expect(ink.redrawn).toBe(0);
   });
 
-  it("takes back corners with Undo, ends open with Enter, and drops a shape with Esc or with the drawing on Clear, which Undo takes back, but not with the close button", async function () {
+  it("takes back corners with Undo, ends open with Enter, also after the close button and Keep drawing, and drops a shape with Esc or with the drawing on Clear, which Undo takes back, but not with the close button", async function () {
     await openPolygon(false);
     const undo = browser.$('[data-inkline-button="undo"]');
     expect(await undo.isEnabled()).toBe(false);
@@ -222,6 +223,20 @@ describe("Polygon", function () {
     expect((await draftStrokes(2))[1]).toEqual(placing);
     await browser.keys("Escape");
     await waitForStatus("Polygon dropped");
+    expect(await draftStrokes(1)).toHaveLength(1);
+    // Brought back and asked about again, with Keep drawing given by Esc this
+    // time, Enter ends it, as the line says: Keep drawing gives the drawing
+    // area back the focus that the close button took (#528). Undo then takes
+    // back the ended shape whole; had Enter not ended it, Undo would take back
+    // only its last corner.
+    await browser.keys(["Control", "z"]);
+    expect((await draftStrokes(2))[1]).toEqual(placing);
+    await browser.$(".inkline-editor .modal-header-button").click();
+    await waitForTop("Keep drawing");
+    await browser.keys("Escape");
+    await waitForStatus("Polygon kept: Enter ends it, and Esc drops it");
+    await browser.keys("Enter");
+    await browser.keys(["Control", "z"]);
     expect(await draftStrokes(1)).toHaveLength(1);
     // Clear, from its key, drops a shape being placed with the drawing, and
     // one Undo brings back both, the shape still being placed (#501).

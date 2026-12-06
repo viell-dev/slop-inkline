@@ -66,6 +66,23 @@ even one a public release; earlier pre-releases carry a suffix such as
   writes does. For such a draft the question now says that restoring puts its
   drawing in place of the saved one
   ([#520](https://github.com/viell-dev/slop-inkline/issues/520)).
+- **Keep drawing**, in the question that closing with unsaved changes asks, left
+  the focus where it had been before the question. After Esc in the name field,
+  or in the readings or translations, the next keys meant for the tools, such as
+  E for the eraser, were typed into that field. After the close button or a
+  click outside the editor, the focus was on nothing, and Enter did not end a
+  polygon or a path being placed, though the status line said it would. Keep
+  drawing, by its button or Esc, now puts the focus on the drawing area, as
+  closing Help does
+  ([#528](https://github.com/viell-dev/slop-inkline/issues/528)).
+- **Zoom** magnified about the middle of the view, so a small symbol drawn at
+  the left of the drawing area, where a new drawing starts, was out of sight in
+  the zoomed view, or showed as a sliver at its edge. Now, when the zoomed view
+  would show none of the drawing, or cut off part of a drawing it has room for,
+  Zoom puts the drawing in its middle, as **Fit** does, counting a polygon or a
+  path still being placed. An empty drawing, and one wider than the zoomed view
+  with part of it in view, are magnified about the middle as before
+  ([#541](https://github.com/viell-dev/slop-inkline/issues/541)).
 
 ## 1.1.2 - 2026-11-28
 
