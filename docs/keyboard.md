@@ -54,6 +54,8 @@ editor.
 
 The drawing area has focus as soon as the editor opens, so a shortcut works
 immediately. Select the name field to type a name; Enter returns to drawing.
+**Unreleased:** so does **Keep drawing**, by its button or Esc, in the question
+that closing with unsaved changes asks, even after Esc in a field.
 
 | Key                       | Button      | What it does                                             |
 | ------------------------- | ----------- | -------------------------------------------------------- |

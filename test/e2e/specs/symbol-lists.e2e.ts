@@ -1,5 +1,6 @@
 // How the lists of symbols lay out a row: each picture in a column of its own,
-// so that names line up whatever each symbol's width. A symbol is painted
+// so that names line up whatever each symbol's width, in a box of the same size
+// in every list, whatever size symbols take in notes. A symbol is painted
 // through a CSS mask, so what shows of one is read from a screenshot of it.
 
 import { browser, expect } from "@wdio/globals";
@@ -17,12 +18,20 @@ import { saveScreenshot } from "../support/screenshots.ts";
 /** A symbol: its path, and the x of each of its strokes, in file units. */
 type Sample = readonly [string, readonly number[]];
 
-/** Narrower than the column, and so shown at the size of the text. */
+/**
+ * Every list's picture box, in pixels: square, and twice as tall as a symbol
+ * in Obsidian's default 16-pixel text.
+ */
+const pictureSide = 48;
+
+/** Narrower than the column, and so shown at the column's height. */
 const narrow: readonly Sample[] = [
   ["dot.ink.png", [400]],
   ["one em.ink.png", [400, 1600]],
-  ["two em.ink.png", [400, 3000]],
 ];
+
+/** Wider than its line is tall, and so shown a little smaller. */
+const twoEm: Sample = ["two em.ink.png", [400, 3000]];
 
 /** As wide as a stroke across the editor's whole surface. */
 const surfaceSample: Sample = ["whole surface.ink.png", [400, 4000, 8600]];
@@ -36,7 +45,7 @@ const inFolders: readonly Sample[] = [
   ["Glyphs/Deep/nested wide.ink.png", [400, 4000, 8600]],
 ];
 
-const symbols = [...narrow, surfaceSample, wider, ...inFolders];
+const symbols = [...narrow, twoEm, surfaceSample, wider, ...inFolders];
 
 /** A name that shares the line with a row's buttons in the default sidebar. */
 const midLength = "past tense";
@@ -131,7 +140,6 @@ interface Row {
   pictureLeft: number;
   pictureRight: number;
   pictureHeight: number;
-  fontSize: number;
 }
 
 /** Shows `theme`, one of Obsidian's own. */
@@ -192,7 +200,6 @@ async function rowsOf(selector: string): Promise<Row[]> {
           pictureLeft: box.left,
           pictureRight: box.right,
           pictureHeight: box.height,
-          fontSize: Number.parseFloat(getComputedStyle(picture).fontSize),
         };
       }),
     selector,
@@ -221,6 +228,55 @@ function expectLinedUp(rows: readonly Row[], count: number): void {
   }
 }
 
+/** Checks that a row's picture box is every list's square. */
+function expectPictureBox(row: Row): void {
+  expect(
+    Math.abs(row.pictureRight - row.pictureLeft - pictureSide),
+  ).toBeLessThan(0.5);
+  expect(Math.abs(row.pictureHeight - pictureSide)).toBeLessThan(0.5);
+}
+
+/** Closes the list open now, as Esc does, and waits for it to go. */
+async function closeList(): Promise<void> {
+  await browser.keys(["Escape"]);
+  await browser.waitUntil(
+    async () =>
+      browser.execute(
+        () =>
+          activeDocument.querySelector(".prompt, .suggestion-container") ===
+          null,
+      ),
+    { timeoutMsg: "the list stayed open" },
+  );
+}
+
+/**
+ * The height of the symbol the note shows, and the size of the text around
+ * it, once it has loaded.
+ */
+async function symbolInNote(): Promise<{ height: number; text: number }> {
+  await browser.waitUntil(
+    async () =>
+      browser.execute(() => {
+        const image = activeDocument.querySelector<HTMLImageElement>(
+          ".markdown-source-view img.inkline-symbol",
+        );
+        return image?.complete === true && image.naturalWidth > 0;
+      }),
+    { timeoutMsg: "the note shows no symbol" },
+  );
+  return browser.execute(() => {
+    const image = activeDocument.querySelector(
+      ".markdown-source-view img.inkline-symbol",
+    );
+    if (image === null) throw new Error("no symbol in the note");
+    return {
+      height: image.getBoundingClientRect().height,
+      text: Number.parseFloat(getComputedStyle(image).fontSize),
+    };
+  });
+}
+
 /** Sets the right sidebar's width, as dragging its edge does. */
 async function useSidebar(width: number): Promise<void> {
   await browser.executeObsidian(({ app }, size) => {
@@ -242,12 +298,22 @@ async function widthsOf(
   }, selector);
 }
 
-/** Sets the sidebar's width, and waits for the library's list to take it. */
+/**
+ * Sets the sidebar's width, and waits for the library to take it: its whole
+ * width, as the list's is narrower by a scroll bar's when its rows, taller
+ * with their buttons dropped below, are more than it shows at once.
+ */
 async function resizeLibrary(width: number): Promise<void> {
   await useSidebar(width);
   await browser.waitUntil(
     async () =>
-      (await widthsOf(library.holder)).client === width - sidebarPadding,
+      (await browser.execute(
+        () =>
+          activeDocument
+            .querySelector(".inkline-library")
+            ?.getBoundingClientRect().width,
+      )) === width,
+    { timeoutMsg: `the library is not ${String(width)} pixels wide` },
   );
 }
 
@@ -546,17 +612,13 @@ describe("Lists of symbols", function () {
     }
   }
 
-  it("show a symbol that fits at the size of the text", async function () {
+  it("show each symbol whole in a box of the same size", async function () {
     const { rows, open } = insertExisting;
     await open();
     await waitForRows(rows, symbols.length);
-    for (const row of await rowsOf(rows)) {
-      expect(Math.abs(row.pictureHeight - 1.5 * row.fontSize)).toBeLessThan(
-        0.5,
-      );
-    }
-    // Each is as tall as the line box, so it fits at the scale of the text.
-    for (const symbol of narrow) await expectWhole(rows, symbol);
+    for (const row of await rowsOf(rows)) expectPictureBox(row);
+    // A narrow symbol fills the box's height; a wider one shrinks to fit.
+    for (const symbol of [...narrow, twoEm]) await expectWhole(rows, symbol);
   });
 
   it("keep a symbol in its stored colour whole and in the column", async function () {
@@ -577,29 +639,43 @@ describe("Lists of symbols", function () {
     }
   });
 
+  // Symbol size sizes symbols in notes, and leaves the lists' boxes as they
+  // are, so that a small mark shows there however small symbols are in text.
   for (const scale of [0.5, 2]) {
-    it(`line names up at a symbol size of ${String(scale * 100)}%`, async function () {
+    it(`keep every list's box the same at a symbol size of ${String(scale * 100)}%`, async function () {
       await browser.execute((size) => {
         document.documentElement.setCssProps({
           "--inkline-scale": String(size),
         });
       }, scale);
-      const { rows, open } = insertExisting;
-      await open();
-      await waitForRows(rows, symbols.length);
-      const shown = await rowsOf(rows);
-      expectLinedUp(shown, symbols.length);
-      for (const row of shown) {
-        expect(
-          Math.abs(row.pictureHeight - 1.5 * scale * row.fontSize),
-        ).toBeLessThan(0.5);
-        expect(
-          Math.abs(
-            row.pictureRight - row.pictureLeft - 3 * scale * row.fontSize,
-          ),
-        ).toBeLessThan(0.5);
+      // A marker for each list opened from the note.
+      await browser.executeObsidian(async ({ app }) => {
+        const note = app.vault.getFileByPath("List.md");
+        if (note === null) throw new Error("no List.md");
+        await app.vault.modify(
+          note,
+          "The door ![[dot.ink.png]] reads HERE, HERE, and HERE.\n",
+        );
+      });
+      // The library stays open in its sidebar, and Copy from's editor behind
+      // its list, so they come first and last.
+      const order = [library, ...lists.filter((shown) => shown !== library)];
+      for (const [at, list] of order.entries()) {
+        await list.open();
+        await waitForRows(list.rows, symbols.length);
+        const shown = await rowsOf(list.rows);
+        expectLinedUp(shown, symbols.length);
+        for (const row of shown) expectPictureBox(row);
+        await saveScreenshot(
+          `symbol-list-size-${String(scale * 100)}-${list.name}`,
+        );
+        if (list !== library && at < order.length - 1) await closeList();
       }
-      await saveScreenshot(`symbol-list-size-${String(scale * 100)}`);
+      // The setting took: the note's symbol is at its scale of the text.
+      const inNote = await symbolInNote();
+      expect(Math.abs(inNote.height - 1.5 * scale * inNote.text)).toBeLessThan(
+        0.5,
+      );
     });
   }
 
@@ -650,9 +726,11 @@ describe("Lists of symbols", function () {
       if (row === undefined || dot === undefined) throw new Error("no row");
       expectOneLine(row);
       expect(row.shortened).toBe(false);
-      // One line of text, as tall as the shortest name's.
-      expect(row.label.bottom - row.label.top).toBe(
-        dot.label.bottom - dot.label.top,
+      // Beside the picture, whether it takes one line or two: the row is as
+      // tall as the shortest name's, its picture's height.
+      expect(row.insert.bottom - row.insert.top).toBeCloseTo(
+        dot.insert.bottom - dot.insert.top,
+        0,
       );
     });
 
