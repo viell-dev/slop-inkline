@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   crop,
-  display,
   lineBox,
   minWidth,
   sideBearing,
@@ -50,11 +49,5 @@ describe("crop", () => {
 
   it("gives an empty drawing the minimum width", () => {
     expect(crop(undefined)).toEqual({ left: 0, width: minWidth });
-  });
-});
-
-describe("display", () => {
-  it("shows the line box at 1.5 em with its baseline on the text's", () => {
-    expect(display()).toEqual({ heightEm: 1.5, verticalAlignEm: -0.375 });
   });
 });

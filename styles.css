@@ -368,6 +368,22 @@
   line-height: var(--line-height-normal);
 }
 
+/*
+ * The symbol in that line, as tall as in a note and standing on the baseline
+ * as there, at the Symbol size setting, as img.inkline-symbol below is
+ * (#534). At 200% it makes the line two lines tall, as it does a note's,
+ * which the drawing area makes room for while zoomed. view.ts gives it the
+ * image's width at that height; one wider than the line shrinks evenly to
+ * fit it, with its baseline kept, as in a note (#241).
+ */
+.inkline-preview-ink {
+  max-width: 100%;
+  height: calc(1.5em * var(--inkline-scale, 1));
+  vertical-align: calc(-0.375em * var(--inkline-scale, 1));
+  object-fit: contain;
+  object-position: 0 75%;
+}
+
 .inkline-status {
   min-height: 1.5em;
   margin-top: var(--size-4-2);

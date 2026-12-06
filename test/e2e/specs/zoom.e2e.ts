@@ -1187,7 +1187,8 @@ describe("Zoom", function () {
           ink.resize(803, 1);
           ink.render(document, undefined, undefined);
           const preview = createEl("canvas");
-          ink.drawPreview(preview, fontSize);
+          // As tall as the line box, 1.5 em, in text of that size.
+          ink.drawPreview(preview, 1.5 * fontSize);
           const context = preview.getContext("2d");
           if (context === null) throw new Error("no context");
           const { data } = context.getImageData(

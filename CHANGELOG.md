@@ -86,6 +86,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   drawing, by its button or Esc, now puts the focus on the drawing area, as
   closing Help does
   ([#528](https://github.com/viell-dev/slop-inkline/issues/528)).
+- The line of text under the editor's drawing area now shows the symbol at the
+  **Symbol size** setting, as notes do. It showed it at 100% whatever the
+  setting was, so that at 200% the symbol there was half as tall as in a note.
+  It stands on the line's baseline as in a note, and at 200% makes the line two
+  lines tall, for which the drawing area makes room while zoomed. A symbol wider
+  than the line shrinks evenly to fit it, as in a note
+  ([#534](https://github.com/viell-dev/slop-inkline/issues/534)).
 - **Zoom** magnified about the middle of the view, so a small symbol drawn at
   the left of the drawing area, where a new drawing starts, was out of sight in
   the zoomed view, or showed as a sliver at its edge. Now, when the zoomed view
