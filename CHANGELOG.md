@@ -66,6 +66,17 @@ even one a public release; earlier pre-releases carry a suffix such as
   writes does. For such a draft the question now says that restoring puts its
   drawing in place of the saved one
   ([#520](https://github.com/viell-dev/slop-inkline/issues/520)).
+- **Make ink** started with **Light ink** on for a dark symbol that covered more
+  than half of what the drawing area showed of an opaque picture, as a sign
+  cropped close from a screenshot or a solid block scaled up to fill the line,
+  so that its preview was a hollow frame: the white ground as ink and the symbol
+  as a hole. A light symbol on a dark ground started the other way round. Now
+  Make ink takes the edges of what the drawing area shows as the ground, and the
+  ink as the other side of the threshold, however much of the picture the symbol
+  covers. Where the edges are mixed, as where the drawing area cuts through a
+  symbol, it takes the smaller part as the ink, as before. Pictures with
+  transparency start as before
+  ([#535](https://github.com/viell-dev/slop-inkline/issues/535)).
 
 ## 1.1.2 - 2026-11-28
 

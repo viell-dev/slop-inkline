@@ -3,6 +3,7 @@ import { noise, paused, sameBytes } from "../../support/slices.ts";
 import {
   alphaBounds,
   baseIsReduced,
+  borderLightInk,
   enlargeFactor,
   enlargedRegion,
   inkDefaults,
@@ -665,15 +666,113 @@ describe("previewFactor and shrinkLuminance", () => {
   });
 });
 
+/**
+ * The luminance of an opaque picture `width` × `height` of `ground`, with
+ * whatever `cover` gives, from 0 to 1, of `ink` at each pixel.
+ */
+function opaquePart(
+  width: number,
+  height: number,
+  cover: (x: number, y: number) => number,
+  { ground = 255, ink = 0 } = {},
+) {
+  const values = new Uint8ClampedArray(width * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      values[y * width + x] = ground + (ink - ground) * cover(x, y);
+    }
+  }
+  return { width, height, values };
+}
+
+/**
+ * Covers a square `side` pixels across in the middle of a picture `width` ×
+ * `height`, its edges ramping over `soft` pixels, as a soft brush leaves them.
+ */
+function centredSquare(width: number, height: number, side: number, soft = 0) {
+  const covered = (at: number, from: number) => {
+    const inside = Math.min(at + 0.5 - from, from + side - at - 0.5);
+    return soft === 0
+      ? Number(inside > 0)
+      : Math.min(1, Math.max(0, inside / soft + 0.5));
+  };
+  return (x: number, y: number) =>
+    Math.min(covered(x, (width - side) / 2), covered(y, (height - side) / 2));
+}
+
 describe("inkDefaults", () => {
-  it("takes the smaller part of an opaque picture as the ink", () => {
-    const darkOnLight = Uint8ClampedArray.from([0, 255, 255, 255]);
-    const lightOnDark = Uint8ClampedArray.from([255, 0, 0, 0]);
-    expect(inkDefaults({ values: darkOnLight })).toEqual({
+  it("takes the other side of the threshold from an opaque picture's border as the ink", () => {
+    // A dark square cropped close, 79% of the picture: still the ink.
+    expect(inkDefaults(opaquePart(72, 72, centredSquare(72, 72, 64)))).toEqual({
       threshold: 128,
       light: false,
     });
-    expect(inkDefaults({ values: lightOnDark }).light).toBe(true);
+    expect(
+      inkDefaults(
+        opaquePart(72, 72, centredSquare(72, 72, 64), { ground: 0, ink: 255 }),
+      ).light,
+    ).toBe(true);
+  });
+
+  it("starts each of the pictures that #535 measured with the square as ink", () => {
+    // Width, height, the square's side, and how soft its edges are: the
+    // square covers 79%, 21%, 75% and 34% of them.
+    const measured = [
+      [72, 72, 64, 0],
+      [160, 120, 64, 0],
+      [667, 600, 547, 0],
+      [667, 600, 547, 16],
+      [407, 600, 287, 0],
+      [407, 600, 287, 16],
+    ] as const;
+    for (const [width, height, side, soft] of measured) {
+      const cover = centredSquare(width, height, side, soft);
+      const name = `${String(width)} × ${String(height)}, ${String(side)}, ${String(soft)}`;
+      expect(inkDefaults(opaquePart(width, height, cover)).light, name).toBe(
+        false,
+      );
+      const lightOnDark = opaquePart(width, height, cover, {
+        ground: 0,
+        ink: 255,
+      });
+      expect(inkDefaults(lightOnDark).light, name).toBe(true);
+    }
+  });
+
+  it("keeps a margin of a single pixel as the ground", () => {
+    expect(
+      inkDefaults(opaquePart(66, 66, centredSquare(66, 66, 64))).light,
+    ).toBe(false);
+  });
+
+  it("keeps a small symbol with wide margins as it was", () => {
+    const cover = centredSquare(80, 80, 20);
+    expect(inkDefaults(opaquePart(80, 80, cover)).light).toBe(false);
+    const lightOnDark = opaquePart(80, 80, cover, { ground: 30, ink: 230 });
+    expect(inkDefaults(lightOnDark).light).toBe(true);
+  });
+
+  it("keeps the ground where a symbol reaches the edges", () => {
+    // A square as large as a close crop's, against the left edge: under a
+    // quarter of the border.
+    const atEdge = (x: number, y: number) => Number(x < 64 && y >= 4 && y < 68);
+    expect(inkDefaults(opaquePart(72, 72, atEdge)).light).toBe(false);
+    // Strokes of a cross that run off all four edges.
+    const cross = (x: number, y: number) =>
+      Number(Math.abs(x - 29.5) < 4 || Math.abs(y - 29.5) < 4);
+    expect(inkDefaults(opaquePart(60, 60, cross)).light).toBe(false);
+    const lightCross = opaquePart(60, 60, cross, { ground: 20, ink: 250 });
+    expect(inkDefaults(lightCross).light).toBe(true);
+  });
+
+  it("takes the smaller part as the ink where the border is mixed", () => {
+    // A light bar along the top and the left of a dark part, as where the
+    // drawing area cuts through a light symbol: half of the border, and a
+    // fifth of the part.
+    const corner = (x: number, y: number) => Number(x < 4 || y < 4);
+    const part = opaquePart(40, 40, corner, { ground: 20, ink: 250 });
+    expect(borderLightInk(part, otsuThreshold(part.values))).toBeUndefined();
+    expect(inkDefaults(part).light).toBe(true);
   });
 
   it("takes a transparent picture's opaque pixels as the ink", () => {
@@ -684,12 +783,106 @@ describe("inkDefaults", () => {
       inkDefaults({
         values: Uint8ClampedArray.from([250, 255, 255, 255]),
         alpha,
+        width: 4,
+        height: 1,
       }).light,
     ).toBe(true);
     expect(
-      inkDefaults({ values: Uint8ClampedArray.from([5, 255, 255, 255]), alpha })
-        .light,
+      inkDefaults({
+        values: Uint8ClampedArray.from([5, 255, 255, 255]),
+        alpha,
+        width: 4,
+        height: 1,
+      }).light,
     ).toBe(false);
+  });
+
+  it("judges a transparent picture by its opaque pixels, not its border", () => {
+    // A dark square covering most of a clear ground, stored as transparent
+    // black: by the border, the ground would be dark and the ink light.
+    const cover = centredSquare(72, 72, 64);
+    const { values } = opaquePart(72, 72, cover, { ground: 0, ink: 20 });
+    const alpha = opaquePart(72, 72, cover, { ground: 0, ink: 255 }).values;
+    expect(inkDefaults({ values, alpha, width: 72, height: 72 }).light).toBe(
+      false,
+    );
+  });
+
+  it("leaves a capture with clear corners or a shadow as it was (#148)", () => {
+    // A light window with dark strokes, its corners clear, then with a faint
+    // shadow round it. Its fairly opaque pixels are the ink, mostly the
+    // window's ground, as docs/limits.md says; Light ink swaps them.
+    const side = 48;
+    const stroke = (x: number, y: number) =>
+      Number(Math.abs(x - 23.5) < 3 && y > 10 && y < 38);
+    const { values } = opaquePart(side, side, stroke, { ground: 240, ink: 20 });
+    const corners = opaquePart(
+      side,
+      side,
+      (x, y) =>
+        Number(Math.min(x, side - 1 - x) + Math.min(y, side - 1 - y) >= 3),
+      { ground: 0, ink: 255 },
+    ).values;
+    expect(
+      inkDefaults({ values, alpha: corners, width: side, height: side }).light,
+    ).toBe(true);
+    // Inside the shadow, four pixels wide, the window is opaque.
+    const inWindow = (x: number, y: number) =>
+      Math.min(x, side - 1 - x, y, side - 1 - y) >= 4;
+    const shadowed = Uint8ClampedArray.from(values, (value, index) =>
+      inWindow(index % side, Math.floor(index / side)) ? value : 0,
+    );
+    const shadow = opaquePart(
+      side,
+      side,
+      (x, y) => (inWindow(x, y) ? 1 : 0.2),
+      {
+        ground: 0,
+        ink: 255,
+      },
+    ).values;
+    expect(
+      inkDefaults({
+        values: shadowed,
+        alpha: shadow,
+        width: side,
+        height: side,
+      }).light,
+    ).toBe(true);
+  });
+});
+
+describe("borderLightInk", () => {
+  /** A part 4 × 4 with its first `dark` border pixels dark, and inside dark. */
+  function part(dark: number) {
+    const border = [0, 1, 2, 3, 4, 7, 8, 11, 12, 13, 14, 15];
+    const values = new Uint8ClampedArray(16);
+    border.forEach((index, at) => {
+      values[index] = at < dark ? 0 : 255;
+    });
+    return { values, width: 4, height: 4 };
+  }
+
+  it("takes a side as the ground once it holds three quarters of the border", () => {
+    expect(borderLightInk(part(12), 128)).toBe(true);
+    expect(borderLightInk(part(9), 128)).toBe(true);
+    expect(borderLightInk(part(8), 128)).toBeUndefined();
+    expect(borderLightInk(part(4), 128)).toBeUndefined();
+    // The dark inside counts for nothing.
+    expect(borderLightInk(part(3), 128)).toBe(false);
+    expect(borderLightInk(part(0), 128)).toBe(false);
+  });
+
+  it("counts each pixel of a part one pixel wide or high once", () => {
+    // Three of five dark, which is mixed: counted at both ends of their rows,
+    // the middle three of a column would make three quarters.
+    const line = { values: Uint8ClampedArray.from([255, 0, 0, 0, 255]) };
+    expect(
+      borderLightInk({ ...line, width: 1, height: 5 }, 128),
+    ).toBeUndefined();
+    expect(
+      borderLightInk({ ...line, width: 5, height: 1 }, 128),
+    ).toBeUndefined();
   });
 });
 
@@ -720,7 +913,12 @@ describe("inkDefaults for a glyph of one grey", () => {
     const alpha = Uint8ClampedArray.from([255, 255, 0, 0]);
     for (const grey of [40, 128, 200]) {
       const values = Uint8ClampedArray.from([grey, grey + 3, 255, 255]);
-      const { threshold, light } = inkDefaults({ values, alpha });
+      const { threshold, light } = inkDefaults({
+        values,
+        alpha,
+        width: 4,
+        height: 1,
+      });
       const ink = thresholdAlpha(values.subarray(0, 2), threshold, light);
       expect([...ink]).toEqual([255, 255]);
     }
@@ -1049,10 +1247,14 @@ describe("ink of a dim picture", () => {
 
   it("has edges as sharp as the same picture in full contrast", () => {
     const dim = dimH(side);
-    const defaults = inkDefaults({ values: dim });
+    const defaults = inkDefaults({ values: dim, width: side, height: side });
     expect(defaults.light).toBe(true);
     const bright = dimH(side, { ground: 0, ink: 255 });
-    const { threshold } = inkDefaults({ values: bright });
+    const { threshold } = inkDefaults({
+      values: bright,
+      width: side,
+      height: side,
+    });
     const brightShare = partial(ink(bright, threshold));
     expect(brightShare).toBeLessThan(0.16);
     expect(partial(ink(dim, defaults.threshold))).toBeLessThan(
@@ -1062,7 +1264,7 @@ describe("ink of a dim picture", () => {
 
   it("is sharper than the whole ramp, which spans most of its levels", () => {
     const values = dimH(side);
-    const { threshold } = inkDefaults({ values });
+    const { threshold } = inkDefaults({ values, width: side, height: side });
     const whole = thresholdAlpha(samples(values).part.values, threshold, true);
     expect(partial(whole)).toBeGreaterThan(0.45);
     expect(partial(ink(values, threshold))).toBeLessThan(0.16);
@@ -1077,9 +1279,17 @@ describe("ink of a dim picture", () => {
     expect(partial(ink(values, middle))).toBeCloseTo(plain, 2);
   });
 
+  it("starts with light ink, with a bright label on its border too", () => {
+    // The H's stems run off its top and bottom: an eighth of its border.
+    const values = dimH(side);
+    expect(inkDefaults({ values, width: side, height: side }).light).toBe(true);
+    for (let y = 0; y < 3; y++) values.fill(255, y * side, y * side + 6);
+    expect(inkDefaults({ values, width: side, height: side }).light).toBe(true);
+  });
+
   it("sharpens a picture shown at its own pixels too", () => {
     const values = dimH(side);
-    const { threshold } = inkDefaults({ values });
+    const { threshold } = inkDefaults({ values, width: side, height: side });
     const traced = traceInk(
       { width: side, height: side, values },
       { x: 0, y: 0, scale: 1 },
