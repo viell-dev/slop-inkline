@@ -545,10 +545,22 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 /*
  * A symbol in a list of them: its picture in a column of its own, then its
  * name, so that names line up whatever each symbol's width. The image's box is
- * the column, 3 em wide, and the picture starts at its left. A symbol wider
- * than the box shrinks to fit, whole and in proportion, rather than being cut
- * or pushing its name along. The mask of a symbol in the text colour and the
- * image of one in its stored colour both fit the box rather than fill it.
+ * the column, and the picture starts at its left. A symbol wider than the box
+ * shrinks to fit, whole and in proportion, rather than being cut or pushing
+ * its name along. The mask of a symbol in the text colour and the image of one
+ * in its stored colour both fit the box rather than fill it.
+ *
+ * The box is 48 pixels square in every list: the insert trigger's, Insert
+ * existing symbol's, Copy from's, the list of drafts, and the library. That is
+ * twice as tall as a symbol in Obsidian's default 16-pixel text, so that a
+ * small mark that tells two symbols apart shows where one is chosen: a stroke
+ * of the small brush 12 by 6 pixels of the drawing shows as one, where at text
+ * size it was a dot (#539). A drawing has 192 pixels to the height of its
+ * line, whatever the text's size, so how much of it shows depends on the
+ * screen's pixels: the box is in pixels, which Obsidian's zoom scales, and
+ * neither Font size nor Symbol size, which size symbols in notes, changes it.
+ * It is square so that a row of the library keeps its name beside its buttons
+ * in the default sidebar; a symbol wider than its line is tall shows smaller.
  */
 .inkline-suggestion {
   display: flex;
@@ -559,6 +571,8 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 .inkline-suggestion img.inkline-suggestion-picture,
 .inkline-library img.inkline-library-picture {
   flex: none;
+  width: 48px;
+  height: 48px;
   object-fit: contain;
   mask-size: contain;
   mask-position: 0 50%;
@@ -615,11 +629,6 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 .mod-rtl .notice-message.inkline-notice {
   direction: ltr;
   text-align: right;
-}
-
-.inkline-suggestion img.inkline-suggestion-picture {
-  width: calc(3em * var(--inkline-scale, 1));
-  height: calc(1.5em * var(--inkline-scale, 1));
 }
 
 /* A name with no spaces breaks too, rather than widen the list. */
@@ -699,12 +708,6 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 
 .inkline-library-insert:hover {
   background-color: var(--background-modifier-hover);
-}
-
-/* Larger than in text, to tell symbols apart, and painted as they are. */
-.inkline-library img.inkline-library-picture {
-  width: 3em;
-  height: 2em;
 }
 
 /* Obsidian's buttons keep their text on one line, which this one must not. */

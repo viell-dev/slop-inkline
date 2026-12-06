@@ -173,6 +173,16 @@ width. A symbol wider than the column shows whole, at a smaller size. In a
 right-to-left interface, which Obsidian mirrors, the column is at the right of
 the name, and each picture starts at the column's right.
 
+**Unreleased:** the pictures are larger, so that a small mark that tells two
+symbols apart shows in a list. Each list, the list of drafts too, shows a symbol
+in a square 48 pixels on a side, twice as tall as a symbol in Obsidian's default
+16-pixel text. The square grows and shrinks with Obsidian's zoom, but not with
+**Font size** or **Symbol size**, which size symbols in notes. A symbol wider
+than it is tall shows a little smaller, to fit. The insert trigger's list shows
+four rows at a time without scrolling. In the library, a name has a little less
+room beside its picture, so a shorter one wraps onto its second line, which
+still fits beside the picture.
+
 ## Edit a symbol
 
 **Edit symbol** opens a symbol in the editor again, with every stroke as drawn.

@@ -98,8 +98,12 @@ describe("A symbol's readings and translations", function () {
       await waitForValues("Said.ink.png", "Readings: TA, DA");
       await waitForValues("Said.ink.png", "Translation: field");
       expect(await shownValues("past tense.ink.png")).toBe("");
-      // A row with none is as tall as one was before this feature.
-      expect(await rowHeight("past tense.ink.png")).toBeLessThan(40);
+      // A row with none is as tall as one was before this feature: its
+      // button with the picture and name, with nothing under it.
+      const { height } = await row("past tense.ink.png")
+        .$(".inkline-library-insert")
+        .getSize();
+      expect(await rowHeight("past tense.ink.png")).toBeCloseTo(height, 0);
       expect(
         await row("Said.ink.png").$("bdi", { strict: false }).getText(),
       ).toBe("TA");
