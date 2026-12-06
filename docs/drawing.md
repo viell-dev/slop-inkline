@@ -318,24 +318,29 @@ and can be moved back, but it isn't in the saved image while it is out there.
 While **Move** is on, the arrow keys move the picture instead, and while **Make
 ink** is open they do nothing to the drawing.
 
-**Zoom** (Z) shows the drawing twice as large, in a taller drawing area, for
-fine detail; it grows no taller than a little over half the window, or than
-leaves the editor's controls in view, and shows more width instead. The wheel,
-or the left and right arrow keys, move along the drawing, unless **Move** is on,
-when they scale and move the picture, and **Fit** centres it while staying
-zoomed. **Next** keeps the zoom for the following symbol. Zooming changes only
-the view: the symbol is the same size in notes, and the brushes stay the same
-size against it. **Unreleased:** pressed while you draw a stroke, a shape, a
-polygon's corner, or a path's point or handle, Zoom waits until you let go, so
-that what you draw ends where it shows; pressed twice meanwhile, it leaves the
-view as it is. Fit pressed while you draw waits the same way. Moving along with
-the wheel or the left and right arrow keys while you draw takes what you draw
-with it, on to where the pointer is in the drawing as the view moves, so a long
-stroke can go on past the edge of the view. If the window or the editor changes
-size while you draw a stroke or a shape, or Obsidian's page zoom changes (Ctrl+=
-and Ctrl+−), and that moves the drawing under the pointer, the stroke or shape
-ends where it showed, and the rest of the drag draws nothing; a polygon's corner
-or a path's point or handle being pressed then goes where you let go, as ever.
+**Zoom** (Z) shows the drawing up to twice as large, in a taller drawing area,
+for fine detail; it grows no taller than a little over half the window, or than
+leaves the editor's controls in view, and shows more width instead. So the
+drawing is twice as large only in a window about 1.2 times as tall as the
+drawing area is wide, or taller: about 1,130 pixels tall for the editor at its
+full width, as in any window over about 1,050 pixels wide. In a window 976
+pixels tall it is about 1.7 times as large, in one 800 pixels tall about 1.2
+times, and in one 700 pixels tall no larger. The wheel, or the left and right
+arrow keys, move along the drawing, unless **Move** is on, when they scale and
+move the picture, and **Fit** centres it while staying zoomed. **Next** keeps
+the zoom for the following symbol. Zooming changes only the view: the symbol is
+the same size in notes, and the brushes stay the same size against it.
+**Unreleased:** pressed while you draw a stroke, a shape, a polygon's corner, or
+a path's point or handle, Zoom waits until you let go, so that what you draw
+ends where it shows; pressed twice meanwhile, it leaves the view as it is. Fit
+pressed while you draw waits the same way. Moving along with the wheel or the
+left and right arrow keys while you draw takes what you draw with it, on to
+where the pointer is in the drawing as the view moves, so a long stroke can go
+on past the edge of the view. If the window or the editor changes size while you
+draw a stroke or a shape, or Obsidian's page zoom changes (Ctrl+= and Ctrl+−),
+and that moves the drawing under the pointer, the stroke or shape ends where it
+showed, and the rest of the drag draws nothing; a polygon's corner or a path's
+point or handle being pressed then goes where you let go, as ever.
 **Unreleased:** opening or closing **Readings and translations** while you draw
 counts as a change to the editor's size.
 

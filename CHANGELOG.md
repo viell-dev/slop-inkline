@@ -86,6 +86,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   right angle: at any other, their square ends stick out past the corner or stop
   short of its point. It now says to draw such a corner as one polygon through
   it ([#530](https://github.com/viell-dev/slop-inkline/issues/530)).
+- The **Zoom** button's tooltip, the guide, and its table of keys said that Zoom
+  shows the drawing twice as large. It shows it up to twice as large, as
+  **Help** says: the drawing area grows no taller than a little over half the
+  window, so with the editor at its full width the drawing is twice as large
+  only in a window about 1,130 pixels tall or taller.
+  [Drawing](https://viell-dev.github.io/slop-inkline/drawing#guides-view-and-width)
+  now says so ([#529](https://github.com/viell-dev/slop-inkline/issues/529)).
 
 ## 1.1.2 - 2026-11-28
 
