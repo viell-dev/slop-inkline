@@ -446,6 +446,13 @@ export function returnFocus(
     if (at !== undefined && at !== editor.posToOffset(editor.getCursor())) {
       editor.setCursor(editor.offsetToPos(at));
     }
-    takeFocus(view);
+    // The focus given back puts the page's caret at the start of the note,
+    // which CodeMirror moves back to its cursor only if the page reads it
+    // within 200 ms of the focus; read later, as on a busy machine, it would
+    // become the cursor, and the next text would go there (#561). Focusing
+    // the editor that has the focus, a table cell's if one is open, writes
+    // its cursor to the page now.
+    if (editor.hasFocus()) editor.focus();
+    else takeFocus(view);
   });
 }

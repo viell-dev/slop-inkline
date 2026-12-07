@@ -150,6 +150,46 @@ async function watchClose(): Promise<void> {
   });
 }
 
+/**
+ * Keeps the page busy for `ms` as the next Inkline editor closes, in a
+ * microtask queued as Obsidian's `Modal.close` returns, as a busy machine's
+ * other work can: after the editor's own microtask, and before the page reads
+ * where the focus given back put its caret.
+ */
+async function stallAsClosing(ms: number): Promise<void> {
+  await browser.executeObsidian(({ obsidian }, busy) => {
+    const prototype = obsidian.Modal.prototype;
+    const close: unknown = Reflect.get(prototype, "close");
+    if (typeof close !== "function") throw new Error("a modal has no close");
+    const own = Object.hasOwn(prototype, "close");
+    const putBack = (): void => {
+      if (own) Reflect.set(prototype, "close", close);
+      else Reflect.deleteProperty(prototype, "close");
+    };
+    Reflect.set(prototype, "close", function (this: object): void {
+      const modalEl: unknown = Reflect.get(this, "modalEl");
+      if (
+        !(modalEl instanceof HTMLElement) ||
+        !modalEl.classList.contains("inkline-editor")
+      ) {
+        Reflect.apply(close, this, []);
+        return;
+      }
+      putBack();
+      Reflect.apply(close, this, []);
+      queueMicrotask(() => {
+        const until = performance.now() + busy;
+        while (performance.now() < until) {
+          // Nothing else runs meanwhile.
+        }
+      });
+    });
+    Reflect.set(window, "inklineAtEnd-close-stall", () => {
+      if (Reflect.get(prototype, "close") !== close) putBack();
+    });
+  }, ms);
+}
+
 /** The steps {@link watchClose} recorded, once its timer has run. */
 async function closeSteps(): Promise<string[]> {
   let steps: string[] = [];
@@ -308,6 +348,20 @@ describe("Where the cursor lands after a symbol", function () {
     await browser.sendCommand("Input.insertText", { text: "x" });
     await letClosingTimersGo();
     await type("y");
+    await waitForNote(
+      "The door is marked with ![[001.ink.png]]xy which means return.\n",
+    );
+  });
+
+  // The focus given back puts the page's caret at the note's start, which
+  // CodeMirror moves back to its cursor only if it reads it within 200 ms of
+  // the focus (#561).
+  it("keeps the cursor after the symbol when the page is busy as the editor closes", async function () {
+    await insert({ settle: 0 });
+    await draw(zigzag);
+    await stallAsClosing(300);
+    await save();
+    await type("xy");
     await waitForNote(
       "The door is marked with ![[001.ink.png]]xy which means return.\n",
     );

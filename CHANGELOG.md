@@ -9,6 +9,13 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Fixed
+
+- Text typed straight after saving a new symbol could go to the start of the
+  note instead of after the symbol, when Obsidian was busy for a moment as the
+  editor closed. The note now gets its cursor back after the symbol at once
+  ([#561](https://github.com/viell-dev/slop-inkline/issues/561)).
+
 ## 1.2.0 - 2026-12-07
 
 This is the first public release since 1.0.2, and the first of a new minor
