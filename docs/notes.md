@@ -55,9 +55,9 @@ Run **Inkline: Insert symbol** in a note in editing view, draw the symbol, and
 save it, as [Your first symbol](./start.md) shows. The first save creates the
 file in the [symbol folder](./settings.md), or where Obsidian puts the note's
 new attachments, under the name you typed or the next free number in that
-folder, and inserts the embed, written as your vault writes links.
-**Unreleased:** a number that a note still links to, as to a symbol you deleted,
-is not free, so that the note does not show the new symbol in its place.
+folder, and inserts the embed, written as your vault writes links. A number that
+a note still links to, as to a symbol you deleted, is not free, so that the note
+does not show the new symbol in its place.
 
 The embed goes where the cursor was when you ran the command:
 
@@ -79,11 +79,9 @@ The embed goes where the cursor was when you ran the command:
   work, and **Next** says that it started no other symbol.
 
 The cursor then lands just after the symbol, as after a typed character, so you
-can type on at once, in a table cell in Live Preview too. **Unreleased:** what
-you type, paste, or click as the editor closes keeps its place. With Inkline
-1.0.2 and earlier, on a busy computer, the first letters typed straight after
-saving could come out in the wrong order. Text you had selected stays as it was.
-With **Next**, each symbol goes after the one before, in the order you drew
+can type on at once, in a table cell in Live Preview too. What you type, paste,
+or click as the editor closes keeps its place. Text you had selected stays as it
+was. With **Next**, each symbol goes after the one before, in the order you drew
 them, and the cursor ends after the last, also when you discard the drawing you
 were on. A note that has gone to Reading view meanwhile takes the symbol too,
 through its file, which keeps its line endings, Windows ones included.
@@ -137,10 +135,10 @@ lists nothing in the rest of the note. A few rare notes are still read
 otherwise, as [#271](https://github.com/viell-dev/slop-inkline/issues/271)
 lists.
 
-**Unreleased:** the trigger lists nothing in a `$$` math block either, where an
-embed shows nothing. A footnote's text is read as Reading view shows it at the
-note's end, as a note of its own, so a fence in it makes code. A footnote counts
-as code where a `<code>` that the rest of the note leaves open reaches it.
+The trigger lists nothing in a `$$` math block either, where an embed shows
+nothing. A footnote's text is read as Reading view shows it at the note's end,
+as a note of its own, so a fence in it makes code. A footnote counts as code
+where a `<code>` that the rest of the note leaves open reaches it.
 
 In a list item, a line's indentation counts as Reading view counts it. Under
 `1. a` and a blank line, a line of seven spaces is text, not code, as an item
@@ -182,13 +180,10 @@ width. A symbol wider than the column shows whole, at a smaller size. In a
 right-to-left interface, which Obsidian mirrors, the column is at the right of
 the name, and each picture starts at the column's right.
 
-**Unreleased:** each list, the list of drafts too, shows a symbol as tall as a
-note does: a line of the note's text, 1.5 times Obsidian's **Font size**, times
-**Symbol size**, so 24 pixels at the defaults. The insert trigger's list showed
-it a little smaller, from the size of the interface's text, and the library
-showed it 26 pixels tall whatever the Symbol size. The column is one and a half
-times as wide as the symbol is tall, so a symbol up to that wide shows at its
-size in notes.
+Each list, the list of drafts too, shows a symbol as tall as a note does: a line
+of the note's text, 1.5 times Obsidian's **Font size**, times **Symbol size**,
+so 24 pixels at the defaults. The column is one and a half times as wide as the
+symbol is tall, so a symbol up to that wide shows at its size in notes.
 
 ## Edit a symbol
 
@@ -214,22 +209,19 @@ reaches the symbol:
 The first click does what it did before, such as selecting the picture or
 focusing the card, and neither Obsidian's image viewer nor the card's text
 opens. A double-click on any other picture, or on words, does what Obsidian does
-with it. In Reading view, embedded notes, hover previews, and a focused canvas
-card, a click on a picture opens Obsidian's image viewer, and in a callout in
-Live Preview a click shows the callout as text, so the second click lands
-elsewhere. There, right-click the symbol for **Edit symbol**.
+with it.
 
-**Unreleased:** Obsidian's image viewer, which shows a picture at its full size,
-no longer opens on a symbol, which is made to be read at the size of the text
-around it: not on a click in Reading view, embedded notes, hover previews, and a
-focused canvas card, nor in Live Preview on a click on a symbol already
-selected, or on Space. A click there does nothing else, and in Live Preview a
-symbol a click selected stays selected. So a double-click opens a symbol in
-those places too, a selected one included, and a focused card's text does not
-open. In a callout in Live Preview, a click still shows the callout as text:
+Obsidian's image viewer, which shows a picture at its full size, does not open
+on a symbol, which is made to be read at the size of the text around it: not on
+a click in Reading view, embedded notes, hover previews, and a focused canvas
+card, nor in Live Preview on a click on a symbol already selected, or on Space.
+A click there does nothing else, and in Live Preview a symbol a click selected
+stays selected. So a double-click opens a symbol in those places too, a selected
+one included, and a focused card's text does not open. In a callout in Live
+Preview, a click shows the callout as text, so the second click lands elsewhere:
 right-click the symbol there for **Edit symbol**. Every other picture opens the
-viewer as before, and once Inkline is off, so do symbols. The viewer opened on
-another picture still goes through the note's symbols too, as
+viewer, and once Inkline is off, so do symbols. The viewer opened on another
+picture still goes through the note's symbols too, as
 [Known limits](./limits.md#in-general) says.
 
 A symbol with a large base layer takes a moment to open, and a notice says so.
@@ -371,10 +363,10 @@ settings say, but a rename by sync or another app leaves notes embedding the old
 name. A change that reaches the file at the very moment Obsidian moves it, such
 as one by another app, is not refused but reported: the row says what happened
 and where the symbol is, as
-[the limits](./limits.md#a-file-changed-as-obsidian-renames-it) describe.
-**Unreleased:** a symbol that has changed in one of those ways by the time the
-rename starts, as while Quick edit wrote its readings and translations, is
-refused at once, before any note is saved.
+[the limits](./limits.md#a-file-changed-as-obsidian-renames-it) describe. A
+symbol that has changed in one of those ways by the time the rename starts, as
+while Quick edit wrote its readings and translations, is refused at once, before
+any note is saved.
 
 A rename can take a while in a much used symbol, as Obsidian updates each note
 that links to it, and for as long as you take over any rename's question about
@@ -442,12 +434,12 @@ typed in follows it. One you have typed in keeps your text, and a line says what
 saving will replace. A name you have not changed follows a rename elsewhere, so
 that saving the readings and translations keeps that name. On a file whose
 readings and translations cannot be read when Quick edit opens, their fields
-stay closed, and the name can still change. **Unreleased:** the row says why
-they are closed for as long as they are, above what a save said, as when a name
-is refused, and so it does when the file stops being readable while the row is
-open. **Unreleased:** when a save leaves the row open, as one that found the
-file changed does, a change that came while it ran is taken in once it ends; if
-that closes the fields, the focus goes to the name.
+stay closed, and the name can still change. The row says why they are closed for
+as long as they are, above what a save said, as when a name is refused, and so
+it does when the file stops being readable while the row is open. When a save
+leaves the row open, as one that found the file changed does, a change that came
+while it ran is taken in once it ends; if that closes the fields, the focus goes
+to the name.
 
 ## Export a note to PDF
 
@@ -459,13 +451,12 @@ for the exported note, even when you read it in a dark theme.
 Physical printer output has not been checked; the automated checks cover native
 PDF export on Linux and the resulting document's pixels and layout.
 
-In text colour, some PDF viewers draw a faint one-pixel line along an edge of a
-symbol's box at some zoom levels, Obsidian's own PDF view among them. It comes
-from how the browser Obsidian is built on writes a symbol's colour into the PDF,
-not from a mark in the symbol, and it was not seen when the PDF was drawn at 300
-dots per inch or more. Symbols in stored colour show no such line
-([#255](https://github.com/viell-dev/slop-inkline/issues/255)). **Unreleased:**
-fixed: in text colour, each symbol prints from a copy of its own pixels in the
-colour its text prints in, the way a symbol in stored colour prints, so no line
-shows. Exporting waits for the copies while they are being made; a symbol whose
-copy has got no further for ten seconds, or cannot be made, prints as before.
+In text colour, each symbol prints from a copy of its own pixels in the colour
+its text prints in, the way a symbol in stored colour prints. Exporting waits
+for the copies while they are being made. A symbol whose copy has got no further
+for ten seconds, or cannot be made, prints without one, and some PDF viewers,
+Obsidian's own PDF view among them, can then draw a faint one-pixel line along
+an edge of its box at some zoom levels. The line comes from how the browser
+Obsidian is built on writes a symbol's colour into the PDF, not from a mark in
+the symbol, and it was not seen when the PDF was drawn at 300 dots per inch or
+more ([#255](https://github.com/viell-dev/slop-inkline/issues/255)).

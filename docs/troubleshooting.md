@@ -16,23 +16,16 @@ view has none.
 embed, outside code and front matter. A right-click on the symbol itself offers
 it, as [Edit a symbol](./notes.md#edit-a-symbol) lists.
 
-**a double-click on a symbol opens Obsidian's image viewer.** In Reading view,
-embedded notes, hover previews, and a focused canvas card, a click on any
-picture opens the viewer before a second click can make a double-click.
-Right-click the symbol and choose **Edit symbol**, or double-click it in Live
-Preview. **Unreleased:** the viewer no longer opens on a symbol, and a
-double-click opens it in all those places.
-
 **Typing the insert trigger lists nothing.** The list does not open in code or
 front matter, nor when a space follows the trigger straight away. Code is where
 Reading view shows it, which can differ from how the editor colors it: a pair of
 backticks makes code across the lines of a paragraph, but not from a callout's
-title line into the callout. **Unreleased:** nor does it open in a `$$` math
-block, and in a list item, how far a line is indented counts as Reading view
-counts it, as [Insert a symbol you have](./notes.md#insert-a-symbol-you-have)
-says. With no symbols in the vault yet, the trigger shows nothing, and
-**Inkline: Insert existing symbol** says so. Typed with a space, a name matches
-only symbols whose names hold what you typed.
+title line into the callout. Nor does it open in a `$$` math block, and in a
+list item, how far a line is indented counts as Reading view counts it, as
+[Insert a symbol you have](./notes.md#insert-a-symbol-you-have) says. With no
+symbols in the vault yet, the trigger shows nothing, and **Inkline: Insert
+existing symbol** says so. Typed with a space, a name matches only symbols whose
+names hold what you typed.
 
 **A table comes apart at the key after a symbol.** In Live Preview, if the text
 of a table cell ended in a space when you inserted a symbol there with
@@ -54,31 +47,31 @@ update Inkline to get it back, as
 **"… Unsaved changes to it are kept as a draft. To get them back, …"** The
 symbol did not open, as its file is not a valid PNG or its strokes cannot be
 read, and the editor had kept a draft of it, as when a crash cut short a save.
+Opening such a symbol asks **Open the unsaved drawing as a new symbol?** in
+place of this notice. The notice comes only if another window opened while the
+symbol was read, so that the question does not take the keys from it, and then
+says to run **Inkline: Recover drafts**, which lists the draft.
 [Drafts whose symbol is gone or does not open](./recovery.md#drafts-whose-symbol-is-gone-or-does-not-open)
-says how to get the draft back. **Unreleased:** opening such a symbol asks
-**Open the unsaved drawing as a new symbol?** instead. The notice comes only if
-another window opened while the symbol was read, so that the question does not
-take the keys from it, and then says to run **Inkline: Recover drafts**, which
-lists the draft.
+says how to get the draft back.
 
-**"There are no unsaved drawings to recover."** **Unreleased:** **Inkline:
-Recover drafts** found no draft to list. It leaves out a draft that an open
-editor has, one that would bring back nothing its symbol's file lacks, and one
-that a newer version of Inkline kept, which this one cannot read, as
+**"There are no unsaved drawings to recover."** **Inkline: Recover drafts**
+found no draft to list. It leaves out a draft that an open editor has, one that
+would bring back nothing its symbol's file lacks, and one that a newer version
+of Inkline kept, which this one cannot read, as
 [Recover drafts](./recovery.md#recover-drafts) says. A draft is kept for 30
 days.
 
 **"The unsaved drawing was not opened, as the editor was in use while it was
-read. …"** **Unreleased:** a draft opened as a new symbol keeps a picture to
-draw over, which takes a moment to read, and the editor was saved, closed, or
-asked something meanwhile. The draft is still kept, as it was: run **Inkline:
-Recover drafts** to open it again.
+read. …"** A draft opened as a new symbol keeps a picture to draw over, which
+takes a moment to read, and the editor was saved, closed, or asked something
+meanwhile. The draft is still kept, as it was: run **Inkline: Recover drafts**
+to open it again.
 
 **"The unsaved drawing's base layer cannot be read, so only its strokes came
-back."** **Unreleased:** a draft opened as a new symbol kept a picture to draw
-over, which the vault's local storage no longer holds whole. The strokes are in
-the editor, without that picture. The draft keeps the picture, should it be read
-another time, until a save starts writing the new symbol.
+back."** A draft opened as a new symbol kept a picture to draw over, which the
+vault's local storage no longer holds whole. The strokes are in the editor,
+without that picture. The draft keeps the picture, should it be read another
+time, until a save starts writing the new symbol.
 
 **"Opened as a picture to draw over, as this file holds no strokes …"** The file
 holds a picture but no strokes to edit, as every symbol saved before 0.9.2 does.

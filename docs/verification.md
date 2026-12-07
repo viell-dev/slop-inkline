@@ -113,13 +113,12 @@ must keep released files readable and looking the same, as
 - A picture to trace over, chosen with **Choose picture…** from a folder outside
   the vault, shows on the drawing area, and puts no file in the vault
   ([choose-picture.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/choose-picture.e2e.ts)).
-  **Unreleased:** a symbol saved from a stroke as tall as the drawing area,
-  chosen as the picture in its own editor, shows where its ink was, to two
-  device pixels (the same file). A pasted or dropped picture shows at its own
-  size about the middle of a capital, and an inscription wider than the drawing
-  area comes whole; with **Move** on, the wheel scales the picture about its
-  middle with the pointer away from it, a notch by about a twentieth, as + and −
-  do
+  A symbol saved from a stroke as tall as the drawing area, chosen as the
+  picture in its own editor, shows where its ink was, to two device pixels (the
+  same file). A pasted or dropped picture shows at its own size about the middle
+  of a capital, and an inscription wider than the drawing area comes whole; with
+  **Move** on, the wheel scales the picture about its middle with the pointer
+  away from it, a notch by about a twentieth, as + and − do
   ([tracing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tracing.e2e.ts),
   [journey.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/journey.e2e.ts),
   with the arithmetic in
@@ -154,8 +153,8 @@ must keep released files readable and looking the same, as
   settings are cleared on close. The test redirects the save dialog and
   suppresses the post-export viewer launch; the native PDF writer still runs
   ([pdf.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/pdf.e2e.ts)).
-- **Unreleased:** symbols in the text colour print with no line along their
-  boxes ([#255](https://github.com/viell-dev/slop-inkline/issues/255)). Sixteen
+- Symbols in the text colour print with no line along their boxes
+  ([#255](https://github.com/viell-dev/slop-inkline/issues/255)). Sixteen
   symbols of a note, unsized and at eight sizes, in two headings, plain text,
   links, a callout's title, and a note it embeds, are measured in Poppler's
   raster of the PDF at 110 dots per inch, where the mask leaves lines: along
@@ -231,21 +230,21 @@ must keep released files readable and looking the same, as
   ([status-line.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/status-line.e2e.ts),
   with its rules in
   [status.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/status.test.ts)).
-  **Unreleased:** in an editor 420 pixels wide, a drag pressed while **Zoom**'s
-  message takes two lines, and one during which **Flat ends**' message of two
-  lines comes, keep the drawing area where it was from the press to the release,
-  and the first stroke lands in the drawing as the same drag does once the line
-  has its one line again, moved alike at both ends; and **Make ink** pressed
-  during a drag over a pasted picture leaves the drawing area where it was until
-  the release, and then opens; pressed again to close it, then Mod+Enter in the
-  same drag, it saves the symbol without ink; and a question that Esc opens
-  during the drag keeps Make ink from opening behind it, or closes it there as
-  asked while the question keeps the focus, and Save there makes no ink (the
-  same file, [#427](https://github.com/viell-dev/slop-inkline/issues/427)).
-  **Unreleased:** with **Move** on, **Make ink** or **Zoom** pressed while the
-  picture is dragged, and a picture pasted during the drag that closes Make ink,
-  leave the drawing area where it was until the release; then Make ink opens
-  where the drag left the picture, Zoom zooms, and Make ink's row goes
+  In an editor 420 pixels wide, a drag pressed while **Zoom**'s message takes
+  two lines, and one during which **Flat ends**' message of two lines comes,
+  keep the drawing area where it was from the press to the release, and the
+  first stroke lands in the drawing as the same drag does once the line has its
+  one line again, moved alike at both ends; and **Make ink** pressed during a
+  drag over a pasted picture leaves the drawing area where it was until the
+  release, and then opens; pressed again to close it, then Mod+Enter in the same
+  drag, it saves the symbol without ink; and a question that Esc opens during
+  the drag keeps Make ink from opening behind it, or closes it there as asked
+  while the question keeps the focus, and Save there makes no ink (the same
+  file, [#427](https://github.com/viell-dev/slop-inkline/issues/427)). With
+  **Move** on, **Make ink** or **Zoom** pressed while the picture is dragged,
+  and a picture pasted during the drag that closes Make ink, leave the drawing
+  area where it was until the release; then Make ink opens where the drag left
+  the picture, Zoom zooms, and Make ink's row goes
   ([tracing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tracing.e2e.ts),
   [#444](https://github.com/viell-dev/slop-inkline/issues/444)). With Obsidian's
   page zoom set to 125%, the editor moved and the window told it was resized, or
@@ -256,13 +255,12 @@ must keep released files readable and looking the same, as
 - Help explains the drawing tools and guides, closes with Escape, and restores
   focus to drawing without changing its strokes
   ([editor-feedback.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/editor-feedback.e2e.ts)).
-- **Unreleased:** the line of text below the drawing area shows the symbol as
-  tall as the same symbol in a note in Reading view, at Symbol size 50%, 100%,
-  and 200%, as far below the text before it, and with the text after it on the
-  same line, which is as tall as the note's. At 200% the line is two lines tall,
-  and the editor keeps it and the status line in the window without scrolling,
-  zoomed or not; a symbol wider than the line shrinks to fit it, keeping its
-  height
+- The line of text below the drawing area shows the symbol as tall as the same
+  symbol in a note in Reading view, at Symbol size 50%, 100%, and 200%, as far
+  below the text before it, and with the text after it on the same line, which
+  is as tall as the note's. At 200% the line is two lines tall, and the editor
+  keeps it and the status line in the window without scrolling, zoomed or not; a
+  symbol wider than the line shrinks to fit it, keeping its height
   ([preview-size.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/preview-size.e2e.ts),
   [#534](https://github.com/viell-dev/slop-inkline/issues/534)).
 - The brush replaces the native crosshair only while visible. Leaving,
@@ -272,9 +270,9 @@ must keep released files readable and looking the same, as
 - The fixed bitmap has a centre dot at every brush size, and retains its
   coverage across fractional positions at two editor widths and five zoom levels
   ([brush-cursor.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/brush-cursor.e2e.ts)).
-  **Unreleased:** with a margin of a different width on each side of the drawing
-  area, as a CSS snippet can give it, its centre stays within half a device
-  pixel of the pointer at 100% and 125% page zoom (the same file,
+  With a margin of a different width on each side of the drawing area, as a CSS
+  snippet can give it, its centre stays within half a device pixel of the
+  pointer at 100% and 125% page zoom (the same file,
   [#394](https://github.com/viell-dev/slop-inkline/issues/394)). Contrast checks
   cover light, dark, grey, coloured and translucent backgrounds, ink edges,
   stationary theme redraws and readback failure recovery
@@ -289,19 +287,18 @@ must keep released files readable and looking the same, as
   zoom, and the drawing area's content box, which its pixels fill, is as tall as
   the line box it shows
   ([pointer-alignment.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/pointer-alignment.e2e.ts),
-  [#359](https://github.com/viell-dev/slop-inkline/issues/359)). **Unreleased:**
-  so it does with padding of a different width on each side of the drawing area,
-  as a CSS snippet can give it, at 100% and, zoomed and fitted, at 125%; there
-  the brush's circle shows over the drawing, centred on the pointer to half a
-  device pixel and within 0.3 CSS pixels of the brush's width, and not over the
-  padding (the same file,
-  [#378](https://github.com/viell-dev/slop-inkline/issues/378)).
-- **Unreleased:** **Zoom** pressed while a pen or eraser stroke, an ellipse of
-  either, a polygon's corner, or a path's handle is drawn, by its key or its
-  button, leaves the drawing area as it is until the pointer is let go, and then
-  zooms. Let go where it was pressed in the window, the drag saves exactly the
-  points the same drag without Zoom saves. Pressed twice meanwhile, it does not
-  zoom, and **Next** meanwhile takes the zoom to the next symbol
+  [#359](https://github.com/viell-dev/slop-inkline/issues/359)). So it does with
+  padding of a different width on each side of the drawing area, as a CSS
+  snippet can give it, at 100% and, zoomed and fitted, at 125%; there the
+  brush's circle shows over the drawing, centred on the pointer to half a device
+  pixel and within 0.3 CSS pixels of the brush's width, and not over the padding
+  (the same file, [#378](https://github.com/viell-dev/slop-inkline/issues/378)).
+- **Zoom** pressed while a pen or eraser stroke, an ellipse of either, a
+  polygon's corner, or a path's handle is drawn, by its key or its button,
+  leaves the drawing area as it is until the pointer is let go, and then zooms.
+  Let go where it was pressed in the window, the drag saves exactly the points
+  the same drag without Zoom saves. Pressed twice meanwhile, it does not zoom,
+  and **Next** meanwhile takes the zoom to the next symbol
   ([zoom.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/zoom.e2e.ts),
   [#382](https://github.com/viell-dev/slop-inkline/issues/382)). **Fit**, by its
   key or its button, waits the same way, and then fits. With the view moved
@@ -311,21 +308,21 @@ must keep released files readable and looking the same, as
   view. With the editor made narrower, or moved and the window told it was
   resized, while a stroke is held, the stroke ends where it showed, as the same
   drag alone saves it, and letting go adds nothing (the same file,
-  [#393](https://github.com/viell-dev/slop-inkline/issues/393)); **Unreleased:**
-  so it does with **Readings and translations** opened while the stroke is held
+  [#393](https://github.com/viell-dev/slop-inkline/issues/393)); so it does with
+  **Readings and translations** opened while the stroke is held
   ([#445](https://github.com/viell-dev/slop-inkline/issues/445)). A unit test
   checks that the drawing moving under a still pointer takes what is drawn on as
   a move there would, with Shift as last known
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
-  **Unreleased:** while zoomed, a scroll bar shows below the drawing area only
-  while the drawing reaches past the view, in a row kept for as long as Zoom is
-  on; it is a scroll bar to assistive technology, named for the drawing area and
-  controlling it, and takes no focus. Dragging its thumb moves the view by as
-  much of the drawing as the thumb moved of its track, a press on its track
-  brings the thumb there, the wheel over it moves along, and the focus stays on
-  the drawing area. In a drag begun with the view moved three views' widths
-  along, off the drawing, the thumb stays under the pointer at each step to the
-  track's other end, and the bar goes once it is let go with the drawing in view
+  While zoomed, a scroll bar shows below the drawing area only while the drawing
+  reaches past the view, in a row kept for as long as Zoom is on; it is a scroll
+  bar to assistive technology, named for the drawing area and controlling it,
+  and takes no focus. Dragging its thumb moves the view by as much of the
+  drawing as the thumb moved of its track, a press on its track brings the thumb
+  there, the wheel over it moves along, and the focus stays on the drawing area.
+  In a drag begun with the view moved three views' widths along, off the
+  drawing, the thumb stays under the pointer at each step to the track's other
+  end, and the bar goes once it is let go with the drawing in view
   ([#490](https://github.com/viell-dev/slop-inkline/issues/490)). While a stroke
   drawn within the drawing leaves the thumb where it is, the bar neither
   measures itself nor changes an attribute, and its thumb goes as far along a
@@ -339,12 +336,12 @@ must keep released files readable and looking the same, as
   same file, with its arithmetic in
   [scroll.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/scroll.test.ts),
   [#477](https://github.com/viell-dev/slop-inkline/issues/477)).
-- **Unreleased:** **Zoom** shows a small symbol drawn at the left of a new
-  drawing whole, in the middle of the zoomed view and as wide as it is in the
-  drawing, where magnified about the middle of the usual view none of it showed,
-  and zooming out keeps it whole in the middle; so it shows a polygon being
-  placed there with nothing else drawn. A drawing wider than the zoomed view,
-  and an empty one, keep the view's middle
+- **Zoom** shows a small symbol drawn at the left of a new drawing whole, in the
+  middle of the zoomed view and as wide as it is in the drawing, where magnified
+  about the middle of the usual view none of it showed, and zooming out keeps it
+  whole in the middle; so it shows a polygon being placed there with nothing
+  else drawn. A drawing wider than the zoomed view, and an empty one, keep the
+  view's middle
   ([zoom.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/zoom.e2e.ts)).
   A unit test checks the rule at its edges: a drawing that reaches just up to an
   edge of the view from inside leaves the view where it is, a sixteenth of a
@@ -370,14 +367,15 @@ must keep released files readable and looking the same, as
   it moves away from the ink, and no edge is softer than the contrast there
   alone would make it
   ([threshold-ramp.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/threshold-ramp.test.ts)).
-  **Unreleased:** a square cropped close, covering four fifths of an opaque
-  picture, starts with the square as the ink, dark on light and light on dark
+  A square cropped close, covering four fifths of an opaque picture, starts with
+  the square as the ink, dark on light and light on dark
   ([make-ink.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/make-ink.e2e.ts)).
   Unit tests pin the start by the edges of the part shown: for the pictures of
   [#535](https://github.com/viell-dev/slop-inkline/issues/535), margins of a
   pixel and wide ones, symbols that reach the edges, and dim screenshots with
   and without a bright label. They also pin the smaller part as the ink where
-  the edges are mixed, and pictures with transparency starting as before
+  the edges are mixed, and pictures with transparency starting by their opaque
+  pixels, not the edges
   ([pixels.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/pixels.test.ts)).
 - Each brush size, drawn with a mouse and measured in the saved symbol, is as
   wide as its size. M is within 15% of the stems of regular text, L lies between
@@ -398,51 +396,50 @@ must keep released files readable and looking the same, as
   unfilled as one step, and that a reopened drawing's grid goes by the shape as
   if unfilled
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
-- **Unreleased:** A polygon's corner, at nine turns from 25° to 165° and with
-  each brush from S to XL, drawn as saving draws it and as the editor shows it
-  enlarged, has every pixel that lies wholly inside its shape fully inked: no
-  seam shows where the parts its line is drawn in meet, beside where its sides'
-  inner edges cross excepted
-  ([#422](https://github.com/viell-dev/slop-inkline/issues/422))
+- A polygon's corner, at nine turns from 25° to 165° and with each brush from S
+  to XL, drawn as saving draws it and as the editor shows it enlarged, has every
+  pixel that lies wholly inside its shape fully inked: no seam shows where the
+  parts its line is drawn in meet, beside where its sides' inner edges cross
+  excepted ([#422](https://github.com/viell-dev/slop-inkline/issues/422))
   ([polygon.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/polygon.e2e.ts)).
   Unit tests pin that the outlines the renderer fills wind round every point as
   often as the pieces the format defines cover it, share no edge, and add no
   corner, on corners on one line too
   ([outline.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/outline.test.ts)).
-- **Unreleased:** A polygon being placed is in the draft as the open shape its
-  corners make, as Save would make it; Esc drops it, and Undo brings it back,
-  kept in the draft again; Clear drops it with the drawing, and one Undo brings
-  back both ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); and
-  the close button leaves it as it is and asks about it as unsaved work, where
-  **Keep drawing** goes back to it
+- A polygon being placed is in the draft as the open shape its corners make, as
+  Save would make it; Esc drops it, and Undo brings it back, kept in the draft
+  again; Clear drops it with the drawing, and one Undo brings back both
+  ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); and the close
+  button leaves it as it is and asks about it as unsaved work, where **Keep
+  drawing** goes back to it
   ([#489](https://github.com/viell-dev/slop-inkline/issues/489)), by its button
   or Esc, and Enter then ends it, as the drawing area has the focus again
   ([#528](https://github.com/viell-dev/slop-inkline/issues/528))
   ([polygon.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/polygon.e2e.ts)).
-- **Unreleased:** A path placed with the mouse and the keys, of corners clicked
-  and smooth points dragged out, on the grid with Shift and off it, is saved as
-  one stroke without a kind through points along its curve no more than a pixel
-  apart, from its first point to its last exactly, and its saved pixels show ink
-  along the curve and none on the straight line between its ends, matching a
-  redraw of its record. While it is placed, the next curve follows the pointer
-  after a drag as after a click, and pointing at the first point shows the
-  filled shape a click there makes; Undo takes back a point and a drag, and a
-  point and a handle's end dragged move the curve. Enter or a click on the last
-  point ends it, and a click on its first point closes it, filled with **Toggle
-  fill**, and it is not ink yet: no curve follows the pointer, its controls
-  stay, and the status line says how to finish it, again at a press beside it,
-  which places and draws nothing. A click on its first or last point then closes
-  or ends nothing, a point dragged moves it, a closed one's too, and Undo takes
-  back the drag and then the ending, back to placing. Placed or waiting, the
-  draft holds it as the stroke it becomes, as adjusted, so that a restart of
-  Obsidian brings it back as ink, and so does turning Inkline off. Esc drops it,
-  once while held down, which leaves the editor open with no question over it,
-  and Undo brings it back as it was, waiting or not; Clear drops it with the
-  drawing, and one Undo brings back both, the path waiting as it was, with its
-  own steps ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); the
-  close button and a click outside the editor leave it as it is and ask about it
-  as unsaved work, where **Keep drawing** goes back to it and says how to finish
-  or drop it, with the focus on the drawing area, so that Enter does as it says
+- A path placed with the mouse and the keys, of corners clicked and smooth
+  points dragged out, on the grid with Shift and off it, is saved as one stroke
+  without a kind through points along its curve no more than a pixel apart, from
+  its first point to its last exactly, and its saved pixels show ink along the
+  curve and none on the straight line between its ends, matching a redraw of its
+  record. While it is placed, the next curve follows the pointer after a drag as
+  after a click, and pointing at the first point shows the filled shape a click
+  there makes; Undo takes back a point and a drag, and a point and a handle's
+  end dragged move the curve. Enter or a click on the last point ends it, and a
+  click on its first point closes it, filled with **Toggle fill**, and it is not
+  ink yet: no curve follows the pointer, its controls stay, and the status line
+  says how to finish it, again at a press beside it, which places and draws
+  nothing. A click on its first or last point then closes or ends nothing, a
+  point dragged moves it, a closed one's too, and Undo takes back the drag and
+  then the ending, back to placing. Placed or waiting, the draft holds it as the
+  stroke it becomes, as adjusted, so that a restart of Obsidian brings it back
+  as ink, and so does turning Inkline off. Esc drops it, once while held down,
+  which leaves the editor open with no question over it, and Undo brings it back
+  as it was, waiting or not; Clear drops it with the drawing, and one Undo
+  brings back both, the path waiting as it was, with its own steps
+  ([#501](https://github.com/viell-dev/slop-inkline/issues/501)); the close
+  button and a click outside the editor leave it as it is and ask about it as
+  unsaved work, where **Keep drawing** goes back to it and says how to finish or
+  drop it, with the focus on the drawing area, so that Enter does as it says
   ([#528](https://github.com/viell-dev/slop-inkline/issues/528)), and **Save**
   makes it ink and saves. Enter again, **Finish path**, another shape, Mod+S,
   and **Next** make it ink, **Next** keeping Path on and a closed path saved
@@ -473,10 +470,10 @@ must keep released files readable and looking the same, as
   and within a pixel of what a save crops to
   ([#159](https://github.com/viell-dev/slop-inkline/issues/159)). A seeded run
   checks this after every frame, through strokes of each shape and tool, flat
-  ends, paths (**Unreleased**), undo, redo, clearing, moving the drawing,
-  saving, restoring, base layers, panning and zooming, on drawings wider than a
-  tile and with strokes across a tile's edge. The preview in text also stays as
-  it is as a stroke starts
+  ends, paths, undo, redo, clearing, moving the drawing, saving, restoring, base
+  layers, panning and zooming, on drawings wider than a tile and with strokes
+  across a tile's edge. The preview in text also stays as it is as a stroke
+  starts
   ([long-drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/long-drawing.e2e.ts)).
 
 - The eraser, drawn freehand along, across, and through a filled ellipse's edge,
@@ -555,17 +552,17 @@ must keep released files readable and looking the same, as
   readings or translations changed while text was typed, and that its base layer
   cannot be read, each only when so
   ([drafts.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/drafts.test.ts)).
-  **Unreleased:** that the strokes may not line up only for a draft that takes
+  The question says that the strokes may not line up only for a draft that takes
   its base layer from the file, and for any other, such as one kept while a save
   wrote the file and offered after a restart, that restoring puts its drawing in
   place of the saved one
   ([drafts.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/drafts.test.ts)
   and
   [drafts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drafts.e2e.ts)).
-  **Unreleased:** a draft whose strokes and own picture the file holds moved
-  sideways by whole pixels, as a save moves them, dropped by the editor and left
-  out of the list of drafts, as is one kept as such a save began, after a
-  restart once that save wrote the file
+  A draft whose strokes and own picture the file holds moved sideways by whole
+  pixels, as a save moves them, dropped by the editor and left out of the list
+  of drafts, as is one kept as such a save began, after a restart once that save
+  wrote the file
   ([drafts.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/drafts.test.ts),
   [recovery.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/recovery.test.ts),
   [drafts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drafts.e2e.ts),
@@ -579,42 +576,42 @@ must keep released files readable and looking the same, as
   ([opening-symbols.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/opening-symbols.e2e.ts)
   and
   [drafts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drafts.e2e.ts)).
-- **Unreleased:** a draft whose symbol's file does not open offered, as the
-  symbol is opened, as a new symbol, whose first save makes a new file beside
-  that one, inserted nowhere, and leaves that file as it is; a draft whose file
-  was deleted listed by **Inkline: Recover drafts**, with a picture of it, and
-  saved at that file's path, which the notes embedding it show again; Not now
-  keeping a draft, and Discard dropping it; the draft of an open editor, and a
-  draft of a later layout, not listed, and the later one left as it is; a
-  symbol's drafts whose file opens listed, and the one chosen of two offered as
-  its symbol opens, the other kept; one whose file goes while the list is open
-  asked about as a new symbol; one whose file a newer Inkline saved listed and
-  kept; a new symbol's draft whose note was deleted, and one whose note is
-  there, listed and saved where new symbols go, inserted nowhere, the note left
-  as it was; the list saying, and staying open, when it has nothing to list; one
-  whose first save made a file written over that file while it holds what that
-  save wrote, kept for that file before the save writes, so that a crash as the
-  write ends leaves a draft that the file offers, and restoring it there makes
-  no second file, and saved beside it, leaving it as it is, once it changed, and
-  followed when it is renamed while the draft is open; the draft opened staying
-  the old symbol's, its file's base layer and fingerprints included, until the
-  first save has made a file, through Inkline's unloading before it and during
-  it, so that restoring it on that file brings the base layer back, through a
-  first save refused because another symbol came to the name typed as it was
-  saved, or cut short, and at each point a crash could stop that save at, as a
-  later load reads it, so that no symbol that came to the name typed offers it,
-  and then kept for the file made as soon as it is made, or for one an earlier
-  save left as soon as a save takes it over; the editor saying, while that save
-  waits for Obsidian, to recover it from the list; a base layer the draft kept
-  itself coming back, and one that cannot be decoded said so, with the strokes,
-  and kept until a save; an editor that overtook the draft as its base layer was
-  read saying so, and its save making a file of its own, leaving the first
-  save's file as it was; the list and the question closing as Inkline unloads,
-  and doing nothing after; a notice in place of the question when another window
-  opened as the symbol was read; pictures no larger than their rows need; and
-  which drafts are listed, a symbol's draft that would bring back nothing its
-  file lacks left out, the draft chosen offered first, the name a new symbol
-  starts with, and what the list, the question, and the name field say
+- A draft whose symbol's file does not open offered, as the symbol is opened, as
+  a new symbol, whose first save makes a new file beside that one, inserted
+  nowhere, and leaves that file as it is; a draft whose file was deleted listed
+  by **Inkline: Recover drafts**, with a picture of it, and saved at that file's
+  path, which the notes embedding it show again; Not now keeping a draft, and
+  Discard dropping it; the draft of an open editor, and a draft of a later
+  layout, not listed, and the later one left as it is; a symbol's drafts whose
+  file opens listed, and the one chosen of two offered as its symbol opens, the
+  other kept; one whose file goes while the list is open asked about as a new
+  symbol; one whose file a newer Inkline saved listed and kept; a new symbol's
+  draft whose note was deleted, and one whose note is there, listed and saved
+  where new symbols go, inserted nowhere, the note left as it was; the list
+  saying, and staying open, when it has nothing to list; one whose first save
+  made a file written over that file while it holds what that save wrote, kept
+  for that file before the save writes, so that a crash as the write ends leaves
+  a draft that the file offers, and restoring it there makes no second file, and
+  saved beside it, leaving it as it is, once it changed, and followed when it is
+  renamed while the draft is open; the draft opened staying the old symbol's,
+  its file's base layer and fingerprints included, until the first save has made
+  a file, through Inkline's unloading before it and during it, so that restoring
+  it on that file brings the base layer back, through a first save refused
+  because another symbol came to the name typed as it was saved, or cut short,
+  and at each point a crash could stop that save at, as a later load reads it,
+  so that no symbol that came to the name typed offers it, and then kept for the
+  file made as soon as it is made, or for one an earlier save left as soon as a
+  save takes it over; the editor saying, while that save waits for Obsidian, to
+  recover it from the list; a base layer the draft kept itself coming back, and
+  one that cannot be decoded said so, with the strokes, and kept until a save;
+  an editor that overtook the draft as its base layer was read saying so, and
+  its save making a file of its own, leaving the first save's file as it was;
+  the list and the question closing as Inkline unloads, and doing nothing after;
+  a notice in place of the question when another window opened as the symbol was
+  read; pictures no larger than their rows need; and which drafts are listed, a
+  symbol's draft that would bring back nothing its file lacks left out, the
+  draft chosen offered first, the name a new symbol starts with, and what the
+  list, the question, and the name field say
   ([draft-recovery.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/draft-recovery.e2e.ts),
   [recovery.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/recovery.test.ts),
   [keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts),
@@ -746,9 +743,9 @@ must keep released files readable and looking the same, as
 - Names and renames: what a file name cannot hold, names a folder already has,
   numbers a note still links to, read as Obsidian resolves links, renames that
   fail, names given elsewhere during saving or hashing, and the reported outcome
-  when an external rename follows a successful native rename. **Unreleased:** a
-  rename refused for a symbol renamed elsewhere while its drawing was written
-  reads no open note first
+  when an external rename follows a successful native rename. A rename refused
+  for a symbol renamed elsewhere while its drawing was written reads no open
+  note first
   ([names.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/names.test.ts),
   [symbol-paths.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/symbol-paths.test.ts),
   [renames.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/renames.test.ts),
@@ -776,13 +773,13 @@ must keep released files readable and looking the same, as
   the embed. A double-click on a picture, on words, beside a symbol on a card,
   or in a callout in Live Preview opens no editor, and once Inkline is off
   nothing answers one, and a symbol opens the image viewer as any picture does.
-  **Unreleased:** a double-click also opens a symbol already selected in Live
-  Preview, and one in Reading view, an embedded note, a hover preview, and a
-  focused card, instead of the card's text. The viewer opens on none: not on a
-  click there, with Shift or Ctrl held too, nor on a click on the selected
-  symbol in Live Preview or on Space, which leave it selected, while a click and
-  Space open it on a photo. Enter still shows the selected symbol's link, and a
-  click with Shift or Ctrl in Live Preview leaves the selection as on a photo
+  A double-click also opens a symbol already selected in Live Preview, and one
+  in Reading view, an embedded note, a hover preview, and a focused card,
+  instead of the card's text. The viewer opens on none: not on a click there,
+  with Shift or Ctrl held too, nor on a click on the selected symbol in Live
+  Preview or on Space, which leave it selected, while a click and Space open it
+  on a photo. Enter still shows the selected symbol's link, and a click with
+  Shift or Ctrl in Live Preview leaves the selection as on a photo
   ([double-click.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/double-click.e2e.ts)).
 - The library lists symbols and their referring notes, filters by name and
   folder, follows file and link changes, and inserts successive symbols without
@@ -826,39 +823,39 @@ must keep released files readable and looking the same, as
 - A symbol deleted, and another file put at its path, through Obsidian while a
   save reads it for the last time, by its file system, as another plugin or a
   sync tool can, or by its vault: Quick edit refuses the save and the new file
-  keeps what it holds, and the editor asks about it. **Unreleased:** so it does
-  when the new file lands as the editor makes the deleted one again, a save
-  whose own write stops part-way as it makes the file again says why, and a
-  folder that lands as it makes the symbol's folder again is saved into. So it
-  does when the new file lands just after the save looks at the disk, as the
-  next thing asked of it, which Obsidian's own create would write over; a new
-  symbol whose file lands at its path just before or just after the look takes
-  the next number, a name typed for it is refused, and a file whose name differs
-  only in letter case, as on Windows and macOS, which the test stands in for by
-  having the disk's look not tell case apart, is named in the editor's message;
-  a folder at the path is called one, and a file the vault has not listed yet is
-  not taken for one listed in another letter case. A deleted symbol whose folder
-  is there again in another letter case is saved in it, and the rest of its
-  folders made there, as the same test stands in for; where the disk tells
-  letter case apart, it keeps a folder of its own. A file of its name already in
-  that folder is the one at its place: written over when it holds what was last
-  saved, and otherwise asked about, where **Keep mine** writes over it and
-  **Reload** takes it in. A save that makes a symbol's file makes it with one
-  create in the vault, leaves no file of its own behind, and saves at once while
-  Inkline's own index reads 300 symbols, or beside 300 reads asked one after
-  another; a unit test shows, in a model of Obsidian's line, that one beside a
-  run of writes leaves a file the run makes at its path before the copy,
-  wherever it comes in the run. A save whose own write stops part-way, as
-  Obsidian's own file system stands in for a full disk, says so: a save that
-  makes the file leaves nothing at its path when the write of its own file
-  stops, and leaves what a copy that stopped part-way left there, taking that
-  part as its own; a save of a symbol whose file is there takes the part as its
-  own; and the next save writes the symbol whole, after a second write that
-  stops part-way too, and after a draft kept then is restored once Inkline
-  starts again. A file that another program puts at the path as the save reads
-  that part stays: the editor asks about it, and a new symbol's next save takes
-  the next number; a unit test shows, in the model of Obsidian's line, that the
-  next save sees another fingerprint than the part's, and writes nothing
+  keeps what it holds, and the editor asks about it. So it does when the new
+  file lands as the editor makes the deleted one again, a save whose own write
+  stops part-way as it makes the file again says why, and a folder that lands as
+  it makes the symbol's folder again is saved into. So it does when the new file
+  lands just after the save looks at the disk, as the next thing asked of it,
+  which Obsidian's own create would write over; a new symbol whose file lands at
+  its path just before or just after the look takes the next number, a name
+  typed for it is refused, and a file whose name differs only in letter case, as
+  on Windows and macOS, which the test stands in for by having the disk's look
+  not tell case apart, is named in the editor's message; a folder at the path is
+  called one, and a file the vault has not listed yet is not taken for one
+  listed in another letter case. A deleted symbol whose folder is there again in
+  another letter case is saved in it, and the rest of its folders made there, as
+  the same test stands in for; where the disk tells letter case apart, it keeps
+  a folder of its own. A file of its name already in that folder is the one at
+  its place: written over when it holds what was last saved, and otherwise asked
+  about, where **Keep mine** writes over it and **Reload** takes it in. A save
+  that makes a symbol's file makes it with one create in the vault, leaves no
+  file of its own behind, and saves at once while Inkline's own index reads 300
+  symbols, or beside 300 reads asked one after another; a unit test shows, in a
+  model of Obsidian's line, that one beside a run of writes leaves a file the
+  run makes at its path before the copy, wherever it comes in the run. A save
+  whose own write stops part-way, as Obsidian's own file system stands in for a
+  full disk, says so: a save that makes the file leaves nothing at its path when
+  the write of its own file stops, and leaves what a copy that stopped part-way
+  left there, taking that part as its own; a save of a symbol whose file is
+  there takes the part as its own; and the next save writes the symbol whole,
+  after a second write that stops part-way too, and after a draft kept then is
+  restored once Inkline starts again. A file that another program puts at the
+  path as the save reads that part stays: the editor asks about it, and a new
+  symbol's next save takes the next number; a unit test shows, in the model of
+  Obsidian's line, that the next save sees another fingerprint than the part's,
+  and writes nothing
   ([#560](https://github.com/viell-dev/slop-inkline/issues/560)). A new symbol
   saved again before Obsidian lists a part its copy left says so and keeps that
   part, which the save after writes whole. A failed copy names the symbol's
@@ -926,11 +923,11 @@ must keep released files readable and looking the same, as
   picture that will not load. A symbol as wide as the editor's surface, or
   wider, shows whole and in proportion, in the text colour and its stored colour
   ([symbol-lists.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-lists.e2e.ts)).
-  **Unreleased:** in each of those lists, at both ends of Symbol size and in
-  20-pixel text, every picture's box is as tall as the note's symbol, to half a
-  pixel, and one and a half times as wide; at the defaults that is 24 pixels
-  tall, and a symbol narrower than the box fills its height (the same file). The
-  list of drafts shows its picture in the same box
+  In each of those lists, at both ends of Symbol size and in 20-pixel text,
+  every picture's box is as tall as the note's symbol, to half a pixel, and one
+  and a half times as wide; at the defaults that is 24 pixels tall, and a symbol
+  narrower than the box fills its height (the same file). The list of drafts
+  shows its picture in the same box
   ([draft-recovery.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/draft-recovery.e2e.ts)).
 - With Obsidian's interface in Hebrew, which mirrors its layout, each of those
   lists puts a narrow symbol's picture right of its name and its ink in the
@@ -971,30 +968,29 @@ must keep released files readable and looking the same, as
   the write or the rename, a notice says what was and was not done. A name
   nobody changed follows renames made elsewhere, one after another, and never
   renames the file back; a name typed stays through them, and a refused name's
-  reason through a change to the file. **Unreleased:** a rename refused for a
-  symbol renamed elsewhere while the readings were written reads no open note
-  first; why the fields are closed shows above a refused name's reason,
-  whichever came first; and a read begun before a save that found the file
-  changed is set aside, so that the row says what the file says now.
-  **Unreleased:** a change that reaches the file during a save that found it
-  changed, other text, the file cut short, or the file deleted, is taken in once
-  the save ends, with the focus on the name when that closes the fields. Quick
-  edit fits the narrowest sidebar with a long name, and the list and Quick edit
-  keep their names for screen readers with no tooltip over their empty space.
-  The row's own Quick edit says that its form is open, and closes it as Cancel
-  does, by click, Enter, or Esc, dropping what was typed and keeping the focus,
-  and only the first click of a double-click opens or closes it. A row closed by
-  Esc during a press on its Quick edit keeps its form until the press ends, and
-  that form saves nothing; the release, a click on the same Quick edit, opens no
-  second form, and nor does another row's Quick edit from the keyboard
-  meanwhile. It is unavailable while Cancel is, during a save. A save left with
-  it renames nothing, shown with Esc while the write waits, or says that the
-  readings are saved, shown with a click while the rename waits; every way of
-  leaving ends in the one handler, so each way and each step is shown once.
-  Shift+Tab from the name reaches it and then the symbol, past Uses, and the
-  row's buttons follow a rename made elsewhere, into another folder. Its symbol
-  shows the file's menu, and its fields do not. What each outcome writes,
-  renames, and says is also unit-tested
+  reason through a change to the file. A rename refused for a symbol renamed
+  elsewhere while the readings were written reads no open note first; why the
+  fields are closed shows above a refused name's reason, whichever came first;
+  and a read begun before a save that found the file changed is set aside, so
+  that the row says what the file says now. A change that reaches the file
+  during a save that found it changed, other text, the file cut short, or the
+  file deleted, is taken in once the save ends, with the focus on the name when
+  that closes the fields. Quick edit fits the narrowest sidebar with a long
+  name, and the list and Quick edit keep their names for screen readers with no
+  tooltip over their empty space. The row's own Quick edit says that its form is
+  open, and closes it as Cancel does, by click, Enter, or Esc, dropping what was
+  typed and keeping the focus, and only the first click of a double-click opens
+  or closes it. A row closed by Esc during a press on its Quick edit keeps its
+  form until the press ends, and that form saves nothing; the release, a click
+  on the same Quick edit, opens no second form, and nor does another row's Quick
+  edit from the keyboard meanwhile. It is unavailable while Cancel is, during a
+  save. A save left with it renames nothing, shown with Esc while the write
+  waits, or says that the readings are saved, shown with a click while the
+  rename waits; every way of leaving ends in the one handler, so each way and
+  each step is shown once. Shift+Tab from the name reaches it and then the
+  symbol, past Uses, and the row's buttons follow a rename made elsewhere, into
+  another folder. Its symbol shows the file's menu, and its fields do not. What
+  each outcome writes, renames, and says is also unit-tested
   ([library-quick-edit.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-quick-edit.e2e.ts),
   [library-renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-renaming.e2e.ts)
   for a name alone,
@@ -1013,15 +1009,15 @@ must keep released files readable and looking the same, as
   meanwhile. Quick edit's fields open fitting what they hold, grow a line at a
   time from two lines to eight and shrink back, fit a line that wraps, and keep
   a height they are dragged to, by `field-sizing` on Obsidian 1.15.1 and by
-  script on installer 1.5.8, to the same heights. **Unreleased:** in a library
-  moved to a popout window, and from there to another, a field made narrower
-  grows to fit its text as that window draws, with nothing asking the main
-  window to draw ([#503](https://github.com/viell-dev/slop-inkline/issues/503)).
-  A row in Quick edit keeps its symbol, Uses and Quick edit where they were, and
-  the form takes the place of what shows under them, 4 px below the buttons and
-  12 px above the next row, across the row, with the name's field as wide as the
-  others; the row's Uses waits with the others', its Quick edit shows pressed,
-  with Obsidian's focus ring when the keyboard reaches it, and its symbol still
+  script on installer 1.5.8, to the same heights. In a library moved to a popout
+  window, and from there to another, a field made narrower grows to fit its text
+  as that window draws, with nothing asking the main window to draw
+  ([#503](https://github.com/viell-dev/slop-inkline/issues/503)). A row in Quick
+  edit keeps its symbol, Uses and Quick edit where they were, and the form takes
+  the place of what shows under them, 4 px below the buttons and 12 px above the
+  next row, across the row, with the name's field as wide as the others; the
+  row's Uses waits with the others', its Quick edit shows pressed, with
+  Obsidian's focus ring when the keyboard reaches it, and its symbol still
   inserts
   ([library-look.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-look.e2e.ts)
   and
@@ -1055,10 +1051,10 @@ must keep released files readable and looking the same, as
   Which buttons are pressed and which are off, for every state of the editor
   they show, is pinned in
   [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts).
-- **Unreleased:** After Esc in the name field, or in the readings or
-  translations, **Keep drawing**, by its button or Esc, gives the focus to the
-  drawing area, so that the single keys choose tools rather than type in the
-  field ([#528](https://github.com/viell-dev/slop-inkline/issues/528))
+- After Esc in the name field, or in the readings or translations, **Keep
+  drawing**, by its button or Esc, gives the focus to the drawing area, so that
+  the single keys choose tools rather than type in the field
+  ([#528](https://github.com/viell-dev/slop-inkline/issues/528))
   ([shortcuts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/shortcuts.e2e.ts)).
 - This site lists every command and every button's key as the code has them
   ([docs.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/docs.test.ts)).
@@ -1187,11 +1183,11 @@ the individual pull requests hold the inputs, results, and review discussion.
 - Physical printer output is not checked. Native PDF export is covered on Linux
   with default and explicitly sized embeds of one symbol, and one wider than the
   page; long notes containing many different symbols are not covered by that
-  fixture. **Unreleased:** a note of 128 symbols of eight files is covered for
-  when Obsidian prints and what each symbol prints from, and three of them in
-  the printed page. Lines along symbols' boxes are measured in Poppler's raster
-  at 110 dots per inch only, in Obsidian's default theme; other viewers, and
-  themes with print styles of their own, are not checked.
+  fixture. A note of 128 symbols of eight files is covered for when Obsidian
+  prints and what each symbol prints from, and three of them in the printed
+  page. Lines along symbols' boxes are measured in Poppler's raster at 110 dots
+  per inch only, in Obsidian's default theme; other viewers, and themes with
+  print styles of their own, are not checked.
 - CI's runners have the DejaVu fonts, and the Docker image DejaVu and Noto; a
   theme's own font is checked through the guides' measurement, not by eye.
 - The release workflow checks the install ZIP's exact layout and bytes, extracts

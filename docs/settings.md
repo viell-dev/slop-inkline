@@ -17,9 +17,9 @@ Size and colour apply at once to existing symbols in open notes, including
 Reading view, Live Preview, and popout windows. At 100%, symbols are 1.5 times
 the text's size, the usual line height. A size written in an embed, as in
 `![[tower.ink.png|24]]`, stays as written. These settings change how symbols
-show, leaving the PNG files and their strokes as they are. **Unreleased:** the
-lists of symbols, such as the insert trigger's and the library, show each symbol
-at the size the note's text and Symbol size give it, as
+show, leaving the PNG files and their strokes as they are. The lists of symbols,
+such as the insert trigger's and the library, show each symbol at the size the
+note's text and Symbol size give it, as
 [Insert a symbol you have](./notes.md#insert-a-symbol-you-have) says.
 
 A larger Symbol size, such as 150% or 200%, shows finer detail. At 100%, brush S

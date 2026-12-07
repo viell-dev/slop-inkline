@@ -176,9 +176,9 @@ show that it works, not that it is safe to use, and BRAT does not check
 
 **latest** always takes the highest version number, whether or not GitHub marks
 that release as a pre-release: BRAT has no setting to leave pre-releases out. So
-once a pre-release such as `1.1.0` is published, **latest** moves to it, and to
-every pre-release after it. To stay on public releases, choose a public version,
-such as `1.0.0`, and change it yourself when the next one comes out.
+once the next pre-release is published, **latest** moves to it, and to every
+pre-release after it. To stay on public releases, choose a public version, such
+as `1.0.0`, and change it yourself when the next one comes out.
 
 With **latest**, BRAT looks for a new version about a minute after Obsidian
 starts, unless you turn off **Auto-update plugins at startup** in its settings,
@@ -210,9 +210,10 @@ release keeps its ZIP and loose files, and BRAT remains an optional way to
 follow them.
 
 Obsidian offers the newest public release only when it is higher than the
-version installed: someone on a 0.9 pre-release, or on an earlier public
-release, is offered it. Someone on a later pre-release, such as `1.1.0`, stays
-on it until a public release is higher, such as `1.2.0`.
+version installed: someone on a 0.9 or 1.1 pre-release, or on an earlier public
+release, is offered it. Someone on a later pre-release, such as `1.3.0` while
+`1.2.0` is the newest public release, stays on it until a public release is
+higher, such as `1.4.0`.
 
 ## Turn off or remove
 

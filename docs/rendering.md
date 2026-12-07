@@ -66,14 +66,14 @@ gets the old one's.
   on an image embed there is hidden, as it is larger than a symbol at text size,
   and so are the buttons it shows on an image 80 pixels or wider, Zoom in and
   Edit this block. What Obsidian does with a selected image stays, but for a
-  double-click: a later, separate click on the selected image opens its image
-  viewer, where Obsidian has one, as it does since 1.13.2, and `+`, `-`, and `0`
-  resize it, while a double-click opens the symbol in Inkline's editor instead,
-  as [Edit a symbol](./notes.md#edit-a-symbol) says. **Unreleased:** neither a
-  click on the selected symbol nor Space opens the viewer, nor does a click on a
-  symbol in rendered text, as in Reading view: a symbol is read at the size of
-  the text around it. A drag that starts on a symbol is Obsidian's drag of an
-  image, which puts a copy of its embed where it ends.
+  double-click and the image viewer: `+`, `-`, and `0` resize it, while a
+  double-click opens the symbol in Inkline's editor instead, as
+  [Edit a symbol](./notes.md#edit-a-symbol) says. Obsidian, since 1.13.2, opens
+  its image viewer on a later, separate click on a selected image, or on Space;
+  on a symbol neither does, nor does a click on a symbol in rendered text, as in
+  Reading view: a symbol is read at the size of the text around it. A drag that
+  starts on a symbol is Obsidian's drag of an image, which puts a copy of its
+  embed where it ends.
 - The attribute `aria-label` with a name, which screen readers read as the
   image's name and Obsidian shows as a tooltip, above the image, once the
   pointer is on it: the text the embed's author wrote for the image, as a wiki
@@ -169,15 +169,14 @@ and background are removed and the image's own pixels show in the same layout.
 
 ## Symbols in a PDF
 
-**Unreleased.** With text colour on, a symbol in Obsidian's PDF export window
-prints from a copy of its own pixels in the colour its text prints in, rather
-than through its mask. Chromium writes a CSS mask into a PDF as a fill drawn
-twice, the first time through a soft mask that adds nothing, and PDF viewers
-that anti-alias the two draws apart can leave a faint line, a pixel wide, along
-the symbol's box at some zoom levels
-([#255](https://github.com/viell-dev/slop-inkline/issues/255)). A symbol in its
-stored colour is an image with its own alpha, drawn once, and shows none; the
-copy prints the same way.
+With text colour on, a symbol in Obsidian's PDF export window prints from a copy
+of its own pixels in the colour its text prints in, rather than through its
+mask. Chromium writes a CSS mask into a PDF as a fill drawn twice, the first
+time through a soft mask that adds nothing, and PDF viewers that anti-alias the
+two draws apart can leave a faint line, a pixel wide, along the symbol's box at
+some zoom levels ([#255](https://github.com/viell-dev/slop-inkline/issues/255)).
+A symbol in its stored colour is an image with its own alpha, drawn once, and
+shows none; the copy prints the same way.
 
 - In the export window, Inkline's Markdown post-processor returns a promise for
   the symbols in what Obsidian gives it: the note's text, and each section of a
@@ -202,7 +201,7 @@ copy prints the same way.
   painting it until the copy has loaded, and only then does it get the class
   `inkline-print-copy`, which shows its pixels as text colour off does. A symbol
   whose copy cannot be made, as from a file that cannot be read or decoded, or
-  is not ready in time, keeps its mask and prints as before. So does one whose
+  is not ready in time, keeps its mask and prints through it. So does one whose
   file says which way up it shows, in an `eXIf` chunk, which Inkline never
   writes: Chromium 150 turns its image and mask to match, and a copy would not.
 - When the window closes, each image gets its own address back and loses the
