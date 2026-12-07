@@ -579,8 +579,9 @@ until the release exists. The wait is CI on the merge commit, about 10 minutes,
 and the Release workflow, about 2:
 
 1. Finish the review, check that the Directory checks workflow passed on the
-   pull request's head, and rehearse the version there, as
-   [above](#prepare-without-publishing), before merging.
+   pull request's head with no warning left unanswered, as
+   [The community directory](#the-community-directory) says, and rehearse the
+   version there, as [above](#prepare-without-publishing), before merging.
 2. Merge nothing else until the release is out: each merge makes a new commit
    that needs its own CI.
 3. Run the publish command as soon as the merge commit's checks pass.
@@ -822,17 +823,26 @@ used. [listing/](listing/README.md) holds what the listing form asks for, and
 the steps above keep a pre-release's version off `main`.
 
 The dashboard's automated review runs on public releases and can take a plugin
-out of search. `npm run lint` holds as errors every rule the review's newest
-layer does, in required CI. The Directory checks workflow runs Obsidian's own
-action on every pull request, adding checks of the manifest, the README, the
-styles, and the bundle. It is not a required check, so that a new rule of
-Obsidian's stops no unrelated work, but a failure there needs fixing before a
-public release.
+out of search. In required CI, `npm run lint` holds as errors the rules of
+`eslint-plugin-obsidianmd`'s recommended configuration, at the version
+`package.json` pins; the review's copies of them can catch more, as below. The
+Directory checks workflow runs Obsidian's own action on every pull request,
+adding checks of the manifest, the README, the styles, and the bundle. It is not
+a required check, so that a new rule of Obsidian's stops no unrelated work, but
+a failure there needs fixing before a public release.
+
+A warning there fails nothing, but the review gives the same warnings, and the
+directory shows them to everyone. So a public release answers each new one
+first, by a fix or by a comment at the code it names, as `styles.css` explains
+the `:has()` selectors it keeps. The action's copy of a rule can differ from the
+one `npm run lint` runs: for `1.2.0`, it warned of `globalThis` in a type, which
+`npm run lint` passes, and the review gave that warning too
+([#580](https://github.com/viell-dev/slop-inkline/issues/580)).
 
 The review also rebuilds the plugin and compares the result with the release,
 which no public check reproduces. It reproduced `main.js` byte for byte for
-`1.0.0` ([#308](https://github.com/viell-dev/slop-inkline/issues/308)) and
-`1.0.2`, so building to `dist/` suits it. The **Scorecard** tab of
+`1.0.0` ([#308](https://github.com/viell-dev/slop-inkline/issues/308)), `1.0.2`,
+and `1.2.0`, so building to `dist/` suits it. The **Scorecard** tab of
 [Inkline's page](https://community.obsidian.md/plugins/inkline) shows everyone
 what the review found in the release the directory lists. The owner's dashboard
 also keeps earlier reviews and previews; on 2026-11-22 it listed reviews of

@@ -9,6 +9,6 @@
  * Another window's observer reports only as that window draws, so a popout's
  * editor followed its own sizes late, or not at all (#498).
  */
-export function ownWindow(node: Node): Window & typeof globalThis {
+export function ownWindow(node: Node): typeof window {
   return node.doc.defaultView ?? window;
 }
