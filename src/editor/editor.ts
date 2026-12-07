@@ -166,6 +166,17 @@ export interface EditorOptions extends KeepingOptions {
  * the editor, loads it as the frame opens and unloads it as the frame closes,
  * and sends it the frame's own ways of closing ({@link InkEditor.close}) and
  * Esc ({@link InkEditor.escape}).
+ *
+ * Unloading the editor does not end it: only closing or retiring it does. So
+ * a frame unloads it only once it has ended, as when the frame's own
+ * {@link close} runs after {@link InkEditor.close} and the question it asks,
+ * or after {@link InkEditor.dispose} has retired it. Otherwise what resumes
+ * after waiting carries on as though the editor were still open: a draft's
+ * base layer still being decoded as the editor opened, for one, could then
+ * ask to restore that draft with the editor gone. A modal keeps to this, as
+ * its every way of closing goes through the editor. A page, such as a tab,
+ * must too: as its tab closes, it closes or retires the editor, whichever
+ * the page chooses, before the page's own unloading unloads it.
  */
 export interface EditorFrame {
   /** The frame's outermost element, which holds the editor's parts. */
@@ -174,7 +185,14 @@ export interface EditorFrame {
   readonly titleEl: HTMLElement;
   /** Where the rest of the editor goes, which it empties as it unloads. */
   readonly contentEl: HTMLElement;
-  /** Where the editor's keys go, which hold while the frame has the keys. */
+  /**
+   * Where the editor's keys go, which hold while the frame has the keys. The
+   * editor adds its keys as it loads and does not take them out as it
+   * unloads, as a modal's scope goes with the modal. So a scope serves one
+   * load of one editor: a frame whose scope outlives that, as a page's would
+   * if it loaded an editor again, gives each load a scope of its own, or else
+   * the editor has to take its keys out as it unloads.
+   */
   readonly scope: Scope;
   /**
    * Whether nothing is open over the editor, such as one of its questions, a
@@ -201,7 +219,9 @@ export interface EditorFrame {
  * parts there, and unloads as it closes, when the editor lets go of them, its
  * questions, and the draft it holds. Asked to close, by the frame or by Esc,
  * it asks first about unsaved work, and closes the frame itself once that is
- * saved or discarded.
+ * saved or discarded. Unloading lets go of it without ending it, so the
+ * frame ends it first, by closing or retiring it, and gives it its keys for
+ * one load only, as {@link EditorFrame} says.
  */
 export class InkEditor extends Component {
   readonly #app: App;
@@ -628,9 +648,18 @@ export class InkEditor extends Component {
 
   /**
    * Lets go of the editor's parts, its questions, and the draft it holds,
-   * and empties its place in the frame; the frame unloads it as it closes.
-   * The vault's reports and pastes, which it registered, have stopped by
-   * then, as a component's do.
+   * and empties its place in the frame; the frame unloads it as it closes,
+   * once the editor has ended ({@link EditorFrame}). The vault's reports and
+   * pastes, which it registered, have stopped by then, as a component's do.
+   *
+   * That order is Obsidian's, which its typings do not promise: Obsidian
+   * 1.13.4 and 1.15.1 unload a component's children, then remove what it
+   * registered, then call this, all in one call. The editor has no children,
+   * and nothing this does sets off a vault report or a paste, so this would
+   * be as safe with that order reversed within the one call. If Obsidian
+   * comes to remove what was registered only after the unload returns,
+   * remove the vault's reports and the paste listener here, before letting
+   * go of the parts they reach.
    */
   override onunload(): void {
     // A choice of symbol to copy goes with the editor that asked for it.
