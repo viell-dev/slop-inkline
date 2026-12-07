@@ -72,13 +72,14 @@ it and is refused, so a fix for the public line is the next public release,
 
 From `1.2`, each public release series also has a branch, `release/<series>`,
 made from the tag of its first public release, which its guide is built from, as
-[Documentation](#documentation) says. That branch is where a fix to the latest
-public release is to be released while `main` holds a pre-release line, as a
-`1.2.1` from `release/1.2` during `1.3.x`, holding none of `main`'s changes. The
-Release workflow, the version order above, and the metadata on `main` that
-Obsidian reads do not allow that yet, and
-[#593](https://github.com/viell-dev/slop-inkline/issues/593) records what it
-needs. Until it is built, releases come from `main` alone.
+[Documentation](#documentation) says. A later public release of the series,
+published from `main`, as `1.2.1` before `1.3.0` is published, is merged into
+that branch afterwards, which is a step of its release. Publishing a fix from
+the series branch itself, as a `1.2.1` from `release/1.2` during `1.3.x`,
+holding none of `main`'s changes, is not possible yet: the Release workflow, the
+version order above, and the metadata on `main` that Obsidian reads do not allow
+it, and [#593](https://github.com/viell-dev/slop-inkline/issues/593) records
+what it needs. Until it is built, every release is published from `main`.
 
 Every release, public or pre-release, is a GitHub release with the install ZIP
 and the loose files: Obsidian's own installer and BRAT download `main.js`,
@@ -772,26 +773,49 @@ release series branch, `main`'s under `/next/`, and each earlier series' from
 the published releases, so a pre-release changes nothing there: `/next/` already
 describes `main`, and deploys on every merge.
 
-A public release that starts a new series, as `1.4.0`, gets its series branch
-once it is published and verified. Until then, the Pages workflow refuses to
-deploy, and names the branch it needs. Make the branch from the release's tag,
-and run the workflow:
+Once a public release is published and verified, its series branch gets it,
+before the [archive copies](#archive-copies) are asked for. Until then, the
+Pages workflow refuses to deploy any version, `/next/` included, and names the
+branch and the release it needs.
 
-```sh
-git fetch --tags origin
-git push origin "refs/tags/1.4.0^{commit}:refs/heads/release/1.4"
-gh workflow run pages.yml --ref main
-```
+- **A release that starts a new series,** as `1.4.0`, gets its series branch,
+  made from the release's tag. Then run the workflow:
 
-The ruleset for `release/` branches does not stop a push that creates one, so
-make each only from its series' first public tag, as above. From then on, the
-new release's guide is at the site's root, and the previous series' moves under
-its own path. A fix released within a series, once
-[#593](https://github.com/viell-dev/slop-inkline/issues/593) makes that
-possible, is prepared on that series' branch, and so is its guide.
+  ```sh
+  git fetch --tags origin
+  git push origin "refs/tags/1.4.0^{commit}:refs/heads/release/1.4"
+  gh workflow run pages.yml --ref main
+  ```
 
-The workflow reads every deployed page back. It waits while the latest series'
-branch names a release that is prepared but not published yet.
+  The ruleset for `release/` branches does not stop a push that creates one, so
+  make each only from its series' first public tag, as above. From then on, the
+  new release's guide is at the site's root, and the previous series' moves
+  under its own path.
+
+- **A later release of a series,** as `1.2.1` published from `main` before
+  `1.3.0`, is merged into its series branch by a pull request from a branch at
+  the release's commit:
+
+  ```sh
+  git fetch --tags origin
+  git push origin "refs/tags/1.2.1^{commit}:refs/heads/guide-1.2.1"
+  gh pr create --base release/1.2 --head guide-1.2.1 \
+    --title "Bring release/1.2 to 1.2.1" --body "The guide to 1.2.1."
+  ```
+
+  The merge keeps the corrections the series branch has had. If one conflicts
+  with the release, merge `origin/release/1.2` into `guide-1.2.1`, and resolve
+  it there, keeping the correction unless the release has replaced that text
+  itself. Merge once CI passes, as for `main`. CI then runs on the series
+  branch, and the Pages workflow after it, so the release's guide goes to the
+  site's root.
+
+Corrections to a guide after its release go to its branch by pull requests of
+their own, as [CONTRIBUTING.md](CONTRIBUTING.md#documentation) says.
+
+The workflow reads every deployed page back. It waits, rather than fails, while
+the latest series' branch names a release that is prepared but not published
+yet.
 
 ## Archive copies
 

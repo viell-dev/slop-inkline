@@ -11,7 +11,8 @@ name: Pages
 # the rulesets protect alike. No job may push, tag, or publish a release.
 #
 # It runs on every push to main; when CI passes after a push to a release
-# series branch, so that a correction merged there deploys; and on request,
+# series branch, so that a correction, or a later release of the series,
+# merged there deploys; and on request,
 # with `gh workflow run pages.yml --ref main`. CI builds the site of every pull
 # request, in `npm run check`.
 

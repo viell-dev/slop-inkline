@@ -480,10 +480,22 @@ versions of the BRAT recipe above.
 
 Each branch's guide describes that branch's code. A change that users can see
 updates the guide on `main` in the same pull request; it shows under `/next/`
-once merged, and at the site's root once a public release ships it. A correction
-to the latest public release's guide goes in a pull request to its series
-branch, protected as `main` is, and deploys once CI passes there after the
-merge; if `main`'s guide says the same, correct it there too.
+once merged, and at the site's root once a public release ships it.
+
+Every version's guide can still be corrected after its release, with no new
+release and no moved tag. A correction, such as replacing a screenshot that
+shows something it should not, goes in a pull request to the branch that version
+is built from: `main` for `/next/`, and the series branch, protected as `main`
+is, for the site's root or an earlier release's path, as `release/1.2` for 1.2:
+
+```sh
+git switch --create <task-branch> origin/release/1.2
+gh pr create --base release/1.2
+```
+
+The guide redeploys once CI passes on that branch after the merge. Correct every
+other version whose guide has the same text or picture, each on its own branch.
+Replacing a file changes the live site, not Git history or archive copies.
 
 The Pages workflow tells each build where it goes and what it describes, with
 `DOCS_PATH`, `DOCS_VERSION`, `DOCS_BRANCH`, and `DOCS_COMMIT`. To build a

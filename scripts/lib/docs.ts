@@ -169,7 +169,9 @@ export function guidedSeries(releases: readonly DocsRelease[]): GuidedSeries[] {
 /**
  * Why a series branch's manifest.json names `named` rather than `newest`, its
  * series' newest public release, as a refusal; or, for the newest series, a
- * wait while the release it names is prepared and not published yet.
+ * wait while the release it names is prepared and not published yet. A branch
+ * that names an earlier release of its own series is a release step not done
+ * yet, so its refusal says how to do it.
  */
 function manifestMismatch(
   request: SiteRequest,
@@ -184,6 +186,18 @@ function manifestMismatch(
     return {
       deploy: false,
       reason: `${branch}'s manifest.json names ${named}, which is published as a pre-release; correct the release's flag on GitHub, or the manifest.`,
+      error: true,
+    };
+  }
+  if (
+    named !== undefined &&
+    published !== undefined &&
+    seriesOf(named) === series &&
+    compareSemver(named, newest) < 0
+  ) {
+    return {
+      deploy: false,
+      reason: `${branch}'s manifest.json names ${named}, but ${newest} is published. Merge ${newest} into ${branch} by a pull request, as RELEASING.md's Documentation says.`,
       error: true,
     };
   }

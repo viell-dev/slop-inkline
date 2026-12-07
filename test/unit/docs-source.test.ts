@@ -136,6 +136,28 @@ describe("siteSource", () => {
     });
   });
 
+  it.each([
+    ["the latest series'", ["1.2.1"], {}],
+    [
+      "an earlier series'",
+      ["1.4.0", "1.2.1"],
+      { "release/1.4": head("c", "1.4.0") },
+    ],
+  ] as const)(
+    "refuses %s branch until a later release of its series is merged into it, and says how",
+    (_case, newer, other) => {
+      const source = siteSource({
+        ...request,
+        releases: [...newer, ...published.map(({ tag }) => tag)].map(release),
+        branches: branches({ ...other, "release/1.2": head("b", "1.2.0") }),
+      });
+      expect(source).toMatchObject({ deploy: false, error: true });
+      expect(source.deploy ? "" : source.reason).toContain(
+        "Merge 1.2.1 into release/1.2 by a pull request",
+      );
+    },
+  );
+
   it("waits while the root's branch prepares a release that is not published", () => {
     const source = siteSource({
       ...request,
@@ -212,6 +234,61 @@ describe("siteSource", () => {
         ],
       }),
     ).toMatchObject({ deploy: true, guides: [{ version: "1.2.0" }, {}] });
+  });
+
+  // A correction, such as a replaced picture, merges to the branch a guide is
+  // built from, and changes no version. The run after it builds that guide
+  // from the branch's new head, and the others as they were.
+  describe("after a correction merges", () => {
+    const corrected = "d".repeat(40);
+    const before = {
+      ...request,
+      releases: ["1.4.0", ...published.map(({ tag }) => tag)].map(release),
+      branches: branches({
+        "release/1.4": head("c", "1.4.0"),
+        "release/1.2": head("b", "1.2.0"),
+      }),
+    } satisfies SiteRequest;
+    const commits = (source: ReturnType<typeof siteSource>) =>
+      Object.fromEntries(
+        source.deploy
+          ? source.guides.map(({ path, commit }) => [path, commit])
+          : [],
+      );
+
+    it.each([
+      [
+        "the latest release's guide, at the root",
+        "",
+        {
+          branches: new Map([
+            ...before.branches,
+            ["release/1.4", head("d", "1.4.0")],
+          ]),
+        },
+      ],
+      [
+        "an earlier release's guide",
+        "1.2/",
+        {
+          branches: new Map([
+            ...before.branches,
+            ["release/1.2", head("d", "1.2.0")],
+          ]),
+        },
+      ],
+      ["the development version's guide", "next/", { commit: corrected }],
+    ] as const)(
+      "redeploys %s from its branch's new head",
+      (_case, path, change) => {
+        const after = siteSource({ ...before, ...change });
+        expect(after.deploy).toBe(true);
+        expect(commits(after)).toEqual({
+          ...commits(siteSource(before)),
+          [path]: corrected,
+        });
+      },
+    );
   });
 
   it.each([
