@@ -182,15 +182,13 @@ width. A symbol wider than the column shows whole, at a smaller size. In a
 right-to-left interface, which Obsidian mirrors, the column is at the right of
 the name, and each picture starts at the column's right.
 
-**Unreleased:** the pictures are larger, so that a small mark that tells two
-symbols apart shows in a list. Each list, the list of drafts too, shows a symbol
-in a square 48 pixels on a side, twice as tall as a symbol in Obsidian's default
-16-pixel text. The square grows and shrinks with Obsidian's zoom, but not with
-**Font size** or **Symbol size**, which size symbols in notes. A symbol wider
-than it is tall shows a little smaller, to fit. The insert trigger's list shows
-four rows at a time without scrolling. In the library, a name has a little less
-room beside its picture, so a shorter one wraps onto its second line, which
-still fits beside the picture.
+**Unreleased:** each list, the list of drafts too, shows a symbol as tall as a
+note does: a line of the note's text, 1.5 times Obsidian's **Font size**, times
+**Symbol size**, so 24 pixels at the defaults. The insert trigger's list showed
+it a little smaller, from the size of the interface's text, and the library
+showed it 26 pixels tall whatever the Symbol size. The column is one and a half
+times as wide as the symbol is tall, so a symbol up to that wide shows at its
+size in notes.
 
 ## Edit a symbol
 
