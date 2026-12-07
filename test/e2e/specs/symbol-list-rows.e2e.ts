@@ -568,6 +568,12 @@ describe("The rows of the lists that insert a symbol", function () {
 
   it("keep their rows in order at Symbol size 400%", async function () {
     await useScale(largest);
+    // A marker to open each list at, as opening one removes its marker.
+    await browser.executeObsidian(async ({ app }) => {
+      const note = app.vault.getFileByPath("List.md");
+      if (note === null) throw new Error("no List.md");
+      await app.vault.modify(note, "The door reads HERE, and HERE.\n");
+    });
     for (const list of [insertExisting, triggerList]) {
       await list.open();
       await waitForRows(list.rows, symbols.length);

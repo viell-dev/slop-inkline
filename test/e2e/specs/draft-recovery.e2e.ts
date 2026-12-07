@@ -590,7 +590,7 @@ describe("Draft recovery", function () {
     await saveScreenshot("draft-recovery-list");
     expect(rows).toHaveLength(1);
     expect(rows[0]?.text).toMatch(
-      /^towerRunesTop folderKept .+\. Its file was deleted or moved: opens its unsaved changes as a new symbol\.$/,
+      /^towerRunesKept .+\. Its file was deleted or moved: opens its unsaved changes as a new symbol\.$/,
     );
     // A picture of the two strokes, as the first save would draw them, as
     // tall as a note's line of Obsidian's default 16-pixel text and as wide
@@ -675,7 +675,7 @@ describe("Draft recovery", function () {
     const rows = await listedRows();
     await saveScreenshot("draft-recovery-list-opens");
     const opens =
-      /^towerRunesTop folderKept .+\. Opens the symbol, to restore its unsaved changes\.$/;
+      /^towerRunesKept .+\. Opens the symbol, to restore its unsaved changes\.$/;
     expect(rows).toHaveLength(2);
     expect(rows[0]?.text).toMatch(opens);
     expect(rows[1]?.text).toMatch(opens);
