@@ -9,6 +9,30 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.1.4 - 2026-12-07
+
+This is the fifth pre-release of the 1.1 line, and the first release candidate
+of 1.2.0, the next public release: the build intended to become 1.2.0. It
+answers the owner's look at 1.1.3
+([#571](https://github.com/viell-dev/slop-inkline/issues/571)): every list of
+symbols now shows a symbol at the size it has in notes, following **Font size**
+and **Symbol size**, rather than in a 48-pixel square. The owner is asked to
+look at that in
+[the test request](https://github.com/viell-dev/slop-inkline/issues/576), which
+1.2.0 waits for.
+
+Obsidian does not offer pre-releases: it goes on offering 1.0.2 from the
+community plugins. To try 1.1.4, install `inkline-1.1.4.zip` from this release's
+assets by hand, or choose version `1.1.4` in BRAT, as
+[the install guide](https://viell-dev.github.io/slop-inkline/install) says.
+Where Inkline is installed already, copy only `main.js`, `manifest.json`, and
+`styles.css` into its folder, and keep `data.json`, which holds your settings.
+BRAT's **latest** choice moves to 1.1.4 by itself. To go back, install 1.1.3 or
+1.0.2 the same way.
+
+The file format is unchanged: a symbol saved with 1.1.4 opens in 1.0.0 to 1.1.3,
+and drafts keep the layout that every release from 0.9.2 on uses.
+
 ### Changed
 
 - The insert trigger's list, **Inkline: Insert existing symbol**, **Copy from**,

@@ -291,8 +291,12 @@ is `1.0.0`'s goal above, with what the `1.1.x` pre-releases add:
   symbol's file is gone or does not open
   ([#298](https://github.com/viell-dev/slop-inkline/issues/298),
   [#390](https://github.com/viell-dev/slop-inkline/issues/390));
-- larger pictures in the symbol lists, so that look-alike symbols can be told
-  apart ([#539](https://github.com/viell-dev/slop-inkline/issues/539));
+- symbols in the lists of them at the size they have in notes
+  ([#539](https://github.com/viell-dev/slop-inkline/issues/539),
+  [#573](https://github.com/viell-dev/slop-inkline/issues/573)): the owner added
+  #539 as making those sizes agree, and their answer on
+  [#571](https://github.com/viell-dev/slop-inkline/issues/571) replaced the
+  larger, fixed size it first gave them;
 - the fixes the line's changelog records.
 
 Its formats, platforms, and what stays out are `1.0.0`'s: version 1 of the
@@ -303,15 +307,17 @@ the same, and a symbol `1.2.0` saves opens in `1.0.x`.
 
 - **Beta:** the goal is agreed and its features are complete. `1.1.3` is the
   first beta.
-- **rc:** the owner's look at #539 in a pre-release, which
-  [#571](https://github.com/viell-dev/slop-inkline/issues/571) asks for, is
+- **rc:** the owner's look at #539 in a pre-release, which #571 asks for, is
   handled, and no known defect blocks ordinary use. The owner's report on
   `1.1.2` in [#483](https://github.com/viell-dev/slop-inkline/issues/483) is the
-  human test of what the line changed up to `1.1.2`.
+  human test of what the line changed up to `1.1.2`. `1.1.4` is the first rc: it
+  carries #573, which answers #571.
 - **Stable:** no known defect blocks ordinary use, and the release review
   passes. The owner gave their word for `1.2.0` in #453: the agents may publish
   it once it is ready, without asking again, and no pass on the rc is asked for
-  unless the rc changes something a person would see.
+  unless the rc changes something a person would see. `1.1.4` changes the lists'
+  sizes again, so [#576](https://github.com/viell-dev/slop-inkline/issues/576)
+  asks for the owner's look at it.
 
 ## Where a version is recorded
 
