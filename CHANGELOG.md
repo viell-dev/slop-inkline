@@ -11,18 +11,21 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## 1.2.0 - 2026-12-07
 
-This is Inkline's second public release, and the first since 1.0.2. It is 1.1.4,
-the last release candidate, unchanged, and brings what the pre-releases 1.1.0 to
-1.1.4 changed to everyone on the public releases. The lists below give the main
-changes, and the sections of 1.1.0 to 1.1.4 give every one.
+This is the first public release since 1.0.2, and the first of a new minor
+version since 1.0.0. It is 1.1.4, the last release candidate, unchanged, and
+brings what the pre-releases 1.1.0 to 1.1.4 changed to everyone on the public
+releases. The lists below give the main changes, and the sections of 1.1.0 to
+1.1.4 give every one.
 
 **To update,** let Obsidian update Inkline under **Settings → Community
-plugins**, or install `inkline-1.2.0.zip` from this release's assets: extract it
-outside your vault, and copy only `main.js`, `manifest.json`, and `styles.css`
-into Inkline's folder in your vault's `.obsidian/plugins/` directory, keeping
-`data.json`, which holds your settings, as
-[the install guide](https://viell-dev.github.io/slop-inkline/install#update)
-says.
+plugins**. Or update by hand with `inkline-1.2.0.zip` from this release's
+assets, as
+[the install guide's Update](https://viell-dev.github.io/slop-inkline/install#update)
+says: save any open drawing and turn Inkline off; extract the ZIP outside your
+vault, and copy only `main.js`, `manifest.json`, and `styles.css` from its
+`inkline/` folder into Inkline's folder in your vault's `.obsidian/plugins/`
+directory, keeping `data.json`, which holds your settings; then turn Inkline on
+again.
 
 **The file format is unchanged:** symbols saved by 0.9.2 or later open and look
 as they did, and a symbol saved with 1.2.0, with paths or without, opens in
