@@ -326,10 +326,10 @@ with synthetic symbols and notes. `test/e2e/specs/journey.e2e.ts` writes
 `journey-tracing.png`, `journey-light.png`, and `journey-dark.png`, which go
 there as `tracing.png`, `reading-light.png`, and `reading-dark.png`.
 `test/e2e/specs/library-look.e2e.ts` writes the library's, in the default
-sidebar at twice its size, as `library-rows-light.png`, `library-rows-dark.png`,
-`library-quick-edit-light.png`, and `library-quick-edit-dark.png`, which go
-there by the same names. Make them from the latest Obsidian, and copy them from
-`test-results/e2e/screenshots/<versions>/`:
+sidebar at twice its size, as `library-cards-light.png`,
+`library-cards-dark.png`, `library-details-light.png`, and
+`library-details-dark.png`, which go there by the same names. Make them from the
+latest Obsidian, and copy them from `test-results/e2e/screenshots/<versions>/`:
 
 ```sh
 OBSIDIAN_VERSIONS=latest/latest npm run test:e2e:docker -- \

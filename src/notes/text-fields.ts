@@ -195,7 +195,7 @@ class ContentFit {
 export interface FieldOptions {
   /**
    * Whether each field grows and shrinks with its text, between the least and
-   * most height the styles give, as Quick edit's do.
+   * most height the styles give, as the library's Details does.
    */
   readonly fit?: boolean;
 }

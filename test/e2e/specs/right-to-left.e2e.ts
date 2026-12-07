@@ -58,13 +58,6 @@ const lists: readonly List[] = [
       await browser.keys(["v"]);
     },
   },
-  {
-    name: "the library",
-    rows: ".inkline-library-symbol",
-    open: async () => {
-      await browser.executeObsidianCommand("inkline:show-library");
-    },
-  },
 ];
 
 /** Where a list's row puts the picture of `narrow`, and its ink in it. */
@@ -127,7 +120,7 @@ async function waitForRows(selector: string): Promise<void> {
 async function placed(rows: string): Promise<Placed> {
   let picture: WebdriverIO.Element | undefined;
   for (const row of await browser.$$(rows).getElements()) {
-    const label = row.$(".inkline-suggestion-name, .inkline-library-name");
+    const label = row.$(".inkline-suggestion-name");
     if ((await label.getText()) === narrow) {
       picture = await row.$("img").getElement();
     }
@@ -137,9 +130,7 @@ async function placed(rows: string): Promise<Placed> {
   const boxes = await browser.execute(
     (selector, name) => {
       for (const row of Array.from(document.querySelectorAll(selector))) {
-        const label = row.querySelector(
-          ".inkline-suggestion-name, .inkline-library-name",
-        );
+        const label = row.querySelector(".inkline-suggestion-name");
         const image = row.querySelector("img");
         if (label?.textContent !== name || image === null) continue;
         const shown = image.getBoundingClientRect();
@@ -442,6 +433,60 @@ for (const language of ["en", "he"] as const) {
         }
       });
     }
+
+    it("mirrors the library's cards, each symbol in its button's middle, in the text colour and its stored colour", async function () {
+      await browser.executeObsidianCommand("inkline:show-library");
+      await waitForRows(".inkline-library-symbol");
+      for (const stored of [false, true]) {
+        if (stored) {
+          await browser.execute(() => {
+            document.documentElement.addClass("inkline-stored-color");
+          });
+          await framesDrawn();
+        }
+        const card = await browser.execute((path) => {
+          const found = document.querySelector(
+            `.inkline-library-symbol[data-inkline-path="${path}"]`,
+          );
+          const box = (selector: string): Box => {
+            const part = found?.querySelector(selector);
+            if (part === null || part === undefined) {
+              throw new Error(`no ${selector}`);
+            }
+            const { left, right, top, bottom } = part.getBoundingClientRect();
+            return { left, right, top, bottom };
+          };
+          return {
+            insert: box(".inkline-library-insert"),
+            picture: box(".inkline-library-picture"),
+            name: box(".inkline-library-name"),
+            uses: box(".inkline-library-uses"),
+          };
+        }, `${narrow}.ink.png`);
+        await saveScreenshot(
+          `${language}-the-library-${stored ? "stored" : "text"}`,
+        );
+        // The symbol first, at the start, then the name, then the buttons:
+        // from the right in a mirrored card.
+        if (rtl) {
+          expect(card.insert.left).toBeGreaterThan(card.name.right);
+          expect(card.name.left).toBeGreaterThan(card.uses.right);
+        } else {
+          expect(card.insert.right).toBeLessThan(card.name.left);
+          expect(card.name.right).toBeLessThan(card.uses.left);
+        }
+        // The symbol is in its button's middle either way, so nothing about
+        // it is mirrored.
+        const across = (box: Box) => (box.left + box.right) / 2;
+        const down = (box: Box) => (box.top + box.bottom) / 2;
+        expect(
+          Math.abs(across(card.picture) - across(card.insert)),
+        ).toBeLessThan(0.75);
+        expect(Math.abs(down(card.picture) - down(card.insert))).toBeLessThan(
+          0.75,
+        );
+      }
+    });
 
     it("keeps the editor's English in order, where its layout puts it", async function () {
       await openAtMarker(note, "HERE");

@@ -822,7 +822,7 @@ must keep released files readable and looking the same, as
   [symbol-text-concurrent-saves.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-concurrent-saves.e2e.ts)).
 - A symbol deleted, and another file put at its path, through Obsidian while a
   save reads it for the last time, by its file system, as another plugin or a
-  sync tool can, or by its vault: Quick edit refuses the save and the new file
+  sync tool can, or by its vault: Details refuses the save and the new file
   keeps what it holds, and the editor asks about it. So it does when the new
   file lands as the editor makes the deleted one again, a save whose own write
   stops part-way as it makes the file again says why, and a folder that lands as
@@ -917,11 +917,11 @@ must keep released files readable and looking the same, as
   ([search.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/search.test.ts)),
   and the index goes on past a damaged file and a costly one
   ([text-index.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/text-index.test.ts)).
-- Names line up in the insert trigger's list, Insert existing symbol, Copy from,
-  and the library, in both themes: every name and folder starts at the same x,
-  at the ends of the Symbol size setting, and beside a very long name or a
-  picture that will not load. A symbol as wide as the editor's surface, or
-  wider, shows whole and in proportion, in the text colour and its stored colour
+- Names line up in the insert trigger's list, Insert existing symbol, and Copy
+  from, in both themes: every name and folder starts at the same x, at the ends
+  of the Symbol size setting, and beside a very long name or a picture that will
+  not load. A symbol as wide as the editor's surface, or wider, shows whole and
+  in proportion, in the text colour and its stored colour
   ([symbol-lists.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-lists.e2e.ts)).
   In each of those lists, at both ends of Symbol size and in 20-pixel text,
   every picture's box is as tall as the note's symbol, to half a pixel, and one
@@ -932,29 +932,43 @@ must keep released files readable and looking the same, as
 - With Obsidian's interface in Hebrew, which mirrors its layout, each of those
   lists puts a narrow symbol's picture right of its name and its ink in the
   right half of the column, in the text colour and its stored colour, and in
-  English left of the name and in the left half, as before. In both, the
-  editor's, its Help's, and the settings' English keeps each sentence's words
-  and its full stop or ellipsis in English order, the preview's symbol stays
-  between its words, and in Hebrew the editor's layout is still mirrored and its
-  text on the right
+  English left of the name and in the left half, as before. The library's cards
+  put the symbol right of the name and the buttons left of it in Hebrew, and the
+  other way round in English, with the symbol in its button's middle in both
+  colours. In both, the editor's, its Help's, and the settings' English keeps
+  each sentence's words and its full stop or ellipsis in English order, the
+  preview's symbol stays between its words, and in Hebrew the editor's layout is
+  still mirrored and its text on the right
   ([right-to-left.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/right-to-left.e2e.ts)).
   A toolbar button's tooltip, a symbol's name as its tooltip, and another
   plugin's tooltip keep their closing bracket at the end in Hebrew too. In
   Hebrew, Inkline's notice keeps its full stop at the end, while another
   plugin's English notice still puts it at the start, and in English both keep
   it at the end (the same file).
-- In the library, in both themes, the list never scrolls sideways, in a sidebar
-  from the narrowest Obsidian allows to a wide one, with 90-character names with
-  and without spaces, a deep folder, and wide symbols. In the default sidebar
-  every row keeps its name and buttons on one line, even beside a scroll bar,
-  and a mid-length name shows whole. A shortened name and folder are whole in a
-  tooltip, and a long-named row's buttons, the filter, and renaming work
-  ([symbol-lists.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-lists.e2e.ts)).
-- Renaming in a library row: links follow, PNG bytes stay identical, names in
+- In the library, in both themes, each symbol has a card that stays inside the
+  sidebar, never scrolling it sideways, at Symbol size 50%, 100%, 150%, 195%,
+  200%, 300%, and 400%, the range
+  [#574](https://github.com/viell-dev/slop-inkline/issues/574) proposes, and in
+  the narrowest sidebar in 20-pixel text. The symbol is as tall as in a note, in
+  the middle of a button at least as wide as it is tall, which a wide symbol
+  widens and only a card too narrow for it shrinks; the name and folder take a
+  line each, and Uses and Details stand one over the other beside them, or from
+  200% side by side under the folder, as the real setting switches them at 200%
+  and back at 195%. So it is in the stored colour, and beside a picture that
+  will not load. The filters stay put while the cards scroll under them, with a
+  shadow once they do. A card stays where it is as Uses and Details open and
+  close, by mouse and keyboard. A deep folder's path shortens in stages to fit
+  as the card narrows, never more than it must, the top folder shows as _Top
+  folder_ in its own style, and a long name, in a right-to-left script as well,
+  is cut off at its end. From a card a symbol inserts, the filter finds it, Uses
+  opens a note, Details edits its readings and translations and renames it, and
+  the card goes with its deleted file
+  ([library-cards.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-cards.e2e.ts)).
+- Renaming on a library card: links follow, PNG bytes stay identical, names in
   other scripts work, errors keep the entered name for retry, a deleted and
   replaced file is refused, and repeated submission starts only one rename
   ([library-renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-renaming.e2e.ts)).
-- Quick edit in a library row saves a name alone, with links following and the
+- Details on a library card saves a name alone, with links following and the
   file's bytes as they were, readings and translations alone, with no note
   touched, and both with one Save; with nothing changed, Cancel, or Esc, it
   writes and renames nothing. A name another symbol has is refused before
@@ -972,53 +986,53 @@ must keep released files readable and looking the same, as
   elsewhere while the readings were written reads no open note first; why the
   fields are closed shows above a refused name's reason, whichever came first;
   and a read begun before a save that found the file changed is set aside, so
-  that the row says what the file says now. A change that reaches the file
+  that the card says what the file says now. A change that reaches the file
   during a save that found it changed, other text, the file cut short, or the
   file deleted, is taken in once the save ends, with the focus on the name when
-  that closes the fields. Quick edit fits the narrowest sidebar with a long
-  name, and the list and Quick edit keep their names for screen readers with no
-  tooltip over their empty space. The row's own Quick edit says that its form is
-  open, and closes it as Cancel does, by click, Enter, or Esc, dropping what was
-  typed and keeping the focus, and only the first click of a double-click opens
-  or closes it. A row closed by Esc during a press on its Quick edit keeps its
-  form until the press ends, and that form saves nothing; the release, a click
-  on the same Quick edit, opens no second form, and nor does another row's Quick
-  edit from the keyboard meanwhile. It is unavailable while Cancel is, during a
-  save. A save left with it renames nothing, shown with Esc while the write
-  waits, or says that the readings are saved, shown with a click while the
-  rename waits; every way of leaving ends in the one handler, so each way and
-  each step is shown once. Shift+Tab from the name reaches it and then the
-  symbol, past Uses, and the row's buttons follow a rename made elsewhere, into
-  another folder. Its symbol shows the file's menu, and its fields do not. What
-  each outcome writes, renames, and says is also unit-tested
+  that closes the fields. Details fits the narrowest sidebar with a long name,
+  and the list and Details keep their names for screen readers with no tooltip
+  over their empty space. The card's own Details says that its form is open, and
+  closes it as Cancel does, by click, Enter, or Esc, dropping what was typed and
+  keeping the focus, and only the first click of a double-click opens or closes
+  it. A card closed by Esc during a press on its Details keeps its form until
+  the press ends, and that form saves nothing; the release, a click on the same
+  Details, opens no second form, and nor does another card's Details from the
+  keyboard meanwhile. It is unavailable while Cancel is, during a save. A save
+  left with it renames nothing, shown with Esc while the write waits, or says
+  that the readings are saved, shown with a click while the rename waits; every
+  way of leaving ends in the one handler, so each way and each step is shown
+  once. Shift+Tab from the name reaches it and then the symbol, past Uses, and
+  the card's buttons follow a rename made elsewhere, into another folder. Its
+  symbol shows the file's menu, and its fields do not. What each outcome writes,
+  renames, and says is also unit-tested
   ([library-quick-edit.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-quick-edit.e2e.ts),
   [library-renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-renaming.e2e.ts)
   for a name alone,
   [symbol-text-library.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-library.e2e.ts)
   for readings and translations alone, and
   [quick-edit.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/library/quick-edit.test.ts)).
-- Measured in both themes, each row's readings and translations, and the notes
-  Uses lists, are 4 px below the row's buttons and 12 px above the next row,
-  with no space between them, where a row with neither is 8 px from the next.
-  They start at the row's edge, at the size of Quick edit's labels, with their
-  labels and **Uses:** in bold and the notes bulleted, and the notes open, in a
-  new tab with Ctrl. While a row is in Quick edit, the other rows' Uses and
-  Quick edit, and Show more, are disabled, keep their names for screen readers
-  and say why, and leave the focus in the form when clicked, while a symbol
-  still inserts; once it closes they work again, with no click kept from
-  meanwhile. Quick edit's fields open fitting what they hold, grow a line at a
-  time from two lines to eight and shrink back, fit a line that wraps, and keep
-  a height they are dragged to, by `field-sizing` on Obsidian 1.15.1 and by
-  script on installer 1.5.8, to the same heights. In a library moved to a popout
-  window, and from there to another, a field made narrower grows to fit its text
-  as that window draws, with nothing asking the main window to draw
-  ([#503](https://github.com/viell-dev/slop-inkline/issues/503)). A row in Quick
-  edit keeps its symbol, Uses and Quick edit where they were, and the form takes
-  the place of what shows under them, 4 px below the buttons and 12 px above the
-  next row, across the row, with the name's field as wide as the others; the
-  row's Uses waits with the others', its Quick edit shows pressed, with
-  Obsidian's focus ring when the keyboard reaches it, and its symbol still
-  inserts
+- Measured in both themes, each card's readings and translations, and the notes
+  Uses lists, are under a divider 8 px below the card's first line, with no
+  space between them, and end 8 px inside the card, where a card with neither
+  ends 8 px below its first line; the cards are 8 px apart. They start where the
+  first line does, at the size of Details' labels, with their labels and
+  **Uses:** in bold and the notes bulleted, and the notes open, in a new tab
+  with Ctrl. While one card's Details is open, the other cards' Uses and
+  Details, and Show more, are disabled, keep their names for screen readers and
+  say why, and leave the focus in the form when clicked, while a symbol still
+  inserts; once it closes they work again, with no click kept from meanwhile.
+  Details' fields open fitting what they hold, grow a line at a time from two
+  lines to eight and shrink back, fit a line that wraps, and keep a height they
+  are dragged to, by `field-sizing` on Obsidian 1.15.1 and by script on
+  installer 1.5.8, to the same heights. In a library moved to a popout window,
+  and from there to another, a field made narrower grows to fit its text as that
+  window draws, with nothing asking the main window to draw
+  ([#503](https://github.com/viell-dev/slop-inkline/issues/503)). A card in
+  Details keeps its first line, with its symbol, Uses and Details, where it was,
+  and the form takes the place of what shows under it, under the same divider,
+  across the card, with the name's field as wide as the others; the card's Uses
+  waits with the others', its Details shows pressed, with Obsidian's focus ring
+  when the keyboard reaches it, and its symbol still inserts
   ([library-look.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-look.e2e.ts)
   and
   [text-fields.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/text-fields.test.ts)).

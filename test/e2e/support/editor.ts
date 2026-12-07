@@ -1118,7 +1118,7 @@ const letGoBound = 15_000;
  * held can leave that work to touch the vault after the reset. An editor's
  * save is waited for all the same, as an editor does not close while it
  * saves and {@link startOver} closes every modal; a save from the library's
- * Quick edit is not. Waiting for the rest would need a view of Inkline's
+ * Details is not. Waiting for the rest would need a view of Inkline's
  * queue of writes from a test, which changes the plugin, a wait for the vault
  * to stay quiet, which is a guess, or a wait made for each test that knows
  * its next step, and removed when the test ends well; none is worth it for

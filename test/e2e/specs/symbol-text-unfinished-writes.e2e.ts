@@ -385,7 +385,7 @@ describe("A symbol's readings and translations", function () {
           .getLeaf("split")
           .setViewState({ type: "inkline-library", active: false });
       });
-      // Only a Quick edit whose form is closed: one that is open would close.
+      // Only a card whose Details is closed: one that is open would close.
       const button =
         '[data-inkline-path="Other.ink.png"] [data-inkline-role="edit"][aria-expanded="false"]';
       // The third library's form is the one with nothing typed in it, once its

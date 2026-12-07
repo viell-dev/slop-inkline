@@ -19,30 +19,30 @@ default, and a few letters of a symbol's name, or of a reading or translation,
 list your symbols as you type; the arrow keys choose one, Enter inserts it, and
 Esc closes the list.
 
-In the library, Tab reaches the filter, the folder selector, each row's symbol,
-**Uses**, and **Quick edit** buttons, and the notes in an expanded list. Enter
+In the library, Tab reaches the filter, the folder selector, each card's symbol,
+**Uses**, and **Details** buttons, and the notes in an expanded list. Enter
 activates a button or opens a note; Space also activates a button. Inserting
 keeps the focus in the library for the next symbol.
 
-**Quick edit** opens a symbol's name, readings, and translations in its row,
-with the name selected, and Tab moves on through the readings, translations,
+**Details** opens a symbol's name, readings, and translations on its card, with
+the name selected, and Tab moves on through the readings, translations,
 **Save**, and **Cancel**. Enter in the name saves; in the readings or
 translations it starts another value. Mod+Enter saves from any field, and Esc
-cancels. Afterward focus returns to the symbol's Quick edit button, or to the
+cancels. Afterward focus returns to the symbol's Details button, or to the
 filter if the symbol no longer shows.
 
-The row's symbol and **Quick edit** buttons stay above the fields, so Shift+Tab
-from the name reaches **Quick edit** and then the symbol; the row's **Uses**
-waits with the other rows'. **Quick edit** tells a screen reader that its fields
-are open, and Enter, Space, or Esc on it closes them as **Cancel** does, with
-the focus staying on it.
+The card's symbol and **Details** buttons stay above the fields, so Shift+Tab
+from the name reaches **Details** and then the symbol; the card's **Uses** waits
+with the other cards'. **Details** tells a screen reader that its fields are
+open, and Enter, Space, or Esc on it closes them as **Cancel** does, with the
+focus staying on it.
 
-While a row is in Quick edit, Tab passes over the other rows' **Uses** and
-**Quick edit** buttons and **Show more**, which wait for it to close. A screen
+While one card's Details is open, Tab passes over the other cards' **Uses** and
+**Details** buttons and **Show more**, which wait for it to close. A screen
 reader names them as before, says that they are unavailable, and says to save or
-cancel Quick edit to use them. A click on one leaves the focus where it was.
+cancel Details to use them. A click on one leaves the focus where it was.
 
-**Show more** moves the focus to the first of the new rows, so that Tab goes on
+**Show more** moves the focus to the first of the new cards, so that Tab goes on
 from there.
 
 ## The editor's keys
@@ -126,8 +126,8 @@ and returns focus to the drawing area.
   pen, the eraser, Ellipse, Polygon, Path, Toggle fill, the brush sizes, the
   guides, the grid, Zoom, Move, Make ink, and Light ink say whether they are on.
 - The drawing area keeps its accessible name without a hover tooltip.
-- The library's list of symbols and its Quick edit area keep their names for
-  screen readers without showing a tooltip where the pointer rests.
+- The library's list of symbols and its Details form keep their names for screen
+  readers without showing a tooltip where the pointer rests.
 - The fields for readings and translations have labels, and say when a list
   cannot be saved. Each value in a list shows in its own direction, so
   right-to-left text reads as it should beside other text.

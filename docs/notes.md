@@ -296,9 +296,10 @@ they go with a copy of it. Some programs drop them; see
 ## Find where a symbol is used
 
 Run **Inkline: Show symbol library** to open **Symbols** in the right sidebar.
-It lists every symbol with its picture, name, folder, and how many notes link to
-it. Each note counts once, however often it uses the symbol. Symbols are ordered
-by folder, the top folder first, then by name, with numbers in order.
+It shows every symbol as a card with its picture, name, folder, and how many
+notes link to it. Each note counts once, however often it uses the symbol.
+Symbols are ordered by folder, the top folder first, then by name, with numbers
+in order.
 
 - Type part of a name, a reading, or a translation in **Filter symbols**, in any
   letter case or script, and choose a folder to narrow the list.
@@ -311,30 +312,36 @@ by folder, the top folder first, then by name, with numbers in order.
   then click a note to open it. Ctrl-click, or Cmd-click on macOS, opens a new
   tab.
 - Right-click a symbol for its file's menu, including **Edit symbol**.
-- Choose **Quick edit** beside a symbol to edit its name, readings, and
-  translations in that row, as [Quick edit](#quick-edit) describes.
+- Choose **Details** on a symbol's card to edit its name, readings, and
+  translations there, as [Details](#details) describes.
 
-A row keeps its picture, name, and buttons on one line in the default sidebar. A
-long name wraps onto a second line and then shortens, and a long folder
-shortens, rather than running off the sidebar. Hold the pointer over the symbol
-for its whole name and folder. **Quick edit** also shows the whole name, without
-the pointer. In a sidebar too narrow for the name and the buttons, the buttons
-drop below the name.
+A card starts with the symbol, as large as it shows in a note's text at the
+[Symbol size](./settings.md) setting, in a button at least as wide as it is
+tall; a wide symbol widens it. Beside the symbol are its name and, under the
+name, its folder, a line each. A long name is cut off at its end. A long
+folder's path leaves out its middle folders, then all but its last, and only
+then is cut off. A symbol in the vault's top folder says _Top folder_, in
+italics. Hold the pointer over the symbol for its whole name and folder;
+**Details** also shows the whole name. **Uses** and **Details** stand one over
+the other at the card's end. From a Symbol size of 200%, they go under the
+folder, side by side, so that the name and folder have the card's width beside
+the larger symbol.
 
-A symbol's [readings and translations](#readings-and-translations) show under
-its row, a line for each, which a long list shortens. They start at the row's
-edge, at the size of Quick edit's labels, with **Readings:** and
-**Translations:** in bold, and have a little more space above and below them, so
-that they read as part of their row; a symbol with none keeps a row of the usual
-height. The notes that **Uses** lists follow them as part of the same list,
-under a bold **Uses:**, one to a line with a bullet.
+The filters stay at the top of the sidebar while the cards scroll under them.
+
+A symbol's [readings and translations](#readings-and-translations) show on its
+card under a line across it, a line for each, which a long list shortens. They
+are at the size of Details' labels, with **Readings:** and **Translations:** in
+bold; a symbol with none has nothing under its first line. The notes that
+**Uses** lists follow them as part of the same list, under a bold **Uses:**, one
+to a line with a bullet.
 
 <p>
-<img src="./screenshots/library-rows-light.png" width="300" alt="The library in the light theme, with five synthetic symbols. Under gate, its readings, its translations, and the two notes that use it, under a bold Uses label. Under sun, its readings and translations, under tower its one translation, and under water the note that uses it.">
-<img src="./screenshots/library-rows-dark.png" width="300" alt="The same library in the dark theme.">
+<img src="./screenshots/library-cards-light.png" width="300" alt="The library in the light theme, with five synthetic symbols, each on a card with its name, Top folder in italics under it, and Uses over Details at the card's end. Under gate, its readings, its translations, and the two notes that use it, under a bold Uses label. Under sun, its readings and translations, under tower its one translation, and under water the note that uses it.">
+<img src="./screenshots/library-cards-dark.png" width="300" alt="The same library in the dark theme.">
 </p>
 
-- A row the filter found by a value shows it first, in bold, so a match with
+- A card the filter found by a value shows it first, in bold, so a match with
   another name is no mystery. While Inkline is still reading the vault's
   symbols, as it does for a few seconds after Obsidian starts in a vault of
   thousands of them, a line says that more may match.
@@ -349,29 +356,29 @@ while its name is being edited cannot rename the replacement.
 
 A rename first saves every open note that holds unsaved text, as
 [renaming in the editor](./drawing.md#the-name) does. If a note cannot be saved,
-the row says which one, and nothing is renamed.
+the card says which one, and nothing is renamed.
 
 Saving the notes can take a moment on a slow disk, and Obsidian makes a rename
 wait while it indexes notes, such as those just saved, or finishes another
 rename. The symbol is checked again once both are done, and Obsidian begins to
 move it in that same step. A symbol deleted and replaced meanwhile, or renamed
 elsewhere, is not renamed, and nor is one whose new name another symbol has
-taken meanwhile. The row says why and keeps the name you typed, and **Save**
+taken meanwhile. The card says why and keeps the name you typed, and **Save**
 tries again, from the name the symbol has now. A symbol renamed elsewhere keeps
 the links that rename left: Obsidian's file explorer updates them as its
 settings say, but a rename by sync or another app leaves notes embedding the old
 name. A change that reaches the file at the very moment Obsidian moves it, such
-as one by another app, is not refused but reported: the row says what happened
+as one by another app, is not refused but reported: the card says what happened
 and where the symbol is, as
 [the limits](./limits.md#a-file-changed-as-obsidian-renames-it) describe. A
 symbol that has changed in one of those ways by the time the rename starts, as
-while Quick edit wrote its readings and translations, is refused at once, before
+while Details wrote its readings and translations, is refused at once, before
 any note is saved.
 
 A rename can take a while in a much used symbol, as Obsidian updates each note
 that links to it, and for as long as you take over any rename's question about
-links. Neither is a problem, and the row says nothing of them. If it stops, as
-on a drive that stops answering, the row says so after a few seconds, and
+links. Neither is a problem, and the card says nothing of them. If it stops, as
+on a drive that stops answering, the card says so after a few seconds, and
 **Cancel** or Esc close it; see
 [what is kept](./limits.md#a-file-written-at-the-moment-inkline-saves).
 
@@ -381,32 +388,33 @@ the symbol file also list the notes that link to it.
 Keep the library in a sidebar to insert into a note. If its tab is dragged into
 the main area, return it to a sidebar before inserting.
 
-### Quick edit
+### Details
 
-**Quick edit** beside a symbol opens its name, readings, and translations
-together in its row, with the name selected and the readings and translations
-one value to a line. **Save**, Enter in the name, or Ctrl+Enter, or Cmd+Enter on
+**Details** on a symbol's card opens its name, readings, and translations
+together there, with the name selected and the readings and translations one
+value to a line. **Save**, Enter in the name, or Ctrl+Enter, or Cmd+Enter on
 macOS, in any field, saves what you changed. Esc or **Cancel** keeps everything
-as it was, and Save with nothing changed only closes the row. One row is edited
-at a time. An empty name keeps the old one, and the same name rules apply as in
-the drawing editor. Spaces around a value and blank lines are left out.
+as it was, and Save with nothing changed only closes it. One card is edited at a
+time. An empty name keeps the old one, and the same name rules apply as in the
+drawing editor. Spaces around a value and blank lines are left out.
 
 The readings and translations fields grow and shrink with what they hold, from
 two lines to eight, and scroll past that. Drag a field's corner to give it a
-height of its own, which it then keeps. While a row is in Quick edit, the other
-rows' **Uses** and **Quick edit** buttons, and **Show more**, are unavailable
-until you save or cancel it; a click on one does nothing. Clicking a symbol
-still inserts it, and a note listed under a row still opens.
+height of its own, which it then keeps. While one card's Details is open, the
+other cards' **Uses** and **Details** buttons, and **Show more**, are
+unavailable until you save or cancel it; a click on one does nothing. Clicking a
+symbol still inserts it, and a note listed under a card still opens.
 
-The row's own buttons stay at its top while it is in Quick edit, and the fields
-take the place of the readings, translations, and notes listed under them, which
-show again once it closes. Its symbol still inserts it, and shows its file's
-menu on a right-click, and its **Uses** waits with the other rows'. Its **Quick
-edit** shows pressed, and closes the row as **Cancel** does.
+The card's first line, with its symbol and buttons, stays at its top while
+Details is open, and the fields take the place of the readings, translations,
+and notes listed under them, which show again once it closes. Its symbol still
+inserts it, and shows its file's menu on a right-click, and its **Uses** waits
+with the other cards'. Its **Details** shows pressed, and closes Details as
+**Cancel** does.
 
 <p>
-<img src="./screenshots/library-quick-edit-light.png" width="300" alt="The library in the light theme with sun in Quick edit. Sun's picture, name, Uses button, and pressed Quick edit button stay at the top of its row, and under them its name, selected, its four readings in a field four lines high, and its two translations. Sun's Uses and the other rows' Uses and Quick edit buttons are dimmed.">
-<img src="./screenshots/library-quick-edit-dark.png" width="300" alt="The same Quick edit in the dark theme.">
+<img src="./screenshots/library-details-light.png" width="300" alt="The library in the light theme with sun's Details open. Sun's picture, name, Uses button, and pressed Details button stay at the top of its card, and under them its name, selected, its four readings in a field four lines high, and its two translations. Sun's Uses and the other cards' Uses and Details buttons are dimmed.">
+<img src="./screenshots/library-details-dark.png" width="300" alt="The same Details form in the dark theme.">
 </p>
 
 One Save writes the readings and translations first, changing the file's text
@@ -417,8 +425,8 @@ another symbol in the folder has, or a list over 4,096 bytes, is refused before
 anything is written, and everything you typed stays to correct.
 
 - If the readings and translations cannot be written, nothing is renamed. The
-  row says why, and keeps the name and the text you typed.
-- If the rename fails after they were written, the row says that they are saved
+  card says why, and keeps the name and the text you typed.
+- If the rename fails after they were written, the card says that they are saved
   and why the name is not, and keeps the name you typed: **Save** then tries
   only the name again. So it does if the symbol is renamed elsewhere, as by
   sync, while they are written: it is not renamed again, and **Save** renames it
@@ -429,15 +437,15 @@ anything is written, and everything you typed stays to correct.
   has already begun can still finish, as
   [the limits](./limits.md#a-file-written-at-the-moment-inkline-saves) say.
 
-If the file changes while its row is open, as by sync, a field you have not
+If the file changes while its Details is open, as by sync, a field you have not
 typed in follows it. One you have typed in keeps your text, and a line says what
 saving will replace. A name you have not changed follows a rename elsewhere, so
 that saving the readings and translations keeps that name. On a file whose
-readings and translations cannot be read when Quick edit opens, their fields
-stay closed, and the name can still change. The row says why they are closed for
-as long as they are, above what a save said, as when a name is refused, and so
-it does when the file stops being readable while the row is open. When a save
-leaves the row open, as one that found the file changed does, a change that came
+readings and translations cannot be read when Details opens, their fields stay
+closed, and the name can still change. The card says why they are closed for as
+long as they are, above what a save said, as when a name is refused, and so it
+does when the file stops being readable while Details is open. When a save
+leaves Details open, as one that found the file changed does, a change that came
 while it ran is taken in once it ends; if that closes the fields, the focus goes
 to the name.
 

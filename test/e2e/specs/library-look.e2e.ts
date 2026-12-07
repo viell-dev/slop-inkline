@@ -1,10 +1,11 @@
-// How the library's rows look and wait, in real Obsidian: what a row says
-// under it, its readings, translations, and the notes that use it, as one list
-// 4 px from the row and 12 px from the next, at the size of Quick edit's labels;
-// a row in Quick edit, whose buttons stay above the form that takes their
-// place; the buttons that wait while one row is in Quick edit; and Quick
-// edit's fields, which fit their text on every Obsidian tested, with
-// field-sizing or without it, in the window the library is moved to as well.
+// How the library's cards look and wait, in real Obsidian: what a card says
+// under its first line, its readings, translations, and the notes that use
+// it, as one list under a divider, at the size of Details' labels; a card in
+// Details, whose first line stays above the form that takes their place; the
+// buttons that wait while one card is in Details; and Details' fields, which
+// fit their text on every Obsidian tested, with field-sizing or without it, in
+// the window the library is moved to as well. library-cards.e2e.ts tests the
+// first line itself.
 // It also makes the guide's pictures of the library, in both themes, as
 // CONTRIBUTING.md says. Every symbol and note is synthetic.
 
@@ -24,18 +25,23 @@ interface Edges {
   readonly right: number;
 }
 
-/** A row of the library, as laid out. */
+/** A card of the library, as laid out. */
 interface RowLayout {
   readonly path: string | null;
   readonly row: Edges;
   /** The bottom of the line with the symbol and its buttons. */
   readonly line: number;
+  /** The width of the card's border. */
+  readonly border: number;
   readonly values: Edges | null;
   readonly notes: Edges | null;
 }
 
-/** The space Obsidian's `--size-4-1` and `--size-4-2` give, in pixels. */
-const gap = { around: 4, rows: 8 };
+/**
+ * The space Obsidian's `--size-4-2` gives, in pixels: inside a card, between
+ * cards, and on either side of the divider under a card's first line.
+ */
+const gap = 8;
 
 /**
  * The symbols the guide's pictures show: one with nothing to say, which no
@@ -123,7 +129,7 @@ const form = () => browser.$(".inkline-library-edit-form");
 const quickEditNameField = () => form().$("input");
 const formButton = (text: "Save" | "Cancel") => form().$(`button=${text}`);
 
-/** A text area of Quick edit. */
+/** A text area of Details. */
 function quickEditArea(
   field: "reading" | "translation",
 ): ReturnType<typeof browser.$> {
@@ -153,7 +159,7 @@ async function showLibraryWithUses(): Promise<void> {
   }
 }
 
-/** Opens Quick edit on `file`'s row, once its fields have read the file. */
+/** Opens Details on `file`'s row, once its fields have read the file. */
 async function quickEdit(file: string): Promise<void> {
   await browser.$(rowOf(file)).$(".inkline-library-edit").click();
   await formButton("Save").waitForEnabled();
@@ -174,15 +180,13 @@ async function layout(): Promise<RowLayout[]> {
           return { top, bottom, left, right };
         };
         const whole = box(row);
-        const insert = box(row.querySelector(".inkline-library-insert"));
-        const actions = box(row.querySelector(".inkline-library-actions"));
-        if (whole === null || insert === null || actions === null) {
-          throw new Error("no row");
-        }
+        const head = box(row.querySelector(".inkline-library-head"));
+        if (whole === null || head === null) throw new Error("no card");
         return {
           path: row.getAttribute("data-inkline-path"),
           row: whole,
-          line: Math.max(insert.bottom, actions.bottom),
+          line: head.bottom,
+          border: Number.parseFloat(getComputedStyle(row).borderTopWidth),
           values: box(row.querySelector(".inkline-library-values")),
           notes: box(row.querySelector(".inkline-library-notes")),
         };
@@ -191,7 +195,7 @@ async function layout(): Promise<RowLayout[]> {
   );
 }
 
-/** A row in Quick edit, as laid out, and the row after it. */
+/** A row in Details, as laid out, and the row after it. */
 async function editLayout(file: string) {
   return browser.execute((path) => {
     const row = document.querySelector(
@@ -207,8 +211,7 @@ async function editLayout(file: string) {
     const next = row.nextElementSibling;
     return {
       row: box(row),
-      insert: part(".inkline-library-insert"),
-      actions: part(".inkline-library-actions"),
+      head: part(".inkline-library-head"),
       form: part(".inkline-library-edit-form"),
       name: part(".inkline-library-edit-form input"),
       reading: part(
@@ -217,7 +220,7 @@ async function editLayout(file: string) {
       next: next === null ? null : box(next),
       /** What the row holds, by each part's first class. */
       parts: Array.from(row.children).map((child) => child.classList[0]),
-      /** What shows under the buttons outside Quick edit. */
+      /** What shows under the buttons outside Details. */
       under: row.querySelectorAll(
         ".inkline-library-values, .inkline-library-notes",
       ).length,
@@ -231,7 +234,7 @@ async function editLayout(file: string) {
 }
 
 /**
- * How a row's Quick edit looks: its colours, how opaque its background is, out
+ * How a row's Details looks: its colours, how opaque its background is, out
  * of 255, as a canvas paints it, its shadow, and what it says it shows.
  */
 async function editLook(file: string) {
@@ -239,7 +242,7 @@ async function editLook(file: string) {
     const edit = document.querySelector(
       `.inkline-library-symbol[data-inkline-path="${path}"] [data-inkline-role="edit"]`,
     );
-    if (edit === null) throw new Error(`no Quick edit for ${path}`);
+    if (edit === null) throw new Error(`no Details for ${path}`);
     const style = getComputedStyle(edit);
     const canvas = document.createElement("canvas");
     canvas.width = 1;
@@ -320,7 +323,7 @@ async function lettering() {
       padding: getComputedStyle(find(`${gate} .inkline-library-values`))
         .paddingInlineStart,
       starts: {
-        row: left(gate),
+        head: left(`${gate} .inkline-library-head`),
         values: left(`${gate} .inkline-library-values`),
         label: left(`${gate} .inkline-values-label`),
         uses: left(`${gate} .inkline-library-notes-label`),
@@ -330,7 +333,7 @@ async function lettering() {
   });
 }
 
-/** The size of a Quick edit field's label, which is the form's label size. */
+/** The size of a Details field's label, which is the form's label size. */
 async function formLabel(): Promise<Type> {
   return browser.execute(() => {
     const label = document.querySelector(
@@ -393,7 +396,7 @@ async function focused() {
   });
 }
 
-/** A Quick edit field's height and width, and what makes up a line of it. */
+/** A Details field's height and width, and what makes up a line of it. */
 async function fieldBox(field: "reading" | "translation") {
   return browser.execute((wanted) => {
     const found = document.querySelector<HTMLTextAreaElement>(
@@ -442,7 +445,7 @@ async function typeLines(
 /**
  * Moves the library's tab to a new popout window, as dragging it out of the
  * window it is in does, from `main`, the main window, and switches to the new
- * window once the library's Quick edit is there.
+ * window once the library's Details is there.
  */
 async function moveLibraryToPopout(main: string): Promise<void> {
   await browser.switchToWindow(main);
@@ -460,7 +463,7 @@ async function moveLibraryToPopout(main: string): Promise<void> {
   });
   if (popout === undefined) throw new Error("no popout window");
   await browser.switchToWindow(popout);
-  await form().waitForExist({ timeoutMsg: "Quick edit did not move along" });
+  await form().waitForExist({ timeoutMsg: "Details did not move along" });
 }
 
 /**
@@ -505,27 +508,42 @@ async function pointerAway(): Promise<void> {
 }
 
 /**
- * Saves a picture of the library, from its top to just under its last row,
- * for the guide.
+ * Saves a picture of the library, from its top to just under its last card,
+ * or to its foot when the cards go further, for the guide. Obsidian's status
+ * bar, which a long library reaches, is hidden meanwhile.
  */
 async function pictureOfLibrary(name: string): Promise<void> {
   await pointerAway();
+  const statusBar = (shown: boolean) =>
+    browser.execute((visible) => {
+      document
+        .querySelector<HTMLElement>(".status-bar")
+        ?.style.setProperty("visibility", visible ? "" : "hidden");
+    }, shown);
   const clip = await browser.execute(() => {
     const leaf = document.querySelector(
       '.workspace-leaf-content[data-type="inkline-library"]',
     );
-    const list = document.querySelector(".inkline-library-list");
-    if (leaf === null || list === null) throw new Error("no library");
+    const last = document.querySelector(".inkline-library-list > :last-child");
+    if (leaf === null || last === null) throw new Error("no library");
     const whole = leaf.getBoundingClientRect();
-    const bottom = Math.min(whole.bottom, list.getBoundingClientRect().bottom);
+    const bottom = Math.min(
+      whole.bottom,
+      last.getBoundingClientRect().bottom + 12,
+    );
     return {
       x: Math.floor(whole.left),
       y: Math.floor(whole.top),
       width: Math.ceil(whole.width),
-      height: Math.ceil(bottom + 12 - whole.top),
+      height: Math.ceil(bottom - whole.top),
     };
   });
-  await saveClip(name, clip);
+  await statusBar(false);
+  try {
+    await saveClip(name, clip);
+  } finally {
+    await statusBar(true);
+  }
 }
 
 describe("The library's look", function () {
@@ -552,7 +570,7 @@ describe("The library's look", function () {
     ["moonstone", "light"],
     ["obsidian", "dark"],
   ] as const) {
-    it(`lays out what a row says as one list 4 px from it and 12 px from the next, in the ${name} theme`, async function () {
+    it(`lays out what a card says as one list under a divider, in the ${name} theme`, async function () {
       await useTheme(theme);
       await showLibraryWithUses();
       const rows = await layout();
@@ -567,23 +585,24 @@ describe("The library's look", function () {
         tower === undefined ||
         water === undefined
       ) {
-        throw new Error("a row is missing");
+        throw new Error("a card is missing");
       }
-      // A row with nothing under it keeps the list's gap to the next.
+      // The space inside a card, from its edge to what it holds.
+      const inside = arch.border + gap;
+      // A card with nothing under its first line ends with it, and the list
+      // leaves its gap to the next.
       expect(arch.values).toBeNull();
       expect(arch.notes).toBeNull();
-      expect(arch.row.bottom).toBeCloseTo(arch.line, 0);
-      expect(gate.row.top - arch.row.bottom).toBeCloseTo(gap.rows, 0);
-      // Readings and translations, then uses, as one list.
+      expect(arch.row.bottom - arch.line).toBeCloseTo(inside, 0);
+      expect(gate.row.top - arch.row.bottom).toBeCloseTo(gap, 0);
+      // Readings and translations, then uses, as one list, which starts with
+      // the divider under the first line.
       if (gate.values === null || gate.notes === null) {
         throw new Error("gate shows too little");
       }
-      expect(gate.values.top - gate.line).toBeCloseTo(gap.around, 0);
+      expect(gate.values.top - gate.line).toBeCloseTo(gap, 0);
       expect(gate.notes.top - gate.values.bottom).toBeCloseTo(0, 0);
-      expect(sun.row.top - gate.notes.bottom).toBeCloseTo(
-        gap.around + gap.rows,
-        0,
-      );
+      expect(sun.row.top - gate.notes.bottom).toBeCloseTo(inside + gap, 0);
       // Readings and translations alone, and a translation alone.
       for (const [row, next] of [
         [sun, tower],
@@ -592,24 +611,21 @@ describe("The library's look", function () {
         if (row.values === null)
           throw new Error(`no values in ${String(row.path)}`);
         expect(row.notes).toBeNull();
-        expect(row.values.top - row.line).toBeCloseTo(gap.around, 0);
-        expect(next.row.top - row.values.bottom).toBeCloseTo(
-          gap.around + gap.rows,
-          0,
-        );
+        expect(row.values.top - row.line).toBeCloseTo(gap, 0);
+        expect(next.row.top - row.values.bottom).toBeCloseTo(inside + gap, 0);
       }
       // Uses alone.
       if (water.notes === null) throw new Error("water's uses are not open");
       expect(water.values).toBeNull();
-      expect(water.notes.top - water.line).toBeCloseTo(gap.around, 0);
-      expect(water.row.bottom - water.notes.bottom).toBeCloseTo(gap.around, 0);
+      expect(water.notes.top - water.line).toBeCloseTo(gap, 0);
+      expect(water.row.bottom - water.notes.bottom).toBeCloseTo(inside, 0);
 
       const set = await lettering();
-      // From the start of the row, with no padding of their own.
+      // From where the first line starts, with no padding of their own.
       expect(set.padding).toBe("0px");
-      expect(set.starts.values).toBeCloseTo(set.starts.row, 0);
-      expect(set.starts.label).toBeCloseTo(set.starts.row, 0);
-      expect(set.starts.uses).toBeCloseTo(set.starts.row, 0);
+      expect(set.starts.values).toBeCloseTo(set.starts.head, 0);
+      expect(set.starts.label).toBeCloseTo(set.starts.head, 0);
+      expect(set.starts.uses).toBeCloseTo(set.starts.head, 0);
       expect(set.starts.item).toBeGreaterThan(set.starts.uses);
       // Labels in bold; values and notes as they were.
       expect(set.label.weight).toBeGreaterThanOrEqual(700);
@@ -619,12 +635,12 @@ describe("The library's look", function () {
       expect(set.note.weight).toBeLessThan(600);
       expect(set.item.bullet).toBe("disc");
       expect(set.item.display).toBe("list-item");
-      await pictureOfLibrary(`library-rows-${name}`);
+      await pictureOfLibrary(`library-cards-${name}`);
 
       const closed = await editLook("sun.ink.png");
       expect(closed.expanded).toBe("false");
       expect(closed.shadow).not.toBe("none");
-      // Quick edit's labels are the size all of it takes.
+      // Details' labels are the size all of it takes.
       await quickEdit("sun.ink.png");
       const label = await formLabel();
       for (const type of [
@@ -637,37 +653,32 @@ describe("The library's look", function () {
         expect(type.size).toBe(label.size);
       }
       expect(set.item.size).toBe(label.size);
-      // The row's buttons stay where they were, at its top, and the form takes
-      // the place of what shows under them, as that sits: 4 px below them and
-      // 12 px above the next row, from the row's start to its end.
+      // The card's first line stays where it was, at its top, and the form
+      // takes the place of what shows under it, as that sits: under the
+      // divider, across the card.
       const editing = await editLayout("sun.ink.png");
       expect(editing.parts).toEqual([
-        "inkline-library-insert",
-        "inkline-library-actions",
+        "inkline-library-head",
         "inkline-library-edit-form",
       ]);
       expect(editing.under).toBe(0);
       expect(editing.row.top).toBeCloseTo(sun.row.top, 0);
-      const line = Math.max(editing.insert.bottom, editing.actions.bottom);
-      expect(line).toBeCloseTo(sun.line, 0);
-      expect(editing.form.top - line).toBeCloseTo(gap.around, 0);
-      expect(editing.row.bottom - editing.form.bottom).toBeCloseTo(
-        gap.around,
-        0,
-      );
-      if (editing.next === null) throw new Error("no row after sun");
+      expect(editing.head.bottom).toBeCloseTo(sun.line, 0);
+      expect(editing.form.top - editing.head.bottom).toBeCloseTo(gap, 0);
+      expect(editing.row.bottom - editing.form.bottom).toBeCloseTo(inside, 0);
+      if (editing.next === null) throw new Error("no card after sun");
       expect(editing.next.top - editing.form.bottom).toBeCloseTo(
-        gap.around + gap.rows,
+        inside + gap,
         0,
       );
-      expect(editing.form.left).toBeCloseTo(editing.row.left, 0);
-      expect(editing.form.right).toBeCloseTo(editing.row.right, 0);
+      expect(editing.form.left).toBeCloseTo(editing.head.left, 0);
+      expect(editing.form.right).toBeCloseTo(editing.head.right, 0);
       // The row's picture and name say which symbol it is for, so the name's
       // field has no picture of its own, and is as wide as the others.
       expect(editing.pictures).toBe(0);
       expect(editing.name.left).toBeCloseTo(editing.reading.left, 0);
       expect(editing.name.right).toBeCloseTo(editing.reading.right, 0);
-      // Its Quick edit is pressed, and its Uses waits, with its list closed.
+      // Its Details is pressed, and its Uses waits, with its list closed.
       expect(editing.uses).toBe("false");
       await pointerAway();
       // Flat and tinted where the others stand out, in another colour.
@@ -694,8 +705,8 @@ describe("The library's look", function () {
         "water.ink.png uses",
         "water.ink.png edit",
       ]);
-      await pictureOfLibrary(`library-quick-edit-${name}`);
-      // Reached by the keyboard, back from the name, the pressed Quick edit
+      await pictureOfLibrary(`library-details-${name}`);
+      // Reached by the keyboard, back from the name, the pressed Details
       // shows Obsidian's focus ring, the one a focused Cancel has.
       await browser.keys(["Shift", "Tab"]);
       const pressedRing = await focusRing();
@@ -715,16 +726,16 @@ describe("The library's look", function () {
     });
   }
 
-  it("disables the other rows' Uses and Quick edit during Quick edit, and gives them back", async function () {
+  it("disables the other rows' Uses and Details while one Details is open, and gives them back", async function () {
     await openAtMarker("Notebook.md", "HERE");
     await showLibraryWithUses();
     const before = await buttons();
     await quickEdit("sun.ink.png");
-    const note = "Save or cancel Quick edit to use this.";
+    const note = "Save or cancel Details to use this.";
     const during = await buttons();
     // A button disabled already, as Uses with no notes is, stays as it was.
     // The edited row's buttons stay too: its Uses waits as the others do, and
-    // its Quick edit, which closes it, works.
+    // its Details, which closes it, works.
     expect(during).toEqual(
       before.map((button) =>
         button.role === "insert" ||
@@ -745,7 +756,7 @@ describe("The library's look", function () {
     expect(await gateUses.getComputedLabel()).toBe("Uses (2)");
     expect(await gateUses.getAttribute("aria-expanded")).toBe("true");
     expect(await towerEdit.getComputedLabel()).toBe(
-      "Quick edit the name, readings, and translations of tower",
+      "Details: edit the name, readings, and translations of tower",
     );
     // Clicks on them do nothing, and leave the focus in the form, as does one
     // on the edited row's own Uses.
@@ -821,7 +832,7 @@ describe("The library's look", function () {
     await saveScreenshot("library-buttons-given-back");
   });
 
-  it("disables Show more during Quick edit, which draws its rows only after", async function () {
+  it("disables Show more while Details is open, which draws its rows only after", async function () {
     await browser.executeObsidian(async ({ app }) => {
       const { canvas } = window.inklineTest;
       const { bytes } = await canvas.saveInk({ strokes: [] }, undefined, []);
@@ -839,22 +850,22 @@ describe("The library's look", function () {
     expect(await more.getProperty("disabled")).toBe(true);
     expect((await buttons()).find(({ role }) => role === "more")).toMatchObject(
       {
-        described: "Save or cancel Quick edit to use this.",
+        described: "Save or cancel Details to use this.",
       },
     );
     await more.click();
     await formButton("Cancel").click();
     await waitForClosed();
     // Closing redraws the list, Show more with it, which takes a moment on a
-    // busy host: wait for the new button, then give a click held from Quick
-    // edit time to show more rows, which it must not.
+    // busy host: wait for the new button, then give a click held from
+    // Details time to show more rows, which it must not.
     await browser.waitUntil(
       async () =>
         await browser.execute(() => {
           const button = document.querySelector(".inkline-library-more");
           return button instanceof HTMLButtonElement && !button.disabled;
         }),
-      { timeoutMsg: "Show more did not come back enabled after Quick edit" },
+      { timeoutMsg: "Show more did not come back enabled after Details" },
     );
     await browser.pause(400);
     expect(
@@ -863,7 +874,7 @@ describe("The library's look", function () {
     expect(await browser.$$(".inkline-library-symbol").length).toBe(100);
   });
 
-  it("fits Quick edit's fields to their text, from two lines to eight", async function () {
+  it("fits Details' fields to their text, from two lines to eight", async function () {
     const native = await browser.execute(() =>
       CSS.supports("field-sizing", "content"),
     );
@@ -915,7 +926,7 @@ describe("The library's look", function () {
     expect(wrapped).toBeGreaterThanOrEqual(2.95);
     expect(Math.abs(wrapped - Math.round(wrapped))).toBeLessThan(0.05);
     expect(reading.scroll).toBeLessThanOrEqual(reading.client);
-    await saveScreenshot("library-quick-edit-fitted");
+    await saveScreenshot("library-details-fitted");
   });
 
   it("keeps a field at the height it is dragged to", async function () {
@@ -990,7 +1001,7 @@ describe("The library's look", function () {
         expect(after.scroll).toBeLessThanOrEqual(after.client);
       }
       await quickEditArea("reading").scrollIntoView({ block: "center" });
-      await saveScreenshot("library-quick-edit-moved");
+      await saveScreenshot("library-details-moved");
     } finally {
       await browser.switchToWindow(main);
       await browser.executeObsidian(({ app }) => {
