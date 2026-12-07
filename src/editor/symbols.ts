@@ -56,7 +56,7 @@ import {
   type EditorTools,
   type SymbolCopy,
   type SymbolUses,
-} from "./modal.ts";
+} from "./editor.ts";
 import { visibleWidth } from "./view.ts";
 import type { InsertionPoint } from "../notes/insertion.ts";
 import { embedFor } from "../notes/embeds.ts";

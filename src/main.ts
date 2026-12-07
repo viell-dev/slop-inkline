@@ -8,7 +8,7 @@ import {
   type TAbstractFile,
 } from "obsidian";
 import { DraftStore } from "./editor/drafts.ts";
-import type { InkEditorModal } from "./editor/modal.ts";
+import type { InkEditorModal } from "./editor/editor.ts";
 import { isInkPath } from "./format/ink-file.ts";
 import { libraryViewType, SymbolLibraryView } from "./library/view.ts";
 import {
