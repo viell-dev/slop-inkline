@@ -202,7 +202,7 @@ async function keyboardIsTheEditors(): Promise<void> {
     browser.execute(() =>
       document.activeElement?.classList.contains("inkline-surface"),
     );
-  const eraser = browser.$('[data-inkline-button="eraser"]');
+  const eraser = browser.$('[data-inkline-button="erase"]');
   expect(await focused()).toBe(true);
   await browser.keys("e");
   await browser.waitUntil(

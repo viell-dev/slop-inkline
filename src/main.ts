@@ -7,6 +7,7 @@ import {
   TFile,
   type TAbstractFile,
 } from "obsidian";
+import { addEditorIcons, removeEditorIcons } from "./editor/controls.ts";
 import { DraftStore } from "./editor/drafts.ts";
 import type { InkEditor } from "./editor/editor.ts";
 import { isInkPath } from "./format/ink-file.ts";
@@ -162,6 +163,7 @@ export default class InklinePlugin extends Plugin {
     // Obsidian can unload the plugin while its settings are read, and would
     // never undo what this went on to register.
     if (!this.#loaded) return;
+    addEditorIcons();
     // What a save that made a symbol's file left in Inkline's folder, as when
     // Obsidian closed during it. Saves that start meanwhile keep their own.
     void sweepStaged(this.app.vault, this.#folder);
@@ -420,6 +422,7 @@ export default class InklinePlugin extends Plugin {
    */
   override onunload(): void {
     this.#lifetime.abort();
+    removeEditorIcons();
     this.#texts.stop();
     // Symbols show as the plain images they are once Inkline is off.
     this.#renderer.stop();

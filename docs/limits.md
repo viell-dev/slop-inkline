@@ -9,15 +9,14 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   run on Linux; Windows and macOS should work but are not tested.
 - **Mouse or trackpad.** A drawing tablet's pen or a touchscreen draws as a
   mouse does: pen pressure and a pen's eraser end are not supported.
-- **With Flat ends and the grid both on, the eraser's edge can shift along a
-  curve.** An eraser stroke drawn freehand that starts while both are on is
-  drawn as in 1.0.1, so that Flat ends can stop its ends flush with a row.
-  Behind a large brush moving along a curve, most of all slowly, the edge it
-  leaves in the ink then shifts while you erase, and a little ink can come back
-  beside the way it went, a few pixels outside the brush's circle. Some of it
-  stays when you let go
+- **With Flat ends and the grid both on, Erase's edge can shift along a curve.**
+  A stroke of Erase that starts while both are on is drawn as in 1.0.1, so that
+  Flat ends can stop its ends flush with a row. Behind a large brush moving
+  along a curve, most of all slowly, the edge it leaves in the ink then shifts
+  while you erase, and a little ink can come back beside the way it went, a few
+  pixels outside the brush's circle. Some of it stays when you let go
   ([#341](https://github.com/viell-dev/slop-inkline/issues/341)). Turn Flat ends
-  off to erase along a curve: the eraser then takes away exactly what its circle
+  off to erase along a curve: Erase then takes away exactly what its circle
   passes over, and its ends stay round, whatever you turn on during the stroke.
   With both on, a smaller brush shifts the edge less, and Shift draws a straight
   stroke, which barely shifts.
@@ -91,8 +90,8 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   brush's width past the corners you place, and cannot fill the grid's cells
   exactly ([#533](https://github.com/viell-dev/slop-inkline/issues/533)). Choose
   S on the grid: it reaches 3 of the drawing's pixels past them, under half a
-  pixel of the screen in a note at the default size. With the eraser, place the
-  corners half the brush's width inside the hole you want.
+  pixel of the screen in a note at the default size. With Toggle erase on, place
+  the corners half the brush's width inside the hole you want.
 - **A small ring has a smaller hole, or none.** An unfilled ellipse no more than
   one and a half times the brush's width across has no hole, and one up to about
   twice the width across has a hole smaller than its box less the brush
@@ -310,12 +309,12 @@ the mark before renaming what it links to.
 - A symbol holds at most 250,000 points across its strokes, erased ones
   included. That is minutes of unbroken drawing with the fastest mice. Saving
   past it fails with a message, and the draft stops at the last stroke within
-  it, so undo what took the drawing over. An eraser stroke drawn freehand
-  without Flat ends and the grid both on keeps the outline of the area it took
-  away. In the strokes measured, that was about three times the points of a pen
-  stroke as long, and up to nearly seven times for a slow curve with XL. With
-  XL, a tap holds a few dozen points, where the pen's holds one. One drawn with
-  both on holds as many as a pen stroke, as before.
+  it, so undo what took the drawing over. A stroke of Erase drawn without Flat
+  ends and the grid both on keeps the outline of the area it took away. In the
+  strokes measured, that was about three times the points of a stroke of Draw as
+  long, and up to nearly seven times for a slow curve with XL. With XL, a tap
+  holds a few dozen points, where Draw's holds one. One drawn with both on holds
+  as many as a stroke of Draw, as before.
 - Saving a symbol with a large base layer from the editor takes two or three
   seconds near the limit, and Obsidian keeps answering all through it. A symbol
   drawn by hand takes milliseconds. What remains is a pause of up to about a

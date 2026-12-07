@@ -46,7 +46,7 @@ export const defaultSettings: Settings = {
   symbolFolder: "",
   brushSize: 1,
   gridCells: defaultGridCells,
-  buttonLabels: "both",
+  buttonLabels: "icons",
   guides: true,
   ascenderGuide: true,
   capHeightGuide: true,

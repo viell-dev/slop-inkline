@@ -39,15 +39,20 @@ const documents = [
 
 /** The rows of the Markdown tables in `text`, as lists of trimmed cells. */
 function tableRows(text: string): string[][] {
-  return text
-    .split("\n")
-    .filter((line) => line.startsWith("|") && !/^\|\s*-/.test(line))
-    .map((line) =>
-      line
-        .slice(1, -1)
-        .split(/(?<!\\)\|/)
-        .map((cell) => cell.trim()),
-    );
+  return (
+    text
+      .split("\n")
+      .filter((line) => line.startsWith("|"))
+      .map((line) =>
+        line
+          .slice(1, -1)
+          .split(/(?<!\\)\|/)
+          .map((cell) => cell.trim()),
+      )
+      // Not the line under the header, whose every cell is dashes: a row can
+      // start with one, as the row of the key - does.
+      .filter((cells) => !cells.every((cell) => /^:?-+:?$/.test(cell)))
+  );
 }
 
 /** A heading's anchor, as VitePress makes it. */

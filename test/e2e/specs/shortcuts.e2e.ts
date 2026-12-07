@@ -1,6 +1,6 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
-import { pressed } from "../support/editing.ts";
+import { brushSize, pressed } from "../support/editing.ts";
 import {
   clickTop,
   draw,
@@ -64,32 +64,41 @@ describe("The editor's shortcuts", function () {
     await openEditor();
   });
   it("chooses the tools and the shapes", async function () {
-    expect(await pressed("pen")).toBe("true");
-    await press("e", "eraser", true);
-    expect(await pressed("pen")).toBe("false");
-    await press("p", "pen", true);
+    expect(await pressed("draw")).toBe("true");
+    await press("e", "erase", true);
+    expect(await pressed("draw")).toBe("false");
+    await press("p", "draw", true);
     await press("o", "ellipse", true);
-    await press("o", "ellipse", false);
+    expect(await pressed("draw")).toBe("false");
+    // One tool is chosen at a time: its key again keeps it, so B fills it.
+    await browser.keys("o");
+    await press("b", "fill", true);
+    expect(await pressed("ellipse")).toBe("true");
     await press("y", "polygon", true);
+    expect(await pressed("ellipse")).toBe("false");
+    // Each shape keeps its own fill.
+    expect(await pressed("fill")).toBe("false");
     await press("a", "path", true);
     expect(await pressed("polygon")).toBe("false");
-    await press("a", "path", false);
-    await press("a", "path", true);
+    expect(await pressed("fill")).toBe("false");
     await press("o", "ellipse", true);
-    expect(await pressed("path")).toBe("false");
-    await press("b", "fill", true);
+    expect(await pressed("fill")).toBe("true");
     await press("b", "fill", false);
-    await press("o", "ellipse", false);
+    await press("p", "draw", true);
+    expect(await pressed("ellipse")).toBe("false");
   });
 
   it("chooses each brush size", async function () {
-    for (const [key, id] of [
-      ["1", "size-0"],
-      ["2", "size-1"],
-      ["3", "size-2"],
-      ["4", "size-3"],
+    for (const [key, label] of [
+      ["1", "S"],
+      ["2", "M"],
+      ["3", "L"],
+      ["4", "XL"],
     ] as const) {
-      await press(key, id, true);
+      await browser.keys(key);
+      await browser.waitUntil(async () => (await brushSize()) === label, {
+        timeoutMsg: `${key} did not choose ${label}`,
+      });
     }
   });
 
@@ -131,7 +140,7 @@ describe("The editor's shortcuts", function () {
       async () => (await browser.$(".inkline-name").getValue()) === "eozg",
       { timeoutMsg: "the name field didn't get the keys" },
     );
-    expect(await pressed("pen")).toBe("true");
+    expect(await pressed("draw")).toBe("true");
     expect(await pressed("ellipse")).toBe("false");
     expect(await pressed("zoom")).toBe("false");
     expect(await pressed("guides")).toBe("true");
@@ -170,9 +179,9 @@ describe("The editor's shortcuts", function () {
         );
         await browser.keys("e");
         await browser.waitUntil(
-          async () => (await pressed("eraser")) === "true",
+          async () => (await pressed("erase")) === "true",
           {
-            timeoutMsg: `after Keep drawing by ${how} from the ${field}, E did not choose the eraser`,
+            timeoutMsg: `after Keep drawing by ${how} from the ${field}, E did not choose Erase`,
           },
         );
         expect([field, how, await typed.getValue()]).toEqual([
@@ -180,7 +189,7 @@ describe("The editor's shortcuts", function () {
           how,
           "ring",
         ]);
-        await press("p", "pen", true);
+        await press("p", "draw", true);
       }
     }
   });

@@ -11,6 +11,57 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
+- The editor's controls have a new layout
+  ([#552](https://github.com/viell-dev/slop-inkline/issues/552)). The header
+  holds the symbol's name, **Readings and translations**, and **Help**. Above
+  the drawing area, the general controls hold **Undo**, **Redo**, **Clear**, and
+  **Copy from**; **Guides**, **Grid**, **Flat ends**, **Zoom**, and **Fit**; and
+  **Save** and **Next** at the end. A tool column beside the drawing area holds
+  **Move**, **Draw**, **Erase**, **Ellipse**, **Polygon**, **Path**, and
+  **Trace**, one chosen at a time, and the row above the drawing area starts
+  with the chosen tool's name and holds its own settings. The status line, and a
+  hint while it is empty, are below the drawing area. In a narrow editor the
+  rows wrap. The keys are as they were, apart from the changes below:
+  - **Pen** and **Eraser** are now the tools **Draw** (P) and **Erase** (E),
+    which draw freehand. Ellipse (O), Polygon (Y), and Path (A) are tools of
+    their own: pressing a shape's key while it is chosen keeps it chosen, where
+    it used to go back to freehand, and Draw or Erase draws freehand again.
+  - A shape takes ink away with **Toggle erase** in its row, rather than with
+    the eraser chosen beside it, and each shape keeps its own Toggle erase and
+    **Toggle fill**, where one fill served all three. Toggle erase has no key
+    yet. **Next** takes the tool chosen and each shape's toggles on to the next
+    symbol.
+  - Choosing Draw or Erase while a polygon or a path is being placed makes it
+    ink with the points it has, as choosing another shape did; P and E used to
+    change its brush. Toggle erase and a brush size still change it.
+  - The brush sizes are a **Size** list and a slider in the row of Draw, Erase,
+    and the shapes, with the same four sizes and the keys 1 to 4. Draw and the
+    shapes that add ink share one size, and Erase and the shapes that take ink
+    away share another, as the pen's and the eraser's were. In Move and Trace,
+    which draw nothing, a size key says to choose a tool that draws.
+  - **Move**, for the picture, is now **Move picture** (M), in Trace's row with
+    **Choose picture…**, **Scale up** (+), **Scale down** (-), **Make ink** (I),
+    and **Remove picture**. M and I choose Trace when there is a picture. + and
+    − scale the picture whenever Trace is chosen, with Move picture on or off.
+    Choosing another tool turns Move picture off, and closes Make ink, making no
+    ink. The picture still shows under every tool, and pasting or dropping one
+    leaves the tool chosen as it was.
+  - **Up** and **Down** are in the new **Move** tool's row; the up and down
+    arrow keys still move the drawing whichever tool is chosen. A press on the
+    drawing area with Move or Trace chosen draws nothing.
+  - The hint that says to paste, drop, or choose a picture shows only with Trace
+    chosen, and Move has a hint of its own.
+  - Undo that brings back a polygon or a path that Esc or Clear dropped chooses
+    its tool again.
+  - Only **Save** is marked as the button to press; **Next** no longer is. The
+    tool chosen, and a switch that is on, show a tint of the accent colour with
+    an outline. **Guides** shows a dotted line, **Grid** a grid of dots, and
+    **Toggle fill** a paint bucket.
+- **Editor buttons** in the settings now starts at **Icons only**, which leaves
+  the most room to draw. Inkline stores every setting whenever one is changed,
+  so a vault where any setting was ever changed keeps **Icons and text**, the
+  earlier default, until it is chosen again
+  ([#552](https://github.com/viell-dev/slop-inkline/issues/552)).
 - The [user guide](https://viell-dev.github.io/slop-inkline/) has a version for
   each release. The latest public release's stays at its root, the development
   version, which describes what the next release is being built from, is under
@@ -298,7 +349,7 @@ and drafts keep the layout that every release from 0.9.2 on uses.
   as half the brush's width, so choose a thinner brush, or place both its
   corners on the grid with Shift
   ([#551](https://github.com/viell-dev/slop-inkline/issues/551)).
-- [Drawing](https://viell-dev.github.io/slop-inkline/drawing#pen-and-eraser) and
+- [Drawing](https://viell-dev.github.io/slop-inkline/drawing#draw-and-erase) and
   [Settings](https://viell-dev.github.io/slop-inkline/settings) now say what
   detail a symbol keeps in a note: at Symbol size 100% in 16-pixel text, brush S
   shows as a grey line, and strokes run together under about 8 of the drawing's

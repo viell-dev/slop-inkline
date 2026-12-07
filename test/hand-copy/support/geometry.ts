@@ -270,8 +270,33 @@ function geometry(): Geometry | null {
       );
     }
   }
+  // A release with a tool column chooses the size in its settings row's list,
+  // and names the tool there; an earlier one has a button for each size, and
+  // the pen and the eraser beside the shapes.
+  const column = buttons.some(
+    (button) => button.dataset.inklineButton === "draw",
+  );
+  const sizeList = editor.querySelector<HTMLSelectElement>(
+    ".inkline-size select:not([aria-hidden])",
+  );
   const sizes = ["S", "M", "L", "XL"];
-  const brush = sizes.find((_, at) => pressed(`size-${String(at)}`)) ?? null;
+  const brush = column
+    ? sizeList !== null && sizeList.getClientRects().length > 0
+      ? (sizeList.selectedOptions[0]?.text ?? null)
+      : null
+    : (sizes.find((_, at) => pressed(`size-${String(at)}`)) ?? null);
+  const shape = ["ellipse", "polygon", "path"].find(pressed);
+  const tool = column
+    ? pressed("draw")
+      ? "pen"
+      : pressed("erase")
+        ? "eraser"
+        : shape === undefined
+          ? null
+          : pressed("erasing")
+            ? "eraser"
+            : "pen"
+    : (["pen", "eraser"].find(pressed) ?? null);
   const brushes = brushSizes(scale);
   const symbolScale = Number(inkline.settingTab.getControlValue("symbolScale"));
   const radius = brush === null ? 0 : (brushes[brush]?.screen ?? 0) / 2;
@@ -294,9 +319,9 @@ function geometry(): Geometry | null {
     preview: rectangle(preview),
     scale,
     zoom: pressed("zoom"),
-    moving: pressed("move"),
-    tool: ["pen", "eraser"].find(pressed) ?? null,
-    shape: ["ellipse", "polygon", "path"].find(pressed) ?? "freehand",
+    moving: pressed(column ? "move-picture" : "move"),
+    tool,
+    shape: shape ?? "freehand",
     brush,
     flatEnds: flatEnds && !flatEnds.disabled ? pressed("flat-ends") : null,
     brushes,

@@ -1,14 +1,20 @@
-// The editor's controls: its rows of buttons, the picture's bar with the file
-// chooser and its hint, the bar that makes ink of the picture, and the keys,
-// made from the table of controls in buttons.ts, so that a button and its keys
-// run the same command; and Help, the quick start. The controls call only the
-// editor's commands, which editor.ts implements, and show what the editor says
-// the buttons show.
+// The editor's controls: Help in its header; the general controls above the
+// drawing; the tool column beside it; the settings row of the tool chosen,
+// with the brush size's list and slider, and Trace's file chooser; the row
+// that makes ink of the picture; and the keys, made from the table of
+// controls in buttons.ts, so that a button and its keys run the same
+// command; and Help, the quick start. The controls call only the editor's
+// commands, which editor.ts implements, and show what the editor says the
+// buttons show.
 
 import {
+  addIcon,
   ButtonComponent,
+  DropdownComponent,
   Modal,
+  removeIcon,
   setIcon,
+  SliderComponent,
   type App,
   type Scope,
 } from "obsidian";
@@ -16,17 +22,43 @@ import { thresholdRange } from "../ink/pixels.ts";
 import {
   buttonFace,
   controls,
+  guidesIcon,
   keyText,
   quickStart,
+  toolName,
   type ButtonLabels,
   type ButtonStates,
   type Control,
-  type ControlRow,
+  type ControlGroup,
   type EditorCommands,
   type PictureKey,
 } from "./buttons.ts";
 import { keepsArrows, typing } from "./focus.ts";
+import { brushSizes } from "./session.ts";
 import type { StatusLine } from "./status.ts";
+
+/**
+ * Registers the icon that Guides shows, a dotted line, which Obsidian's own
+ * set lacks, drawn as Lucide draws its icons; the plugin registers it as it
+ * loads, and removes it as it unloads with {@link removeEditorIcons}.
+ * `addIcon` puts the content in an SVG of its own whose box is 100 units
+ * wide, so the dots are Lucide's 24-unit ones, `r="1"` with a stroke of 2,
+ * scaled by 100/24.
+ */
+export function addEditorIcons(): void {
+  const dots = [12.5, 37.5, 62.5, 87.5]
+    .map((x) => `<circle cx="${String(x)}" cy="50" r="4.167"/>`)
+    .join("");
+  addIcon(
+    guidesIcon,
+    `<g fill="none" stroke="currentColor" stroke-width="8.333" stroke-linecap="round" stroke-linejoin="round">${dots}</g>`,
+  );
+}
+
+/** Removes the icon that {@link addEditorIcons} registered. */
+export function removeEditorIcons(): void {
+  removeIcon(guidesIcon);
+}
 
 /** What the editor's controls are given. */
 export interface ControlOptions {
@@ -38,6 +70,18 @@ export interface ControlOptions {
   readonly labels: ButtonLabels;
   /** What the editor offers that only some editors do, as a new symbol's. */
   readonly offers: { readonly copyFrom: boolean; readonly next: boolean };
+  /** Makes each id that the controls give an element its own, in the page. */
+  readonly idFor: (name: string) => string;
+}
+
+/** Where the editor's controls go. */
+export interface ControlPlaces {
+  /** The editor's header, after the symbol's name and its readings' button. */
+  readonly header: HTMLElement;
+  /** Above the drawing, where the general controls and the rows go. */
+  readonly above: HTMLElement;
+  /** Beside the drawing, where the tool column goes. */
+  readonly column: HTMLElement;
 }
 
 /** `record`'s own entry for `id`, and not one it inherits, if it has one. */
@@ -49,36 +93,111 @@ function own(
 }
 
 /**
- * The editor's buttons, in the rows that {@link controls} puts them in, with
- * the picture's file chooser and hint and Make ink's threshold, and its keys.
- * It holds its elements and nothing else: the editor says what they show,
- * with {@link show}. They go with the editor's content, and the keys with its
- * frame's scope, so there is nothing to dispose of.
+ * The order of the general controls' groups: with icons only, the view's
+ * between the history's and saving's, which it shares a line with; with
+ * text, the view's last, on a line of its own, below the history and Save,
+ * so that Tab reaches them in the order they show.
+ */
+function generalGroups(labels: ButtonLabels): readonly ControlGroup[] {
+  return labels === "icons"
+    ? ["history", "view", "save"]
+    : ["history", "save", "view"];
+}
+
+/**
+ * The editor's buttons, in the places that {@link controls} puts them, with
+ * the brush size's list and slider, the picture's file chooser, Make ink's
+ * threshold, and its keys. It holds its elements and nothing else: the
+ * editor says what they show, with {@link show}. They go with the editor's
+ * frame, and the keys with its scope, so there is nothing to dispose of.
  */
 export class EditorControls {
-  /** The picture's row, which grows a line when its hint wraps. */
-  readonly pictureBar: HTMLElement;
+  /** The settings row of the tool chosen, whose height changes with it. */
+  readonly settingsRow: HTMLElement;
   readonly #options: ControlOptions;
   readonly #buttons = new Map<string, ButtonComponent>();
+  readonly #toolName: HTMLElement;
+  readonly #size: HTMLElement;
+  readonly #sizeList: DropdownComponent;
+  readonly #sizeSlider: SliderComponent;
   readonly #chooser: HTMLInputElement;
-  readonly #hint: HTMLElement;
   readonly #convertBar: HTMLElement;
   readonly #threshold: HTMLInputElement;
+  readonly #thresholdValue: HTMLElement;
+  /**
+   * Whether {@link show} is setting the size's list and slider, whose change
+   * is then the editor's own, not the person's.
+   */
+  #showing = false;
 
-  /** Adds the rows to `parent`, in the order they show. */
-  constructor(parent: HTMLElement, options: ControlOptions) {
+  /** Adds the controls to `places`, in the order they show. */
+  constructor(places: ControlPlaces, options: ControlOptions) {
     this.#options = options;
-    const { commands: editor, line } = options;
-    // Three rows: what draws; its size and the history; then the view and
-    // what ends the editor. Each row wraps by itself in a narrow window.
-    const tools = parent.createDiv({ cls: "inkline-toolbar" });
-    const history = parent.createDiv({ cls: "inkline-toolbar" });
-    const view = parent.createDiv({ cls: "inkline-toolbar" });
-    // A picture to trace over, what chooses it, and what moves or removes it.
-    const pictureBar = parent.createDiv({ cls: "inkline-picture" });
-    // The system's file dialog, which reaches files in the vault and out of
-    // it; the picture chosen is traced as a pasted one is.
-    const chooser = pictureBar.createEl("input", {
+    const { commands: editor, line, labels, idFor } = options;
+    for (const control of this.#offered("header")) {
+      this.#addButton(places.header, control);
+    }
+    // The general controls, in groups that wrap by themselves, and as
+    // whole groups, in a narrow window.
+    const general = places.above.createDiv({
+      cls: "inkline-controls",
+      attr: { "data-inkline-labels": labels },
+    });
+    for (const group of generalGroups(labels)) {
+      const groupEl = general.createDiv({
+        cls: "inkline-group",
+        attr: { "data-inkline-group": group },
+      });
+      for (const control of this.#offered("general")) {
+        if (control.group === group) this.#addButton(groupEl, control);
+      }
+    }
+    // The settings row, named for the tool chosen, which shows its own.
+    const settings = places.above.createDiv({
+      cls: "inkline-tool-settings",
+      attr: { role: "group", "aria-labelledby": idFor("tool-name") },
+    });
+    this.#toolName = settings.createEl("strong", {
+      cls: "inkline-tool-name",
+      attr: { id: idFor("tool-name") },
+    });
+    // The brush size, by its name in a list and on a slider, which both set
+    // it, as the keys 1 to 4 do.
+    const size = settings.createDiv({ cls: "inkline-size" });
+    const sizeName = `Brush size (1–${String(brushSizes.length)})`;
+    size.createEl("label", {
+      text: "Size",
+      attr: { for: idFor("size") },
+    });
+    const sizeList = new DropdownComponent(size);
+    brushSizes.forEach((brush, index) => {
+      sizeList.addOption(String(index), brush.label);
+    });
+    sizeList.selectEl.id = idFor("size");
+    sizeList.selectEl.setAttribute("aria-label", sizeName);
+    sizeList.onChange((value) => {
+      if (this.#showing) return;
+      line.act(() => {
+        editor.setSize(Number(value));
+      });
+    });
+    // Obsidian shows a slider's value beside it, which is the size's name
+    // here, as the list says it; styles.css hides it there.
+    const sizeSlider = new SliderComponent(size)
+      .setLimits(0, brushSizes.length - 1, 1)
+      .setInstant(true)
+      .setDisplayFormat((value) => brushSizes[value]?.label ?? "")
+      .onChange((value) => {
+        if (this.#showing) return;
+        line.act(() => {
+          editor.setSize(value);
+        });
+      });
+    sizeSlider.sliderEl.setAttribute("aria-label", sizeName);
+    // Trace's file chooser: the system's file dialog, which reaches files in
+    // the vault and out of it; the picture chosen is traced as a pasted one
+    // is.
+    const chooser = settings.createEl("input", {
       type: "file",
       attr: { accept: "image/*", tabindex: "-1", "aria-hidden": "true" },
     });
@@ -93,39 +212,77 @@ export class EditorControls {
     chooser.addEventListener("cancel", () => {
       editor.refocus();
     });
-    // What turns the picture into ink, while Make ink is on.
-    const convertBar = parent.createDiv({ cls: "inkline-convert" });
+    // Each tool's own buttons, with those of a group kept together.
+    let group:
+      { readonly name: ControlGroup; readonly el: HTMLElement } | undefined;
+    for (const control of this.#offered("settings")) {
+      if (control.group === undefined) {
+        group = undefined;
+        this.#addButton(settings, control);
+        continue;
+      }
+      if (group?.name !== control.group) {
+        group = {
+          name: control.group,
+          el: settings.createDiv({
+            cls: "inkline-group",
+            attr: { "data-inkline-group": control.group },
+          }),
+        };
+      }
+      this.#addButton(group.el, control);
+    }
+    // What turns the picture into ink, while Make ink is open.
+    const convertBar = places.above.createDiv({
+      cls: "inkline-convert",
+      attr: { role: "group", "aria-labelledby": idFor("convert-name") },
+    });
     convertBar.hide();
-    const threshold = convertBar
-      .createEl("label", { text: "Threshold" })
-      .createEl("input", {
-        type: "range",
-        attr: {
-          min: String(thresholdRange.min),
-          max: String(thresholdRange.max),
-          step: "1",
-        },
-      });
+    convertBar.createEl("strong", {
+      cls: "inkline-tool-name",
+      text: "Make ink:",
+      attr: { id: idFor("convert-name") },
+    });
+    const thresholdLabel = convertBar.createEl("label", { text: "Threshold" });
+    const threshold = thresholdLabel.createEl("input", {
+      type: "range",
+      attr: {
+        min: String(thresholdRange.min),
+        max: String(thresholdRange.max),
+        step: "1",
+      },
+    });
+    const thresholdValue = thresholdLabel.createSpan({
+      cls: "inkline-threshold-value",
+      attr: { "aria-hidden": "true" },
+    });
     threshold.addEventListener("input", () => {
       line.act(() => {
         editor.setThreshold(Number(threshold.value));
       });
     });
-    const rows: Readonly<Record<ControlRow, HTMLElement>> = {
-      tools,
-      history,
-      view,
-      picture: pictureBar,
-      convert: convertBar,
-    };
-    for (const control of controls) {
-      if (this.#offers(control)) this.#addButton(rows[control.row], control);
+    for (const control of this.#offered("convert")) {
+      this.#addButton(convertBar, control);
     }
-    this.#hint = pictureBar.createSpan({ cls: "inkline-picture-hint" });
-    this.pictureBar = pictureBar;
+    // The tool column, of which one is chosen.
+    for (const control of this.#offered("tools")) {
+      this.#addButton(places.column, control);
+    }
+    this.settingsRow = settings;
+    this.#size = size;
+    this.#sizeList = sizeList;
+    this.#sizeSlider = sizeSlider;
     this.#chooser = chooser;
     this.#convertBar = convertBar;
     this.#threshold = threshold;
+    this.#thresholdValue = thresholdValue;
+  }
+
+  /** The controls of `row` that the editor offers, in their order. */
+  #offered(row: Control["row"]): Control[] {
+    return controls.filter(
+      (control) => control.row === row && this.#offers(control),
+    );
   }
 
   /** Whether the editor offers `control`, as a new symbol's offers Next. */
@@ -181,7 +338,7 @@ export class EditorControls {
    * matches a handler by the character the key types or by the key's code.
    * So one key can match two handlers, as on a Czech layout, where the key in
    * 1's place types + with 1's code: + and − come before the brush sizes, so
-   * that such a key scales the picture while Move is on, as + does elsewhere.
+   * that such a key scales the picture in Trace, as + does elsewhere.
    */
   registerKeys(scope: Scope): void {
     const { commands: editor, line } = this.#options;
@@ -215,25 +372,27 @@ export class EditorControls {
       "Enter",
       (event) => !line.actIf(() => editor.endShape(event.repeat)),
     );
-    // While moving the picture, the arrow keys move it and + and − scale
-    // it; otherwise they keep what they do.
-    const moving = (
+    // While moving the picture, the arrow keys move it, and in Trace, + and
+    // − scale it; otherwise they keep what they do.
+    const picture = (
       modifiers: "Shift"[],
       name: PictureKey,
+      applies: () => boolean,
       action: () => void,
     ): void => {
       scope.register(modifiers, name, () => {
         // Otherwise a magnified view moves along the drawing, as Obsidian's
         // scope runs only the first handler for a key.
-        if (!editor.movingPicture()) {
+        if (!applies()) {
           return !line.actIf(() => editor.arrowKey(name, modifiers.length > 0));
         }
-        // A text field, or the threshold's slider, keeps its own keys.
+        // A text field, or a slider, keeps its own keys.
         if (keepsArrows(activeDocument.activeElement)) return true;
         line.act(action);
         return false;
       });
     };
+    const moving = (): boolean => editor.movingPicture();
     for (const [modifiers, byCell] of [
       [[], false],
       // With Shift, by a grid cell's width.
@@ -242,19 +401,20 @@ export class EditorControls {
       const by = (dx: -1 | 0 | 1, dy: -1 | 0 | 1) => () => {
         editor.nudgePicture(dx, dy, byCell);
       };
-      moving([...modifiers], "ArrowLeft", by(-1, 0));
-      moving([...modifiers], "ArrowRight", by(1, 0));
-      moving([...modifiers], "ArrowUp", by(0, -1));
-      moving([...modifiers], "ArrowDown", by(0, 1));
+      picture([...modifiers], "ArrowLeft", moving, by(-1, 0));
+      picture([...modifiers], "ArrowRight", moving, by(1, 0));
+      picture([...modifiers], "ArrowUp", moving, by(0, -1));
+      picture([...modifiers], "ArrowDown", moving, by(0, 1));
     }
+    const scaling = (): boolean => editor.scalingPicture();
     const scaled = (larger: boolean) => () => {
       editor.scalePictureStep(larger);
     };
     // + takes Shift on many keyboards, and = is the same key without it.
-    moving([], "+", scaled(true));
-    moving(["Shift"], "+", scaled(true));
-    moving([], "=", scaled(true));
-    moving([], "-", scaled(false));
+    picture([], "+", scaling, scaled(true));
+    picture(["Shift"], "+", scaling, scaled(true));
+    picture([], "=", scaling, scaled(true));
+    picture([], "-", scaling, scaled(false));
     // Then each button's keys.
     for (const control of controls) {
       if (control.keysApart === true || !this.#offers(control)) continue;
@@ -273,10 +433,19 @@ export class EditorControls {
 
   /**
    * Shows what `states` says: which buttons are pressed and which are off,
-   * the bar that makes ink and its threshold, and the picture's hint. A
-   * button that `states` has no entry for keeps what it shows.
+   * the settings row of the tool chosen and its brush size, and the row that
+   * makes ink and its threshold. A button that `states` has no entry for
+   * keeps what it shows. Returns whether a control that had the focus went
+   * out of sight, which leaves the focus nowhere.
    */
-  show(states: ButtonStates): void {
+  show(states: ButtonStates): boolean {
+    const focused = activeDocument.activeElement;
+    let lost = false;
+    const toggle = (element: HTMLElement, shown: boolean | undefined): void => {
+      if (shown === undefined || shown === element.isShown()) return;
+      if (!shown && focused !== null && element.contains(focused)) lost = true;
+      element.toggle(shown);
+    };
     for (const [id, button] of this.#buttons) {
       const pressed = own(states.pressed, id);
       if (pressed !== undefined) {
@@ -284,15 +453,33 @@ export class EditorControls {
       }
       const disabled = own(states.disabled, id);
       if (disabled !== undefined) button.setDisabled(disabled);
+      toggle(button.buttonEl, own(states.shown, id));
     }
-    this.#convertBar.toggle(states.convertBar);
+    this.#toolName.setText(`${toolName(states.tool)}:`);
+    toggle(this.#size, own(states.shown, "size"));
+    const { sizeIndex } = states;
+    if (sizeIndex !== undefined) {
+      this.#showing = true;
+      try {
+        this.#sizeList.setValue(String(sizeIndex));
+        this.#sizeSlider.setValue(sizeIndex);
+      } finally {
+        this.#showing = false;
+      }
+      this.#sizeSlider.sliderEl.setAttribute(
+        "aria-valuetext",
+        brushSizes[sizeIndex]?.label ?? String(sizeIndex),
+      );
+    }
+    toggle(this.#convertBar, states.convertBar);
     if (states.threshold !== undefined) {
       this.#threshold.value = String(states.threshold);
+      this.#thresholdValue.setText(String(states.threshold));
     }
-    this.#hint.setText(states.hint);
+    return lost;
   }
 
-  /** Whether the bar that makes ink shows now. */
+  /** Whether the row that makes ink shows now. */
   convertBarShown(): boolean {
     return this.#convertBar.isShown();
   }

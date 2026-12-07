@@ -116,7 +116,7 @@ describe("The editor", function () {
     await browser.keys(["Control", "Shift", "Enter"]);
     await waitForStatus(nothingDrawn);
     // A stroke of the eraser leaves nothing drawn either.
-    await browser.$('[data-inkline-button="eraser"]').click();
+    await browser.$('[data-inkline-button="erase"]').click();
     await draw(zigzag);
     await sayOtherwise();
     await browser.$('[data-inkline-button="next"]').click();
@@ -132,7 +132,7 @@ describe("The editor", function () {
       "The door is marked with  which means return.\n",
     );
     // A stroke of the pen is something to save.
-    await browser.$('[data-inkline-button="pen"]').click();
+    await browser.$('[data-inkline-button="draw"]').click();
     await draw(zigzag);
     await browser.keys(["Control", "Enter"]);
     await waitClosed();

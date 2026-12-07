@@ -3,11 +3,13 @@ import { brushSizes } from "../../../src/editor/session.ts";
 import { loadModules } from "../support/browser.ts";
 import { cursorImage, hasBrushCursor, setPageZoom } from "../support/cursor.ts";
 import {
+  chooseTool,
   drawAndHold,
   openAtMarker,
   startOver,
   surface,
   waitForEditor,
+  waitForStatus,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
@@ -97,9 +99,9 @@ describe("Fixed brush bitmap", function () {
         // A new editor shows 4.5 em, at M.
         const expected =
           ((states[0]?.surfaceWidth ?? 0) / 4.5) * (brushSizes[1]?.em ?? 0);
-        const image = await cursorImage();
+        const image = await cursorImage(expected);
         expect(image.width).toBe(image.height);
-        expect(Math.abs(image.diameter - expected)).toBeLessThan(0.3);
+        expect(Math.abs(image.diameter - image.reference)).toBeLessThan(0.3);
       }
     }
     await saveScreenshot("fixed-brush-cursor");
@@ -258,7 +260,9 @@ describe("Fixed brush bitmap", function () {
         }),
       );
     });
-    const move = browser.$('[data-inkline-button="move"]');
+    await waitForStatus("Tracing over the picture");
+    await chooseTool("trace");
+    const move = browser.$('[data-inkline-button="move-picture"]');
     await move.waitForEnabled();
     await move.click();
     await surface().moveTo();

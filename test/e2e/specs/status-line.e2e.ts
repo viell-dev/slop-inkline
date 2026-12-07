@@ -100,10 +100,13 @@ async function strokeAt(count: number): Promise<number[]> {
   return (await keptStrokes()).at(-1) ?? [];
 }
 
-/** How many lines the status line takes now. */
+/**
+ * How many lines the messages take now: the status line, or the hint while
+ * it is empty, on the line kept for them.
+ */
 async function statusLines(): Promise<number> {
   return browser.execute(() => {
-    const line = document.querySelector(".inkline-editor .inkline-status");
+    const line = document.querySelector(".inkline-editor .inkline-messages");
     if (!(line instanceof HTMLElement)) throw new Error("no status line");
     const style = getComputedStyle(line);
     return Math.round(
@@ -154,9 +157,8 @@ describe("The editor's status line", function () {
     await dropPolygon();
     await browser.keys("i");
     expect(await settledStatus()).toBe(making);
-    // A polygon dropped while Make ink is open says so, and the threshold
-    // moved after it leaves nothing standing; the bar still says what to do.
-    await dropPolygon();
+    // The threshold moved leaves nothing standing; the hint still says what
+    // to do.
     await browser.execute(() => {
       const slider = activeDocument.querySelector(
         ".inkline-convert input[type=range]",
@@ -171,6 +173,12 @@ describe("The editor's status line", function () {
     expect(await pictureHint()).toBe(making);
     await browser.$('[data-inkline-button="cancel"]').click();
     await waitForStatus("No ink made");
+    // Make ink is Trace's: choosing another tool closes it, making none.
+    await browser.keys("i");
+    expect(await settledStatus()).toBe(making);
+    await browser.keys("y");
+    await waitForStatus("No ink made");
+    expect(await inkShown()).toBe(false);
   });
 
   it("empties for each thing done that has nothing to say, and keeps what something says", async function () {
@@ -190,7 +198,7 @@ describe("The editor's status line", function () {
       async () => browser.keys(["Control", "z"]),
       async () => browser.$('[data-inkline-button="redo"]').click(),
       async () => browser.keys("ArrowUp"),
-      async () => browser.$('[data-inkline-button="pen"]').click(),
+      async () => browser.$('[data-inkline-button="draw"]').click(),
     ]) {
       await browser.keys("b");
       await waitForStatus("Toggle fill is for Ellipse, Polygon, and Path");
@@ -207,7 +215,7 @@ describe("The editor's status line", function () {
     );
     await browser.keys("ArrowLeft");
     expect(await settledStatus()).toBe(
-      "Flat ends is for freehand strokes and paths on the grid; turn on Grid first, without Ellipse or Polygon",
+      "Flat ends is for freehand strokes and paths on the grid; turn on Grid first, with Draw, Erase, or Path",
     );
     // Typing a name is something done too.
     await browser.keys("z");
@@ -339,11 +347,15 @@ describe("The editor's status line", function () {
 
   // What waits for the release is what a save, and the question before
   // closing, go by meanwhile: Make ink as it will be, and its ink once seen.
+  // Make ink is Trace's, which draws nothing, so the press there drags the
+  // picture, with Move picture on.
   it("makes no ink on a save during a press after Make ink is asked to close", async function () {
     await insert();
     await pasteSquare();
+    await stroke(0.3);
     await browser.keys("i");
     await waitForStatus(making);
+    await browser.keys("m");
     await dragInWindow(await inWindow(0.3, 0.65), await inWindow(0.6, 0.35), [
       "i",
       [Key.Ctrl, Key.Enter],
@@ -378,6 +390,7 @@ describe("The editor's status line", function () {
     await stroke(0.3);
     await browser.keys("i");
     await waitForStatus(making);
+    await browser.keys("m");
     await dragInWindow(await inWindow(0.3, 0.65), await inWindow(0.6, 0.35), [
       "i",
       Key.Escape,
@@ -396,6 +409,6 @@ describe("The editor's status line", function () {
     await browser.keys("Enter");
     await waitClosed();
     expect(await savedInk()).toBe(false);
-    expect(await strokeCount("001.ink.png")).toBe(2);
+    expect(await strokeCount("001.ink.png")).toBe(1);
   });
 });

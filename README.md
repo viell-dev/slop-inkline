@@ -93,7 +93,7 @@ link, so your notes still show it if you disable or uninstall the plugin.
 Paste a picture to trace, then turn each sign into ink with **Make ink** and
 **Next**, or draw over it yourself:
 
-![The drawing editor tracing the first sign of the synthetic inscription, with font guides and the Make ink button.](docs/screenshots/tracing.png)
+![The drawing editor tracing the first sign of the synthetic inscription, with font guides, the tool column, and Make ink in Trace's row.](docs/screenshots/tracing.png)
 
 ## Documentation
 

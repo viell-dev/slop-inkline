@@ -8,9 +8,9 @@ Open **Settings → Inkline** to change these choices:
 | Text colour    | On                          | Symbols take the colour of the surrounding text. Off, they show their stored grey pixels.     |
 | Insert trigger | `;;`                        | These characters and a few letters of a name, reading, or translation list symbols to insert. |
 | Symbol folder  | Empty                       | The folder in the vault for new symbols. Empty puts them where new attachments go.            |
-| Brush size     | M, the second of four sizes | The starting size for both Pen and Eraser.                                                    |
+| Brush size     | M, the second of four sizes | The starting size of both brushes, Draw's and Erase's.                                        |
 | Grid size      | 5 cells                     | How many of the grid's cells span the font's x-height, from 2 to 10.                          |
-| Editor buttons | Icons and text              | What the editor's buttons show: icons and text, icons only, or text only.                     |
+| Editor buttons | Icons only                  | What the editor's buttons show: icons and text, icons only, or text only.                     |
 | Guides         | Shown, with every line      | Whether an editor starts with the guides shown, and which font lines they show.               |
 
 Size and colour apply at once to existing symbols in open notes, including
@@ -25,7 +25,7 @@ note's text and Symbol size give it, as
 A larger Symbol size, such as 150% or 200%, shows finer detail. At 100%, brush S
 shows grey and strokes under about 8 of the drawing's pixels apart can run
 together; at 200%, S shows mostly as dark as the text and strokes 4 apart stay
-apart, as [Drawing](./drawing.md#pen-and-eraser) says.
+apart, as [Drawing](./drawing.md#draw-and-erase) says.
 
 Obsidian keeps these settings in `data.json`, in Inkline's folder,
 `.obsidian/plugins/inkline/`, or `plugins/inkline/` in the vault's own
@@ -37,9 +37,10 @@ The trigger changes at once. It has one to eight characters, no whitespace or
 `[`, `]`, or `|`, and at least one character that is not a letter or digit. An
 invalid trigger is refused, keeping the last valid one.
 
-Brush size sets both Pen and Eraser when an editor opens. Each tool then keeps
-its own chosen size, including through **Next**. Under **Guides**, **Show in a
-new editor** applies when an editor opens, and **Next** keeps the current
+Brush size sets both brushes when an editor opens: Draw's, which the shapes that
+add ink share, and Erase's, which the shapes that take ink away share. Each then
+keeps its own chosen size, including through **Next**. Under **Guides**, **Show
+in a new editor** applies when an editor opens, and **Next** keeps the current
 visibility; G still shows or hides the guides there. One toggle for each font
 line, ascender, cap height, x-height, baseline and descender, chooses whether
 the guides include it, and applies the next time the drawing area redraws.
@@ -58,11 +59,16 @@ says, so 5 cells across the x-height become 10. The setting keeps its range of 2
 to 10.
 
 **Editor buttons** chooses what the editor's buttons show when an editor opens:
-**Icons and text**, an icon from Obsidian's own set beside each button's name,
-as by default; **Icons only**, which keeps the toolbar compact; or **Text
-only**. The brush sizes keep their letters, and the bar that **Make ink** opens
-keeps its words, under every choice. Each button's tooltip still gives its name,
-and its shortcut where it has one, and screen readers read the same names.
+**Icons only**, an icon from Obsidian's own set for each button, as by default,
+which leaves the most room to draw and puts the general controls on one line;
+**Icons and text**, the icon beside each button's name; or **Text only**. With
+names, the view's buttons take a line of their own below the others. The brush
+size keeps its letters, and the row that **Make ink** opens keeps its words,
+under every choice. Each button's tooltip still gives its name, and its shortcut
+where it has one, and screen readers read the same names. Icons and text was the
+default up to 1.2.0. Inkline stores every setting whenever you change one, so in
+a vault where any setting was changed in one of those versions, the buttons keep
+showing icons and text until you choose again.
 
 Settings are kept in the vault's Inkline plugin data and survive reloading
 Obsidian. Unreadable or invalid preferences use defaults. If a write fails, a

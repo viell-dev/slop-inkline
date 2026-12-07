@@ -17,7 +17,7 @@ import { obsidianPage } from "wdio-obsidian-service";
 import packageJson from "../../../package.json" with { type: "json" };
 import { keepsStrokesFrom, noStrokes } from "../../support/updates.ts";
 import { loadModules } from "../support/browser.ts";
-import { editFile } from "../support/editing.ts";
+import { brushSize, editFile } from "../support/editing.ts";
 import {
   clickTop,
   draw,
@@ -251,22 +251,15 @@ describe("Updating the actual previous release", function () {
       if (keepsStrokes) expect(await status()).not.toContain(noStrokes);
       else await waitForStatus(noStrokes);
       expect(await inkShown()).toBeGreaterThan(0);
-      expect(
-        await browser
-          .$('[data-inkline-button="size-3"]')
-          .getAttribute("aria-pressed"),
-      ).toBe("true");
+      expect(await brushSize()).toBe("XL");
       await browser.keys("e");
-      expect(
-        await browser
-          .$('[data-inkline-button="eraser"]')
-          .getAttribute("aria-pressed"),
-      ).toBe("true");
-      expect(
-        await browser
-          .$('[data-inkline-button="size-3"]')
-          .getAttribute("aria-pressed"),
-      ).toBe("true");
+      await browser.waitUntil(
+        async () =>
+          (await browser
+            .$('[data-inkline-button="erase"]')
+            .getAttribute("aria-pressed")) === "true",
+      );
+      expect(await brushSize()).toBe("XL");
       await saveScreenshot(`release-${stage}`);
       // Closing with nothing done asks nothing and writes nothing.
       await browser.keys("Escape");

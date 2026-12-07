@@ -14,6 +14,7 @@ import {
   shiftClick,
   startOver,
   surface,
+  toggleErase,
   topText,
   waitForEditor,
   waitForNext,
@@ -61,7 +62,8 @@ async function openPath(grid = false): Promise<void> {
   }
   await browser.keys("a");
   await browser.waitUntil(async () => (await pressed("path")) === "true");
-  expect(await pressed("pen")).toBe("true");
+  expect(await pressed("draw")).toBe("false");
+  expect(await pressed("erasing")).toBe("false");
 }
 
 /** Clicks the surface at each point: a press and a release, without a drag. */
@@ -527,11 +529,11 @@ describe("Path", function () {
     // Ended where the second point was placed, level with the first.
     expect(last.y).toBeCloseTo(first.y, 0);
     expect(Math.max(...points.map(({ y }) => y))).toBeGreaterThan(first.y + 10);
-    // Another tool or shape chosen while placing a path: the eraser takes it
-    // over; Polygon ends it with the points it has.
+    // Toggle erase turned on while placing a path takes it over; Polygon
+    // ends it with the points it has.
     await click([0.3, 0.2]);
     expect((await draftStrokes(2))[1]?.tool).toBe("pen");
-    await browser.keys("e");
+    await toggleErase();
     // The draft keeps it as the eraser's at once, as it would be ink now.
     await browser.waitUntil(
       async () => (await drafted())[1]?.tool === "eraser",
@@ -548,8 +550,10 @@ describe("Path", function () {
     expect(ended).not.toHaveProperty("kind");
     // Esc drops a path being placed, and one that has ended, which the draft
     // kept until then, and the editor stays open. Undo brings it back as it
-    // was, waiting or not, and the draft keeps it again (#489).
+    // was, waiting or not, and the draft keeps it again (#489). Path keeps
+    // its Toggle erase on, which this turns off.
     await browser.keys("a");
+    await toggleErase(false);
     for (const ended of [false, true]) {
       await click([0.3, 0.8], [0.6, 0.8]);
       if (ended) {
@@ -1051,9 +1055,9 @@ describe("Path", function () {
       [0.85, 0.9],
     ]);
     await draftStrokes(2);
-    await browser.keys("e");
     await browser.keys("a");
     await browser.waitUntil(async () => (await pressed("path")) === "true");
+    await toggleErase();
     /** The surface's pixels in the eraser's red, which shows what it takes. */
     const tinted = async (): Promise<number> =>
       browser.execute(() => {

@@ -2,6 +2,7 @@ import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
 import {
+  brushSize,
   editFile,
   inklineOn,
   insert,
@@ -103,8 +104,8 @@ describe("The editor", function () {
       await markEditor();
       await browser.keys(["Control", "Shift", "Enter"]);
       await waitForNext(1);
-      expect(await pressed("eraser")).toBe("true");
-      expect(await pressed("size-2")).toBe("true");
+      expect(await pressed("erase")).toBe("true");
+      expect(await brushSize()).toBe("L");
       expect(await pressed("grid")).toBe("true");
       expect(await pressed("guides")).toBe("false");
       // It can start from a copy as the first editor could.

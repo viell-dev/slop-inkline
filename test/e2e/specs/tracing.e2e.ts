@@ -6,11 +6,13 @@ import { setPageZoom } from "../support/cursor.ts";
 import {
   inklineOn,
   insert,
+  brushSize,
   pressed,
   waitClosed,
   zigzag,
 } from "../support/editing.ts";
 import {
+  chooseTool,
   draw,
   editorGrid,
   markEditor,
@@ -272,6 +274,8 @@ describe("The editor", function () {
   describe("tracing over a picture", function () {
     it("shows a pasted picture faintly, at its own size, outside the drawing", async function () {
       await insert();
+      // Trace's hint says how to get a picture, while there is none.
+      await chooseTool("trace");
       expect(await pictureHint()).toBe(
         "Paste, drop, or choose a picture to trace over it.",
       );
@@ -305,9 +309,9 @@ describe("The editor", function () {
       expect(await pictureHint()).toBe(
         "Tracing over a picture, which is not saved.",
       );
-      expect(await browser.$('[data-inkline-button="move"]').isEnabled()).toBe(
-        true,
-      );
+      expect(
+        await browser.$('[data-inkline-button="move-picture"]').isEnabled(),
+      ).toBe(true);
       // Not part of the drawing: nothing to keep, and nothing to ask.
       expect(await storedDrafts()).toHaveLength(0);
       await browser.keys(["Escape"]);
@@ -456,9 +460,11 @@ describe("The editor", function () {
       const placed = await waitForPicture((box) => box !== undefined);
       if (placed === undefined) throw new Error("no picture");
       const { factor, ratio } = await surfaceLayout();
+      // M chooses Trace, with Move picture on.
       await browser.keys(["m"]);
-      expect(await pressed("move")).toBe("true");
-      expect(await pressed("pen")).toBe("false");
+      expect(await pressed("move-picture")).toBe("true");
+      expect(await pressed("trace")).toBe("true");
+      expect(await pressed("draw")).toBe("false");
       expect(await surface().getAttribute("class")).toContain("is-moving");
 
       // Dragging moves it with the pointer.
@@ -512,10 +518,10 @@ describe("The editor", function () {
       );
       if (shrunk === undefined) throw new Error("no picture");
 
-      // The pen draws again, and leaves the picture where it is.
+      // Draw draws again, and leaves the picture where it is.
       await browser.keys(["p"]);
-      expect(await pressed("move")).toBe("false");
-      expect(await pressed("pen")).toBe("true");
+      expect(await pressed("move-picture")).toBe("false");
+      expect(await pressed("draw")).toBe("true");
       await draw([
         [0.05, 0.5],
         [0.15, 0.5],
@@ -528,15 +534,15 @@ describe("The editor", function () {
 
     // Obsidian matches a key by what it types, or by its key code. On a
     // layout whose number row types symbols, as a Czech one, the key in 1's
-    // place types + with 1's key code: while Move is on, it scales the
-    // picture, as + does elsewhere, rather than choosing a brush size.
+    // place types + with 1's key code: while Move picture is on, it scales
+    // the picture, as + does elsewhere, rather than choosing a brush size.
     it("scales the picture from a + key with 1's key code, as on a Czech keyboard", async function () {
       await insert();
       await pastePicture("red");
       const placed = await waitForPicture((box) => box !== undefined);
       if (placed === undefined) throw new Error("no picture");
       await browser.keys(["m"]);
-      expect(await pressed("move")).toBe("true");
+      expect(await pressed("move-picture")).toBe("true");
       // WebDriver types as the container's US layout does, so the key is sent
       // as that layout sends it: six times, so that the steps add up to more
       // than the tolerance.
@@ -561,8 +567,8 @@ describe("The editor", function () {
       await waitForPicture((box) =>
         near(box, scaled(placed, notch ** 6, x, y), 3),
       );
-      expect(await pressed("size-1")).toBe("true");
-      expect(await pressed("size-0")).toBe("false");
+      // The brush size stays M.
+      expect(await brushSize()).toBe("M");
     });
 
     // Obsidian keeps the editor in the middle of the window, so a row that
@@ -602,8 +608,8 @@ describe("The editor", function () {
       await browser.keys(["i"]);
       await waitForStatus(making);
       // The slider has the focus, so the button rather than M.
-      await browser.$('[data-inkline-button="move"]').click();
-      expect(await pressed("move")).toBe("true");
+      await browser.$('[data-inkline-button="move-picture"]').click();
+      expect(await pressed("move-picture")).toBe("true");
       await browser.execute(async () => {
         await window.inklineTest.pictures.copyPicture(40, 40, "blue");
         // What shows as the pointer is let go, before the editor takes it.
@@ -780,6 +786,7 @@ describe("The editor", function () {
       await pastePicture("blue");
       await waitForPicture((box) => box !== undefined, "blue");
       expect(await pictureShown("red")).toBeUndefined();
+      await chooseTool("trace");
       await browser.$('[data-inkline-button="remove"]').click();
       await waitForStatus("Picture removed");
       // The focus goes back to the surface, from the disabled button.
@@ -792,15 +799,15 @@ describe("The editor", function () {
         ),
       ).toBe(true);
       await waitForPicture((box) => box === undefined, "blue");
-      expect(await browser.$('[data-inkline-button="move"]').isEnabled()).toBe(
-        false,
-      );
+      expect(
+        await browser.$('[data-inkline-button="move-picture"]').isEnabled(),
+      ).toBe(false);
       expect(await pictureHint()).toBe(
         "Paste, drop, or choose a picture to trace over it.",
       );
       await browser.keys(["m"]);
       await waitForStatus("Paste, drop, or choose a picture first, to move it");
-      expect(await pressed("move")).toBe("false");
+      expect(await pressed("move-picture")).toBe("false");
     });
   });
 });

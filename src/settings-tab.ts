@@ -134,7 +134,7 @@ export class InklineSettingTab extends PluginSettingTab {
       },
       {
         name: "Editor buttons",
-        desc: "What the editor's buttons show. Icons only keeps the toolbar compact; each button still names itself and its shortcut when pointed at.",
+        desc: "What the editor's buttons show. Icons only, the default, leaves the most room to draw; each button still names itself and its shortcut when pointed at.",
         aliases: ["icons", "toolbar", "labels"],
         control: {
           type: "dropdown",

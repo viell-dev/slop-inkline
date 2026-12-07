@@ -117,6 +117,14 @@ async function convert(
     "the pasted picture",
   );
   await pause(300);
+  // A release with a tool column has Make ink in Trace's row.
+  if ((await button("ink")) === null) {
+    const trace = await button("trace");
+    if (trace !== null) {
+      await hand.click(trace);
+      await pause(200);
+    }
+  }
   const makeInk = await button("ink");
   if (makeInk === null) throw new Error(`${name}: Make ink button is missing`);
   await hand.click(makeInk);

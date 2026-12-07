@@ -388,7 +388,7 @@ export class PictureTracing {
           ),
     });
     this.#host.say(
-      "Tracing over the picture. Move (M), then drag it or use the arrow keys; the wheel or + and − scale it",
+      "Tracing over the picture. Move picture (M), then drag it or use the arrow keys; the wheel or + and − scale it",
     );
   }
 
