@@ -9,6 +9,17 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- The [user guide](https://viell-dev.github.io/slop-inkline/) has a version for
+  each release. The latest public release's stays at its root, the development
+  version, which describes what the next release is being built from, is under
+  [`/next/`](https://viell-dev.github.io/slop-inkline/next/), and from 1.4.0 on
+  each earlier public release's is under its own path, such as `/1.2/`. A menu
+  beside the site's title switches between them, and a banner on every version
+  but the root's says which it is and links to the root. The guide no longer
+  marks what the public release does not have yet **Unreleased**.
+
 ## 1.2.0 - 2026-12-07
 
 This is the first public release since 1.0.2, and the first of a new minor
