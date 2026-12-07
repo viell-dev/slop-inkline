@@ -112,10 +112,13 @@ the root `manifest.json`, as [RELEASING.md](RELEASING.md) explains.
 
 ## The editor's code
 
-The symbol editor lives in `src/editor/`. `modal.ts` holds `InkEditorModal`, the
-Obsidian modal that puts the editor together: it builds the editor's parts as it
-opens, implements the commands that its buttons and keys run, and asks the
-questions they lead to. `keeping.ts` holds `Keeping`, which keeps the drawing
+The symbol editor lives in `src/editor/`. `editor.ts` holds `InkEditor`, which
+puts the editor together in a frame that is not its own, an `EditorFrame`: it
+builds the editor's parts as the frame opens, implements the commands that its
+buttons and keys run, and asks the questions they lead to. The frame is thin:
+`modal.ts` holds `InkEditorModal`, the Obsidian modal that the editor shows in,
+which gives it the modal's title, content, and keys, and sends it the modal's
+ways of closing and Esc. `keeping.ts` holds `Keeping`, which keeps the drawing
 safe: the editor's drafts and those it offers, the symbol's file and changes
 made to it elsewhere, the questions about such a change and about replacing a
 symbol that notes use more than once, reloading, and saving. It holds no
@@ -129,7 +132,7 @@ drawn in one frame, the line of text below it and the font's guides, Zoom and
 Fit, which wait while the pointer is pressed, and the pointer, the wheel, and
 drops, which it routes to drawing or to the picture. `picture.ts` holds
 `PictureTracing`, the picture to trace over and Make ink, which turns it into
-the drawing's base layer; the modal takes pastes for it, and makes the ink part
+the drawing's base layer; the editor takes pastes for it, and makes the ink part
 of the drawing. Each of the other modules holds one part of the editor, such as
 the drawing session, the drafts, or the guides, and says what in its opening
 comment. Code that needs neither Obsidian nor a canvas has unit tests in

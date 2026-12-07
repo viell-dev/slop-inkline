@@ -911,13 +911,13 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 
 /*
  * The picture's row above the drawing area, and the lines below it, keep
- * their height while the pointer is pressed on it, as modal.ts sets it, so
+ * their height while the pointer is pressed on it, as surface.ts sets it, so
  * that a message that grows or empties there does not move the drawing under
  * the pointer in the editor, which Obsidian keeps in the middle of the window
  * (#427). After the rules above, which it overrides.
  */
 .inkline-editor .inkline-held {
-  /* The height modal.ts takes is the border box's, whatever a theme pads. */
+  /* The height surface.ts takes is the border box's, whatever a theme pads. */
   box-sizing: border-box;
   height: var(--inkline-held-height);
   min-height: 0;

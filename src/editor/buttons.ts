@@ -4,7 +4,7 @@
 // the setting that shows icons, text, or both; which buttons are pressed and
 // which can be used, from what the editor holds; and the quick start that Help
 // shows, which names them. A plain module, so that unit tests can check it;
-// controls.ts makes the buttons and keys from it, and modal.ts implements the
+// controls.ts makes the buttons and keys from it, and editor.ts implements the
 // commands.
 
 import type { Tool } from "../format/record.ts";
@@ -26,7 +26,7 @@ export function isButtonLabels(value: unknown): value is ButtonLabels {
 }
 
 /**
- * What the editor's buttons and keys do, which the modal implements by
+ * What the editor's buttons and keys do, which the editor implements by
  * calling what holds each part of the editor. The controls call nothing else.
  */
 export interface EditorCommands {

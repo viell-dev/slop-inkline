@@ -8,7 +8,7 @@ import {
   type TAbstractFile,
 } from "obsidian";
 import { DraftStore } from "./editor/drafts.ts";
-import type { InkEditorModal } from "./editor/editor.ts";
+import type { InkEditor } from "./editor/editor.ts";
 import { isInkPath } from "./format/ink-file.ts";
 import { libraryViewType, SymbolLibraryView } from "./library/view.ts";
 import {
@@ -49,7 +49,7 @@ import { markNotice } from "./notices.ts";
 
 /** Inkline: symbols drawn once and written in notes like characters. */
 export default class InklinePlugin extends Plugin {
-  readonly #editors = new Set<InkEditorModal>();
+  readonly #editors = new Set<InkEditor>();
   /**
    * Shows symbols in notes as characters, in every window, and in the frames
    * of canvas cards' editors, which Inkline also answers in.

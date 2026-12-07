@@ -1,16 +1,18 @@
-// The editor: a modal around a drawing session and its surface, with its
-// controls, saving, drafts, and the question before unsaved work is closed.
-// controls.ts makes the buttons and keys, which run the commands this
-// implements, surface.ts holds the drawing area, which the pointer draws on,
-// picture.ts holds the picture to trace over and Make ink, and keeping.ts
-// keeps the drawing safe: drafts, the symbol's file, and saving.
+// The editor: a drawing session and its surface, with its controls, saving,
+// drafts, and the question before unsaved work is closed, put together in a
+// frame that is not its own: modal.ts shows it in a modal. controls.ts makes
+// the buttons and keys, which run the commands this implements, surface.ts
+// holds the drawing area, which the pointer draws on, picture.ts holds the
+// picture to trace over and Make ink, and keeping.ts keeps the drawing safe:
+// drafts, the symbol's file, and saving.
 
 import {
+  Component,
   ConfirmationModal,
-  Modal,
   Notice,
   type App,
-  type EventRef,
+  type Modal,
+  type Scope,
   type TAbstractFile,
 } from "obsidian";
 import type { Tool } from "../format/record.ts";
@@ -153,18 +155,61 @@ export interface EditorOptions extends KeepingOptions {
   readonly copyFrom?: (closed: AbortSignal) => Promise<SymbolCopy | undefined>;
   /** Told when the editor opens and closes, so that its owner can track it. */
   readonly lifecycle?: {
-    opened(editor: InkEditorModal): void;
-    closed(editor: InkEditorModal): void;
+    opened(editor: InkEditor): void;
+    closed(editor: InkEditor): void;
   };
 }
 
-export class InkEditorModal extends Modal {
+/**
+ * The frame an editor shows in, such as a modal: where the editor's parts go,
+ * where its keys hold, and what only the frame can say or do. The frame makes
+ * the editor, loads it as the frame opens and unloads it as the frame closes,
+ * and sends it the frame's own ways of closing ({@link InkEditor.close}) and
+ * Esc ({@link InkEditor.escape}).
+ */
+export interface EditorFrame {
+  /** The frame's outermost element, which holds the editor's parts. */
+  readonly element: HTMLElement;
+  /** Where the symbol's name and its readings' button go: the title's place. */
+  readonly titleEl: HTMLElement;
+  /** Where the rest of the editor goes, which it empties as it unloads. */
+  readonly contentEl: HTMLElement;
+  /** Where the editor's keys go, which hold while the frame has the keys. */
+  readonly scope: Scope;
+  /**
+   * Whether nothing is open over the editor, such as one of its questions, a
+   * choice, or another editor, which would have the keys.
+   */
+  onTop(): boolean;
+  /**
+   * Whether a paste is the editor's to take as a picture, by where it went,
+   * as the frame tells: the editor then checks what has the focus.
+   */
+  takesPaste(event: ClipboardEvent): boolean;
+  /** How much taller the frame is than it shows, so that it would scroll. */
+  overflow(): number;
+  /**
+   * Closes the frame now, without asking, as the editor has finished; the
+   * frame unloads the editor as it closes.
+   */
+  close(): void;
+}
+
+/**
+ * The editor, in a frame that is not its own ({@link EditorFrame}). It is a
+ * component, which the frame loads as it opens, when the editor builds its
+ * parts there, and unloads as it closes, when the editor lets go of them, its
+ * questions, and the draft it holds. Asked to close, by the frame or by Esc,
+ * it asks first about unsaved work, and closes the frame itself once that is
+ * saved or discarded.
+ */
+export class InkEditor extends Component {
+  readonly #app: App;
+  readonly #frame: EditorFrame;
   readonly #options: EditorOptions;
   readonly #session: DrawingSession;
   /** Keeping the drawing safe: drafts, the file, and saving. */
   readonly #keeping: Keeping;
-  /** The vault's reports of changes to files, while the editor is open. */
-  #vaultEvents: EventRef[] = [];
   /** The field for the symbol's name, in the title's place. */
   #nameField: HTMLInputElement | undefined;
   /** The symbol's readings and translations, and what shows or hides them. */
@@ -192,14 +237,14 @@ export class InkEditorModal extends Modal {
   #guidesShown = true;
   /** The picture to trace over, and Make ink. */
   readonly #tracing: PictureTracing;
-  /** The document whose pastes the editor takes, while it is open. */
-  #pasteDocument: Document | undefined;
   readonly #questions = new Set<Modal>();
   /** The buttons, the picture's and Make ink's bars, and the keys. */
   #controls: EditorControls | undefined;
 
-  constructor(app: App, options: EditorOptions) {
-    super(app);
+  constructor(app: App, frame: EditorFrame, options: EditorOptions) {
+    super();
+    this.#app = app;
+    this.#frame = frame;
     this.#options = options;
     this.#session = new DrawingSession(options.document);
     if (options.tools !== undefined) {
@@ -238,18 +283,22 @@ export class InkEditorModal extends Modal {
     return this.#decoded.placed(this.#session.document.base);
   }
 
-  override open(): void {
-    super.open();
-    // Obsidian chooses its initial focus after onOpen. Take the drawing's
-    // focus immediately, before a shortcut can type in the name field.
+  /** Puts the focus on the drawing area, once the editor is loaded. */
+  focus(): void {
     this.#surface?.focus();
   }
 
-  override onOpen(): void {
-    this.modalEl.addClass("inkline-editor");
+  /**
+   * Builds the editor's parts in its frame, in the order they show, holds
+   * its draft, and offers one kept before; the frame loads it as it opens.
+   */
+  override onload(): void {
+    const frame = this.#frame;
+    // What the editor's styles go by, in any frame.
+    frame.element.addClass("inkline-editor");
     this.#addNameField();
     this.#addTextFields();
-    const controls = new EditorControls(this.contentEl, {
+    const controls = new EditorControls(frame.contentEl, {
       commands: this.#commands(),
       line: this.#line,
       labels: this.#options.buttonLabels ?? "both",
@@ -259,10 +308,9 @@ export class InkEditorModal extends Modal {
       },
     });
     this.#controls = controls;
-    this.#pasteDocument = this.modalEl.doc;
-    this.#pasteDocument.addEventListener("paste", this.#paste);
+    this.registerDomEvent(frame.element.doc, "paste", this.#paste);
 
-    const surface = new EditorSurface(this.contentEl, {
+    const surface = new EditorSurface(frame.contentEl, {
       host: this.#surfaceHost(),
       session: this.#session,
       line: this.#line,
@@ -276,12 +324,12 @@ export class InkEditorModal extends Modal {
     });
     this.#surface = surface;
     this.#watchFile();
-    this.#status = this.contentEl.createDiv({
+    this.#status = frame.contentEl.createDiv({
       cls: "inkline-status",
       attr: { "aria-live": "polite" },
     });
     if (this.#options.picture === true) this.#announce(noStrokes);
-    this.#saveWait = this.contentEl.createDiv({
+    this.#saveWait = frame.contentEl.createDiv({
       cls: "inkline-save-wait",
       attr: { role: "alert" },
     });
@@ -290,7 +338,7 @@ export class InkEditorModal extends Modal {
     if (carried !== undefined) {
       this.#tracing.takeOver(carried, surface.view.center);
     }
-    controls.registerKeys(this.scope);
+    controls.registerKeys(frame.scope);
     surface.watchSize();
     this.#updateButtons();
     this.#render();
@@ -435,7 +483,7 @@ export class InkEditorModal extends Modal {
         this.#ask(question);
       },
       questionsOpen: () => this.#questions.size > 0,
-      onTop: () => this.#onTop(),
+      onTop: () => this.#frame.onTop(),
       updateControls: () => {
         this.#updateButtons();
       },
@@ -479,7 +527,7 @@ export class InkEditorModal extends Modal {
         this.#saveWait?.setText(text);
       },
       later: (then) => {
-        this.modalEl.win.setTimeout(then);
+        this.#frame.element.win.setTimeout(then);
       },
     };
   }
@@ -508,7 +556,7 @@ export class InkEditorModal extends Modal {
         this.#dropped(data);
       },
       ended: () => this.#ended(),
-      overflow: () => this.modalEl.scrollHeight - this.modalEl.clientHeight,
+      overflow: () => this.#frame.overflow(),
       around: () => ({
         above: [this.#controls?.pictureBar].filter(
           (element) => element !== undefined,
@@ -519,9 +567,9 @@ export class InkEditorModal extends Modal {
       }),
       convertBarShown: () => this.#controls?.convertBarShown(),
       watchCss: (change) => {
-        const ref = this.app.workspace.on("css-change", change);
+        const ref = this.#app.workspace.on("css-change", change);
         return () => {
-          this.app.workspace.offref(ref);
+          this.#app.workspace.offref(ref);
         };
       },
     };
@@ -555,7 +603,7 @@ export class InkEditorModal extends Modal {
       focusAfterApply: (open) => {
         // Disabling Apply while it ran let go of the focus; with no ink
         // made, the row stays open, and the focus goes back to Apply.
-        const doc = this.modalEl.doc;
+        const doc = this.#frame.element.doc;
         const focused = doc.activeElement;
         if (focused !== null && focused !== doc.body) return;
         if (open) this.#controls?.focusButton("apply");
@@ -578,33 +626,36 @@ export class InkEditorModal extends Modal {
     };
   }
 
-  override onClose(): void {
+  /**
+   * Lets go of the editor's parts, its questions, and the draft it holds,
+   * and empties its place in the frame; the frame unloads it as it closes.
+   * The vault's reports and pastes, which it registered, have stopped by
+   * then, as a component's do.
+   */
+  override onunload(): void {
     // A choice of symbol to copy goes with the editor that asked for it.
     this.#choosing?.abort();
-    for (const ref of this.#vaultEvents) this.app.vault.offref(ref);
-    this.#vaultEvents = [];
     this.#surface?.dispose();
     for (const question of [...this.#questions]) question.close();
-    this.#pasteDocument?.removeEventListener("paste", this.#paste);
     // Pictures still being decoded are closed as they arrive.
     this.#tracing.dispose();
-    this.contentEl.empty();
+    this.#frame.contentEl.empty();
     this.#keeping.release();
     this.#options.lifecycle?.closed(this);
   }
 
   /**
    * Closes the editor, asking first when the drawing has unsaved changes:
-   * save, discard, or keep drawing. The close button and a click outside
-   * come here, as Obsidian closes modals through this method, and so does Esc
-   * once nothing is being placed ({@link onEscapeKey}). A polygon or a path
-   * being placed, or a path waiting to be made ink, is unsaved work like any
-   * other, so it stays as it is, and the question asks about it with the rest
-   * (#489): a click beside the editor never drops it.
+   * save, discard, or keep drawing; once closing, closes the frame. The
+   * frame's own ways of closing come here, and so does Esc once nothing is
+   * being placed ({@link escape}). A polygon or a path being placed, or a
+   * path waiting to be made ink, is unsaved work like any other, so it stays
+   * as it is, and the question asks about it with the rest (#489): a click
+   * beside the editor never drops it.
    */
-  override close(): void {
+  close(): void {
     if (this.#closing) {
-      super.close();
+      this.#frame.close();
       return;
     }
     this.#line.act(() => {
@@ -613,20 +664,12 @@ export class InkEditorModal extends Modal {
   }
 
   /**
-   * Esc. A polygon or a path being placed, or a path waiting to be made ink,
-   * is dropped, and Undo brings it back; otherwise Esc closes the editor, as
-   * {@link close} does.
-   *
-   * Obsidian's Modal handles Esc in this method, which it calls from its
-   * scope's Escape key and does not declare in its API; the close button and
-   * a click outside call `close()` without it. Its own, which this takes the
-   * place of, does nothing for an event already handled, and else prevents
-   * the default and closes, as this does. Obsidian 1.13.4 to 1.15.1 call it
-   * so, as do its own modals that treat Esc apart, such as the theme
-   * browser's. Should a later version stop, Esc closes as the close button
-   * does, which asks and drops nothing, and path.e2e.ts fails on it.
+   * Esc, which the frame sends here. A polygon or a path being placed, or a
+   * path waiting to be made ink, is dropped, and Undo brings it back;
+   * otherwise Esc closes the editor, as {@link close} does. It does nothing
+   * for an event already handled, and else prevents the default.
    */
-  onEscapeKey(event: KeyboardEvent): void {
+  escape(event: KeyboardEvent): void {
     if (event.defaultPrevented) return;
     event.preventDefault();
     // Only a fresh press: a held Esc repeats, and would close the editor, or
@@ -711,8 +754,8 @@ export class InkEditorModal extends Modal {
         );
       },
       // Keep drawing goes back to drawing, with its keys, wherever the focus
-      // was: the close button and a click outside leave it on nothing, and
-      // Esc in a field leaves it there, where the keys would type (#528).
+      // was: a modal's close button and a click outside leave it on nothing,
+      // and Esc in a field leaves it there, where the keys would type (#528).
       resume: () => {
         this.#refocus();
       },
@@ -747,7 +790,7 @@ export class InkEditorModal extends Modal {
    * closes without an answer, and then `resume`, while the editor is open.
    */
   #ask({ title, content, answers, cancel, dismissed, resume }: Question): void {
-    const question = new ConfirmationModal(this.app);
+    const question = new ConfirmationModal(this.#app);
     question.setTitle(title);
     question.setContent(content);
     let answered = false;
@@ -787,8 +830,9 @@ export class InkEditorModal extends Modal {
    * to drawing; changing the name is a change to save, which drafts keep.
    */
   #addNameField(): void {
-    this.titleEl.empty();
-    const field = this.titleEl.createEl("input", {
+    const { titleEl } = this.#frame;
+    titleEl.empty();
+    const field = titleEl.createEl("input", {
       cls: "inkline-name",
       type: "text",
       value: this.#keeping.savedName,
@@ -821,12 +865,13 @@ export class InkEditorModal extends Modal {
    * a symbol nobody has said anything about. The button shows what they hold.
    */
   #addTextFields(): void {
+    const { titleEl, contentEl } = this.#frame;
     const id = `inkline-text-${this.#keeping.draftId}`;
-    const toggle = this.titleEl.createEl("button", {
+    const toggle = titleEl.createEl("button", {
       cls: "inkline-text-toggle",
       attr: { type: "button", "aria-expanded": "false", "aria-controls": id },
     });
-    const strip = this.contentEl.createDiv({
+    const strip = contentEl.createDiv({
       cls: "inkline-text-strip",
       attr: { id },
     });
@@ -917,7 +962,7 @@ export class InkEditorModal extends Modal {
       return;
     }
     // A picture in the vault, dragged from Obsidian's file explorer.
-    const { vault } = this.app;
+    const { vault } = this.#app;
     const path = openLinkPath(
       data?.getData("text/uri-list") ?? "",
       vault.getName(),
@@ -933,24 +978,14 @@ export class InkEditorModal extends Modal {
   }
 
   /**
-   * Takes a picture pasted into the editor while it is the modal on top and
-   * asks nothing, unless a text field has the focus. Its questions open in
-   * whichever window is active, so one can be open in another. Chromium
-   * sends a paste to the focused element, or to the body when that cannot be
-   * edited, as older versions do for the surface; a paste to the body is the
-   * top editor's.
+   * Takes a picture pasted into the editor, as its frame tells, while it asks
+   * nothing, unless a text field has the focus. Its questions open in
+   * whichever window is active, so one can be open in another.
    */
   readonly #paste = (event: ClipboardEvent): void => {
-    const doc = this.modalEl.doc;
     if (this.#ended() || this.#questions.size > 0) return;
-    if (!this.#onTop()) return;
-    if (
-      !event.composedPath().includes(this.modalEl) &&
-      event.target !== doc.body
-    ) {
-      return;
-    }
-    if (typing(doc.activeElement)) return;
+    if (!this.#frame.takesPaste(event)) return;
+    if (typing(this.#frame.element.doc.activeElement)) return;
     const picture = pictureIn(event.clipboardData);
     event.preventDefault();
     this.#line.act(() => {
@@ -961,15 +996,6 @@ export class InkEditorModal extends Modal {
       void this.#tracing.trace(picture);
     });
   };
-
-  /**
-   * Whether this editor is the modal on top: not under a question, a choice,
-   * or another editor.
-   */
-  #onTop(): boolean {
-    const modals = this.modalEl.doc.querySelectorAll(".modal-container");
-    return modals.item(modals.length - 1) === this.containerEl;
-  }
 
   /**
    * Puts the focus on the surface, as after a control that had it hides or
@@ -1292,7 +1318,7 @@ export class InkEditorModal extends Modal {
   /** A short guide available without leaving a drawing. */
   #help(): void {
     this.#surface?.forgetPointer();
-    openHelp(this.app, {
+    openHelp(this.#app, {
       opened: (help) => {
         this.#questions.add(help);
       },
@@ -1356,22 +1382,31 @@ export class InkEditorModal extends Modal {
     );
   }
 
-  /** Follows the vault's reports of changes to the symbol's file. */
+  /**
+   * Follows the vault's reports of changes to the symbol's file, until the
+   * editor unloads.
+   */
   #watchFile(): void {
-    const vault = this.app.vault;
+    const vault = this.#app.vault;
     const touched = (file: TAbstractFile, oldPath?: string): void => {
       this.#keeping.touched(file.path, oldPath);
     };
-    this.#vaultEvents = [
+    this.registerEvent(
       vault.on("modify", (file) => {
         touched(file);
       }),
+    );
+    this.registerEvent(
       vault.on("delete", (file) => {
         touched(file);
       }),
+    );
+    this.registerEvent(
       vault.on("create", (file) => {
         touched(file);
       }),
+    );
+    this.registerEvent(
       vault.on("rename", (file, oldPath) => {
         // Renamed elsewhere, as in the file explorer or by sync, the symbol
         // keeps its new name: a later save does not rename it back.
@@ -1380,7 +1415,7 @@ export class InkEditorModal extends Modal {
         this.#showUnnamed();
         touched(file, oldPath);
       }),
-    ];
+    );
   }
 
   /**
