@@ -464,7 +464,7 @@ async function editor(setup: Setup = {}) {
     },
   });
   /**
-   * Closes the editor, as `InkEditorModal` does once it has finished: its
+   * Closes the editor, as `InkEditor` does once it has finished: its
    * questions close unanswered, and it lets go of the drafts it holds.
    */
   const close = (): void => {

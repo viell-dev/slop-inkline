@@ -2,7 +2,7 @@
 // chooser and its hint, the bar that makes ink of the picture, and the keys,
 // made from the table of controls in buttons.ts, so that a button and its keys
 // run the same command; and Help, the quick start. The controls call only the
-// editor's commands, which the modal implements, and show what the modal says
+// editor's commands, which editor.ts implements, and show what the editor says
 // the buttons show.
 
 import {
@@ -51,9 +51,9 @@ function own(
 /**
  * The editor's buttons, in the rows that {@link controls} puts them in, with
  * the picture's file chooser and hint and Make ink's threshold, and its keys.
- * It holds its elements and nothing else: the modal says what they show,
- * with {@link show}. They go with the modal's content, and the keys with its
- * scope, so there is nothing to dispose of.
+ * It holds its elements and nothing else: the editor says what they show,
+ * with {@link show}. They go with the editor's content, and the keys with its
+ * frame's scope, so there is nothing to dispose of.
  */
 export class EditorControls {
   /** The picture's row, which grows a line when its hint wraps. */

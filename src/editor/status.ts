@@ -1,6 +1,6 @@
 // The editor's status line: what the editor did last, which screen readers
 // hear as it changes, as it is a live region. A plain module, so that unit
-// tests can check its rules; modal.ts shows it.
+// tests can check its rules; editor.ts shows it.
 //
 // Whatever the person does in the editor replaces what the line says: with
 // what that did, when there is something to say, or with nothing. So a

@@ -50,13 +50,13 @@ import {
   type FileState,
   type Listed,
 } from "./recovery.ts";
-import {
-  InkEditorModal,
-  type EditorOptions,
-  type EditorTools,
-  type SymbolCopy,
-  type SymbolUses,
-} from "./modal.ts";
+import type {
+  EditorOptions,
+  EditorTools,
+  SymbolCopy,
+  SymbolUses,
+} from "./editor.ts";
+import { InkEditorModal } from "./modal.ts";
 import { visibleWidth } from "./view.ts";
 import type { InsertionPoint } from "../notes/insertion.ts";
 import { embedFor } from "../notes/embeds.ts";
