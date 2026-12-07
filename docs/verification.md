@@ -917,26 +917,43 @@ must keep released files readable and looking the same, as
   ([search.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/search.test.ts)),
   and the index goes on past a damaged file and a costly one
   ([text-index.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/text-index.test.ts)).
-- Names line up in the insert trigger's list, Insert existing symbol, Copy from,
-  and the library, in both themes: every name and folder starts at the same x,
-  at the ends of the Symbol size setting, and beside a very long name or a
-  picture that will not load. A symbol as wide as the editor's surface, or
-  wider, shows whole and in proportion, in the text colour and its stored colour
-  ([symbol-lists.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-lists.e2e.ts)).
-  In each of those lists, at both ends of Symbol size and in 20-pixel text,
-  every picture's box is as tall as the note's symbol, to half a pixel, and one
-  and a half times as wide; at the defaults that is 24 pixels tall, and a symbol
-  narrower than the box fills its height (the same file). The list of drafts
-  shows its picture in the same box
+- In the insert trigger's list, Insert existing symbol, Copy from, and the list
+  of drafts, in both themes and at Symbol size 50%, 100%, and 200%, the line
+  before every row's text is at the same x, to within a pixel, and each picture
+  is as tall as a note's line, to half a pixel, and centred in a column at least
+  as wide as it is tall and as wide as the widest picture, with no symbol
+  shrunk. A draft with no picture, and a symbol whose picture will not load,
+  keep their text in the second column. At Symbol size 400%, the insert
+  trigger's list and Insert existing symbol keep their rows in line and do not
+  scroll sideways, and the text keeps room beside the widest symbol. Should
+  Obsidian's element around the rows change, each row's column is as wide as its
+  own symbol. The name and the value found take one line each; a folder takes
+  the longest of its shortened forms that fits, measured as laid out, as the
+  list narrows; the top folder shows _Top folder_ in italics and another colour;
+  and a long name in Hebrew is cut off at its end
+  ([symbol-list-rows.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-list-rows.e2e.ts)).
+  The list of drafts' picture is as wide as the drawing at that height
   ([draft-recovery.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/draft-recovery.e2e.ts)).
+- Names line up in the library, in both themes: every name and folder starts at
+  the same x, at the ends of the Symbol size setting, and beside a very long
+  name or a picture that will not load. A symbol as wide as the editor's
+  surface, or wider, shows whole and in proportion, in the text colour and its
+  stored colour
+  ([symbol-lists.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-lists.e2e.ts)).
+  At both ends of Symbol size and in 20-pixel text, every picture's box is as
+  tall as the note's symbol, to half a pixel, and one and a half times as wide;
+  at the defaults that is 24 pixels tall, and a symbol narrower than the box
+  fills its height (the same file).
 - With Obsidian's interface in Hebrew, which mirrors its layout, each of those
-  lists puts a narrow symbol's picture right of its name and its ink in the
-  right half of the column, in the text colour and its stored colour, and in
-  English left of the name and in the left half, as before. In both, the
-  editor's, its Help's, and the settings' English keeps each sentence's words
-  and its full stop or ellipsis in English order, the preview's symbol stays
-  between its words, and in Hebrew the editor's layout is still mirrored and its
-  text on the right
+  lists puts a narrow symbol's picture right of its name, and in English left of
+  it, in the text colour and its stored colour. The insert trigger's list,
+  Insert existing symbol, and Copy from centre the picture in its column, with
+  the line at the text's right in Hebrew and its left in English; the library
+  puts its ink in the right half of the column in Hebrew and the left half in
+  English, as before. In both, the editor's, its Help's, and the settings'
+  English keeps each sentence's words and its full stop or ellipsis in English
+  order, the preview's symbol stays between its words, and in Hebrew the
+  editor's layout is still mirrored and its text on the right
   ([right-to-left.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/right-to-left.e2e.ts)).
   A toolbar button's tooltip, a symbol's name as its tooltip, and another
   plugin's tooltip keep their closing bracket at the end in Hebrew too. In

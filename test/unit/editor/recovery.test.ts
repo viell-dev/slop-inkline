@@ -360,9 +360,9 @@ describe("what the list says", () => {
       onSymbol("Runes/tower.ink.png"),
     ]) {
       expect(listedName(listed)).toBe("tower");
-      expect(listedPlace(listed)).toBe("Runes");
+      expect(listedPlace(listed)).toEqual({ folder: "Runes" });
     }
-    expect(listedPlace(onSymbol("tower.ink.png"))).toBe("");
+    expect(listedPlace(onSymbol("tower.ink.png"))).toEqual({ folder: "" });
   });
 
   it("names a new symbol's draft by the name typed, or its first save's file, from its note", () => {
@@ -372,10 +372,12 @@ describe("what the list says", () => {
     expect(listedName(newSymbol({ file: made }, { name: "arch" }))).toBe(
       "arch",
     );
-    expect(listedPlace(newSymbol())).toBe("Started in Notes/Old.md");
-    expect(listedPlace(newSymbol({}, {}, true))).toBe(
-      "Started in Notes/Old.md",
-    );
+    expect(listedPlace(newSymbol())).toEqual({
+      sentence: "Started in Notes/Old.md",
+    });
+    expect(listedPlace(newSymbol({}, {}, true))).toEqual({
+      sentence: "Started in Notes/Old.md",
+    });
   });
 
   it("is found by the name it shows, as well as by its paths", () => {

@@ -590,18 +590,27 @@ describe("Draft recovery", function () {
     await saveScreenshot("draft-recovery-list");
     expect(rows).toHaveLength(1);
     expect(rows[0]?.text).toMatch(
-      /^towerRunesKept .+\. Its file was deleted or moved: opens its unsaved changes as a new symbol\.$/,
+      /^towerRunesTop folderKept .+\. Its file was deleted or moved: opens its unsaved changes as a new symbol\.$/,
     );
-    // A picture of the two strokes, as the first save would draw them, in
-    // the column every list shows a symbol in, as tall as a note's line of
-    // Obsidian's default 16-pixel text, and no larger than that column needs
-    // at Symbol size 200% on a screen of up to three device pixels to each.
-    expect(rows[0]?.picture).toBeGreaterThan(0);
-    expect(rows[0]?.picture).toBeLessThanOrEqual(216);
-    expect(rows[0]?.height).toBeGreaterThan(0);
-    expect(rows[0]?.height).toBeLessThanOrEqual(144);
-    expect(Math.abs((rows[0]?.box.width ?? 0) - 36)).toBeLessThan(0.5);
-    expect(Math.abs((rows[0]?.box.height ?? 0) - 24)).toBeLessThan(0.5);
+    // A picture of the two strokes, as the first save would draw them, as
+    // tall as a note's line of Obsidian's default 16-pixel text and as wide
+    // as the drawing at that height, as every list shows a symbol, and no
+    // taller than a row needs at the largest Symbol size on a screen of up to
+    // three device pixels to each, nor more than four times as wide.
+    const largest = await browser.execute(
+      () => window.inklineTest.settings.symbolScaleRange.max,
+    );
+    const tallest = (3 * 1.5 * 16 * largest) / 100;
+    const picture = rows[0];
+    if (picture === undefined) throw new Error("no draft listed");
+    expect(picture.picture).toBeGreaterThan(0);
+    expect(picture.picture).toBeLessThanOrEqual(4 * tallest);
+    expect(picture.height).toBeGreaterThan(0);
+    expect(picture.height).toBeLessThanOrEqual(tallest);
+    expect(Math.abs(picture.box.height - 24)).toBeLessThan(0.5);
+    expect(
+      Math.abs(picture.box.width - (24 * picture.picture) / picture.height),
+    ).toBeLessThan(1);
     await browser.keys(["Enter"]);
     await browser.waitUntil(
       async () => (await topButton("Open as new symbol")) !== undefined,
@@ -666,7 +675,7 @@ describe("Draft recovery", function () {
     const rows = await listedRows();
     await saveScreenshot("draft-recovery-list-opens");
     const opens =
-      /^towerRunesKept .+\. Opens the symbol, to restore its unsaved changes\.$/;
+      /^towerRunesTop folderKept .+\. Opens the symbol, to restore its unsaved changes\.$/;
     expect(rows).toHaveLength(2);
     expect(rows[0]?.text).toMatch(opens);
     expect(rows[1]?.text).toMatch(opens);
@@ -741,7 +750,7 @@ describe("Draft recovery", function () {
     const rows = await listedRows();
     expect(rows).toHaveLength(1);
     expect(rows[0]?.text).toMatch(
-      /^gateKept .+\. Its file is from a newer version of Inkline: update Inkline, then open it to restore its unsaved changes\.$/,
+      /^gateTop folderKept .+\. Its file is from a newer version of Inkline: update Inkline, then open it to restore its unsaved changes\.$/,
     );
     await browser.keys(["Enter"]);
     await waitForNotice(
@@ -768,7 +777,7 @@ describe("Draft recovery", function () {
     const rows = await listedRows();
     expect(rows).toHaveLength(1);
     expect(rows[0]?.text).toMatch(
-      /^gateKept .+\. Its file does not open: not a PNG file\. Opens its unsaved changes as a new symbol\.$/,
+      /^gateTop folderKept .+\. Its file does not open: not a PNG file\. Opens its unsaved changes as a new symbol\.$/,
     );
     await browser.keys(["Enter"]);
     await clickTop("Discard");
