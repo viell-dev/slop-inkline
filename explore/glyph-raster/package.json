@@ -1,0 +1,8 @@
+{
+  "name": "inkline-explore-glyph-raster",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}
