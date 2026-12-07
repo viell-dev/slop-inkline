@@ -169,14 +169,15 @@ export interface EditorOptions extends KeepingOptions {
  *
  * Unloading the editor does not end it: only closing or retiring it does. So
  * a frame unloads it only once it has ended, as when the frame's own
- * {@link close} runs after {@link InkEditor.close} and the question it asks,
- * or after {@link InkEditor.dispose} has retired it. Otherwise what resumes
- * after waiting carries on as though the editor were still open: a draft's
- * base layer still being decoded as the editor opened, for one, could then
- * ask to restore that draft with the editor gone. A modal keeps to this, as
- * its every way of closing goes through the editor. A page, such as a tab,
- * must too: as its tab closes, it closes or retires the editor, whichever
- * the page chooses, before the page's own unloading unloads it.
+ * {@link EditorFrame.close} runs after {@link InkEditor.close} and the
+ * question it asks, or after {@link InkEditor.dispose} has retired it.
+ * Otherwise what resumes after waiting carries on as though the editor were
+ * still open: a draft's base layer still being decoded as the editor opened,
+ * for one, could then ask to restore that draft with the editor gone. A
+ * modal keeps to this, as its every way of closing goes through the editor.
+ * A page, such as a tab, must too: as its tab closes, it closes or retires
+ * the editor, whichever the page chooses, before the page's own unloading
+ * unloads it.
  */
 export interface EditorFrame {
   /** The frame's outermost element, which holds the editor's parts. */
