@@ -154,7 +154,8 @@ async function watchClose(): Promise<void> {
  * Keeps the page busy for `ms` as the next Inkline editor closes, in a
  * microtask queued as Obsidian's `Modal.close` returns, as a busy machine's
  * other work can: after the editor's own microtask, and before the page reads
- * where the focus given back put its caret.
+ * where the focus given back put its caret. {@link closeStall} says how long
+ * it kept the page busy, so that a test fails if the stall never ran.
  */
 async function stallAsClosing(ms: number): Promise<void> {
   await browser.executeObsidian(({ obsidian }, busy) => {
@@ -178,16 +179,29 @@ async function stallAsClosing(ms: number): Promise<void> {
       putBack();
       Reflect.apply(close, this, []);
       queueMicrotask(() => {
-        const until = performance.now() + busy;
-        while (performance.now() < until) {
+        const start = performance.now();
+        while (performance.now() < start + busy) {
           // Nothing else runs meanwhile.
         }
+        Reflect.set(window, "inklineCloseStall", performance.now() - start);
       });
     });
     Reflect.set(window, "inklineAtEnd-close-stall", () => {
+      Reflect.deleteProperty(window, "inklineCloseStall");
       if (Reflect.get(prototype, "close") !== close) putBack();
     });
   }, ms);
+}
+
+/**
+ * How many milliseconds {@link stallAsClosing} kept the page busy for, or -1
+ * if it has not run.
+ */
+async function closeStall(): Promise<number> {
+  return browser.execute(() => {
+    const stalled: unknown = Reflect.get(window, "inklineCloseStall");
+    return typeof stalled === "number" ? stalled : -1;
+  });
 }
 
 /** The steps {@link watchClose} recorded, once its timer has run. */
@@ -361,6 +375,7 @@ describe("Where the cursor lands after a symbol", function () {
     await draw(zigzag);
     await stallAsClosing(300);
     await save();
+    expect(await closeStall()).toBeGreaterThanOrEqual(300);
     await type("xy");
     await waitForNote(
       "The door is marked with ![[001.ink.png]]xy which means return.\n",
