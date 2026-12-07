@@ -474,14 +474,14 @@ documents, such as this one and the README, to the same: their links, by
 GitHub's rules, the Obsidian and Node.js versions, the commands they name, their
 examples, and the versions of the BRAT recipe above.
 
-A change that users can see updates the guide in the same pull request. The
-guide deploys from `main` and describes the newest public release. Clearly label
-behavior absent from that release **Unreleased**, keeping the released
-instructions usable. Author and PR review check the labels in the guide before
-merge. A changelog entry also needs a label in the guide if the guide covers the
-change. A pre-release PR keeps the labels. A public release PR removes them for
-behavior it ships. [docs/versions.md](docs/versions.md) describes deployment and
-corrections.
+A change that users can see updates the guide on `main` in the same pull
+request. This branch, `release/1.2`, holds the guide to 1.2, which the site
+builds as [docs/versions.md](docs/versions.md) describes. A correction to it,
+such as replacing a picture, goes in a pull request to this branch, and deploys
+once CI passes here after the merge. For everything else about the guide and how
+it is deployed, follow
+[CONTRIBUTING.md on `main`](https://github.com/viell-dev/slop-inkline/blob/main/CONTRIBUTING.md#documentation)
+rather than this copy.
 
 ### What a change updates
 
