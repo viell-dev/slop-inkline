@@ -11,7 +11,7 @@ own; give one any of them under **Settings → Hotkeys**.
 | **Inkline: Insert existing symbol** | Lists your symbols to search, and inserts the one chosen at the cursor. |
 | **Inkline: Edit symbol**            | Opens the symbol whose embed the cursor is on in the editor.            |
 | **Inkline: Show symbol library**    | Opens the Symbols view in the right sidebar.                            |
-| **Inkline: Recover drafts**         | **Unreleased:** Lists the unsaved drawings kept as drafts, to get back. |
+| **Inkline: Recover drafts**         | Lists the unsaved drawings kept as drafts, to get back.                 |
 
 The insert commands are offered in a note in editing view, and **Edit symbol**
 only with the cursor on a symbol's embed. In a note, the insert trigger, `;;` by
@@ -53,9 +53,9 @@ that has the focus, such as the name field; the saving keys work anywhere in the
 editor.
 
 The drawing area has focus as soon as the editor opens, so a shortcut works
-immediately. Select the name field to type a name; Enter returns to drawing.
-**Unreleased:** so does **Keep drawing**, by its button or Esc, in the question
-that closing with unsaved changes asks, even after Esc in a field.
+immediately. Select the name field to type a name; Enter returns to drawing. So
+does **Keep drawing**, by its button or Esc, in the question that closing with
+unsaved changes asks, even after Esc in a field.
 
 | Key                       | Button      | What it does                                             |
 | ------------------------- | ----------- | -------------------------------------------------------- |
@@ -63,9 +63,9 @@ that closing with unsaved changes asks, even after Esc in a field.
 | E                         | Eraser      | Take ink away.                                           |
 | O                         | Ellipse     | Draw ellipses by dragging, or freehand again.            |
 | Y                         | Polygon     | Draw shapes by clicking their corners, or freehand.      |
-| A                         | Path        | **Unreleased:** curves by their points, or freehand.     |
-| Enter                     | Finish path | End a shape being placed; **Unreleased:** finish a path. |
-| B                         | Toggle fill | Fill ellipses, closed polygons and **Unreleased** paths. |
+| A                         | Path        | Draw curves by their points, or freehand.                |
+| Enter                     | Finish path | End a shape being placed, or finish a path.              |
+| B                         | Toggle fill | Fill ellipses, closed polygons and paths.                |
 | 1, 2, 3, 4                | S, M, L, XL | Choose the brush size.                                   |
 | Mod+Z                     | Undo        | Undo the last change, or the last point placed.          |
 | Mod+Shift+Z, or Mod+Y     | Redo        | Redo it.                                                 |
@@ -87,11 +87,10 @@ that closing with unsaved changes asks, even after Esc in a field.
 | Esc                       |             | Drop a shape being placed, or else close the editor.     |
 
 Shift held while drawing snaps to the grid at a press, a release, and each
-polygon corner you click; **Unreleased**, and each point or handle's end of a
-path you place or move. With the grid on, Shift with Ellipse snaps the box's
-corners; with the grid off, it makes a circle.
-[Drawing](./drawing.md#straight-lines-and-the-grid) says what Shift does at each
-moment.
+polygon corner you click, and each point or handle's end of a path you place or
+move. With the grid on, Shift with Ellipse snaps the box's corners; with the
+grid off, it makes a circle. [Drawing](./drawing.md#straight-lines-and-the-grid)
+says what Shift does at each moment.
 
 Closing the editor with unsaved changes asks first. While **Move** is on, the
 arrow keys move the picture, with Shift by one column of the grid, and + and −
@@ -101,13 +100,13 @@ goes from the name field to the button that shows the readings and translations;
 Enter or Space on it opens their fields and moves there, where Enter starts
 another value. A second press closes them and returns to the drawing.
 
-**Unreleased:** a polygon or a path being placed, or a path waiting for **Finish
-path**, is an unsaved change too, so the close button and a click outside leave
-it as it is and ask. Undo brings back one that Esc dropped, until you draw or
-change anything else.
+A polygon or a path being placed, or a path waiting for **Finish path**, is an
+unsaved change too, so the close button and a click outside leave it as it is
+and ask. Undo brings back one that Esc dropped, until you draw or change
+anything else.
 
-**Unreleased:** + and − scale the picture about its middle by about a twentieth
-a press, as a notch of the wheel does.
+The + and − keys scale the picture about its middle by about a twentieth a
+press, as a notch of the wheel does.
 
 Copy from and Next are only in the editor for a new symbol. Make ink's threshold
 is a slider, which its arrow keys move; **Light ink**, **Apply**, and **Cancel**
@@ -124,9 +123,8 @@ and returns focus to the drawing area.
 
 - Every control has a label which screen readers read, whether its button shows
   an icon, a name, or both. Toolbar tooltips also include their shortcuts. The
-  pen, the eraser, Ellipse, Polygon, **Unreleased** Path, Toggle fill, the brush
-  sizes, the guides, the grid, Zoom, Move, Make ink, and Light ink say whether
-  they are on.
+  pen, the eraser, Ellipse, Polygon, Path, Toggle fill, the brush sizes, the
+  guides, the grid, Zoom, Move, Make ink, and Light ink say whether they are on.
 - The drawing area keeps its accessible name without a hover tooltip.
 - The library's list of symbols and its Quick edit area keep their names for
   screen readers without showing a tooltip where the pointer rests.

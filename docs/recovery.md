@@ -22,14 +22,12 @@ a click outside it, asks **Save this symbol?**:
 - **Discard** closes without saving and drops the draft;
 - **Keep drawing** goes back to the editor.
 
-A changed name is a change, and so is ink that Make ink is previewing.
-
-**Unreleased:** so is a polygon or a path still being placed, or a path waiting
-for **Finish path**. The close button and a click outside leave it as it is and
-ask, saying that saving makes it ink as it is; **Keep drawing** goes back to it,
-and the status line says how to finish it or drop it. Esc drops it instead, and
-Undo brings it back. In Inkline 1.0.2, Esc, the close button, and a click
-outside all drop a polygon being placed, which Undo does not bring back.
+A changed name is a change, and so is ink that Make ink is previewing, a polygon
+or a path still being placed, or a path waiting for **Finish path**. The close
+button and a click outside leave such a shape as it is and ask, saying that
+saving makes it ink as it is; **Keep drawing** goes back to it, and the status
+line says how to finish it or drop it. Esc drops it instead, and Undo brings it
+back.
 
 For a symbol your notes use more than once, whose drawing changed, closing asks
 **Save the changes to** the symbol instead, with **Replace**, **Discard**, and
@@ -60,19 +58,18 @@ index: a note or canvas that Obsidian has not indexed yet is missing from it.
 
 After each finished stroke, undo, redo, or clearing, and each change of name,
 the editor keeps a draft of the drawing in the vault's local storage, which
-Obsidian keeps on your computer for that vault. **Unreleased:** a polygon or a
-path still being placed, or a path waiting for **Finish path**, is in the draft
-too, as the ink that saving would make of it, kept again each time it changes:
-as a corner or a point is placed, a point or a handle's end is let go, or Undo
-takes a step back. Closing Obsidian or a crash then loses at most a stroke still
-being drawn, or the drag of a point or a handle's end still held, and restoring
-the draft brings such a shape back as ink, as it was. In Inkline 1.0.2, they
-also lose a polygon still being placed, with every corner placed since it began.
-Turning Inkline off loses nothing: it ends what is being drawn and keeps the
-draft. If Obsidian is still renaming the symbol you saved as you turn Inkline
-off, as while it asks about links, the draft follows the rename once Obsidian
-finishes it, with its own copy of any picture you drew over, and the time it was
-kept. A picture you were tracing over is not kept.
+Obsidian keeps on your computer for that vault. A polygon or a path still being
+placed, or a path waiting for **Finish path**, is in the draft too, as the ink
+that saving would make of it, kept again each time it changes: as a corner or a
+point is placed, a point or a handle's end is let go, or Undo takes a step back.
+Closing Obsidian or a crash then loses at most a stroke still being drawn, or
+the drag of a point or a handle's end still held, and restoring the draft brings
+such a shape back as ink, as it was. Turning Inkline off loses nothing: it ends
+what is being drawn and keeps the draft. If Obsidian is still renaming the
+symbol you saved as you turn Inkline off, as while it asks about links, the
+draft follows the rename once Obsidian finishes it, with its own copy of any
+picture you drew over, and the time it was kept. A picture you were tracing over
+is not kept.
 
 Opening the same symbol again, or a new symbol in the same note, asks **Restore
 the unsaved drawing?**, with the time the draft was kept:
@@ -81,28 +78,27 @@ the unsaved drawing?**, with the time the draft was kept:
 - **Discard** drops the draft;
 - **Not now** keeps it, to be offered next time.
 
-**Unreleased:** **Inkline: Recover drafts** lists every draft kept, as
+**Inkline: Recover drafts** lists every draft kept, as
 [the next section](#recover-drafts) describes.
 
 A symbol's draft that would bring back nothing its file lacks, the same strokes,
 picture and name, with nothing typed in its readings and translations, is
-dropped as the symbol opens, without the question. **Unreleased:** so is one
-whose drawing is the file's moved sideways, as a save moves it to start the file
-at the ink's left edge, after you draw left of the ink or erase its leftmost
-stroke. A draft kept as such a save began, when Obsidian stopped once the save
-had written the file, is one; Inkline 1.0.2 asks about it, and says that its
-strokes may not line up.
+dropped as the symbol opens, without the question. So is one whose drawing is
+the file's moved sideways, as a save moves it to start the file at the ink's
+left edge, after you draw left of the ink or erase its leftmost stroke. A draft
+kept as such a save began, when Obsidian stopped once the save had written the
+file, is one.
 
-If the symbol was saved again since the draft was kept, the question says that
-its strokes may not line up. **Unreleased:** it says so only when the draft
-takes its picture to draw over from the file, which that save may have moved;
-for a draft that keeps its own picture, or has none, it says that restoring puts
-the draft's drawing in place of the saved one. A change to its readings or
-translations alone leaves the strokes where they were, so the question says
-nothing of them; if the draft holds text you typed, it says to look that over
-before saving. A draft not restored within 30 days is dropped. If the local
-storage refuses a draft, as when it is full, a notice says so, and the last
-draft kept stays; save the symbol to keep the changes.
+If the symbol was saved again since the draft was kept, and the draft takes its
+picture to draw over from the file, which that save may have moved, the question
+says that its strokes may not line up. For a draft that keeps its own picture,
+or has none, it says instead that restoring puts the draft's drawing in place of
+the saved one. A change to its readings or translations alone leaves the strokes
+where they were, so the question says nothing of them; if the draft holds text
+you typed, it says to look that over before saving. A draft not restored within
+30 days is dropped. If the local storage refuses a draft, as when it is full, a
+notice says so, and the last draft kept stays; save the symbol to keep the
+changes.
 
 A new symbol's first save that was cut short, or whose embed could not be
 inserted, is finished when you restore its draft: with the file it had made, if
@@ -111,13 +107,13 @@ already.
 
 ## Recover drafts
 
-**Unreleased:** **Inkline: Recover drafts**, in the command palette, lists every
-unsaved drawing that Inkline keeps as a draft, newest first, other than one an
-open editor has. Each row shows a picture of the drawing, the symbol's name and
-folder, or for a new symbol the note it was started in, when the draft was kept,
-and what choosing it does. Type part of a name or a path to filter the list.
-With nothing to list, the list says "There are no unsaved drawings to recover."
-and stays open until you close it.
+**Inkline: Recover drafts**, in the command palette, lists every unsaved drawing
+that Inkline keeps as a draft, newest first, other than one an open editor has.
+Each row shows a picture of the drawing, the symbol's name and folder, or for a
+new symbol the note it was started in, when the draft was kept, and what
+choosing it does. Type part of a name or a path to filter the list. With nothing
+to list, the list says "There are no unsaved drawings to recover." and stays
+open until you close it.
 
 - **A symbol whose file opens:** choosing it opens the symbol, which asks
   **Restore the unsaved drawing?** about that draft, as opening it yourself
@@ -171,14 +167,14 @@ elsewhere, by sync, another app, or another editor, is not lost to a save:
   typed, and **Reload** takes the file's. A field you typed in that the file
   left alone stays as you typed it either way.
 - A symbol whose file was deleted while it was open is saved again where it was,
-  folder and all. **Unreleased:** a file that comes to that place as it is saved
-  is asked about, as any change is, and one whose name differs only in letter
-  case, which Windows and macOS read as the same name, is named in the status
-  line, for you to rename or move it. A folder there again in another letter
-  case, as `signs` for `Signs`, is the same folder to them, and the symbol is
-  saved in it; a file of its name already in that folder is the file at its
-  place, and is asked about as any change is, unless it holds what you last
-  saved, as after the folder's letter case was changed outside Obsidian.
+  folder and all. A file that comes to that place as it is saved is asked about,
+  as any change is, and one whose name differs only in letter case, which
+  Windows and macOS read as the same name, is named in the status line, for you
+  to rename or move it. A folder there again in another letter case, as `signs`
+  for `Signs`, is the same folder to them, and the symbol is saved in it; a file
+  of its name already in that folder is the file at its place, and is asked
+  about as any change is, unless it holds what you last saved, as after the
+  folder's letter case was changed outside Obsidian.
 - A rename made elsewhere is followed, and its name kept.
 
 ## Files Inkline cannot read
@@ -195,23 +191,22 @@ elsewhere, by sync, another app, or another editor, is not lost to a save:
   file as it is.
 - **A file that changed on disk to something this version cannot read** is never
   saved over: the editor says so, and keeps your drawing open.
-- **Unreleased:** when a save's own write stops part-way, as on a full disk, a
-  save that makes the symbol's file, the first of a new symbol or one made again
-  after its file was deleted, leaves nothing at its path, as it writes the
-  symbol first to a hidden file in Inkline's own folder,
-  `.obsidian/plugins/inkline`, which it then removes; saving again once there is
-  room makes it whole. A save of a symbol whose file is there leaves only the
-  start of the symbol, which no version of Inkline can read, and so can the copy
-  that puts a symbol's file in place, where the computer's copy leaves what it
-  wrote. The editor says so, with the reason, and takes that part as its own:
-  once there is room, saving again writes the whole symbol over it, which loses
-  nothing, as it held only the start of what that save writes. So it does
-  however many times in a row the write stops. Inkline does not remove that part
-  itself, as a file that another program, such as a sync tool, puts at the
-  symbol's path meanwhile would go instead: if the file there no longer holds
-  only that part, the editor asks about it, as about any change, and a new
-  symbol is saved under the next number, or its name is refused as taken. In
-  1.0.2, every later save refused that file until you deleted it.
+- When a save's own write stops part-way, as on a full disk, a save that makes
+  the symbol's file, the first of a new symbol or one made again after its file
+  was deleted, leaves nothing at its path, as it writes the symbol first to a
+  hidden file in Inkline's own folder, `.obsidian/plugins/inkline`, which it
+  then removes; saving again once there is room makes it whole. A save of a
+  symbol whose file is there leaves only the start of the symbol, which no
+  version of Inkline can read, and so can the copy that puts a symbol's file in
+  place, where the computer's copy leaves what it wrote. The editor says so,
+  with the reason, and takes that part as its own: once there is room, saving
+  again writes the whole symbol over it, which loses nothing, as it held only
+  the start of what that save writes. So it does however many times in a row the
+  write stops. Inkline does not remove that part itself, as a file that another
+  program, such as a sync tool, puts at the symbol's path meanwhile would go
+  instead: if the file there no longer holds only that part, the editor asks
+  about it, as about any change, and a new symbol is saved under the next
+  number, or its name is refused as taken.
 - **A file that is not a valid PNG**, as one cut short by a failed copy, does
   not open, and a notice says why.
 - A symbol whose image is damaged, but whose strokes are whole, opens as usual,
@@ -227,7 +222,7 @@ Inkline does not see, as while it is off. When a symbol does not open because
 its file is not a valid PNG or its strokes cannot be read, the notice says so if
 a draft of it is kept.
 
-**Unreleased:** Inkline offers such a draft itself, as a new symbol:
+Inkline offers such a draft itself, as a new symbol:
 
 - Opening a symbol that does not open, when a draft of it is kept, asks **Open
   the unsaved drawing as a new symbol?** in place of the notice, saying why the
@@ -293,27 +288,7 @@ it into no note either:
   with **In subfolder under current folder**, it is that subfolder at the
   vault's top, which Obsidian makes if it is not there.
 
-A draft not restored within 30 days is dropped. In Inkline 1.0.2, which offers
-none of this, get one back before then by hand:
-
-- **A symbol renamed or moved while Inkline was off:** rename it back to the
-  name and folder it had, then open it, and choose **Restore**.
-- **A symbol that does not open, or was deleted:**
-  1. Move its file out of the vault, if you might want what it holds, or delete
-     it.
-  2. Start a new symbol, draw anything, such as a dot, type the file's name, and
-     save it. If it is saved in another folder, move it to the folder the file
-     was in, as in Obsidian's file explorer. Its save puts its embed where you
-     started it: delete that if the note did not need it.
-  3. Open the new symbol. It asks **Restore the unsaved drawing?**, and says
-     that the symbol was saved again since the draft was kept. Choose
-     **Restore**, which puts the draft's drawing in place of what you drew, and
-     save.
-
-The draft brings back its strokes, and any name, readings, and translations you
-had typed. A base layer, the picture to draw over, comes back only if the draft
-kept its own, as when it had changed since the symbol was last saved: otherwise
-the draft used the file's, which the new symbol does not have.
+A draft not restored within 30 days is dropped.
 
 ## Drafts from a newer version
 

@@ -21,20 +21,6 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   passes over, and its ends stay round, whatever you turn on during the stroke.
   With both on, a smaller brush shifts the edge less, and Shift draws a straight
   stroke, which barely shifts.
-- **In 1.0.2, changing the view during a stroke can move its end.** Pressing
-  **Zoom** (Z) or **Fit** (F) while drawing a stroke, with the pen or the
-  eraser, or moving along a zoomed drawing with the wheel or the left and right
-  arrow keys, changes where the pointer falls in the drawing, so letting go
-  without moving the pointer again ends the stroke somewhere other than its
-  preview showed ([#382](https://github.com/viell-dev/slop-inkline/issues/382),
-  [#393](https://github.com/viell-dev/slop-inkline/issues/393)). Change the view
-  between strokes; Undo takes back a stroke that went wrong. **Unreleased:**
-  fixed: Zoom and Fit pressed while you draw a stroke or a shape wait until you
-  let go, so what you draw ends where it shows; moving along takes what you draw
-  on to the pointer as the view moves, and shows it there; and a change to the
-  window's or the editor's size, or to Obsidian's page zoom, that moves the
-  drawing under the pointer ends the stroke where it showed. A picture dragged
-  with **Move** comes back under the pointer instead.
 - **A table can come apart at the next key after a symbol goes into a cell that
   ends in a space.** In Live Preview, when the text of the table cell you are
   typing in ends in a space, as when you write a word, a space, and then a
@@ -59,19 +45,15 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   next 100. Filter them, or choose a folder, to narrow the list.
 - **Library insertion needs a sidebar.** If the library's tab is dragged into
   the main area, move it back to a sidebar to insert into a note.
-- **A double-click opens a symbol only where its second click reaches it.** In
-  Reading view, embedded notes, hover previews, and a focused canvas card, the
-  first click opens Obsidian's image viewer, and in a callout in Live Preview it
-  shows the callout as text
-  ([#264](https://github.com/viell-dev/slop-inkline/issues/264)). Right-click
-  the symbol there for **Edit symbol**. **Unreleased:** the image viewer no
-  longer opens on a symbol, so a double-click opens one in all those places but
-  a callout in Live Preview, which still shows its text on a click
-  ([#474](https://github.com/viell-dev/slop-inkline/issues/474)).
-- **Unreleased: Obsidian's image viewer, opened on another picture, shows
-  symbols too.** It goes through every picture in the note with the arrow keys,
-  symbols among them, at their full size, and Inkline cannot leave them out of
-  that list. Press Escape to close it.
+- **A double-click opens a symbol only where its second click reaches it.** In a
+  callout in Live Preview, the first click shows the callout as text
+  ([#264](https://github.com/viell-dev/slop-inkline/issues/264),
+  [#474](https://github.com/viell-dev/slop-inkline/issues/474)). Right-click the
+  symbol there for **Edit symbol**.
+- **Obsidian's image viewer, opened on another picture, shows symbols too.** It
+  goes through every picture in the note with the arrow keys, symbols among
+  them, at their full size, and Inkline cannot leave them out of that list.
+  Press Escape to close it.
 - **A line whose first letter is in a symbol's name** runs in that name's
   direction in Live Preview. `8 ![[مرحبا.ink.png]]` runs right to left there,
   and left to right in Reading view. Live Preview takes a line's direction from
@@ -82,12 +64,11 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
 - **Physical printing** has not been checked. Native
   [PDF export](./notes.md#export-a-note-to-pdf) is verified on Linux.
 - **A faint line along a symbol's edge in a PDF.** In text colour, some PDF
-  viewers draw one at some zoom levels, as
+  viewers draw one at some zoom levels on a symbol whose copy for printing gets
+  no further for ten seconds, or cannot be made, as
   [Export a note to PDF](./notes.md#export-a-note-to-pdf) says
-  ([#255](https://github.com/viell-dev/slop-inkline/issues/255)). Symbols in
-  stored colour show none. **Unreleased:** fixed: symbols in text colour print
-  without it too, but for one whose copy for printing gets no further for ten
-  seconds, or cannot be made.
+  ([#255](https://github.com/viell-dev/slop-inkline/issues/255)). Other symbols
+  show none.
 - **A size you write into an embed, wider than its space,** as
   `![[wide.ink.png|1000]]` in a hover preview, keeps the symbol's shape and its
   baseline, but its line keeps the room below the baseline that the size asked
@@ -173,9 +154,9 @@ Obsidian, which ends the wait:
 
 - **In the editor,** your strokes are safe in a draft. Open the symbol again, or
   start a new symbol in that note if it had not been saved yet, and choose
-  **Restore**. **Unreleased:** a drawing you opened as a new symbol from a
-  draft, which had not been saved yet, comes back from **Inkline: Recover
-  drafts**, as the editor then says.
+  **Restore**. A drawing you opened as a new symbol from a draft, which had not
+  been saved yet, comes back from **Inkline: Recover drafts**, as the editor
+  then says.
 - **In the library's fields,** what you typed stays there, and you can select
   and copy it. Copy it before you restart, as a restart does not keep it.
   **Cancel** or Esc closes the fields and stops the save. Only a save that had
@@ -220,20 +201,18 @@ Obsidian writes, and a disk so busy that something is asked during each of three
 looks, after which Inkline writes as it did before it waited, as it does with a
 version of Obsidian that keeps its line where Inkline cannot see it. A save that
 finds its file gone once it has written says so, and keeps what you drew or
-typed. The first save of a new symbol is not looked at this way: Obsidian checks
-that nothing is at its path just before it writes, and only something asked in
-that moment comes between. So does a save that makes a deleted symbol again.
+typed.
 
-**Unreleased:** a save that makes a symbol's file, the first of a new symbol or
-one that makes a deleted symbol again, writes the symbol first to a file of
-Inkline's own in its folder under `.obsidian/plugins`, which the vault does not
-list, and then has Obsidian copy that into place. The copy makes the file only
-where nothing is, and checks that as it makes it, in one step, so nothing asked
-of Obsidian, and no program writing to the disk outside it, can come between,
-and the save never waits for the disk to be quiet. A file it finds there is left
-as it is: the editor asks about one at a deleted symbol's path, as about any
-change; a new symbol takes the next free number, or the name typed for it is
-refused as taken; and a file whose name differs only in letter case, which
+A save that makes a symbol's file, the first of a new symbol or one that makes a
+deleted symbol again, is not looked at this way. It writes the symbol first to a
+file of Inkline's own in its folder under `.obsidian/plugins`, which the vault
+does not list, and then has Obsidian copy that into place. The copy makes the
+file only where nothing is, and checks that as it makes it, in one step, so
+nothing asked of Obsidian, and no program writing to the disk outside it, can
+come between, and the save never waits for the disk to be quiet. A file it finds
+there is left as it is: the editor asks about one at a deleted symbol's path, as
+about any change; a new symbol takes the next free number, or the name typed for
+it is refused as taken; and a file whose name differs only in letter case, which
 Windows and macOS read as the same name, is named, for you to rename or move it.
 For that moment the disk holds the symbol twice, so a disk with room for one
 more copy of it but not two refuses the save. The computer's copy then removes
@@ -313,16 +292,14 @@ the mark before renaming what it links to.
   as `001`, filling gaps, and every device picks it the same way. Two devices
   that each make one before they sync give their symbols the same name, and a
   sync tool then keeps one file of the two: Obsidian Sync keeps the one changed
-  last, so the other drawing is replaced without a word. On one device, a new
-  symbol can take the number of one you deleted, and a note that still embeds
-  the deleted one then shows the new one
-  ([#299](https://github.com/viell-dev/slop-inkline/issues/299)). Name symbols
-  as you make them, or let sync finish before you make new ones on a second
-  device. **Unreleased:** a new symbol passes over a number that a note still
-  links to, as Obsidian would resolve the link, so a deleted symbol's number
-  comes back only once no note links to it. Obsidian reads a vault's links in
-  the moments after it opens the vault, and a symbol saved before it has read a
-  note's links can still take a number that note links to.
+  last, so the other drawing is replaced without a word. Name symbols as you
+  make them, or let sync finish before you make new ones on a second device. On
+  one device, a new symbol passes over a number that a note still links to, as
+  Obsidian would resolve the link, so a deleted symbol's number comes back only
+  once no note links to it. Obsidian reads a vault's links in the moments after
+  it opens the vault, and a symbol saved before it has read a note's links can
+  still take a number that note links to, and that note then shows the new
+  symbol ([#299](https://github.com/viell-dev/slop-inkline/issues/299)).
 - **A symbol saved before 0.9.2 keeps its look but not its strokes.** The file
   format became final in that release, and no later version reads the strokes of
   earlier files. The symbol stays in your notes and opens as a
@@ -400,18 +377,13 @@ the mark before renaming what it links to.
   from dim strokes, leaving them no ink: move the slider down to the strokes, or
   move the picture to keep the element out
   ([#147](https://github.com/viell-dev/slop-inkline/issues/147)).
-- **Make ink** of an opaque picture takes the smaller part of what the drawing
-  area shows as the ink. A symbol that covers more than half of it, as a sign
-  cropped close from a screenshot or a solid block scaled up to fill the line,
-  starts inverted: **Light ink** is on for a dark symbol, and off for a light
-  one, so that the ground is the ink and the symbol a hole. Press **Light ink**
-  to swap them ([#535](https://github.com/viell-dev/slop-inkline/issues/535)).
-  **Unreleased:** fixed: Make ink takes the edges of what the drawing area shows
-  as the ground, however much of it the symbol covers. A picture cropped along a
-  dark frame around a light ground now starts inverted instead, as its frame
-  looks like a dark ground, and where the edges are mixed, as where the drawing
-  area cuts through a large symbol, Make ink still takes the smaller part as the
-  ink: press **Light ink** for either.
+- **Make ink** of an opaque picture takes the edges of what the drawing area
+  shows as the ground, however much of it the symbol covers. A picture cropped
+  along a dark frame around a light ground starts inverted, as its frame looks
+  like a dark ground, and where the edges are mixed, as where the drawing area
+  cuts through a large symbol, Make ink takes the smaller part as the ink: press
+  **Light ink** for either
+  ([#535](https://github.com/viell-dev/slop-inkline/issues/535)).
 - **Make ink** counts a capture of a window with transparent corners or a shadow
   as a transparent picture, so it can start with the ink inverted: the window's
   ground as the ink, and its strokes as holes. Press **Light ink** to swap them,
