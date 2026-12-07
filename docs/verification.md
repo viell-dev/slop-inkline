@@ -16,7 +16,7 @@ says how to run them.
 | `e2e in Docker`           | The same suite in the image `npm run test:e2e:docker` builds                                                                                                                                                                                                                                                                                                         | Weekly and on request                                                                         |
 | Weekly CI                 | Every check above, so that a new Obsidian release is tested within a week                                                                                                                                                                                                                                                                                            | Mondays                                                                                       |
 | Settings                  | The live labels and rulesets against their files, and every issue's labels                                                                                                                                                                                                                                                                                           | Weekly and on request                                                                         |
-| Pages                     | This site, deployed and read back page by page                                                                                                                                                                                                                                                                                                                       | After changes to `main` describing the newest public release, or on request after publication |
+| Pages                     | Each version of this site, deployed and read back page by page                                                                                                                                                                                                                                                                                                       | After each merge to `main`, and to a release series branch once its CI passes, and on request |
 | Release                   | The commit's required CI, the release checks, and the release's own files installed in Obsidian, as a dry run on request and on pull requests that change the release steps                                                                                                                                                                                          | On request, and on those pull requests                                                        |
 
 The end-to-end tests assert on state, positions, and pixels read back from
@@ -783,8 +783,10 @@ drawing while **Copy from** or **Reload** reads.
   command names, and examples of the repository's own documents, and the
   versions its BRAT recipe names
   ([docs.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/docs.test.ts)),
-  and what deploys follows [Versions of this site](./versions.md)
-  ([docs-source.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/docs-source.test.ts)).
+  and which versions deploy, where, and how each is built follows
+  [Versions of this site](./versions.md)
+  ([docs-source.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/docs-source.test.ts),
+  [guides.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/guides.test.ts)).
 - Since 1.0.0, none of the home and install pages, the README, and Known limits
   says that Inkline is a pre-release, that every release is one, or that there
   is no release yet, public or of any kind
