@@ -33,7 +33,7 @@ and tests agree with the change, including each place that
 [What a change updates](https://github.com/viell-dev/slop-inkline/blob/main/CONTRIBUTING.md#what-a-change-updates)
 lists for it, and that `CHANGELOG.md` lists it under `Unreleased`.
 
-Confirm that guide changes describe the newest public release and visibly label
-behavior absent from it **Unreleased**, preserving the public release's
-instructions. Keep the labels in a pre-release PR. In a public release PR,
-remove them only for behavior it ships.
+Confirm that the guide on this pull request's branch describes that branch's
+code: on `main`, the development version, and on a release series branch, its
+public release. A correction to the latest public release's guide goes to its
+series branch, and to `main` too where `main`'s guide says the same.

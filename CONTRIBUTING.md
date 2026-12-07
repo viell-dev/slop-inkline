@@ -463,25 +463,57 @@ change to one that needs it, run a session as the recipe describes.
 ## Documentation
 
 The user guide and the reference are a [VitePress](https://vitepress.dev/) site
-in `docs/`, which the Pages workflow deploys to GitHub Pages. `npm run docs:dev`
-serves it with live reload, and `npm run docs:build`, part of `check`, builds it
-and fails on a link to a page that does not exist. `test/unit/docs.test.ts`
-checks that the site lists every command and every button's key as the code has
-them, gives the code's defaults and the public release's minimum Obsidian
-version, links only to headings and repository files that exist, and gives
-example embeds that read as symbols. It holds the repository's own Markdown
-documents, such as this one and the README, to the same: their links, by
-GitHub's rules, the Obsidian and Node.js versions, the commands they name, their
-examples, and the versions of the BRAT recipe above.
+in `docs/`, which the Pages workflow deploys to GitHub Pages with a guide for
+each version, as [docs/versions.md](docs/versions.md) describes: the latest
+public release's at the site's root, built from its release series branch, such
+as `release/1.2`, and `main`'s under `/next/`. `npm run docs:dev` serves this
+checkout's guide with live reload, and `npm run docs:build`, part of `check`,
+builds it and fails on a link to a page that does not exist.
+`test/unit/docs.test.ts` checks that the site lists every command and every
+button's key as the code has them, gives the code's defaults and the minimum
+Obsidian version of its branch's manifest, links only to headings and repository
+files that exist, and gives example embeds that read as symbols. It holds the
+repository's own Markdown documents, such as this one and the README, to the
+same: their links, by GitHub's rules, the public release's minimum Obsidian
+version and the Node.js version, the commands they name, their examples, and the
+versions of the BRAT recipe above.
 
-A change that users can see updates the guide in the same pull request. The
-guide deploys from `main` and describes the newest public release. Clearly label
-behavior absent from that release **Unreleased**, keeping the released
-instructions usable. Author and PR review check the labels in the guide before
-merge. A changelog entry also needs a label in the guide if the guide covers the
-change. A pre-release PR keeps the labels. A public release PR removes them for
-behavior it ships. [docs/versions.md](docs/versions.md) describes deployment and
-corrections.
+Each branch's guide describes that branch's code. A change that users can see
+updates the guide on `main` in the same pull request; it shows under `/next/`
+once merged, and at the site's root once a public release ships it.
+
+Every version's guide can still be corrected after its release, with no new
+release and no moved tag. A correction, such as replacing a screenshot that
+shows something it should not, goes in a pull request to the branch that version
+is built from: `main` for `/next/`, and the series branch, protected as `main`
+is, for the site's root or an earlier release's path, as `release/1.2` for 1.2:
+
+```sh
+git switch --create <task-branch> origin/release/1.2
+gh pr create --base release/1.2
+```
+
+The guide redeploys once CI passes on that branch after the merge. Correct every
+other version whose guide has the same text or picture, each on its own branch.
+Replacing a file changes the live site, not Git history or archive copies.
+
+The Pages workflow tells each build where it goes and what it describes, with
+`DOCS_PATH`, `DOCS_VERSION`, `DOCS_BRANCH`, and `DOCS_COMMIT`. To build a
+version as it does, as `main`'s:
+
+```sh
+DOCS_PATH=next/ npm run docs:build
+```
+
+The version menu and the banner live in `docs/.vitepress/theme/`, and
+`guides.ts` there holds what every version's build shares: where each goes, and
+the list of versions the menu reads from `guides.json` at the site's root, which
+the workflow writes. Each series branch carries its own copy, so a change there,
+or to how `docs/.vitepress/config.mts` reads those settings, goes to every
+series branch the site still builds, in a pull request of its own, and the
+list's format only ever gains fields. `test/unit/guides.test.ts` tests that
+module, and `test/unit/docs-source.test.ts` how the workflow chooses the
+versions and checks them once deployed.
 
 ### What a change updates
 
@@ -497,9 +529,10 @@ marked read, author and pull request review read for meaning.
   in `test/hand-copy/README.md` where it names one, read.
 - **The Obsidian or Node.js version, or the platforms:** `versions.json` records
   the public release's minimum Obsidian version. `manifest.json` and
-  `package.json` record the build's requirements. The README, the home and
-  install pages, and Set up above, checked. Known limits and the listing's long
-  description, read.
+  `package.json` record the build's requirements. The README, with the public
+  release's minimum, the guide's home and install pages, with the minimum of
+  their branch's `manifest.json`, and Set up above, checked. Known limits and
+  the listing's long description, read.
 - **What Inkline reads, writes, or sends:** [SECURITY.md](SECURITY.md), the
   listing's long description, and the guide's drawing and recovery pages, read.
 - **What a symbol file holds, or how it draws:** the file format and Without

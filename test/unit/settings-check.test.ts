@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import labels from "../../.github/labels.json" with { type: "json" };
 import {
+  isRecord,
   labelProblems,
   labelUsageProblems,
   rulesetProblems,
@@ -58,6 +59,20 @@ describe("the repository's label and ruleset files", () => {
     // Compared with themselves, the files show one without a name, and a
     // name that two of them record.
     expect(rulesetProblems(files, files).problems).toEqual([]);
+  });
+
+  it("protect the release series branches as they protect main", () => {
+    // Corrections to the latest release's guide merge there, as to main.
+    const read = (name: string): unknown =>
+      JSON.parse(readFileSync(join(".github/rulesets", name), "utf8"));
+    const main = read("main.json");
+    const release = read("release-branches.json");
+    expect(release).toMatchObject({
+      conditions: { ref_name: { include: ["refs/heads/release/*"] } },
+    });
+    expect(isRecord(release) && release.rules).toEqual(
+      isRecord(main) && main.rules,
+    );
   });
 });
 

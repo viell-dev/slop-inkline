@@ -70,6 +70,17 @@ it and is refused, so a fix for the public line is the next public release,
 `1.2.0`. Releases come from `main` alone, so a `1.0.1` built then would hold
 `1.1.x` anyway.
 
+From `1.2`, each public release series also has a branch, `release/<series>`,
+made from the tag of its first public release, which its guide is built from, as
+[Documentation](#documentation) says. A later public release of the series,
+published from `main`, as `1.2.1` before `1.3.0` is published, is merged into
+that branch afterwards, which is a step of its release. Publishing a fix from
+the series branch itself, as a `1.2.1` from `release/1.2` during `1.3.x`,
+holding none of `main`'s changes, is not possible yet: the Release workflow, the
+version order above, and the metadata on `main` that Obsidian reads do not allow
+it, and [#593](https://github.com/viell-dev/slop-inkline/issues/593) records
+what it needs. Until it is built, every release is published from `main`.
+
 Every release, public or pre-release, is a GitHub release with the install ZIP
 and the loose files: Obsidian's own installer and BRAT download `main.js`,
 `manifest.json`, and `styles.css` by name, and the ZIP is for installing by
@@ -329,14 +340,14 @@ loose files, whatever GitHub's prerelease flag says. So `manifest.json` on
 commit builds. Every pre-release takes the same path, so the steps a listing
 depends on are in use before it:
 
-| What                                  | Preparing a pre-release            | Preparing a public release        |
-| ------------------------------------- | ---------------------------------- | --------------------------------- |
-| `package.json`                        | The new version                    | The new version                   |
-| `manifest.json`                       | Unchanged: the last public release | The new version                   |
-| `versions.json`                       | Unchanged                          | Maps it to `minAppVersion`        |
-| `CHANGELOG.md`                        | `## <version> - <date>`            | `## <version> - <date>`           |
-| The guide's footer and `version.json` | The last public release            | The new version, once published   |
-| `dist/manifest.json`                  | That version, from `package.json`  | The same bytes as `manifest.json` |
+| What                         | Preparing a pre-release            | Preparing a public release        |
+| ---------------------------- | ---------------------------------- | --------------------------------- |
+| `package.json`               | The new version                    | The new version                   |
+| `manifest.json`              | Unchanged: the last public release | The new version                   |
+| `versions.json`              | Unchanged                          | Maps it to `minAppVersion`        |
+| `CHANGELOG.md`               | `## <version> - <date>`            | `## <version> - <date>`           |
+| The guide at the site's root | Unchanged: the last public release | The new version, once published   |
+| `dist/manifest.json`         | That version, from `package.json`  | The same bytes as `manifest.json` |
 
 `npm run build` writes `dist/manifest.json` from the repository's manifest with
 the version in `package.json`, and the release's `manifest.json` and ZIP are
@@ -493,11 +504,13 @@ On a branch from `main`:
    after it lists Inkline, as the release is published before the owner submits
    it there: lead with installing from Obsidian's community plugins, with the
    ZIP from the latest release as the way in while Inkline does not show there,
-   so that the listing needs no change to them. For a pre-release, keep the
-   public release's installation requirements and all **Unreleased** labels, and
-   label **Unreleased** a raised minimum Obsidian version and the versions it is
-   tested on, where the guide names them. For a public release, remove the
-   labels only from behavior it ships.
+   so that the listing needs no change to them. The guide on `main` describes
+   `main`, so it already describes what the release ships, and gives the minimum
+   Obsidian version that `manifest.json` names, which a pre-release may raise;
+   the README describes installing the public release, and gives the minimum
+   `versions.json` maps it to. The guide at the site's root keeps describing the
+   last public release until the next one is published, as
+   [Documentation](#documentation) says.
 5. Run `node scripts/release.ts check <version>` and
    `node scripts/publish.ts order <version>`, which the workflow runs too. The
    first checks that `package.json` names the version, that the changelog
@@ -753,20 +766,56 @@ resulting screenshots as well as the assertions.
 
 ## Documentation
 
-The guide and its corrections live on protected `main`. Once a public release is
-published and verified, deploy the same main commit with:
+The site has a guide for each version, as [docs/versions.md](docs/versions.md)
+describes: the latest public release's at the site's root, built from its
+release series branch, `main`'s under `/next/`, and each earlier series' from
+`1.2` on under its own path, as `/1.2/`. The Pages workflow chooses them from
+the published releases, so a pre-release changes nothing there: `/next/` already
+describes `main`, and deploys on every merge.
 
-```sh
-gh workflow run pages.yml --ref main
-```
+Once a public release is published and verified, its series branch gets it,
+before the [archive copies](#archive-copies) are asked for. Until then, the
+Pages workflow refuses to deploy any version, `/next/` included, and names the
+branch and the release it needs.
 
-The workflow builds its own main commit and reads every deployed page back. It
-waits when that commit's manifest names a public release that is still being
-prepared. A pre-release keeps the last public version in the manifest, so its
-preparation and any documentation corrections can deploy on merge. A manual run
-after publishing a pre-release is optional. Keep behavior absent from the public
-release labelled **Unreleased**, as [docs/versions.md](docs/versions.md)
-describes.
+- **A release that starts a new series,** as `1.4.0`, gets its series branch,
+  made from the release's tag. Then run the workflow:
+
+  ```sh
+  git fetch --tags origin
+  git push origin "refs/tags/1.4.0^{commit}:refs/heads/release/1.4"
+  gh workflow run pages.yml --ref main
+  ```
+
+  The ruleset for `release/` branches does not stop a push that creates one, so
+  make each only from its series' first public tag, as above. From then on, the
+  new release's guide is at the site's root, and the previous series' moves
+  under its own path.
+
+- **A later release of a series,** as `1.2.1` published from `main` before
+  `1.3.0`, is merged into its series branch by a pull request from a branch at
+  the release's commit:
+
+  ```sh
+  git fetch --tags origin
+  git push origin "refs/tags/1.2.1^{commit}:refs/heads/guide-1.2.1"
+  gh pr create --base release/1.2 --head guide-1.2.1 \
+    --title "Bring release/1.2 to 1.2.1" --body "The guide to 1.2.1."
+  ```
+
+  The merge keeps the corrections the series branch has had. If one conflicts
+  with the release, merge `origin/release/1.2` into `guide-1.2.1`, and resolve
+  it there, keeping the correction unless the release has replaced that text
+  itself. Merge once CI passes, as for `main`. CI then runs on the series
+  branch, and the Pages workflow after it, so the release's guide goes to the
+  site's root.
+
+Corrections to a guide after its release go to its branch by pull requests of
+their own, as [CONTRIBUTING.md](CONTRIBUTING.md#documentation) says.
+
+The workflow reads every deployed page back. It waits, rather than fails, while
+the latest series' branch names a release that is prepared but not published
+yet.
 
 ## Archive copies
 
