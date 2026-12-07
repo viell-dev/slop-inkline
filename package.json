@@ -14,7 +14,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc -p tsconfig.json && tsc -p test && tsc -p test/e2e && tsc -p test/hand-copy && tsc -p scripts && tsc -p docs/.vitepress",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test && tsc -p test/e2e && tsc -p test/hand-copy && tsc -p scripts && tsc -p docs/.vitepress && tsc -p docs/.vitepress/theme",
     "test": "vitest run",
     "test:e2e": "wdio run test/e2e/wdio.conf.mts",
     "test:e2e:docker": "node scripts/e2e-docker.ts",
@@ -44,6 +44,7 @@
     "typescript-eslint": "8.74.0",
     "vitepress": "2.0.0-alpha.21",
     "vitest": "5.1.2",
+    "vue": "3.5.44",
     "wdio-obsidian-reporter": "3.5.0",
     "wdio-obsidian-service": "3.5.0",
     "webdriverio": "10.2.0"
