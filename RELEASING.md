@@ -823,12 +823,13 @@ used. [listing/](listing/README.md) holds what the listing form asks for, and
 the steps above keep a pre-release's version off `main`.
 
 The dashboard's automated review runs on public releases and can take a plugin
-out of search. `npm run lint` holds as errors every rule the review's newest
-layer does, in required CI. The Directory checks workflow runs Obsidian's own
-action on every pull request, adding checks of the manifest, the README, the
-styles, and the bundle. It is not a required check, so that a new rule of
-Obsidian's stops no unrelated work, but a failure there needs fixing before a
-public release.
+out of search. In required CI, `npm run lint` holds as errors the rules of
+`eslint-plugin-obsidianmd`'s recommended configuration, at the version
+`package.json` pins; the review's copies of them can catch more, as below. The
+Directory checks workflow runs Obsidian's own action on every pull request,
+adding checks of the manifest, the README, the styles, and the bundle. It is not
+a required check, so that a new rule of Obsidian's stops no unrelated work, but
+a failure there needs fixing before a public release.
 
 A warning there fails nothing, but the review gives the same warnings, and the
 directory shows them to everyone. So a public release answers each new one
