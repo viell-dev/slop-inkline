@@ -1,27 +1,45 @@
 # Versions of this site
 
-The guide lives in `docs/` on the repository's protected `main` branch. Each
-page's footer records the installable version it describes and the exact main
-commit used to build it; `version.json` records the same facts for tools.
+This site has a guide for each version of Inkline that people use, and the
+version menu at the top of every page leads to each of them:
 
-## The current release
+- **The latest release** has the guide at the site's own address,
+  [viell-dev.github.io/slop-inkline](https://viell-dev.github.io/slop-inkline/).
+  It describes the public release that Obsidian's community plugins install.
+- **The development version** has the guide under
+  [`/next/`](https://viell-dev.github.io/slop-inkline/next/). It describes the
+  repository's `main` branch: what the pre-releases are built from, and changes
+  that are in no release yet.
+- **Earlier releases**, from 1.2 on, keep a guide under their series once a
+  later public release replaces them, as `/1.2/` for 1.2.
 
-The guide describes the newest public release. **Unreleased** means the behavior
-is still absent from the public release. It may already be available in a
-pre-release. The
-[changelog](https://github.com/viell-dev/slop-inkline/blob/main/CHANGELOG.md)
-records those changes too.
+A banner at the top of the development version's pages and of an earlier
+release's says what they describe, and links to the latest release's guide.
+Search engines are asked to index only the latest release's guide, and only its
+pages are in the sitemap.
 
-Documentation corrections go through ordinary pull requests to `main` and deploy
-from there, including during a line of pre-releases. They do not need a separate
-documentation branch, a new software release, or a moved tag. The footer still
-names the public version.
+Each page's footer names the version it describes and the exact commit it was
+built from. For tools, `version.json` in each version's folder records the same
+facts and lists its pages, and `guides.json` at the site's root lists the
+versions, which the version menu reads.
 
-Pages checks that `manifest.json` on the build commit names the newest public
-release on GitHub. A pre-release leaves that version in place, so the guide can
-deploy during its preparation and after its publication. A public release
-updates the manifest in its release pull request. Pages keeps the existing site
-until the new public version is published and the workflow runs again on `main`.
+## Where each guide comes from
+
+The guide lives in `docs/`, beside the code it describes, so each branch's guide
+describes that branch's code. The development version's is built from `main`.
+Each public release series has a branch of its own, `release/<series>`, made
+from the tag of its first public release, as `release/1.2` from `1.2.0`, and the
+guide to that series is built from it. Tags never move, so the branch is where
+corrections to a release's guide go. A ruleset protects every `release/` branch
+as it protects `main`: changes arrive by pull request, with the same required
+checks.
+
+## Corrections
+
+A correction to the latest release's guide goes in a pull request to its series
+branch, and deploys once CI passes on the branch after the merge. If the
+development version's guide says the same, the correction goes to `main` as
+well. Neither needs a new release or a moved tag.
 
 ## Copies of the file format
 
@@ -41,8 +59,17 @@ describes.
 
 The
 [Pages workflow](https://github.com/viell-dev/slop-inkline/blob/main/.github/workflows/pages.yml)
-builds VitePress from its own main commit, deploys to GitHub Pages, and reads
-`version.json` and every page back. It fails unless the pages identify that
-exact commit. It refuses tags and other branches, and has permission to deploy
-Pages only: it cannot push code, change tags, or publish a release. The
-`github-pages` environment permits deployment from `main` only.
+on `main` builds every version of the guide from its own branch and deploys them
+together. The latest release's guide comes from the series branch of the newest
+public release on GitHub, each earlier series' from its own, and the development
+version's from `main`. It refuses a series branch whose `manifest.json` does not
+name its series' newest public release, and waits while the latest release's
+branch names one that is prepared but not published yet. After the deployment,
+it reads every version back and fails unless each of its pages names, in its
+head and its footer, the commit it was built from.
+
+It runs when `main` changes, when CI passes on a series branch after a merge,
+and on request. It has permission to deploy Pages only: it cannot push code,
+change tags, or publish a release. The `github-pages` environment permits
+deployment from `main` only, which is why the workflow on `main` deploys the
+series branches' guides too.
