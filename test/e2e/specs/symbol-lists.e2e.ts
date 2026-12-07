@@ -1,7 +1,7 @@
 // How the lists of symbols lay out a row: each picture in a column of its own,
-// so that names line up whatever each symbol's width, in a box of the same size
-// in every list, whatever size symbols take in notes. A symbol is painted
-// through a CSS mask, so what shows of one is read from a screenshot of it.
+// so that names line up whatever each symbol's width, in a box as tall as the
+// symbol in a note's text, the same in every list. A symbol is painted through
+// a CSS mask, so what shows of one is read from a screenshot of it.
 
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
@@ -18,20 +18,12 @@ import { saveScreenshot } from "../support/screenshots.ts";
 /** A symbol: its path, and the x of each of its strokes, in file units. */
 type Sample = readonly [string, readonly number[]];
 
-/**
- * Every list's picture box, in pixels: square, and twice as tall as a symbol
- * in Obsidian's default 16-pixel text.
- */
-const pictureSide = 48;
-
-/** Narrower than the column, and so shown at the column's height. */
+/** Narrower than the column, and so shown at the size of the text. */
 const narrow: readonly Sample[] = [
   ["dot.ink.png", [400]],
   ["one em.ink.png", [400, 1600]],
+  ["two em.ink.png", [400, 3000]],
 ];
-
-/** Wider than its line is tall, and so shown a little smaller. */
-const twoEm: Sample = ["two em.ink.png", [400, 3000]];
 
 /** As wide as a stroke across the editor's whole surface. */
 const surfaceSample: Sample = ["whole surface.ink.png", [400, 4000, 8600]];
@@ -45,7 +37,7 @@ const inFolders: readonly Sample[] = [
   ["Glyphs/Deep/nested wide.ink.png", [400, 4000, 8600]],
 ];
 
-const symbols = [...narrow, twoEm, surfaceSample, wider, ...inFolders];
+const symbols = [...narrow, surfaceSample, wider, ...inFolders];
 
 /** A name that shares the line with a row's buttons in the default sidebar. */
 const midLength = "past tense";
@@ -228,12 +220,27 @@ function expectLinedUp(rows: readonly Row[], count: number): void {
   }
 }
 
-/** Checks that a row's picture box is every list's square. */
-function expectPictureBox(row: Row): void {
+/**
+ * Checks that a row's picture box is every list's column: as tall as the
+ * symbol in the note, `height` pixels, and one and a half times as wide.
+ */
+function expectPictureBox(row: Row, height: number): void {
+  expect(Math.abs(row.pictureHeight - height)).toBeLessThan(0.5);
   expect(
-    Math.abs(row.pictureRight - row.pictureLeft - pictureSide),
+    Math.abs(row.pictureRight - row.pictureLeft - 1.5 * height),
   ).toBeLessThan(0.5);
-  expect(Math.abs(row.pictureHeight - pictureSide)).toBeLessThan(0.5);
+}
+
+/** Puts a symbol in the note, and markers to open each list at. */
+async function symbolAndMarkers(): Promise<void> {
+  await browser.executeObsidian(async ({ app }) => {
+    const note = app.vault.getFileByPath("List.md");
+    if (note === null) throw new Error("no List.md");
+    await app.vault.modify(
+      note,
+      "The door ![[dot.ink.png]] reads HERE, HERE, and HERE.\n",
+    );
+  });
 }
 
 /** Closes the list open now, as Esc does, and waits for it to go. */
@@ -589,6 +596,7 @@ describe("Lists of symbols", function () {
       const root = document.documentElement;
       root.removeClass("inkline-stored-color");
       root.setCssProps({ "--inkline-scale": "1" });
+      document.body.style.removeProperty("--font-text-size");
     });
   });
 
@@ -612,13 +620,17 @@ describe("Lists of symbols", function () {
     }
   }
 
-  it("show each symbol whole in a box of the same size", async function () {
+  it("show each symbol whole, as tall as in a note", async function () {
+    await symbolAndMarkers();
     const { rows, open } = insertExisting;
     await open();
     await waitForRows(rows, symbols.length);
-    for (const row of await rowsOf(rows)) expectPictureBox(row);
-    // A narrow symbol fills the box's height; a wider one shrinks to fit.
-    for (const symbol of [...narrow, twoEm]) await expectWhole(rows, symbol);
+    // Obsidian's default 16-pixel text, at the default Symbol size.
+    const inNote = await symbolInNote();
+    expect(Math.abs(inNote.height - 24)).toBeLessThan(0.5);
+    for (const row of await rowsOf(rows)) expectPictureBox(row, inNote.height);
+    // Each is as tall as the box, so it fits at the scale of the text.
+    for (const symbol of narrow) await expectWhole(rows, symbol);
   });
 
   it("keep a symbol in its stored colour whole and in the column", async function () {
@@ -639,43 +651,50 @@ describe("Lists of symbols", function () {
     }
   });
 
-  // Symbol size sizes symbols in notes, and leaves the lists' boxes as they
-  // are, so that a small mark shows there however small symbols are in text.
-  for (const scale of [0.5, 2]) {
-    it(`keep every list's box the same at a symbol size of ${String(scale * 100)}%`, async function () {
-      await browser.execute((size) => {
-        document.documentElement.setCssProps({
-          "--inkline-scale": String(size),
-        });
-      }, scale);
-      // A marker for each list opened from the note.
-      await browser.executeObsidian(async ({ app }) => {
-        const note = app.vault.getFileByPath("List.md");
-        if (note === null) throw new Error("no List.md");
-        await app.vault.modify(
-          note,
-          "The door ![[dot.ink.png]] reads HERE, HERE, and HERE.\n",
-        );
-      });
+  // Font size and Symbol size size the lists' pictures as they size symbols
+  // in notes, at the ends of Symbol size and in larger text.
+  for (const { scale, text } of [
+    { scale: 0.5, text: 16 },
+    { scale: 2, text: 16 },
+    { scale: 1, text: 20 },
+  ]) {
+    it(`size every list's pictures as the note's at Symbol size ${String(scale * 100)}% in ${String(text)}-pixel text`, async function () {
+      await browser.execute(
+        (size, px) => {
+          document.documentElement.setCssProps({
+            "--inkline-scale": String(size),
+          });
+          // As Obsidian's Font size setting does.
+          document.body.style.setProperty(
+            "--font-text-size",
+            `${String(px)}px`,
+          );
+        },
+        scale,
+        text,
+      );
+      await symbolAndMarkers();
       // The library stays open in its sidebar, and Copy from's editor behind
       // its list, so they come first and last.
       const order = [library, ...lists.filter((shown) => shown !== library)];
+      const pictures: Row[] = [];
       for (const [at, list] of order.entries()) {
         await list.open();
         await waitForRows(list.rows, symbols.length);
         const shown = await rowsOf(list.rows);
         expectLinedUp(shown, symbols.length);
-        for (const row of shown) expectPictureBox(row);
+        pictures.push(...shown);
         await saveScreenshot(
-          `symbol-list-size-${String(scale * 100)}-${list.name}`,
+          `symbol-list-size-${String(scale * 100)}-${String(text)}-${list.name}`,
         );
         if (list !== library && at < order.length - 1) await closeList();
       }
-      // The setting took: the note's symbol is at its scale of the text.
+      // The settings took: the note's symbol is at their size, and every
+      // list's pictures as tall.
       const inNote = await symbolInNote();
-      expect(Math.abs(inNote.height - 1.5 * scale * inNote.text)).toBeLessThan(
-        0.5,
-      );
+      expect(inNote.text).toBe(text);
+      expect(Math.abs(inNote.height - 1.5 * scale * text)).toBeLessThan(0.5);
+      for (const row of pictures) expectPictureBox(row, inNote.height);
     });
   }
 
@@ -726,8 +745,7 @@ describe("Lists of symbols", function () {
       if (row === undefined || dot === undefined) throw new Error("no row");
       expectOneLine(row);
       expect(row.shortened).toBe(false);
-      // Beside the picture, whether it takes one line or two: the row is as
-      // tall as the shortest name's, its picture's height.
+      // One line of text beside the picture, as tall as the shortest name's.
       expect(row.insert.bottom - row.insert.top).toBeCloseTo(
         dot.insert.bottom - dot.insert.top,
         0,

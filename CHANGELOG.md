@@ -9,6 +9,20 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- The insert trigger's list, **Inkline: Insert existing symbol**, **Copy from**,
+  **Inkline: Recover drafts**, and the library show each symbol as tall as a
+  note does, following Obsidian's **Font size** and **Symbol size**: 24 pixels
+  at the defaults and 48 at Symbol size 200%, where 1.1.3 showed it in a square
+  48 pixels on a side whatever the settings. Its column is one and a half times
+  as wide as it is tall, so a symbol up to that wide shows at its size in notes,
+  and a wider one smaller. A small mark that tells two symbols apart shows in a
+  list as it does in a note, and a larger Symbol size shows it in both. At the
+  defaults, the insert trigger's list shows more rows at a time again, and in
+  the library a name has more room beside its picture
+  ([#573](https://github.com/viell-dev/slop-inkline/issues/573)).
+
 ## 1.1.3 - 2026-12-06
 
 This is the fourth pre-release of the 1.1 line, and the first beta of 1.2.0, the

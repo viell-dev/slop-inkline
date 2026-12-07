@@ -1296,11 +1296,12 @@ async function fileStateAt(app: App, path: string): Promise<FileState> {
 
 /**
  * The most pixels a picture in the list of drafts has across and down: three
- * times the 48-pixel square its row shows it in, as styles.css sizes every
- * list's pictures, for screens of up to three device pixels to each, so that
- * each one stays a few kilobytes, however large the drawing or its base layer.
+ * times the column its row shows it in at Symbol size 200% in 16-pixel text,
+ * 72 by 48, as styles.css sizes every list's pictures, for screens of up to
+ * three device pixels to each, so that each one stays a few kilobytes, however
+ * large the drawing or its base layer.
  */
-const previewSize = { width: 144, height: 144 };
+const previewSize = { width: 216, height: 144 };
 
 /**
  * A small picture of what opening `draft` as a new symbol brings back, drawn

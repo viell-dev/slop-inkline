@@ -593,14 +593,15 @@ describe("Draft recovery", function () {
       /^towerRunesKept .+\. Its file was deleted or moved: opens its unsaved changes as a new symbol\.$/,
     );
     // A picture of the two strokes, as the first save would draw them, in
-    // the 48-pixel square every list shows a symbol in, and no larger than
-    // that square needs on a screen of up to three device pixels to each.
+    // the column every list shows a symbol in, as tall as a note's line of
+    // Obsidian's default 16-pixel text, and no larger than that column needs
+    // at Symbol size 200% on a screen of up to three device pixels to each.
     expect(rows[0]?.picture).toBeGreaterThan(0);
-    expect(rows[0]?.picture).toBeLessThanOrEqual(144);
+    expect(rows[0]?.picture).toBeLessThanOrEqual(216);
     expect(rows[0]?.height).toBeGreaterThan(0);
     expect(rows[0]?.height).toBeLessThanOrEqual(144);
-    expect(Math.abs((rows[0]?.box.width ?? 0) - 48)).toBeLessThan(0.5);
-    expect(Math.abs((rows[0]?.box.height ?? 0) - 48)).toBeLessThan(0.5);
+    expect(Math.abs((rows[0]?.box.width ?? 0) - 36)).toBeLessThan(0.5);
+    expect(Math.abs((rows[0]?.box.height ?? 0) - 24)).toBeLessThan(0.5);
     await browser.keys(["Enter"]);
     await browser.waitUntil(
       async () => (await topButton("Open as new symbol")) !== undefined,
