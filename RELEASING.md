@@ -317,7 +317,8 @@ the same, and a symbol `1.2.0` saves opens in `1.0.x`.
   it once it is ready, without asking again, and no pass on the rc is asked for
   unless the rc changes something a person would see. `1.1.4` changes the lists'
   sizes again, so [#576](https://github.com/viell-dev/slop-inkline/issues/576)
-  asks for the owner's look at it.
+  asked for the owner's look at it, and the owner found it good on 2026-12-07.
+  `1.2.0` is `1.1.4` unchanged.
 
 ## Where a version is recorded
 

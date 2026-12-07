@@ -9,6 +9,74 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-07
+
+This is Inkline's second public release, and the first since 1.0.2. It is 1.1.4,
+the last release candidate, unchanged, and brings what the pre-releases 1.1.0 to
+1.1.4 changed to everyone on the public releases. The lists below give the main
+changes, and the sections of 1.1.0 to 1.1.4 give every one.
+
+**To update,** let Obsidian update Inkline under **Settings → Community
+plugins**, or install `inkline-1.2.0.zip` from this release's assets: extract it
+outside your vault, and copy only `main.js`, `manifest.json`, and `styles.css`
+into Inkline's folder in your vault's `.obsidian/plugins/` directory, keeping
+`data.json`, which holds your settings, as
+[the install guide](https://viell-dev.github.io/slop-inkline/install#update)
+says.
+
+**The file format is unchanged:** symbols saved by 0.9.2 or later open and look
+as they did, and a symbol saved with 1.2.0, with paths or without, opens in
+1.0.0 to 1.0.2 too. Drafts keep the layout that every release from 0.9.2 on
+uses, so a drawing left unsaved in 1.0.2 is offered back after the update.
+
+### Added
+
+- **Path** (A) in the editor places a curve by its points, for curves that are
+  hard to draw steadily with a mouse, such as a quarter circle or an S. Click
+  for a corner, or press and drag for a smooth point; press Enter to end it,
+  drag its points and handles until it looks right, and press Enter again or
+  **Finish path** to make it ink. A path is saved as an ordinary stroke
+  ([#340](https://github.com/viell-dev/slop-inkline/issues/340),
+  [#476](https://github.com/viell-dev/slop-inkline/issues/476)).
+- **Inkline: Recover drafts** lists every unsaved drawing kept as a draft, with
+  a picture of each, to open again. A draft whose symbol's file is gone or does
+  not open, or whose new symbol's note is gone, opens as a new symbol
+  ([#298](https://github.com/viell-dev/slop-inkline/issues/298),
+  [#390](https://github.com/viell-dev/slop-inkline/issues/390),
+  [#473](https://github.com/viell-dev/slop-inkline/issues/473)).
+- **Zoom** shows a scroll bar below the drawing area whenever the drawing
+  reaches past the view
+  ([#477](https://github.com/viell-dev/slop-inkline/issues/477)).
+
+### Changed
+
+- The insert trigger's list, **Inkline: Insert existing symbol**, **Copy from**,
+  **Inkline: Recover drafts**, and the library show each symbol as tall as a
+  note does, following Obsidian's **Font size** as well as **Symbol size**, in a
+  column one and a half times as wide, so that a symbol up to that wide shows at
+  its size in notes
+  ([#539](https://github.com/viell-dev/slop-inkline/issues/539),
+  [#573](https://github.com/viell-dev/slop-inkline/issues/573)).
+- Obsidian's image viewer no longer opens on a symbol, so a double-click opens a
+  symbol in the editor in Reading view, embedded notes, hover previews, and a
+  focused canvas card too
+  ([#474](https://github.com/viell-dev/slop-inkline/issues/474)).
+- A picture to trace over comes at its own size, one pixel of the drawing to
+  each of its pixels, scaled down only to fit the drawing area
+  ([#472](https://github.com/viell-dev/slop-inkline/issues/472)).
+- A symbol saved without a name passes over a number that a note still links to,
+  as one of a deleted symbol
+  ([#299](https://github.com/viell-dev/slop-inkline/issues/299)).
+
+### Fixed
+
+- Fixes to saving, drafts, renames, and inserting, among them a first save that
+  stopped with "File already exists.", letters typed straight after saving a new
+  symbol that came out of order, and a save cut short part-way, as on a full
+  disk; and to the editor's **Zoom**, **Fit**, **Clear**, **Make ink**,
+  **Move**, and polygons, and to the guide. The sections of 1.1.0 to 1.1.4 list
+  each.
+
 ## 1.1.4 - 2026-12-07
 
 This is the fifth pre-release of the 1.1 line, and the first release candidate
