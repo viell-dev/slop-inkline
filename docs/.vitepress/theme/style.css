@@ -119,7 +119,21 @@
   text-underline-offset: 2px;
 }
 
+/*
+ * On a narrow screen, the banner leaves out its detail, and wraps to a second
+ * line rather than cut its link short where the rest does not fit beside it.
+ */
 @media (max-width: 47.99rem) {
+  :root:has(.inkline-version-banner) {
+    --vp-layout-top-height: 56px;
+  }
+
+  .inkline-version-banner p {
+    line-height: 20px;
+    text-align: center;
+    white-space: normal;
+  }
+
   .inkline-version-banner-detail {
     display: none;
   }
