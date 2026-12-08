@@ -832,9 +832,9 @@ export class DrawingSession {
    * filled shape's two. None while nothing is being drawn. A stroke is cut at
    * its start if that is on the grid, and its end comes to the grid only as
    * it is let go; but an eraser's sweep is just what {@link end} commits,
-   * with the pointer let go where it is. A
-   * polygon or a path being placed is shown as a click where the pointer is
-   * would leave it, and a path that has ended as it is.
+   * with the pointer let go where it is. A polygon or a path being placed is
+   * shown as a click where the pointer is would leave it, and a path that has
+   * ended as it is.
    */
   get activeStrokes(): readonly Stroke[] {
     const active = this.#active;
@@ -1056,11 +1056,10 @@ export class DrawingSession {
    * Starts a stroke with the current brush, an ellipse with one corner of its
    * box here, a polygon with its first corner here, or a path with its first
    * point here, on the grid while snapping, with Shift down as `shift` says.
-   * An ellipse is a
-   * closed loop, with no ends to cut. While a polygon is being placed, a press
-   * only moves where its next corner would go, which its release places;
-   * while a path is, a press takes hold of a point or a handle's end, or
-   * places a point, as {@link PathPlacer} says. Returns whether the press
+   * An ellipse is a closed loop, with no ends to cut. While a polygon is being
+   * placed, a press only moves where its next corner would go, which its
+   * release places; while a path is, a press takes hold of a point or a
+   * handle's end, or places a point, as {@link PathPlacer} says. Returns whether the press
    * does anything: not for one that takes hold of nothing on a path that has
    * ended and waits to be made ink.
    */

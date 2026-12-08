@@ -8,6 +8,7 @@ import {
   editFile,
   inklineOn,
   insert,
+  pressed,
   turnOnGrid,
   waitClosed,
   zigzag,
@@ -93,6 +94,12 @@ async function tap(x: number, y: number): Promise<{ x: number; y: number }> {
     x: (points[0] ?? 0) / unitsPerPixel,
     y: (points[1] ?? 0) / unitsPerPixel,
   };
+}
+
+/** Turns Snap on or off with its key, and waits for its button to say so. */
+async function snapTo(on: boolean): Promise<void> {
+  await browser.keys("s");
+  await browser.waitUntil(async () => (await pressed("snap")) === String(on));
 }
 
 async function zoom(status: "Zoomed in" | "Zoomed out"): Promise<DotsShown> {
@@ -332,6 +339,7 @@ describe("Grid", function () {
     // font, where strokes drawn in Zoom could take them back by the finer
     // spacing, half a cell.
     const edge = Math.round((0.45 * usual.across) / spacing) * spacing;
+    await snapTo(false);
     await draw([
       [(edge + 5) / usual.across, 0.5],
       [0.55, 0.5],
@@ -367,6 +375,7 @@ describe("Grid", function () {
     }
 
     // A stroke ends on a point of the finer grid alone, off the usual grid.
+    await snapTo(true);
     const row = rows.findIndex((y) => y >= 60);
     const fineX =
       first +

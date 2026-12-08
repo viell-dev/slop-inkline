@@ -1260,7 +1260,7 @@ export class InkEditor extends Component {
   #toggleFlatEnds(): void {
     if (!this.#canEndFlat) {
       this.#announce(
-        "Flat ends is for freehand strokes and paths that Snap puts on the grid; turn on Grid and Snap first, with Draw, Erase, or Path",
+        "Flat ends is for freehand strokes and paths on the grid; turn on Snap first, with Draw, Erase, or Path",
       );
       return;
     }

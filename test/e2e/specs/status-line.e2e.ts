@@ -212,11 +212,11 @@ describe("The editor's status line", function () {
     await browser.keys([Key.Shift, "g"]);
     await browser.keys("t");
     await waitForStatus(
-      "Flat ends is for freehand strokes and paths that Snap puts on the grid",
+      "Flat ends is for freehand strokes and paths on the grid",
     );
     await browser.keys("ArrowLeft");
     expect(await settledStatus()).toBe(
-      "Flat ends is for freehand strokes and paths that Snap puts on the grid; turn on Grid and Snap first, with Draw, Erase, or Path",
+      "Flat ends is for freehand strokes and paths on the grid; turn on Snap first, with Draw, Erase, or Path",
     );
     // Typing a name is something done too.
     await browser.keys("z");
@@ -310,7 +310,8 @@ describe("The editor's status line", function () {
     await narrow();
     expect(await statusLines()).toBe(1);
     await watchTops();
-    // T, for Flat ends, without the grid and Snap says why it does nothing, at length.
+    // T, for Flat ends, without the grid and Snap says why it does nothing, at
+    // length.
     await dragInWindow(await inWindow(0.3, 0.65), await inWindow(0.6, 0.35), [
       "t",
     ]);

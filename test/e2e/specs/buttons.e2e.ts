@@ -509,7 +509,7 @@ describe("The editor", function () {
     );
     await browser.keys("t");
     await waitForStatus(
-      "Flat ends is for freehand strokes and paths that Snap puts on the grid",
+      "Flat ends is for freehand strokes and paths on the grid",
     );
     await browser.keys("s");
     await waitForStatus("Snap puts points on the grid; turn on Grid first");

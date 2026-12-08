@@ -722,11 +722,10 @@ export interface ButtonStates {
  * of the settings rows' show, from what it holds: one tool is pressed, the
  * one chosen, and its row shows its own settings, which for a shape are its
  * toggles; Snap is for the grid while it shows, and Flat ends for strokes
- * that can end flat; Finish path is for a
- * path being placed or adjusted; the picture's buttons need a picture; Undo
- * is on while there is a step or a corner to take back; Up and Down need
- * something to move, and not while making ink; and Save and Next wait for a
- * save. The hint says what the tool is for, or what is done with the picture.
+ * that can end flat; Finish path is for a path being placed or adjusted; the
+ * picture's buttons need a picture; Undo is on while there is a step or a
+ * corner to take back; Up and Down need something to move, and not while
+ * making ink; and Save and Next wait for a save. The hint says what the tool is for, or what is done with the picture.
  */
 export function buttonStates(state: ButtonInputs): ButtonStates {
   const { tool, converting } = state;
