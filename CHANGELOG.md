@@ -9,6 +9,35 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.3.1 - 2026-12-08
+
+This is the second alpha of 1.4.0, the next public release. The drawing editor
+has a new tool column, a numbered brush size, and a separate **Snap** switch.
+You can draw a missing symbol from the insert trigger and save it as an ink in
+your note. Library cards make better use of a narrow sidebar, and **Ink size**
+goes up to 400%.
+
+The redesign is still in progress
+([#584](https://github.com/viell-dev/slop-inkline/issues/584)). The full editor
+in its own tab and the related keyboard shortcuts and ways to open it are still
+to come. The interface and its wording can change during the alpha. See [What's
+new in 1.4][whats-new-1-4] in the development guide.
+
+Obsidian's community plugins still offer 1.2.0. To try 1.3.1, install
+`inkline-1.3.1.zip` from this release's assets, or choose version `1.3.1` in
+BRAT. For an existing installation, turn Inkline off before copying the ZIP's
+three plugin files, `main.js`, `manifest.json`, and `styles.css`, into its
+folder. Keep `data.json` for your settings and turn Inkline back on. BRAT's
+**latest** choice moves to 1.3.1 automatically. To go back, use the ZIP for
+1.2.0 or choose `1.2.0` explicitly in BRAT. See the
+[install guide](https://viell-dev.github.io/slop-inkline/install) for both
+methods.
+
+The file format and draft layout are unchanged. Inks saved in 1.3.1 also open in
+earlier 1.x releases, and drafts keep the layout used since 0.9.2.
+
+[whats-new-1-4]: https://viell-dev.github.io/slop-inkline/next/whats-new-1.4
+
 ### Added
 
 - The user guide has a **What's new** section with highlights and update
@@ -120,11 +149,8 @@ even one a public release; earlier pre-releases carry a suffix such as
   - Choosing Draw or Erase while a polygon or a path is being placed makes it
     ink with the points it has, as choosing another shape did; P and E used to
     change its brush. Toggle erase and a brush size still change it.
-  - The brush sizes are a **Size** list and a slider in the row of Draw, Erase,
-    and the shapes, with the same four sizes and the keys 1 to 4. Draw and the
-    shapes that add ink share one size, and Erase and the shapes that take ink
-    away share another, as the pen's and the eraser's were. In Move and Trace,
-    which draw nothing, a size key says to choose a tool that draws.
+  - The brush size field, list, and slider sit in the row for Draw, Erase, and
+    the shapes. In Move and Trace, a size key says to choose a tool that draws.
   - **Move**, for the picture, is now **Move picture** (M), in Trace's row with
     **Choose picture…**, **Scale up** (+), **Scale down** (-), **Make ink** (I),
     and **Remove picture**. M and I choose Trace when there is a picture. + and
@@ -133,14 +159,13 @@ even one a public release; earlier pre-releases carry a suffix such as
     ink. The picture still shows under every tool, and pasting or dropping one
     leaves the tool chosen as it was.
   - **Up** and **Down** are in the new **Move** tool's row; the up and down
-    arrow keys still move the drawing whichever tool is chosen. A press on the
-    drawing area with Move or Trace chosen draws nothing.
+    arrow keys still move the drawing whichever tool is chosen.
   - The hint that says to paste, drop, or choose a picture shows only with Trace
     chosen, and Move has a hint of its own.
   - Undo that brings back a polygon or a path that Esc or Clear dropped chooses
     its tool again.
   - Only **Save** is marked as the button to press; **Next** no longer is. The
-    tool chosen, and a switch that is on, show a tint of the accent colour with
+    tool chosen, and a switch that is on, show a tint of the accent color with
     an outline. **Guides** shows a dotted line, **Grid** a grid of dots, and
     **Toggle fill** a paint bucket.
   - The drawing area is a little narrower, beside the tool column, and the
@@ -206,6 +231,9 @@ even one a public release; earlier pre-releases carry a suffix such as
   frame later to the size it already had. It is now sized once, and shows blank
   for one frame at most
   ([#618](https://github.com/viell-dev/slop-inkline/issues/618)).
+- The library measures cards once the list has a width, so opening the sidebar
+  or switching to the library tab no longer flashes the narrow card layout
+  ([#631](https://github.com/viell-dev/slop-inkline/issues/631)).
 
 ## 1.3.0 - 2026-12-08
 
