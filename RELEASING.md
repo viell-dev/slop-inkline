@@ -512,11 +512,12 @@ On a branch from `main`:
    last public release until the next one is published, as
    [Documentation](#documentation) says. Update the **What's new** page in
    `docs/whats-new-<series>.md` with the changes that matter to users, any
-   update steps, and links to the guide and full changelog. Fold pre-release
-   changes into the upcoming public series and patch fixes into their existing
-   series page. For a new public series, add it first in `releaseNoteVersions`
-   in `docs/.vitepress/config.mts` so the sidebar group opens its page, and
-   remove any development-only text from the page before publication.
+   update steps, and links to the guide and full changelog. There is one page
+   per public minor version: fold pre-release changes, such as 1.3.x's, into the
+   page of the public release they lead to, and patch fixes into their existing
+   page. For a new public series, add it first in `releaseNoteVersions` in
+   `docs/.vitepress/config.mts` so the sidebar group opens its page, and remove
+   any development-only text from the page before publication.
 5. Run `node scripts/release.ts check <version>` and
    `node scripts/publish.ts order <version>`, which the workflow runs too. The
    first checks that `package.json` names the version, that the changelog

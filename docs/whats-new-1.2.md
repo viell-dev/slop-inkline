@@ -1,8 +1,8 @@
 # What's new in 1.2
 
 You can draw curves by placing points and recover unsaved drawings even when the
-original ink's file is gone. This is the public release of the changes previewed
-in [1.1](./whats-new-1.1.md).
+original ink's file is gone. This page also covers the 1.1 pre-releases, which
+previewed these changes.
 
 - **Draw smooth curves with Path.** Place points, then adjust the points and
   their handles before turning the path into ink. See

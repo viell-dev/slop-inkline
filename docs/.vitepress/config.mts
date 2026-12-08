@@ -20,7 +20,7 @@ import {
 import type { ThemeConfig } from "./theme/versions.ts";
 
 const repository = "https://github.com/viell-dev/slop-inkline";
-const releaseNoteVersions = ["1.4", "1.2", "1.1", "1.0"] as const;
+const releaseNoteVersions = ["1.4", "1.2", "1.0"] as const;
 
 function gitCommit(): string {
   try {
