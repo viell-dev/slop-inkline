@@ -8,7 +8,7 @@ import {
   type SymbolText,
   type TextField,
 } from "../format/text.ts";
-import { ownWindow } from "../windows.ts";
+import { observeSize } from "../windows.ts";
 
 export const noText: SymbolText = { reading: [], translation: [] };
 
@@ -130,8 +130,6 @@ function pixels(start: string, end: string): number {
  */
 class ContentFit {
   readonly #area: HTMLTextAreaElement;
-  /** Follows the field's width, from the window it is in. */
-  #resize: ResizeObserver;
   /** The height this last gave the field, to tell one dragged to. */
   #given = "";
   /** The field's width then, as text wraps again when it changes. */
@@ -139,28 +137,11 @@ class ContentFit {
 
   constructor(area: HTMLTextAreaElement) {
     this.#area = area;
-    this.#resize = this.#observe();
-    // The field goes with the library's tab to another window, where the
-    // observer of the one it left would report only as that one draws, and
-    // never once it closes (#503).
-    area.onWindowMigrated(() => {
-      this.#resize.disconnect();
-      this.#resize = this.#observe();
-    });
-  }
-
-  /**
-   * Fits the field again when its width changes, as when a sidebar is made
-   * narrower or a hidden field is shown, observed from the field's own window,
-   * which reports as that window draws (#498).
-   */
-  #observe(): ResizeObserver {
-    const area = this.#area;
-    const observer = new (ownWindow(area).ResizeObserver)(() => {
+    // Fits the field again when its width changes, as when a sidebar is made
+    // narrower or a hidden field is shown, in whichever window it is in.
+    observeSize(area, () => {
       if (area.clientWidth !== this.#width) this.fit();
     });
-    observer.observe(area);
-    return observer;
   }
 
   /** Fits the field to what it holds now. */

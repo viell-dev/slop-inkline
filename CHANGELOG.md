@@ -9,6 +9,14 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Fixed
+
+- A long folder's path on a library card was not shortened again as the
+  library's pane was resized after its tab moved to another window, so the last
+  folder could be cut off, or folders that would fit stayed hidden. It now fits
+  in every window the library moves to
+  ([#604](https://github.com/viell-dev/slop-inkline/issues/604)).
+
 ## 1.3.0 - 2026-12-08
 
 This is the first pre-release of the 1.3 line, an alpha of 1.4.0, the next
