@@ -1,16 +1,12 @@
-// How the lists of symbols lay out a row: each picture in a column of its own,
-// so that names line up whatever each symbol's width, in a box as tall as the
-// symbol in a note's text, the same in every list. A symbol is painted through
-// a CSS mask, so what shows of one is read from a screenshot of it.
+// How the library lays out a row: each picture in a column of its own, so that
+// names line up whatever each symbol's width, in a box as tall as the symbol in
+// a note's text. symbol-list-rows.e2e.ts checks the lists that insert a symbol.
+// A symbol is painted through a CSS mask, so what shows of one is read from a
+// screenshot of it.
 
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
-import {
-  createSymbol,
-  openAtMarker,
-  startOver,
-  waitForEditor,
-} from "../support/editor.ts";
+import { createSymbol, openAtMarker, startOver } from "../support/editor.ts";
 import { warmUpPointer } from "../support/hover.ts";
 import { type Box } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
@@ -77,16 +73,6 @@ interface List {
   readonly open: () => Promise<void>;
 }
 
-const insertExisting: List = {
-  name: "Insert existing symbol",
-  rows: ".prompt .suggestion-item",
-  holder: ".prompt-results",
-  open: async () => {
-    await openAtMarker("List.md", "HERE");
-    await browser.executeObsidianCommand("inkline:insert-existing-symbol");
-  },
-};
-
 const library: List = {
   name: "the library",
   rows: ".inkline-library-symbol",
@@ -95,32 +81,6 @@ const library: List = {
     await browser.executeObsidianCommand("inkline:show-library");
   },
 };
-
-const lists: readonly List[] = [
-  {
-    name: "the ;; list",
-    rows: ".suggestion-container .suggestion-item",
-    holder: ".suggestion-container",
-    open: async () => {
-      await openAtMarker("List.md", "HERE");
-      await browser.keys([";"]);
-      await browser.keys([";"]);
-    },
-  },
-  insertExisting,
-  {
-    name: "Copy from",
-    rows: ".prompt .suggestion-item",
-    holder: ".prompt-results",
-    open: async () => {
-      await openAtMarker("List.md", "HERE");
-      await browser.executeObsidianCommand("inkline:insert-symbol");
-      await waitForEditor();
-      await browser.keys(["v"]);
-    },
-  },
-  library,
-];
 
 const themes = ["moonstone", "obsidian"] as const;
 
@@ -221,7 +181,7 @@ function expectLinedUp(rows: readonly Row[], count: number): void {
 }
 
 /**
- * Checks that a row's picture box is every list's column: as tall as the
+ * Checks that a row's picture box is the library's column: as tall as the
  * symbol in the note, `height` pixels, and one and a half times as wide.
  */
 function expectPictureBox(row: Row, height: number): void {
@@ -241,20 +201,6 @@ async function symbolAndMarkers(): Promise<void> {
       "The door ![[dot.ink.png]] reads HERE, HERE, and HERE.\n",
     );
   });
-}
-
-/** Closes the list open now, as Esc does, and waits for it to go. */
-async function closeList(): Promise<void> {
-  await browser.keys(["Escape"]);
-  await browser.waitUntil(
-    async () =>
-      browser.execute(
-        () =>
-          activeDocument.querySelector(".prompt, .suggestion-container") ===
-          null,
-      ),
-    { timeoutMsg: "the list stayed open" },
-  );
 }
 
 /**
@@ -292,17 +238,6 @@ async function useSidebar(width: number): Promise<void> {
     if (typeof setSize !== "function") throw new Error("no sidebar size");
     Reflect.apply(setSize, sidebar, [size]);
   }, width);
-}
-
-/** How wide `selector` is, and how far what it holds reaches. */
-async function widthsOf(
-  selector: string,
-): Promise<{ client: number; scroll: number }> {
-  return browser.execute((holder) => {
-    const found = activeDocument.querySelector(holder);
-    if (found === null) throw new Error(`no ${holder}`);
-    return { client: found.clientWidth, scroll: found.scrollWidth };
-  }, selector);
 }
 
 /**
@@ -600,29 +535,10 @@ describe("Lists of symbols", function () {
     });
   });
 
-  // The library's own are "keep each row on one line by default" below, in
-  // both themes, with these symbols, the very long names, and more.
-  for (const list of lists.filter((shown) => shown !== library)) {
-    for (const theme of themes) {
-      it(`line names up in ${list.name}, beside a very long one, in the ${theme} theme`, async function () {
-        await createSymbol(`${long}.ink.png`, [400, 4000, 8600]);
-        await createSymbol(`${unbroken}.ink.png`, [400, 4000, 8600]);
-        await useTheme(theme);
-        await list.open();
-        await waitForRows(list.rows, symbols.length + 2);
-        expectLinedUp(await rowsOf(list.rows), symbols.length + 2);
-        const { client, scroll } = await widthsOf(list.holder);
-        expect(scroll).toBeLessThanOrEqual(client);
-        await expectWhole(list.rows, surfaceSample);
-        await expectWhole(list.rows, wider);
-        await saveScreenshot(`symbol-list-${list.name}-${theme}`);
-      });
-    }
-  }
-
   it("show each symbol whole, as tall as in a note", async function () {
     await symbolAndMarkers();
-    const { rows, open } = insertExisting;
+    await openAtMarker("List.md", "HERE");
+    const { rows, open } = library;
     await open();
     await waitForRows(rows, symbols.length);
     // Obsidian's default 16-pixel text, at the default Symbol size.
@@ -637,28 +553,24 @@ describe("Lists of symbols", function () {
     await browser.execute(() => {
       document.documentElement.addClass("inkline-stored-color");
     });
-    for (const list of [insertExisting, library]) {
-      await list.open();
-      await waitForRows(list.rows, symbols.length);
-      expectLinedUp(await rowsOf(list.rows), symbols.length);
-      await expectWhole(list.rows, surfaceSample);
-      // Each picture starts at the column's left, as one in the text colour.
-      const dot = await inkOf(list.rows, "dot");
-      expect(dot.left).toBeLessThan(0.3 * dot.width);
-      await saveScreenshot(`symbol-list-stored-${list.name}`);
-      await browser.keys(["Escape"]);
-      await browser.$(".prompt").waitForExist({ reverse: true });
-    }
+    await library.open();
+    await waitForRows(library.rows, symbols.length);
+    expectLinedUp(await rowsOf(library.rows), symbols.length);
+    await expectWhole(library.rows, surfaceSample);
+    // Each picture starts at the column's left, as one in the text colour.
+    const dot = await inkOf(library.rows, "dot");
+    expect(dot.left).toBeLessThan(0.3 * dot.width);
+    await saveScreenshot(`symbol-list-stored-${library.name}`);
   });
 
-  // Font size and Symbol size size the lists' pictures as they size symbols
-  // in notes, at the ends of Symbol size and in larger text.
+  // Font size and Symbol size size the library's pictures as they size
+  // symbols in notes, at the ends of Symbol size and in larger text.
   for (const { scale, text } of [
     { scale: 0.5, text: 16 },
     { scale: 2, text: 16 },
     { scale: 1, text: 20 },
   ]) {
-    it(`size every list's pictures as the note's at Symbol size ${String(scale * 100)}% in ${String(text)}-pixel text`, async function () {
+    it(`size the library's pictures as the note's at Symbol size ${String(scale * 100)}% in ${String(text)}-pixel text`, async function () {
       await browser.execute(
         (size, px) => {
           document.documentElement.setCssProps({
@@ -674,23 +586,16 @@ describe("Lists of symbols", function () {
         text,
       );
       await symbolAndMarkers();
-      // The library stays open in its sidebar, and Copy from's editor behind
-      // its list, so they come first and last.
-      const order = [library, ...lists.filter((shown) => shown !== library)];
-      const pictures: Row[] = [];
-      for (const [at, list] of order.entries()) {
-        await list.open();
-        await waitForRows(list.rows, symbols.length);
-        const shown = await rowsOf(list.rows);
-        expectLinedUp(shown, symbols.length);
-        pictures.push(...shown);
-        await saveScreenshot(
-          `symbol-list-size-${String(scale * 100)}-${String(text)}-${list.name}`,
-        );
-        if (list !== library && at < order.length - 1) await closeList();
-      }
-      // The settings took: the note's symbol is at their size, and every
-      // list's pictures as tall.
+      await openAtMarker("List.md", "HERE");
+      await library.open();
+      await waitForRows(library.rows, symbols.length);
+      const pictures = await rowsOf(library.rows);
+      expectLinedUp(pictures, symbols.length);
+      await saveScreenshot(
+        `symbol-list-size-${String(scale * 100)}-${String(text)}-${library.name}`,
+      );
+      // The settings took: the note's symbol is at their size, and the
+      // library's pictures as tall.
       const inNote = await symbolInNote();
       expect(inNote.text).toBe(text);
       expect(Math.abs(inNote.height - 1.5 * scale * text)).toBeLessThan(0.5);
@@ -705,13 +610,9 @@ describe("Lists of symbols", function () {
         new TextEncoder().encode("not a PNG").buffer,
       );
     });
-    for (const list of [insertExisting, library]) {
-      await list.open();
-      await waitForRows(list.rows, symbols.length + 1);
-      expectLinedUp(await rowsOf(list.rows), symbols.length + 1);
-      await browser.keys(["Escape"]);
-      await browser.$(".prompt").waitForExist({ reverse: true });
-    }
+    await library.open();
+    await waitForRows(library.rows, symbols.length + 1);
+    expectLinedUp(await rowsOf(library.rows), symbols.length + 1);
   });
 
   describe("in the library's sidebar", function () {
