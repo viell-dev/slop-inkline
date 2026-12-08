@@ -748,7 +748,10 @@ describe("Where the cursor lands after a symbol", function () {
     });
     await openAtMarker("Typing.md", "HERE");
     await type(";;gat");
-    await browser.$(".suggestion-item").waitForExist();
+    // The ink, not the offer to draw one named gat after it.
+    await browser
+      .$(".suggestion-item:not(.inkline-suggestion-offer)")
+      .waitForExist();
     await browser.keys(["Enter"]);
     await waitForNote("The door reads ![[gate.ink.png]] today.\n");
     expect(await marked("Typing.md")).toEqual([
