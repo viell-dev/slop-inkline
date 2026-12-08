@@ -130,10 +130,139 @@ export async function waitForNoteEverywhere(text: string): Promise<void> {
 }
 
 /**
- * Waits for the last row of the table in `Table.md` to read `row`, whatever
- * its padding, with `|` not marking anything here.
+ * Starts recording what becomes of a click on a library card while
+ * `Table.md` is open, for a failure to explain (#616): each press and click
+ * in the library, with what it landed on, whether a cell of the note was
+ * being edited, and which note Inkline would insert into; each notice; and
+ * each change to the note's text, with its last row before and after and the
+ * functions it came through, which tell Inkline's insertion from Obsidian's
+ * own rewrites of the table. {@link libraryInsertionRecord} reads it back,
+ * and the next test's clean-up stops it.
  */
-export async function waitForLastRow(row: string): Promise<void> {
+export async function watchLibraryInsertion(): Promise<void> {
+  await browser.executeObsidian(({ app, obsidian }) => {
+    const view = app.workspace
+      .getLeavesOfType("markdown")
+      .map((leaf) => leaf.view)
+      .find(
+        (shown): shown is InstanceType<typeof obsidian.MarkdownView> =>
+          shown instanceof obsidian.MarkdownView &&
+          shown.file?.path === "Table.md",
+      );
+    if (view === undefined) throw new Error("Table.md is not open");
+    const cm: unknown = Reflect.get(view.editor, "cm");
+    const dispatch: unknown =
+      typeof cm === "object" && cm !== null
+        ? Reflect.get(cm, "dispatch")
+        : undefined;
+    if (
+      typeof cm !== "object" ||
+      cm === null ||
+      typeof dispatch !== "function"
+    ) {
+      throw new Error("no CodeMirror view for Table.md");
+    }
+    const start = performance.now();
+    const record: string[] = [];
+    const note = (line: string): void => {
+      record.push(`${(performance.now() - start).toFixed(0)} ms: ${line}`);
+    };
+    Reflect.set(window, "inklineLibraryInsertion", record);
+    const lastRow = (): string =>
+      view.editor.getValue().trimEnd().split("\n").at(-1) ?? "";
+    // The functions a change came through, by name, nearest first.
+    const caller = (): string => {
+      const limit = Error.stackTraceLimit;
+      Error.stackTraceLimit = 20;
+      const stack = new Error().stack ?? "";
+      Error.stackTraceLimit = limit;
+      return stack
+        .split("\n")
+        .slice(3, 12)
+        .map((frame) =>
+          frame
+            .trim()
+            .replace(/^at /, "")
+            .replace(/ \(.*$/, ""),
+        )
+        .join(" < ");
+    };
+    Reflect.set(cm, "dispatch", (...specs: unknown[]): void => {
+      const before = lastRow();
+      const length = view.editor.getValue().length;
+      Reflect.apply(dispatch, cm, specs);
+      if (view.editor.getValue().length === length && lastRow() === before) {
+        return;
+      }
+      note(
+        `the note changed from ${String(length)} to ${String(view.editor.getValue().length)} characters, its last row from ${JSON.stringify(before)} to ${JSON.stringify(lastRow())}, through ${caller()}`,
+      );
+    });
+    const described = (target: EventTarget | null): string => {
+      if (!(target instanceof Element)) return "nothing";
+      const card = target.closest(".inkline-library-symbol");
+      const button = target.closest(".inkline-library-insert");
+      const where =
+        card === null
+          ? "outside every card"
+          : `in ${card.getAttribute("data-inkline-path") ?? "a"} card${button === null ? ", outside its insert button" : "'s insert button"}`;
+      return `${target.tagName.toLowerCase()}.${Array.from(target.classList).join(".")} ${where}${target.isConnected ? "" : ", no longer in the page"}`;
+    };
+    const pointed = (event: MouseEvent): void => {
+      if (!(event.target instanceof Element)) return;
+      if (event.target.closest(".inkline-library") === null) return;
+      const editing =
+        view.contentEl.querySelector(".table-cell-wrapper .cm-content") !==
+        null;
+      const recent = app.workspace.getMostRecentLeaf()?.view === view;
+      note(
+        `${event.type} at ${String(event.clientX)},${String(event.clientY)} on ${described(event.target)}; a cell ${editing ? "was" : "was not"} being edited; Table.md ${recent ? "was" : "was not"} the most recent note`,
+      );
+    };
+    for (const type of ["pointerdown", "click"] as const) {
+      window.addEventListener(type, pointed, { capture: true });
+    }
+    const notices = new MutationObserver((changes) => {
+      for (const change of changes) {
+        for (const added of Array.from(change.addedNodes)) {
+          if (added instanceof Element && added.matches(".notice")) {
+            note(`notice: ${added.textContent}`);
+          }
+        }
+      }
+    });
+    notices.observe(document.body, { childList: true, subtree: true });
+    Reflect.set(window, "inklineAtEnd-library-insertion", () => {
+      Reflect.set(cm, "dispatch", dispatch);
+      for (const type of ["pointerdown", "click"] as const) {
+        window.removeEventListener(type, pointed, { capture: true });
+      }
+      notices.disconnect();
+      Reflect.deleteProperty(window, "inklineLibraryInsertion");
+    });
+  });
+}
+
+/** What {@link watchLibraryInsertion} has recorded, a line for each event. */
+export async function libraryInsertionRecord(): Promise<string> {
+  const record = await browser.execute(() => {
+    const lines: unknown = Reflect.get(window, "inklineLibraryInsertion");
+    return Array.isArray(lines) ? lines.map(String) : [];
+  });
+  return record.length === 0
+    ? "nothing was recorded"
+    : `recorded:\n${record.join("\n")}`;
+}
+
+/**
+ * Waits for the last row of the table in `Table.md` to read `row`, whatever
+ * its padding, with `|` not marking anything here. A failure's message ends
+ * with what `explain` says, as what {@link libraryInsertionRecord} recorded.
+ */
+export async function waitForLastRow(
+  row: string,
+  explain?: () => Promise<string>,
+): Promise<void> {
   let read = "";
   try {
     await browser.waitUntil(async () => {
@@ -152,8 +281,12 @@ export async function waitForLastRow(row: string): Promise<void> {
       return read === row;
     });
   } catch (error) {
+    const explained =
+      explain === undefined
+        ? ""
+        : `; ${await explain().catch((failure: unknown) => `nothing to explain it: ${String(failure)}`)}`;
     throw new Error(
-      `waited for ${JSON.stringify(row)}, but the row read ${JSON.stringify(read)}`,
+      `waited for ${JSON.stringify(row)}, but the row read ${JSON.stringify(read)}${explained}`,
       { cause: error },
     );
   }

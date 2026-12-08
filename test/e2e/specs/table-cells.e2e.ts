@@ -22,16 +22,27 @@ import {
   type,
   waitForNoteFocus,
 } from "../support/insertion.ts";
+import { reachablePlaceOf } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import {
   backIntoCell,
   holdInklineTimers,
   intoCell,
   letInklineTimersGo,
+  libraryInsertionRecord,
   waitForLastRow,
   waitForNoteEverywhere,
   waitForRowEverywhere,
+  watchLibraryInsertion,
 } from "../support/table-cell.ts";
+
+/**
+ * The library's insert button for the symbol at `file`, which a test waits to
+ * reach before clicking: the sidebar slides open after the library draws its
+ * cards, carrying them along (#616).
+ */
+const insertButton = (file: string): string =>
+  `.inkline-library-symbol[data-inkline-path="${file}"] .inkline-library-insert`;
 
 /** The note `intoCell` makes, with `gate.ink.png` in the cell it goes into. */
 const withGate =
@@ -216,10 +227,21 @@ describe("Symbols in a table cell in Live Preview", function () {
         `//div[contains(@class, "inkline-library-symbol")][.//div[contains(@class, "inkline-library-name")][text()="${name}"]]`,
       );
     await row("gate").waitForExist();
+    await reachablePlaceOf(insertButton("gate.ink.png"));
+    // The symbol went missing here in CI, perhaps from a press beside the card
+    // as the sidebar slid open (#616): the record says where the press landed
+    // and what changed the note.
+    await watchLibraryInsertion();
     await row("gate").$(".inkline-library-picture").click();
-    await waitForLastRow("| same![[gate.ink.png]] | same |");
+    await waitForLastRow(
+      "| same![[gate.ink.png]] | same |",
+      libraryInsertionRecord,
+    );
     await row("path").$(".inkline-library-picture").click();
-    await waitForLastRow("| same![[gate.ink.png]]![[path.ink.png]] | same |");
+    await waitForLastRow(
+      "| same![[gate.ink.png]]![[path.ink.png]] | same |",
+      libraryInsertionRecord,
+    );
     await browser.executeObsidian(({ app }) => {
       app.workspace.detachLeavesOfType("inkline-library");
     });
@@ -237,6 +259,8 @@ describe("Symbols in a table cell in Live Preview", function () {
       `//div[contains(@class, "inkline-library-symbol")][.//div[contains(@class, "inkline-library-name")][text()="gate"]]`,
     );
     await gate.waitForExist();
+    await reachablePlaceOf(insertButton("gate.ink.png"));
+    await watchLibraryInsertion();
     await holdInklineTimers();
     await gate.$(".inkline-library-picture").click();
     await browser
@@ -245,7 +269,10 @@ describe("Symbols in a table cell in Live Preview", function () {
       )
       .click();
     await letInklineTimersGo();
-    await waitForLastRow("| same![[gate.ink.png]] | same |");
+    await waitForLastRow(
+      "| same![[gate.ink.png]] | same |",
+      libraryInsertionRecord,
+    );
     await browser.executeObsidian(({ app }) => {
       app.workspace.detachLeavesOfType("inkline-library");
     });
