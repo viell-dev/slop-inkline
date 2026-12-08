@@ -68,7 +68,7 @@ describe("withSetting", () => {
     expect(
       withSetting(defaultSettings, "textColor", false, sizes)?.textColor,
     ).toBe(false);
-    for (const symbolScale of [50, 75, 100, 150, 200]) {
+    for (const symbolScale of [50, 75, 100, 150, 200, 205, 300, 400]) {
       expect(
         withSetting(defaultSettings, "symbolScale", symbolScale, sizes)
           ?.symbolScale,
@@ -108,7 +108,7 @@ describe("withSetting", () => {
       ["textColor", "false"],
       ["symbolScale", 0],
       ["symbolScale", 45],
-      ["symbolScale", 205],
+      ["symbolScale", 405],
       ["symbolScale", 113],
       ["symbolScale", 150.5],
       ["symbolScale", "150"],
@@ -166,12 +166,14 @@ describe("readSettings", () => {
           brushSize: 9,
           gridCells: 0,
           buttonLabels: "none",
+          symbolScale: 405,
           size: 2,
           guides: "no",
         },
         sizes,
       ),
     ).toEqual(defaultSettings);
+    expect(readSettings({ symbolScale: 400 }, sizes).symbolScale).toBe(400);
   });
 });
 

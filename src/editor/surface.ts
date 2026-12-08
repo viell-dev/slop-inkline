@@ -74,6 +74,8 @@ export interface SurfaceHost {
   };
   /** Whether the guides show. */
   guidesShown(): boolean;
+  /** Whether the grid shows, whether or not Snap puts points on it. */
+  gridShown(): boolean;
   /**
    * The pointer pressed on the drawing area was let go, with what waited for
    * that meanwhile.
@@ -195,8 +197,7 @@ export class EditorSurface {
   };
   /**
    * Shift pressed or let go, as any key's event says, with the pointer
-   * still: a stroke being drawn can end otherwise for it, as the eraser's
-   * preview shows, and the drawing being dragged moves by cells or not.
+   * still: the drawing being dragged keeps to one direction or not.
    */
   readonly #shiftKey = (event: KeyboardEvent): void => {
     if (this.#options.session.holdShift(event.shiftKey)) this.render();
@@ -402,7 +403,7 @@ export class EditorSurface {
       if (event.type === "pointercancel") session.cancelPress();
       // A release, unlike a lost capture, says where the pointer ended.
       else if (event.type === "lostpointercapture") session.end();
-      else session.end(point(event), event.shiftKey);
+      else session.end(point(event));
       // Once the release has been taken where the drawing was.
       this.#letGoAround();
       host.changed();
@@ -458,7 +459,7 @@ export class EditorSurface {
       hover(event);
       if (!this.#gate.owns(event)) {
         // Between clicks, a polygon's next side, or a path's next curve,
-        // follows the pointer, to the grid while Shift is held.
+        // follows the pointer, to the grid while Snap is on.
         if (this.#gate.active === undefined && session.placing) {
           session.extend([point(event)], event.shiftKey);
           this.render();
@@ -482,8 +483,8 @@ export class EditorSurface {
         typeof event.getCoalescedEvents === "function"
           ? event.getCoalescedEvents()
           : [];
-      // Shift draws a straight segment, or a circle, while it is held, and
-      // what it places goes on the grid while that is on.
+      // Shift draws a straight segment, or a circle, while it is held; what
+      // the pointer places goes on the grid while Snap is on.
       session.extend(
         (events.length > 0 ? events : [event]).map(point),
         event.shiftKey,
@@ -841,7 +842,7 @@ export class EditorSurface {
       const chosen = this.#chosenLines();
       view.lines = host.guidesShown() ? chosen : undefined;
       this.#layOutGrid(chosen);
-      view.grid = session.snap
+      view.grid = host.gridShown()
         ? { ...session.grid, originX: session.gridOrigin }
         : undefined;
       view.reference = picture.picture;

@@ -345,8 +345,7 @@ export async function runSequence(
     brush("free");
     const straight = chance(0.2);
     let at = place();
-    // With the grid on, Shift places the ends, as the grid only snaps to it.
-    session.begin(at, session.snap);
+    session.begin(at);
     const moves = whole(0, 24);
     for (let move = 0; move < moves; move++) {
       at = { x: at.x + between(-16, 24), y: at.y + between(-12, 12) };
@@ -354,7 +353,7 @@ export async function runSequence(
       if (chance(0.15)) await frame();
     }
     if (chance(0.1)) session.cancel();
-    else session.end(at, session.snap);
+    else session.end(at);
   };
 
   /** A straight stroke right across, wider than a tile on a wide drawing. */
@@ -362,7 +361,7 @@ export async function runSequence(
     brush("free");
     if (tool !== undefined) session.tool = tool;
     const y = between(0, lineBox.height);
-    session.begin({ x: 0, y }, session.snap);
+    session.begin({ x: 0, y });
     session.extend([{ x: reach, y: between(0, lineBox.height) }], true);
     session.end();
   };
@@ -374,8 +373,8 @@ export async function runSequence(
     brush("free");
     session.tool = "pen";
     const at = { x: right - between(500, 4100), y: between(40, 150) };
-    session.begin(at, session.snap);
-    session.end(at, session.snap);
+    session.begin(at);
+    session.end(at);
   };
 
   /** A pen stroke across the edge between a full measurement's first tiles. */
@@ -388,43 +387,43 @@ export async function runSequence(
       x: origin + tileWidth - between(0, 40),
       y: between(20, lineBox.height - 20),
     };
-    session.begin(at, session.snap);
+    session.begin(at);
     const moves = whole(1, 12);
     for (let move = 0; move < moves; move++) {
       at = { x: at.x + between(0, 12), y: at.y + between(-8, 8) };
       session.extend([at]);
     }
-    session.end(at, session.snap);
+    session.end(at);
   };
 
   const ellipse = async (): Promise<void> => {
     brush("ellipse");
     const from = place();
     const to = { x: from.x + between(-120, 120), y: from.y + between(-90, 90) };
-    session.begin(from, session.snap);
+    session.begin(from);
     session.extend([to], chance(0.3));
     if (chance(0.3)) await frame();
-    session.end(to, session.snap);
+    session.end(to);
   };
 
   const polygon = async (): Promise<void> => {
     brush("polygon");
     const first = place();
-    session.begin(first, session.snap);
-    session.end(first, session.snap);
+    session.begin(first);
+    session.end(first);
     let at = first;
     const corners = whole(2, 5);
     for (let corner = 0; corner < corners && session.placing; corner++) {
       at = { x: at.x + between(-80, 80), y: at.y + between(-60, 60) };
-      session.begin(at, session.snap);
-      session.end(at, session.snap);
+      session.begin(at);
+      session.end(at);
       if (chance(0.3)) await frame();
     }
     // Closed on its first corner, ended on its last, or just left there.
     const end = chance(0.5) ? first : at;
     if (session.placing) {
-      session.begin(end, session.snap);
-      session.end(end, session.snap);
+      session.begin(end);
+      session.end(end);
     }
     if (session.placing) session.end();
   };
@@ -433,12 +432,12 @@ export async function runSequence(
     brush("path");
     /** A click, or a press dragged out to a handle's end, from `at`. */
     const put = (at: { x: number; y: number }): void => {
-      session.begin(at, session.snap);
+      session.begin(at);
       const to = chance(0.5)
         ? { x: at.x + between(-50, 50), y: at.y + between(-40, 40) }
         : at;
-      session.extend([to], session.snap);
-      session.end(to, session.snap);
+      session.extend([to]);
+      session.end(to);
     };
     const first = place();
     put(first);
@@ -452,8 +451,8 @@ export async function runSequence(
     // Closed on its first point, ended on its last, or just left there.
     const end = chance(0.5) ? first : at;
     if (session.placing) {
-      session.begin(end, session.snap);
-      session.end(end, session.snap);
+      session.begin(end);
+      session.end(end);
     }
     if (session.placing) session.end();
   };

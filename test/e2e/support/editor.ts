@@ -300,6 +300,13 @@ export async function drawAndHold(
   await browser.actions([keys, pointer]);
 }
 
+/** Clicks at each point, as fractions of the surface. */
+export async function clickEach(
+  ...points: readonly (readonly [number, number])[]
+): Promise<void> {
+  for (const at of points) await draw([at]);
+}
+
 /** Clicks at each point, as fractions of the surface, with Shift held. */
 export async function shiftClick(
   ...points: readonly (readonly [number, number])[]
@@ -309,8 +316,8 @@ export async function shiftClick(
 
 /**
  * Draws through points as {@link draw} does, with Shift held from before the
- * press until after the release, so that with the grid on the stroke starts
- * and ends on it.
+ * press until after the release, so that the stroke is a straight line from
+ * the first to the last.
  */
 export async function drawHoldingShift(
   points: readonly (readonly [number, number])[],

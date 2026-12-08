@@ -114,6 +114,19 @@ export async function pressed(button: string): Promise<string | null> {
 }
 
 /**
+ * Shows the grid with Shift+G and, unless `snap` is false, turns Snap on
+ * with S, so that what the pointer places goes on the grid; then waits for
+ * their buttons to say so.
+ */
+export async function turnOnGrid(snap = true): Promise<void> {
+  await browser.keys(["Shift", "g"]);
+  await browser.waitUntil(async () => (await pressed("grid")) === "true");
+  if (!snap) return;
+  await browser.keys(["s"]);
+  await browser.waitUntil(async () => (await pressed("snap")) === "true");
+}
+
+/**
  * The brush size that the size list in the settings row shows, by its name:
  * S, M, L, or XL. The list keeps the last size it showed while a tool that
  * draws nothing hides it.

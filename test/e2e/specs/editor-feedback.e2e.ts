@@ -3,7 +3,7 @@ import type { Stroke } from "../../../src/format/record.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
 import { cursorImage, hasBrushCursor } from "../support/cursor.ts";
-import { brushSize, insert } from "../support/editing.ts";
+import { brushSize, insert, turnOnGrid } from "../support/editing.ts";
 import { settledDots } from "../support/grid.ts";
 import { pointAt, warmUpPointer } from "../support/hover.ts";
 import {
@@ -429,9 +429,9 @@ describe("Editor feedback", function () {
     expect(await savedKinds(second)).toEqual(["fill", undefined]);
   });
 
-  it("starts the next symbol with a polygon's tools: its Toggle erase, the grid and Flat ends", async function () {
+  it("starts the next symbol with a polygon's tools: its Toggle erase, the grid, Snap and Flat ends", async function () {
     await insert();
-    await browser.keys(["Shift", "g"]);
+    await turnOnGrid();
     await browser.keys("t");
     expect(await pressedStates("flat-ends")).toEqual({ "flat-ends": "true" });
     await browser.keys("y");
@@ -454,6 +454,7 @@ describe("Editor feedback", function () {
         "polygon",
         "erasing",
         "grid",
+        "snap",
         "flat-ends",
       ),
     ).toEqual({
@@ -463,6 +464,7 @@ describe("Editor feedback", function () {
       polygon: "true",
       erasing: "true",
       grid: "true",
+      snap: "true",
       "flat-ends": "false",
     });
     const flatEnds = browser.$('[data-inkline-button="flat-ends"]');

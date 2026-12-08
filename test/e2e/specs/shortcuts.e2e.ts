@@ -102,12 +102,14 @@ describe("The editor's shortcuts", function () {
     }
   });
 
-  it("switches the guides, the grid, flat ends and zoom", async function () {
+  it("switches the guides, the grid, Snap, flat ends and zoom", async function () {
     await press("g", "guides", false);
     await press("g", "guides", true);
     await press(["Shift", "g"], "grid", true);
+    await press("s", "snap", true);
     await press("t", "flat-ends", true);
     await press("t", "flat-ends", false);
+    await press("s", "snap", false);
     await press(["Shift", "g"], "grid", false);
     await press("z", "zoom", true);
     await press("z", "zoom", false);

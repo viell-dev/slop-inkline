@@ -193,6 +193,7 @@ describe("The editor's status line", function () {
     for (const act of [
       async () => browser.keys("g"),
       async () => browser.keys([Key.Shift, "g"]),
+      async () => browser.keys("s"),
       async () => browser.keys("e"),
       async () => browser.keys("3"),
       async () => browser.keys(["Control", "z"]),
@@ -207,7 +208,7 @@ describe("The editor's status line", function () {
     }
     // Something that says something replaces the message before it, and
     // a key that does nothing here leaves the line as it is. Flat ends
-    // refuses with the grid off.
+    // refuses with the grid hidden, which pauses Snap.
     await browser.keys([Key.Shift, "g"]);
     await browser.keys("t");
     await waitForStatus(
@@ -215,7 +216,7 @@ describe("The editor's status line", function () {
     );
     await browser.keys("ArrowLeft");
     expect(await settledStatus()).toBe(
-      "Flat ends is for freehand strokes and paths on the grid; turn on Grid first, with Draw, Erase, or Path",
+      "Flat ends is for freehand strokes and paths on the grid; turn on Snap first, with Draw, Erase, or Path",
     );
     // Typing a name is something done too.
     await browser.keys("z");
@@ -309,7 +310,8 @@ describe("The editor's status line", function () {
     await narrow();
     expect(await statusLines()).toBe(1);
     await watchTops();
-    // T, for Flat ends, without the grid says why it does nothing, at length.
+    // T, for Flat ends, without the grid and Snap says why it does nothing, at
+    // length.
     await dragInWindow(await inWindow(0.3, 0.65), await inWindow(0.6, 0.35), [
       "t",
     ]);

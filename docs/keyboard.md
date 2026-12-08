@@ -72,9 +72,10 @@ unsaved changes asks, even after Esc in a field.
 | Mod+Shift+Z, or Mod+Y     | Redo         | Redo it.                                                    |
 | Delete, or Backspace      | Clear        | Clear the drawing; Undo brings it back.                     |
 | G                         | Guides       | Show or hide the guides.                                    |
-| Shift+G                   | Grid         | Show or hide the grid, a guide that Shift snaps to.         |
-| T                         | Flat ends    | End strokes that Shift put on the grid flat, or round.      |
-| Shift, held while drawing |              | Draw a straight line, and snap to the grid if it is on.     |
+| Shift+G                   | Grid         | Show or hide the grid of dots.                              |
+| S                         | Snap         | Place points on the grid while it shows, or freely.         |
+| T                         | Flat ends    | End strokes that Snap put on the grid flat, or round.       |
+| Shift, held while drawing |              | Draw a straight line or a circle, or move one way only.     |
 | V                         | Copy from    | Start a new ink from a copy of another.                     |
 | F                         | Fit          | Center the drawing; out of Zoom, show a wide one whole.     |
 | ArrowUp                   | Up           | Move the drawing up a pixel; Shift, a grid cell's width.    |
@@ -89,13 +90,16 @@ unsaved changes asks, even after Esc in a field.
 | Mod+Shift+Enter           | Next         | Save, insert, and start the symbol that follows.            |
 | Esc                       |              | Drop a shape being placed, or else close the editor.        |
 
-Shift held while drawing snaps to the grid at a press, a release, and each
-polygon corner you click, and each point or handle's end of a path you place or
-move. With the grid on, Shift with Ellipse snaps the box's corners; with the
-grid off, it makes a circle. [Drawing](./drawing.md#straight-lines-and-the-grid)
-says what Shift does at each moment. Held while you drag the drawing with
-**Move**, it moves the drawing by whole grid cells, as with Up and Down, and Esc
-before you let go puts the drawing back where it was.
+Shift held while drawing keeps what you drag straight or regular, with the grid
+on or off: a straight line with Draw and Erase, a circle with Ellipse, and a
+drag with **Move** only across or only up and down. It does nothing to a
+polygon's corners or a path's points. **Snap** puts what you place on the grid
+instead: a stroke's start and end, an ellipse's or a polygon's corners, a path's
+points and handles' ends, and a drag with Move, by whole grid cells. It needs
+the grid shown, and hiding the grid pauses it.
+[Drawing](./drawing.md#straight-lines-and-the-grid) says what each does at each
+moment. Esc before you let go of a drag with Move puts the drawing back where it
+was.
 
 Closing the editor with unsaved changes asks first. While **Move picture** is
 on, the arrow keys move the picture, with Shift by one column of the grid, and
@@ -133,7 +137,7 @@ and returns focus to the drawing area.
 - Every control has a label which screen readers read, whether its button shows
   an icon, a name, or both, and each button's tooltip also gives its shortcut.
   The tool column's buttons say which tool is chosen; Toggle erase, Toggle fill,
-  Guides, Grid, Flat ends, Zoom, Move picture, Make ink, and Light ink say
+  Guides, Grid, Snap, Flat ends, Zoom, Move picture, Make ink, and Light ink say
   whether they are on. The settings row is a group named for the tool chosen,
   and Make ink's row is named too. The brush size's list and slider say the size
   by its name.
