@@ -1526,7 +1526,7 @@ export class InkEditor extends Component {
     const { strokes, base } = this.#session.document;
     const tool = this.#tool;
     const states = buttonStates({
-      tool: this.#tool,
+      tool,
       shapes: this.#shapes,
       moving: tracing.moving,
       picture: tracing.picture !== undefined,

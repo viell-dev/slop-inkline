@@ -129,9 +129,7 @@ describe("brush widths", () => {
     expect(sharedWidths(own, "polygon", true)).toEqual(sameWidths(9));
     // Off, each keeps its own, and those that shared one start from it.
     expect(sharedWidths(own, "erase", false)).toBe(own);
-    expect(sharedWidths(sameWidths(14), "draw", false)).toEqual(
-      sameWidths(14),
-    );
+    expect(sharedWidths(sameWidths(14), "draw", false)).toEqual(sameWidths(14));
   });
 });
 

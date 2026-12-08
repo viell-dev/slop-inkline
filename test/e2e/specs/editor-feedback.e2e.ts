@@ -23,6 +23,7 @@ import {
 } from "../support/editor.ts";
 import { boxOf } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { setSetting } from "../support/settings.ts";
 
 /** The Draw button's tooltip, which is its accessible name. */
 const drawTooltip = "Draw: add ink freehand (P)";
@@ -90,6 +91,7 @@ describe("Editor feedback", function () {
       document.body.removeClass("theme-light", "theme-dark");
       for (const theme of themes) document.body.addClass(theme);
     }, originalTheme);
+    await setSetting("sharedBrushSize", true);
   });
 
   it("keeps the close control clear of the name in light and dark themes", async function () {
@@ -161,9 +163,11 @@ describe("Editor feedback", function () {
       24 / defaultBrushWidth,
       1,
     );
+    // Erase has the same width, as the tools share one by default, and the
+    // same footprint.
     await browser.keys("e");
     await browser.waitUntil(hasBrushCursor);
-    expect((await cursorImage()).bitmap).toBe(small.bitmap);
+    expect((await cursorImage()).bitmap).toBe(large.bitmap);
     await browser.$('[data-inkline-button="draw"]').moveTo();
     await browser.waitUntil(async () => !(await hasBrushCursor()));
     expect(
@@ -340,9 +344,10 @@ describe("Editor feedback", function () {
 
   // Next hands the tools on to the next symbol's editor. Ellipse and Polygon
   // are never on together, so the hand-off takes two tests, one for each.
-  it("starts the next symbol with an ellipse's tools: Fill, both sizes, the grid, the guides and Zoom", async function () {
+  it("starts the next symbol with an ellipse's tools: Fill, each tool's size, the grid, the guides and Zoom", async function () {
+    // Each tool keeps its own size: Draw's 6 and Erase's 24, and Draw again.
+    await setSetting("sharedBrushSize", false);
     await insert();
-    // The pen's 6 and the eraser's 24, and the pen again.
     await browser.keys("1");
     await browser.keys("e");
     await browser.keys("4");
@@ -352,7 +357,9 @@ describe("Editor feedback", function () {
     // on the edges that settledDots reads.
     await browser.keys(["Shift", "g"]);
     await browser.keys("g");
+    // Ellipse's 18.
     await browser.keys("o");
+    await browser.keys("3");
     await browser.keys("b");
     const usual = await settledSurface();
     await browser.keys("z");
@@ -396,8 +403,8 @@ describe("Editor feedback", function () {
       guides: "false",
       zoom: "true",
     });
-    // The ellipse draws with the pen's size.
-    expect(await brushSize()).toBe("6");
+    // The ellipse draws with its own size.
+    expect(await brushSize()).toBe("18");
     expect(
       Math.abs((await settledSurface()).height - zoomed.height),
     ).toBeLessThan(2);
@@ -418,6 +425,8 @@ describe("Editor feedback", function () {
     }
     await browser.keys("e");
     expect(await brushSize()).toBe("24");
+    await browser.keys("p");
+    expect(await brushSize()).toBe("6");
     // Ellipse again, which kept its Toggle fill.
     await browser.keys("o");
     expect(await pressedStates("fill")).toEqual({ fill: "true" });

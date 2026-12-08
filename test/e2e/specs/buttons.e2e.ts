@@ -22,6 +22,7 @@ import {
 } from "../support/editor.ts";
 import { warmUpPointer } from "../support/hover.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { setSetting } from "../support/settings.ts";
 import { framesDrawn } from "../support/waits.ts";
 import {
   pastePicture,
@@ -125,37 +126,7 @@ const tools = [
  * `setControlValue`. A new editor takes it from then on.
  */
 async function storeLabels(buttonLabels: ButtonLabels): Promise<void> {
-  await browser.executeObsidian(async ({ app, obsidian }, value) => {
-    const settings: unknown = Reflect.get(app, "setting");
-    const tabs: unknown =
-      typeof settings === "object" && settings !== null
-        ? Reflect.get(settings, "pluginTabs")
-        : undefined;
-    const tab: unknown = Array.isArray(tabs)
-      ? tabs.find((candidate: unknown) => {
-          if (!(candidate instanceof obsidian.PluginSettingTab)) return false;
-          const plugin: unknown = Reflect.get(candidate, "plugin");
-          const manifest: unknown =
-            typeof plugin === "object" && plugin !== null
-              ? Reflect.get(plugin, "manifest")
-              : undefined;
-          return (
-            typeof manifest === "object" &&
-            manifest !== null &&
-            Reflect.get(manifest, "id") === "inkline"
-          );
-        })
-      : undefined;
-    if (!(tab instanceof obsidian.PluginSettingTab)) {
-      throw new Error("no settings tab of Inkline's");
-    }
-    await tab.setControlValue("buttonLabels", value);
-    // The tab answers nothing, so a choice it refused would pass unseen and
-    // leave the tests after this one under the choice before.
-    if (tab.getControlValue("buttonLabels") !== value) {
-      throw new Error(`the settings tab did not take ${value} for the labels`);
-    }
-  }, buttonLabels);
+  await setSetting("buttonLabels", buttonLabels);
 }
 
 async function openEditor(): Promise<void> {
@@ -676,20 +647,19 @@ describe("The editor", function () {
     /** The slider's value, as the width's position on the scale. */
     const slider = async (): Promise<string> =>
       browser.$(".inkline-editor .inkline-size input[type=range]").getValue();
-    // Draw and the shapes that add ink share the pen's size; Erase and the
-    // shapes that take it away share the eraser's.
+    // The tools share one size, as Shared brush size is on by default;
+    // brush-size.e2e.ts tests each keeping its own.
     const start = brushWidths.indexOf(defaultBrushWidth);
     const next = String(brushWidths[start + 1]);
     await chooseBrushSize("24");
     expect(await slider()).toBe("12");
     await chooseTool("erase");
-    expect(await brushSize()).toBe(String(defaultBrushWidth));
-    await chooseTool("ellipse");
     expect(await brushSize()).toBe("24");
+    expect(await slider()).toBe("12");
+    await chooseTool("ellipse");
     await toggleErase();
-    await browser.waitUntil(
-      async () => (await brushSize()) === String(defaultBrushWidth),
-    );
+    expect(await brushSize()).toBe("24");
+    await chooseBrushSize(String(defaultBrushWidth));
     expect(await slider()).toBe(String(start));
     // The slider sets it too, by the keyboard, and the list follows it.
     await browser.execute(() => {
@@ -710,7 +680,7 @@ describe("The editor", function () {
     await chooseTool("erase");
     expect(await brushSize()).toBe(next);
     await chooseTool("draw");
-    expect(await brushSize()).toBe("24");
+    expect(await brushSize()).toBe(next);
     // The keys set it as before, to the widths of S, M, L, and XL. The focus
     // is on the slider, which keeps only the arrow keys.
     await browser.keys(["1"]);
