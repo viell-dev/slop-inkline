@@ -125,22 +125,37 @@ describe("A vault with many symbols", function () {
             `no list of symbols registered among ${JSON.stringify(registered.map(name))}`,
           );
         }
-        const list = (query: string): string[] => {
-          const files: unknown = search.call(found, {
+        /** What the list shows for `query`, in one search. */
+        const rowsOf = (query: string): unknown[] => {
+          const rows: unknown = search.call(found, {
             query,
             file,
             editor: undefined,
             start: { line: 2, ch: 0 },
             end: { line: 2, ch: query.length + 2 },
           });
-          return Array.isArray(files)
-            ? files.map((entry: unknown) =>
-                typeof entry === "object" && entry !== null
-                  ? String(Reflect.get(entry, "path"))
-                  : "",
-              )
-            : [];
+          return Array.isArray(rows) ? rows : [];
         };
+        /** The offer to draw a new ink under a name no ink has, if a row. */
+        const offerOf = (row: unknown): string | undefined =>
+          typeof row === "object" &&
+          row !== null &&
+          Reflect.get(row, "offer") === "new"
+            ? String(Reflect.get(row, "name"))
+            : undefined;
+        /** The inks' paths among `rows`, top first, without the offer. */
+        const inksOf = (rows: unknown[]): string[] =>
+          rows
+            .filter((row) => offerOf(row) === undefined)
+            .map((row) =>
+              typeof row === "object" && row !== null
+                ? String(Reflect.get(row, "path"))
+                : "",
+            );
+        /** The name the list offers to draw a new ink under, if any. */
+        const offered = (rows: unknown[]): string | undefined =>
+          rows.map(offerOf).find((name) => name !== undefined);
+        const list = (query: string): string[] => inksOf(rowsOf(query));
         // Reading the vault's text takes a moment after its files are made.
         const until = Date.now() + 60_000;
         while (list("ta4999").length === 0) {
@@ -173,13 +188,17 @@ describe("A vault with many symbols", function () {
         // one round to the next, so each round does all of its work.
         // A search far over budget ends the rounds, so that the test reports
         // its times rather than running out of time.
+        // Each time covers the whole list, the offer to draw a new ink too.
         const best = new Map<string, number>();
         const lists = new Map<string, string[]>();
+        const offers = new Map<string, string | undefined>();
         rounds: for (let round = 0; round < 3; round++) {
           for (const query of queries) {
             const started = performance.now();
-            lists.set(query, list(query));
+            const rows = rowsOf(query);
             const ms = performance.now() - started;
+            lists.set(query, inksOf(rows));
+            offers.set(query, offered(rows));
             best.set(query, Math.min(best.get(query) ?? ms, ms));
             if (ms > limit * 10) break rounds;
           }
@@ -200,6 +219,16 @@ describe("A vault with many symbols", function () {
           reading: lists.get("ta4242") ?? [],
           translation: lists.get("rice field 4242") ?? [],
           none: lists.get("zzzz") ?? [],
+          // A name no ink has is offered, after the inks a reading finds,
+          // and alone where nothing matches; one an ink has, or with a
+          // space, is not.
+          offered: [
+            offers.get("ta4242") ?? null,
+            offers.get("zzzz") ?? null,
+            offers.get("glyph 4242") ?? null,
+            offers.get("glyph") ?? null,
+            offers.get("") ?? null,
+          ],
         };
       }, budget);
       console.log(
@@ -217,6 +246,7 @@ describe("A vault with many symbols", function () {
       expect(result.reading).toEqual(["Many/42/glyph 4242.ink.png"]);
       expect(result.translation).toEqual(["Many/42/glyph 4242.ink.png"]);
       expect(result.none).toEqual([]);
+      expect(result.offered).toEqual(["ta4242", "zzzz", null, "glyph", null]);
     });
   });
 });

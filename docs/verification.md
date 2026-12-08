@@ -717,6 +717,16 @@ must keep released files readable and looking the same, as
   lead back to their symbols, from a note in a folder too, as paths from there
   when Obsidian writes relative Markdown links
   ([suggest.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/suggest.e2e.ts)).
+  A new ink drawn from its offer takes the place of the trigger and the name
+  only while the note is unchanged, so that a copy of them elsewhere is never
+  deleted, its name is refused at the first save once an ink in any folder has
+  it, and closing the editor without saving leaves them as typed
+  ([new-ink-offer.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/new-ink-offer.e2e.ts),
+  [insertion.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/insertion.test.ts),
+  [links.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/links.test.ts),
+  [symbol-paths.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/symbol-paths.test.ts),
+  and
+  [names.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/names.test.ts)).
   What it counts as code is checked in unit tests against a set of synthetic
   notes, each as Obsidian renders it, which a test in Obsidian checks, and
   against CommonMark for every short note of a set of lines on which the two

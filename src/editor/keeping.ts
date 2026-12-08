@@ -73,6 +73,12 @@ export interface KeepingOptions {
    * new one, whose field starts empty.
    */
   readonly name?: string;
+  /**
+   * The name a new symbol's field starts with instead, as the name typed after
+   * the insert trigger. It is what the field offers rather than a change: a
+   * new symbol that still has only this name has nothing unsaved.
+   */
+  readonly startingName?: string;
   readonly document: InkDocument;
   readonly carried?: readonly CarriedChunk[];
   /**
@@ -443,6 +449,13 @@ export class Keeping {
     return this.#savedName;
   }
 
+  /** What the name field starts with: the name, or the one offered for it. */
+  get startingName(): string {
+    return this.#savedName === ""
+      ? (this.#options.startingName ?? "")
+      : this.#savedName;
+  }
+
   /** Whether the editor has closed, or Inkline was disabled. */
   #ended(): boolean {
     return this.#host.closing() || this.#retired;
@@ -488,12 +501,26 @@ export class Keeping {
     return choice.kind === "refused" || choice.name !== this.#savedName;
   }
 
-  /** Whether anything is unsaved: strokes, a new name, or text typed. */
+  /**
+   * Whether anything is unsaved: strokes, a new name, or text typed. The name
+   * a new symbol was offered under, still in its field, is not a new name
+   * until something else is unsaved too, though a draft keeps it with them.
+   */
   get unsaved(): boolean {
     return (
       this.#session.dirty ||
-      this.#nameChanged ||
+      (this.#nameChanged && !this.#nameAsOffered) ||
       this.#host.text()?.touched === true
+    );
+  }
+
+  /** Whether a new symbol's field still holds the name it was offered under. */
+  get #nameAsOffered(): boolean {
+    const offered = this.#options.startingName;
+    return (
+      this.#savedName === "" &&
+      offered !== undefined &&
+      this.#typedName === offered
     );
   }
 

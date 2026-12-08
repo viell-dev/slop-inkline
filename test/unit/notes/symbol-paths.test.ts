@@ -3,6 +3,7 @@ import type { NameChoice } from "../../../src/notes/names.ts";
 import {
   chosen,
   claimName,
+  claimNameInVault,
   nameTaken,
   symbolPathIn,
   type SymbolPlaces,
@@ -114,6 +115,47 @@ describe("nameTaken and claimName", () => {
     expect(() => {
       claimName(places, "", "Ko");
     }).toThrow("the vault's top folder already has an ink named Ko");
+  });
+});
+
+describe("claimNameInVault", () => {
+  const file = (path: string) => ({
+    path,
+    name: path.slice(path.lastIndexOf("/") + 1),
+  });
+  const files = [
+    file("Glyphs/moon.ink.png"),
+    file("Glyphs/Old/éa.ink.png"),
+    file("sun.ink.png"),
+    file("star.md"),
+    file("Notes/star.png"),
+  ];
+
+  it("refuses a name an ink in any folder has, saying where", () => {
+    expect(() => {
+      claimNameInVault(files, "moon");
+    }).toThrow("Glyphs already has an ink named moon");
+    expect(() => {
+      claimNameInVault(files, "SUN");
+    }).toThrow("the vault's top folder already has an ink named sun");
+  });
+
+  it("compares names in any letter case and composition", () => {
+    expect(() => {
+      claimNameInVault(files, "Éa");
+    }).toThrow("Glyphs/Old already has an ink named éa");
+    expect(() => {
+      claimNameInVault(files, "éa");
+    }).toThrow("Glyphs/Old already has an ink named");
+  });
+
+  it("allows a name only other files have, or the save's own file", () => {
+    expect(() => {
+      claimNameInVault(files, "star");
+    }).not.toThrow();
+    expect(() => {
+      claimNameInVault(files, "moon", "Glyphs/moon.ink.png");
+    }).not.toThrow();
   });
 });
 

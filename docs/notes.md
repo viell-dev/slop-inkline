@@ -59,6 +59,20 @@ folder, and inserts the embed, written as your vault writes links. A number that
 a note still links to, as to a symbol you deleted, is not free, so that the note
 does not show the new symbol in its place.
 
+You can also start one from the [insert trigger](#insert-a-symbol-you-have):
+type the trigger and a name that no ink in the vault has, such as `;;moon`, and
+choose **Draw moon as a new ink**, the last row of the list that opens. The
+editor opens over the note with the name filled in. The first save puts the
+ink's embed in place of the trigger and the name, as choosing an ink you have
+does. Until then they stay in the note, so closing the editor without saving
+leaves them as you typed them, and the list stays closed for them, as after Esc.
+A name filled in and left as it is asks nothing as the editor closes; a drawing
+does. If the note changed anywhere while you drew, as by sync or another pane,
+the trigger and the name stay as they are, since they might then be a copy of
+what you typed, and the embed goes beside them as below. If an ink of that name
+turns up meanwhile in any folder, as by sync, the save says so and saves
+nothing, and you can change the name and save again.
+
 The embed goes where the cursor was when you ran the command:
 
 - into the note the editor was started in, even if that note's tab shows another
@@ -97,6 +111,14 @@ list the matching symbols with their pictures:
    then the most recently changed, and shows up to 50.
 2. Enter, or a click, puts the chosen symbol's embed in place of what you typed.
 3. Esc closes the list, and what you type after it stays text.
+4. When no ink has the name you typed, in any letter case, the last row offers
+   to draw one under it, as [Insert a new symbol](#insert-a-new-symbol) says.
+   With no ink matching, that row is the list's only one, and Enter chooses it;
+   with inks matching, Enter still takes the best match, and the arrow keys or a
+   click reach the row. It is offered for a name as you typed it: one without a
+   space, and with nothing a file's name cannot hold, such as `:` or a dot at
+   the end. It is not offered in a note's card on a canvas, which has no place
+   for the new ink's embed.
 
 Typed with a space, the name must hold what you typed, so that a sentence typed
 on after the trigger stops matching. The trigger in code, inline or fenced, and

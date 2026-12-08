@@ -77,11 +77,12 @@ import {
 } from "../notes/symbol-writes.ts";
 import { parentPath, present, stillAlive, toBuffer } from "../notes/vault.ts";
 import { shownGuides, symbolScaleRange, type Settings } from "../settings.ts";
-import { symbolStem, type NameChoice } from "../notes/names.ts";
+import { sameInkName, symbolStem, type NameChoice } from "../notes/names.ts";
 import { makeFolder, newSymbolPath } from "../notes/symbol-folders.ts";
 import {
   chosen,
   claimName,
+  claimNameInVault,
   nameTaken,
   symbolPathIn,
 } from "../notes/symbol-paths.ts";
@@ -172,6 +173,11 @@ function usesOf(app: App, path: string): SymbolUses {
  * while it still holds that, and writes it whole (#425), rather than leave it
  * for good and take another name, or refuse the name typed. A file that took
  * its place meanwhile, as one a sync tool brought, is left as it is (#560).
+ *
+ * `ready` runs once each path is found, after the waits that finding it
+ * takes and just before it is claimed and the file made, and throws to
+ * refuse the save: a check of the vault that one of those waits could
+ * outdate belongs there.
  */
 async function makeNewSymbol(
   host: EditorHost,
@@ -180,11 +186,13 @@ async function makeNewSymbol(
   claimed: (path: string, left?: string) => void,
   buffer: ArrayBuffer,
   told: SaveWait,
+  ready: () => void = () => undefined,
 ): Promise<TFile> {
   const { app } = host;
   for (let tries = 1; ; tries++) {
     const path = await pathFor();
     stillAlive(host.unloaded);
+    ready();
     claimed(path);
     try {
       return await watchSave(
@@ -318,6 +326,26 @@ export function insertSymbol(host: EditorHost, view: MarkdownView): void {
 }
 
 /**
+ * Opens the editor for a new symbol offered from the insert trigger's list,
+ * as {@link insertSymbol} does, with `name` in its name field. `typed`, the
+ * trigger and name just before the cursor of `view`'s note, stays there while
+ * the editor is open, so that closing it without saving leaves the note as it
+ * was; the first save puts the embed in its place, or, if the note changed
+ * meanwhile, beside it, as any new symbol's goes, as `placeEmbed` says.
+ * That save refuses `name` if an ink in any folder has it by then, as the
+ * offer was for a name no ink had.
+ */
+export function insertOfferedSymbol(
+  host: EditorHost,
+  view: MarkdownView,
+  name: string,
+  typed: string,
+): void {
+  const target = targetOf(view, typed);
+  if (target !== undefined) newSymbol(host, target, undefined, name);
+}
+
+/**
  * Lists the vault's symbols to search, and inserts the one chosen in the note
  * `view` shows, as a new symbol's embed goes in: at its cursor now, found
  * again once the choice is made, since the note can change meanwhile. The
@@ -361,12 +389,14 @@ function startingTools(settings: Settings): EditorTools {
 /**
  * Opens the editor for a new symbol whose embed goes to `target`, as
  * {@link insertSymbol} describes, starting with `tools` when it follows
- * another. Its Next opens one more, whose embed follows this one's.
+ * another, and with `offered` in its name field when it was offered under it.
+ * Its Next opens one more, whose embed follows this one's.
  */
 function newSymbol(
   host: EditorHost,
   target: Target,
   tools?: EditorTools,
+  offered?: string,
 ): void {
   const { app } = host;
   const note = target.file;
@@ -390,6 +420,7 @@ function newSymbol(
   let inserted = false;
   new InkEditorModal(app, {
     title: "New ink",
+    ...(offered === undefined ? {} : { startingName: offered }),
     document: emptyDocument,
     center: visibleWidth / 2,
     tools: tools ?? startingTools(host.settings()),
@@ -416,7 +447,8 @@ function newSymbol(
         }
         return;
       }
-      newSymbol(host, { ...target, point: after }, chosen);
+      // Only the first takes the place of what was typed.
+      newSymbol(host, { view: target.view, file: note, point: after }, chosen);
     },
     drafts: {
       store: host.drafts,
@@ -497,6 +529,21 @@ function newSymbol(
       }
       stillAlive(host.unloaded);
       if (made === undefined) {
+        // Offered as a name no ink had, so one that an ink in another folder
+        // has by now is refused as well; a file a cut-short save of its own
+        // left at the claim's path is not another ink. Checked before the
+        // path is found, which can make folders, and again once it is, as an
+        // ink can arrive while that waits.
+        const claimOffered = (): void => {
+          if (
+            offered !== undefined &&
+            name.kind === "name" &&
+            sameInkName(name.name, offered)
+          ) {
+            claimNameInVault(app.vault.getFiles(), name.name, claim?.path);
+          }
+        };
+        claimOffered();
         const file = await makeNewSymbol(
           host,
           () =>
@@ -513,6 +560,7 @@ function newSymbol(
           },
           toBuffer(bytes),
           wait.told,
+          claimOffered,
         );
         made = { file, fingerprint, previous: undefined };
         holds(fingerprint);
