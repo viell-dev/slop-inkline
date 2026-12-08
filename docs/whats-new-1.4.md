@@ -49,6 +49,13 @@ above it.
   by grid cells. Undo takes back the drag. Up and down change where the symbol
   sits relative to the text baseline. A sideways drag repositions the drawing in
   the editor. See [Move the drawing](./drawing.md#move-the-drawing).
+- **Choose a numbered brush width.** The four sizes are now 13 widths in drawing
+  pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24. Type one in
+  **Size**, choose it from the list beside it, or move the slider; the keys 1 to
+  4 still choose 6, 12, 18, and 24. The default is **11**, one drawing pixel
+  thinner than **12**, the old **M**. A size you chose before keeps its width:
+  S, M, L, and XL become 6, 12, 18, and 24. See
+  [Draw and erase](./drawing.md#draw-and-erase).
 
 ## Find and reuse inks
 
@@ -77,10 +84,6 @@ range is now 50–400%, with the same 100% default. See [Settings](./settings.md
   already uses this flow. The planned full editor opens in its own tab so you
   can draw and edit inks on their own, then insert them from the library when
   you need them.
-- **Numbered brush widths.** The planned widths are 6, 8, 9, 10, 11, 12, 13, 14,
-  15, 16, 18, 21, and 24 drawing pixels. The old S, M, L, and XL are 6, 12, 18,
-  and 24 on that scale. The new default will be **11**, one drawing pixel
-  thinner than **12**, the old **M**.
 
 ## Updating
 
