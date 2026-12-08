@@ -1,4 +1,5 @@
 import { browser, expect } from "@wdio/globals";
+import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import type { Stroke } from "../../../src/format/record.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
@@ -155,7 +156,11 @@ describe("Editor feedback", function () {
       async () => (await cursorImage()).diameter > small.diameter,
     );
     const large = await cursorImage();
-    expect(large.diameter / small.diameter).toBeCloseTo(2, 1);
+    // 24, which the key 4 chooses, against the default width.
+    expect(large.diameter / small.diameter).toBeCloseTo(
+      24 / defaultBrushWidth,
+      1,
+    );
     await browser.keys("e");
     await browser.waitUntil(hasBrushCursor);
     expect((await cursorImage()).bitmap).toBe(small.bitmap);

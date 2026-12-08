@@ -1,4 +1,5 @@
 import { browser, expect } from "@wdio/globals";
+import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { Key } from "webdriverio";
 import { obsidianPage } from "wdio-obsidian-service";
 import type { Stroke } from "../../../src/format/record.ts";
@@ -548,7 +549,10 @@ describe("Path", function () {
     await browser.waitUntil(async () => (await pressed("polygon")) === "true");
     const [, ended] = await draftStrokes(2);
     // At the eraser's own size, which it keeps apart from the pen's.
-    expect(ended).toMatchObject({ tool: "eraser", size: 192 });
+    expect(ended).toMatchObject({
+      tool: "eraser",
+      size: defaultBrushWidth * 16,
+    });
     expect(ended).not.toHaveProperty("kind");
     // Esc drops a path being placed, and one that has ended, which the draft
     // kept until then, and the editor stays open. Undo brings it back as it
@@ -1089,7 +1093,10 @@ describe("Path", function () {
     await waitForStatus(waiting("ended"));
     await browser.keys("Enter");
     const [, , erased] = await draftStrokes(3);
-    expect(erased).toMatchObject({ tool: "eraser", size: 192 });
+    expect(erased).toMatchObject({
+      tool: "eraser",
+      size: defaultBrushWidth * 16,
+    });
     expect(erased).not.toHaveProperty("kind");
     await save();
     const strokes = await savedStrokes();
