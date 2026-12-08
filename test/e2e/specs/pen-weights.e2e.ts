@@ -1,11 +1,12 @@
 import { browser, expect } from "@wdio/globals";
 import { legacyBrushWidths } from "../../../src/editor/brushes.ts";
 import { loadModules } from "../support/browser.ts";
-import { save } from "../support/editing.ts";
+import { brushSize, save, typeBrushSize } from "../support/editing.ts";
 import {
   draw,
   editorGrid,
   openAtMarker,
+  recordOf,
   startOver,
   waitForEditor,
 } from "../support/editor.ts";
@@ -256,6 +257,40 @@ describe("Brush sizes beside text", function () {
       // XL at least about as heavy as bold.
       expect(xl).toBeGreaterThanOrEqual(bold * 0.95);
     }
+  });
+
+  it("draws each width typed in the size field as wide as its number", async function () {
+    await openEditor();
+    // Widths between the four sizes before the scale, and one typed off it,
+    // which goes to the nearest width on it.
+    const typed = ["8", "10", "13", "15", "20"];
+    const widths = [8, 10, 13, 15, 21];
+    for (const [index, text] of typed.entries()) {
+      await typeBrushSize(text, "Enter");
+      const width = String(widths[index]);
+      await browser.waitUntil(async () => (await brushSize()) === width, {
+        timeoutMsg: `${text} did not choose ${width}`,
+      });
+      const x = 0.15 + index * 0.15;
+      await draw([
+        [x, 0.3],
+        [x, 0.5],
+        [x, 0.7],
+      ]);
+    }
+    await saveScreenshot("pen-widths");
+    await save();
+    // The record holds each width, in sixteenths of a drawing pixel, and the
+    // saved picture shows it as wide.
+    const record: unknown = JSON.parse(await recordOf("001.ink.png"));
+    expect(record).toMatchObject({
+      strokes: widths.map((width) => ({ tool: "pen", size: width * 16 })),
+    });
+    const runs = await savedRuns("middle row");
+    expect(runs).toHaveLength(widths.length);
+    runs.forEach((run, index) => {
+      expect(Math.abs(run.width - (widths[index] ?? 0))).toBeLessThan(0.5);
+    });
   });
 
   it("shows M in a note about as heavy as the text beside it, in both themes", async function () {

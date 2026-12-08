@@ -11,8 +11,7 @@
  * from 8 to 16, where a stroke is about as heavy as the text beside it, so
  * that a stroke can be a little thinner or thicker than the letters, and
  * wider apart at the ends. Every width is a whole number of drawing pixels,
- * which a stroke records exactly, in sixteenths. The scale is provisional
- * until the owner settles it for stable 1.4.0 (#555).
+ * which a stroke records exactly, in sixteenths.
  */
 export const brushWidths: readonly number[] = [
   6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 24,

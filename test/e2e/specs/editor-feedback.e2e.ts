@@ -337,12 +337,12 @@ describe("Editor feedback", function () {
   // are never on together, so the hand-off takes two tests, one for each.
   it("starts the next symbol with an ellipse's tools: Fill, both sizes, the grid, the guides and Zoom", async function () {
     await insert();
-    // The pen's S and the eraser's XL, and the pen again.
+    // The pen's 6 and the eraser's 24, and the pen again.
     await browser.keys("1");
     await browser.keys("e");
     await browser.keys("4");
     await browser.keys("p");
-    expect(await brushSize()).toBe("S");
+    expect(await brushSize()).toBe("6");
     // The grid shown and the guides hidden, so that only the grid's dots are
     // on the edges that settledDots reads.
     await browser.keys(["Shift", "g"]);
@@ -392,7 +392,7 @@ describe("Editor feedback", function () {
       zoom: "true",
     });
     // The ellipse draws with the pen's size.
-    expect(await brushSize()).toBe("S");
+    expect(await brushSize()).toBe("6");
     expect(
       Math.abs((await settledSurface()).height - zoomed.height),
     ).toBeLessThan(2);
@@ -412,7 +412,7 @@ describe("Editor feedback", function () {
       expect(Math.abs(step - spacing / 2)).toBeLessThanOrEqual(1 / dots.factor);
     }
     await browser.keys("e");
-    expect(await brushSize()).toBe("XL");
+    expect(await brushSize()).toBe("24");
     // Ellipse again, which kept its Toggle fill.
     await browser.keys("o");
     expect(await pressedStates("fill")).toEqual({ fill: "true" });

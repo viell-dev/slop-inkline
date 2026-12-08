@@ -135,7 +135,26 @@ describe("Inkline settings", function () {
       ";;",
     );
     expect(await settingItem("Ink folder").$("input").getValue()).toBe("");
-    expect(await settingItem("Brush size").$(dropdown).getValue()).toBe("1");
+    const brush = settingItem("Brush size").$(dropdown);
+    expect(await brush.getValue()).toBe("12");
+    // The scale's widths, in drawing pixels, thinnest first.
+    expect(
+      await brush.$$("option").map(async (option) => option.getText()),
+    ).toEqual([
+      "6",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "18",
+      "21",
+      "24",
+    ]);
     expect(await settingItem("Ink size").$("input").getValue()).toBe("100");
     expect(await settingItem("Grid size").$("input").getValue()).toBe("5");
     expect(await settingItem("Editor buttons").$(dropdown).getValue()).toBe(
@@ -210,9 +229,38 @@ describe("Inkline settings", function () {
     await waitForStored({ symbolFolder: "Signs/Script" });
     await settingItem("Ink folder").$("input").setValue("../Signs");
     // A change stored after it shows that the refused folder stored nothing.
-    await settingItem("Brush size").$(dropdown).selectByAttribute("value", "2");
-    await waitForStored({ brushSize: 2, symbolFolder: "Signs/Script" });
+    await settingItem("Brush size")
+      .$(dropdown)
+      .selectByAttribute("value", "18");
+    await waitForStored({ brushWidth: 18, symbolFolder: "Signs/Script" });
     await closeSettings();
+  });
+
+  it("starts the brush from the size an earlier version stored, and keeps that size for it", async function () {
+    // As a version before the scale stores its settings: XL, by its index,
+    // and no width.
+    const { brushWidth: _, ...earlier } = { ...defaultSettings, brushSize: 3 };
+    await obsidianPage.disablePlugin("inkline");
+    await browser.executeObsidian(async ({ app }, stored) => {
+      await app.vault.adapter.write(
+        `${app.vault.configDir}/plugins/inkline/data.json`,
+        JSON.stringify(stored),
+      );
+    }, earlier);
+    await obsidianPage.enablePlugin("inkline");
+    await openSettings();
+    expect(await settingItem("Brush size").$(dropdown).getValue()).toBe("24");
+    // A change to another setting stores the width, and leaves the old size
+    // as it was, for going back to that version.
+    await clickSettingToggle("Show in a new editor");
+    await waitForStored({ brushWidth: 24, brushSize: 3, guides: false });
+    await settingItem("Brush size").$(dropdown).selectByAttribute("value", "9");
+    await waitForStored({ brushWidth: 9, brushSize: 3 });
+    await closeSettings();
+    await openAtMarker("Editor.md", "HERE");
+    await browser.executeObsidianCommand("inkline:insert-symbol");
+    await waitForEditor();
+    expect(await brushSize()).toBe("9");
   });
 
   it("stores Editor buttons from its dropdown and applies it to a new editor", async function () {
@@ -240,9 +288,11 @@ describe("Inkline settings", function () {
 
   it("keeps drawing defaults across reload and applies them to a new editor", async function () {
     await openSettings();
-    await settingItem("Brush size").$(dropdown).selectByAttribute("value", "3");
+    await settingItem("Brush size")
+      .$(dropdown)
+      .selectByAttribute("value", "21");
     await clickSettingToggle("Show in a new editor");
-    await waitForStored({ brushSize: 3, guides: false });
+    await waitForStored({ brushWidth: 21, guides: false });
     await closeSettings();
     await obsidianPage.disablePlugin("inkline");
     await obsidianPage.enablePlugin("inkline");
@@ -250,7 +300,7 @@ describe("Inkline settings", function () {
     await browser.executeObsidianCommand("inkline:insert-symbol");
     await waitForEditor();
     await settledSurface();
-    expect(await brushSize()).toBe("XL");
+    expect(await brushSize()).toBe("21");
     expect(
       await browser
         .$('[data-inkline-button="guides"]')

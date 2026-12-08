@@ -757,8 +757,9 @@ export class InkEditor extends Component {
   }
 
   /**
-   * Esc, which the frame sends here. The drawing being dragged with Move goes
-   * back where the drag took hold of it. A polygon or a path being placed, or
+   * Esc, which the frame sends here. A width being typed in the brush's size
+   * field is put back. The drawing being dragged with Move goes back where the
+   * drag took hold of it. A polygon or a path being placed, or
    * a path waiting to be made ink, is dropped, and Undo brings it back;
    * otherwise Esc closes the editor, as {@link close} does. It does nothing
    * for an event already handled, and else prevents the default.
@@ -766,6 +767,7 @@ export class InkEditor extends Component {
   escape(event: KeyboardEvent): void {
     if (event.defaultPrevented) return;
     event.preventDefault();
+    if (this.#controls?.cancelTyping() === true) return;
     // Only a fresh press: a held Esc repeats, and would close the editor, or
     // ask to, right after dropping a shape that Undo could bring back.
     if (event.repeat) return;

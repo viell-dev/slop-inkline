@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defaultBrushWidth } from "../../src/editor/brushes.ts";
 import { guideNames } from "../../src/editor/guides.ts";
 import {
   defaultSettings,
@@ -199,6 +200,13 @@ describe("readSettings", () => {
     expect(readSettings({ brushSize: 7, brushWidth: -1 })).toEqual(
       defaultSettings,
     );
+    // So does data that stores no size at all: the default width, not M's,
+    // which a change to the default would otherwise not reach.
+    expect(readSettings({ guides: false })).toEqual({
+      ...defaultSettings,
+      guides: false,
+    });
+    expect(defaultSettings.brushWidth).toBe(defaultBrushWidth);
   });
 
   it("keeps the default for each value it cannot read, and ignores others", () => {

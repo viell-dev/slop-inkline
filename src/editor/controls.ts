@@ -200,11 +200,6 @@ export class EditorControls {
       if (event.key === "Enter") {
         event.preventDefault();
         this.#chooseTyped();
-      } else if (event.key === "Escape" && this.#sizeTyped) {
-        // Puts the width back, rather than closing the editor.
-        event.preventDefault();
-        event.stopPropagation();
-        this.#showWidth();
       } else if (
         event.key === "ArrowDown" &&
         !event.ctrlKey &&
@@ -348,6 +343,23 @@ export class EditorControls {
     line.act(() => {
       editor.setSize(width);
     });
+  }
+
+  /**
+   * Puts the width back in the size field, over text typed there, for Esc
+   * while it has the focus. Returns whether there was text to put back, which
+   * Esc then does instead of what it does elsewhere. Obsidian's scope takes
+   * Esc before the field's own listeners, so the editor asks here.
+   */
+  cancelTyping(): boolean {
+    if (
+      !this.#sizeTyped ||
+      activeDocument.activeElement !== this.#sizeField.inputEl
+    ) {
+      return false;
+    }
+    this.#showWidth();
+    return true;
   }
 
   /** Shows the width in the size field, over any text typed there. */

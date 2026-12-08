@@ -567,8 +567,8 @@ describe("The editor", function () {
       await waitForPicture((box) =>
         near(box, scaled(placed, notch ** 6, x, y), 3),
       );
-      // The brush size stays M.
-      expect(await brushSize()).toBe("M");
+      // The brush width stays 12.
+      expect(await brushSize()).toBe("12");
     });
 
     // Obsidian keeps the editor in the middle of the window, so a row that

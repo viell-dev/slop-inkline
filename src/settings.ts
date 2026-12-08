@@ -218,21 +218,22 @@ function wholeNumber(value: unknown): number | undefined {
  * it holds and can hold, and the default for any other, so that data from
  * another version, or edited by hand, never stops Inkline from loading.
  * Without a brush width it can hold, as from a version before the scale,
- * the brush width is that of the size `brushSize` names, so that 0, 1, 2,
- * and 3, S, M, L, and XL, become 6, 12, 18, and 24.
+ * the brush width is that of the size a stored `brushSize` names, so that 0,
+ * 1, 2, and 3, S, M, L, and XL, become 6, 12, 18, and 24; with neither, it is
+ * the default.
  */
 export function readSettings(data: unknown): Settings {
   let settings = defaultSettings;
   if (typeof data !== "object" || data === null) return settings;
-  let widthRead = false;
+  const read = new Set<SettingKey>();
   for (const key of settingKeys) {
     if (!Object.hasOwn(data, key)) continue;
-    const read = withSetting(settings, key, Reflect.get(data, key));
-    if (read === undefined) continue;
-    settings = read;
-    if (key === "brushWidth") widthRead = true;
+    const next = withSetting(settings, key, Reflect.get(data, key));
+    if (next === undefined) continue;
+    settings = next;
+    read.add(key);
   }
-  if (widthRead) return settings;
+  if (read.has("brushWidth") || !read.has("brushSize")) return settings;
   const legacy = legacyBrushWidths[settings.brushSize];
   return legacy === undefined
     ? settings

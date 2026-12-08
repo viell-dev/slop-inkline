@@ -222,11 +222,27 @@
 }
 
 /*
- * The size's slider shows the name that the list beside it already shows, as
- * Obsidian shows every slider's value from 1.13.
+ * The size's slider shows the width that the field beside it already shows,
+ * as Obsidian shows every slider's value from 1.13.
  */
 .inkline-size .slider-value {
   display: none;
+}
+
+/* The size field and the button that opens its list, as one control. */
+.inkline-size-box {
+  display: flex;
+  align-items: center;
+}
+
+.inkline-size-box .inkline-size-field {
+  width: calc(4ch + 2 * var(--size-4-2));
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.inkline-size-box .inkline-size-list {
+  padding: var(--size-2-2);
 }
 
 .inkline-threshold-value {

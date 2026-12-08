@@ -106,7 +106,7 @@ describe("The editor", function () {
       await browser.keys(["Control", "Shift", "Enter"]);
       await waitForNext(1);
       expect(await pressed("erase")).toBe("true");
-      expect(await brushSize()).toBe("L");
+      expect(await brushSize()).toBe("18");
       expect(await pressed("grid")).toBe("true");
       expect(await pressed("snap")).toBe("true");
       expect(await pressed("guides")).toBe("false");

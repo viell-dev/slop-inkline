@@ -150,11 +150,28 @@ export async function brushSize(): Promise<string> {
 export async function chooseBrushSize(width: string): Promise<void> {
   await browser.$(".inkline-editor .inkline-size-list").click();
   await browser
-    .$(`//div[contains(@class, "menu-item")][normalize-space(.)="${width}"]`)
+    .$(
+      `//div[contains(@class, "menu-item-title")][normalize-space(.)="${width}"]`,
+    )
     .click();
   await browser.waitUntil(async () => (await brushSize()) === width, {
     timeoutMsg: `the size field did not show ${width}`,
   });
+}
+
+/**
+ * Types `text` over what the settings row's size field holds, as a person
+ * does after clicking in it, then presses `end`: Enter, Tab to leave the
+ * field, or Escape. Returns once the keys are sent; the field's width is for
+ * the caller to wait for.
+ */
+export async function typeBrushSize(
+  text: string,
+  end: "Enter" | "Tab" | "Escape",
+): Promise<void> {
+  await browser.$(".inkline-editor .inkline-size-field").click();
+  await browser.keys(["Control", "a"]);
+  await browser.keys([...text.split(""), end]);
 }
 
 /** Chooses a symbol in the open choice of symbols, by typing its name. */
