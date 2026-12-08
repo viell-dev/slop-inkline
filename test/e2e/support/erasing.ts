@@ -94,12 +94,16 @@ export async function view(): Promise<View> {
       ) / 192;
     const across = canvas.clientWidth / scale;
     const rect = canvas.getBoundingClientRect();
+    // The drawing starts where the browser paints the content box, on the
+    // device pixel nearest its corner.
+    const snap = (at: number): number =>
+      Math.round(at * devicePixelRatio) / devicePixelRatio;
     return {
       scale,
       // A new symbol's view stays centred on 288, the middle of 4.5 em.
       originX: Math.round(288 - across / 2),
-      left: rect.left + canvas.clientLeft,
-      top: rect.top + canvas.clientTop,
+      left: snap(rect.left + canvas.clientLeft),
+      top: snap(rect.top + canvas.clientTop),
     };
   });
 }
@@ -406,9 +410,14 @@ export async function analyse(
       const originX = Math.round(288 - across / 2);
       const factor = scale * window.devicePixelRatio;
       const rect = canvas.getBoundingClientRect();
+      // From the device pixel the browser paints the content box's corner on.
+      const snap = (at: number): number =>
+        Math.round(at * window.devicePixelRatio) / window.devicePixelRatio;
+      const left = snap(rect.left + canvas.clientLeft);
+      const top = snap(rect.top + canvas.clientTop);
       const toDoc = (client: { x: number; y: number }): [number, number] => [
-        (client.x - rect.left - canvas.clientLeft) / scale + originX,
-        (client.y - rect.top - canvas.clientTop) / scale,
+        (client.x - left) / scale + originX,
+        (client.y - top) / scale,
       ];
       const [draft] = new window.inklineTest.drafts.DraftStore(app).list();
       const strokes = draft?.strokes ?? [];

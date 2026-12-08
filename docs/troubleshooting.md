@@ -94,11 +94,11 @@ is kept in different ways in the editor and the library.
 **"Waiting for Obsidian to finish renaming a file."** A rename from the library
 has stopped for more than a few seconds, usually because a drive has stopped
 answering. It goes on by itself if Obsidian finishes, and **Cancel** or Esc
-close the row meanwhile. If nothing changes, copy the name you typed and restart
+close Details meanwhile. If nothing changes, copy the name you typed and restart
 Obsidian, then
 [check the notes that use the symbol](./limits.md#a-file-written-at-the-moment-inkline-saves).
 
-**"The readings and translations of … were not saved: …"** The library's row
+**"The readings and translations of … were not saved: …"** The library's Details
 closed before its save was done, as when Inkline is turned off or the library is
 closed while the save waits, and the reason says why it was not written. Open
 the symbol's readings and translations in the library again, and save them once
@@ -108,25 +108,25 @@ could not be renamed to …: Inkline was disabled" the same way, at once, and
 renames nothing.
 
 **"The readings and translations are saved, but the symbol was not renamed:" in
-Quick edit.** The reason follows on the next line. The library wrote the
-readings and translations you typed, and then could not rename the symbol, for
-that reason. The name you typed stays in the row: deal with the reason, and
-**Save** again, which tries only the name. When something came between the
-rename and Obsidian, the row says only that they are saved, and the next line
-says what happened and where the symbol is now. A notice says the same, as
-"Saved …. … could not be renamed to …: …", if the row had closed by then, and
-"Saved …. It was not renamed." if you closed the row while the rename waited.
+Details.** The reason follows on the next line. The library wrote the readings
+and translations you typed, and then could not rename the symbol, for that
+reason. The name you typed stays on the card: deal with the reason, and **Save**
+again, which tries only the name. When something came between the rename and
+Obsidian, the card says only that they are saved, and the next line says what
+happened and where the symbol is now. A notice says the same, as "Saved …. …
+could not be renamed to …: …", if Details had closed by then, and "Saved …. It
+was not renamed." if you closed Details while the rename waited.
 
-**"Nothing was renamed." in Quick edit.** The readings and translations could
-not be written, for the reason on the line above, so the library did not go on
-to the new name. Both stay in the row: deal with the reason, and **Save** again.
-A notice says the same, as "The readings and translations of … were not saved,
-and it was not renamed to …: …", if the row had closed by then.
+**"Nothing was renamed." in Details.** The readings and translations could not
+be written, for the reason on the line above, so the library did not go on to
+the new name. Both stay on the card: deal with the reason, and **Save** again. A
+notice says the same, as "The readings and translations of … were not saved, and
+it was not renamed to …: …", if Details had closed by then.
 
 **"… the file was deleted or replaced as it was written, so what is at its path
 may hold this save"** The symbol's file was deleted, or another file put at its
 path, while Obsidian wrote this save, so the save may be in the file now at that
-path. What you drew or typed is still in the editor, or in the library's row.
+path. What you drew or typed is still in the editor, or on the library's card.
 Look at the file at that path, and at your sync tool's history for what was
 there, then save again or close without saving.
 

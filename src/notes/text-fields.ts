@@ -8,7 +8,7 @@ import {
   type SymbolText,
   type TextField,
 } from "../format/text.ts";
-import { ownWindow } from "../windows.ts";
+import { observeSize } from "../windows.ts";
 
 export const noText: SymbolText = { reading: [], translation: [] };
 
@@ -130,8 +130,6 @@ function pixels(start: string, end: string): number {
  */
 class ContentFit {
   readonly #area: HTMLTextAreaElement;
-  /** Follows the field's width, from the window it is in. */
-  #resize: ResizeObserver;
   /** The height this last gave the field, to tell one dragged to. */
   #given = "";
   /** The field's width then, as text wraps again when it changes. */
@@ -139,28 +137,11 @@ class ContentFit {
 
   constructor(area: HTMLTextAreaElement) {
     this.#area = area;
-    this.#resize = this.#observe();
-    // The field goes with the library's tab to another window, where the
-    // observer of the one it left would report only as that one draws, and
-    // never once it closes (#503).
-    area.onWindowMigrated(() => {
-      this.#resize.disconnect();
-      this.#resize = this.#observe();
-    });
-  }
-
-  /**
-   * Fits the field again when its width changes, as when a sidebar is made
-   * narrower or a hidden field is shown, observed from the field's own window,
-   * which reports as that window draws (#498).
-   */
-  #observe(): ResizeObserver {
-    const area = this.#area;
-    const observer = new (ownWindow(area).ResizeObserver)(() => {
+    // Fits the field again when its width changes, as when a sidebar is made
+    // narrower or a hidden field is shown, in whichever window it is in.
+    observeSize(area, () => {
       if (area.clientWidth !== this.#width) this.fit();
     });
-    observer.observe(area);
-    return observer;
   }
 
   /** Fits the field to what it holds now. */
@@ -173,9 +154,22 @@ class ContentFit {
     for (let at: Element | null = area; at !== null; at = at.parentElement) {
       if (at.scrollTop > 0) scrolled.push([at, at.scrollTop]);
     }
+    // Measured at its width now: shrinking it can take away the list's scroll
+    // bar, widening it, so its text would wrap to fewer lines than it will
+    // once the scroll bar is back. A width that changes after this, as when
+    // the bar comes back, fits it again.
+    const width = area.clientWidth;
+    const style = area.win.getComputedStyle(area);
+    const outer = area.getBoundingClientRect().width;
+    const pinned =
+      style.boxSizing === "border-box"
+        ? outer
+        : outer -
+          pixels(style.paddingLeft, style.paddingRight) -
+          pixels(style.borderLeftWidth, style.borderRightWidth);
+    area.style.width = `${String(pinned)}px`;
     area.style.removeProperty("height");
     area.addClass("inkline-text-measure");
-    const style = area.win.getComputedStyle(area);
     const height = fittedHeight({
       scroll: area.scrollHeight,
       padding: pixels(style.paddingTop, style.paddingBottom),
@@ -184,10 +178,11 @@ class ContentFit {
       line: Number.parseFloat(style.lineHeight),
     });
     area.removeClass("inkline-text-measure");
+    area.style.removeProperty("width");
     area.style.height = `${String(height)}px`;
     for (const [element, top] of scrolled) element.scrollTop = top;
     this.#given = area.style.height;
-    this.#width = area.clientWidth;
+    this.#width = width;
   }
 }
 
@@ -195,7 +190,7 @@ class ContentFit {
 export interface FieldOptions {
   /**
    * Whether each field grows and shrinks with its text, between the least and
-   * most height the styles give, as Quick edit's do.
+   * most height the styles give, as the library's Details does.
    */
   readonly fit?: boolean;
 }

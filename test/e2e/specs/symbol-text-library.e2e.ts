@@ -88,7 +88,7 @@ describe("A symbol's readings and translations", function () {
       return height;
     }
 
-    it("shows what a symbol holds under its row, and leaves one with none as it was", async function () {
+    it("shows what a symbol holds on its card, and leaves one with none as it was", async function () {
       await symbolWith("past tense.ink.png", {});
       await symbolWith("Said.ink.png", {
         reading: ["TA", "DA"],
@@ -98,12 +98,32 @@ describe("A symbol's readings and translations", function () {
       await waitForValues("Said.ink.png", "Readings: TA, DA");
       await waitForValues("Said.ink.png", "Translation: field");
       expect(await shownValues("past tense.ink.png")).toBe("");
-      // A row with none is as tall as one was before this feature: its
-      // button with the picture and name, with nothing under it.
-      const { height } = await row("past tense.ink.png")
-        .$(".inkline-library-insert")
-        .getSize();
-      expect(await rowHeight("past tense.ink.png")).toBeCloseTo(height, 0);
+      // A card with none ends with its first line, with nothing under it.
+      const { height, inset } = await browser.execute((path) => {
+        const card = document.querySelector(
+          `.inkline-library-symbol[data-inkline-path="${path}"]`,
+        );
+        const head = card?.querySelector(".inkline-library-head");
+        if (card === null || head === null || head === undefined) {
+          throw new Error(`no card for ${path}`);
+        }
+        const style = getComputedStyle(card);
+        const sum = (...values: string[]) =>
+          values.reduce((total, value) => total + Number.parseFloat(value), 0);
+        return {
+          height: head.getBoundingClientRect().height,
+          inset: sum(
+            style.paddingTop,
+            style.paddingBottom,
+            style.borderTopWidth,
+            style.borderBottomWidth,
+          ),
+        };
+      }, "past tense.ink.png");
+      expect(await rowHeight("past tense.ink.png")).toBeCloseTo(
+        height + inset,
+        0,
+      );
       expect(
         await row("Said.ink.png").$("bdi", { strict: false }).getText(),
       ).toBe("TA");
@@ -487,10 +507,12 @@ describe("A symbol's readings and translations", function () {
         "x".repeat(4096),
       ]);
       await waitForValues("Long.ink.png", "Reading: xxx");
-      // The row stays one line, and the list does not scroll sideways.
+      // The value stays one line, and the list does not scroll sideways.
       const sizes = await browser.execute(() => {
         const list = document.querySelector(".inkline-library-list");
-        const line = document.querySelector(".inkline-library-values");
+        const line = document.querySelector(
+          ".inkline-library-values .inkline-values",
+        );
         return {
           scroll: list?.scrollWidth ?? 0,
           client: list?.clientWidth ?? 0,

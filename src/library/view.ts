@@ -1,9 +1,10 @@
 // The symbol library: a view of every symbol in the vault, in a sidebar,
-// with its picture, name, folder, readings, translations, and the notes that
-// use it, filtered by name, by what it says about itself, and by folder. A
-// click inserts a symbol at the cursor of the most recently active note; its
-// menu is the one Obsidian shows for a link to it, with Edit symbol among its
-// items. Quick edit changes its name, readings, and translations in its row.
+// each in a card with its picture, name, folder, readings, translations, and
+// the notes that use it, filtered by name, by what it says about itself, and
+// by folder, with the filters pinned above the cards. A click on a symbol's
+// picture inserts it at the cursor of the most recently active note; its menu
+// is the one Obsidian shows for a link to it, with Edit symbol among its
+// items. Details changes its name, readings, and translations in its card.
 // catalog.ts decides what it lists.
 
 import {
@@ -30,6 +31,8 @@ import { symbolStem } from "../notes/names.ts";
 import type { SymbolTexts } from "../notes/suggest.ts";
 import type { SymbolFiles } from "../notes/symbol-files.ts";
 import { checkRename, renameChecked, type Renaming } from "../notes/renames.ts";
+import { topFolderLabel } from "../notes/folder-path.ts";
+import { showFolderLine } from "../notes/folder-line.ts";
 import {
   isBlank,
   noText,
@@ -57,6 +60,8 @@ import {
   type Work,
 } from "./quick-edit.ts";
 import { markNotice } from "../notices.ts";
+import { symbolScaleRange } from "../settings.ts";
+import { ownWindow } from "../windows.ts";
 
 /** The library's view type, as Obsidian registers and restores it. */
 export const libraryViewType = "inkline-library";
@@ -67,6 +72,19 @@ export const libraryViewType = "inkline-library";
  * filter waiting for seconds in a vault of thousands of symbols.
  */
 const rowsAtOnce = 100;
+
+/**
+ * The Symbol size, as a scale, from which every card puts Uses and Details
+ * under its folder rather than beside its name (#582): the setting's largest.
+ * At the default fonts, the symbol's button is then about as tall as the name,
+ * the folder, and a row of those buttons stacked, so that the third line makes
+ * no card taller than its symbol needs. It is a setting's value rather than a
+ * measure of the fonts, so that every card switches at one step of the
+ * setting whatever the theme's fonts are. A larger maximum (#574) would need
+ * this to stay near 200%, where the fonts put it, for every larger size to
+ * keep two columns.
+ */
+const twoColumnsFrom = symbolScaleRange.max / 100;
 
 /**
  * Whether a modal is open where `element` is, or where Obsidian opens one now.
@@ -86,12 +104,43 @@ function pictureOf(vault: Vault, file: TFile | undefined): string {
 
 /** How a folder is named in the library: the vault's top folder by name. */
 function folderLabel(folder: string): string {
-  return folder === "" ? "Top folder" : folder;
+  return folder === "" ? topFolderLabel : folder;
+}
+
+/** The Symbol size that `element`'s window shows symbols at, as a scale. */
+function symbolScale(element: HTMLElement): number {
+  const scale = Number.parseFloat(
+    element.win.getComputedStyle(element).getPropertyValue("--inkline-scale"),
+  );
+  return Number.isFinite(scale) ? scale : 1;
+}
+
+/**
+ * Where the card of `path` is, from the top of the list's view, in pixels, or
+ * undefined if the list does not show it.
+ */
+function cardTop(list: HTMLElement, path: string): number | undefined {
+  const card = Array.from(list.querySelectorAll("[data-inkline-path]")).find(
+    (found) => found.getAttribute("data-inkline-path") === path,
+  );
+  if (card === undefined) return undefined;
+  return card.getBoundingClientRect().top - list.getBoundingClientRect().top;
 }
 
 /** How many notes use a symbol, as its button in the library says it. */
 function usesLabel(count: number): string {
   return `Uses (${String(count)})`;
+}
+
+/** Puts Lucide's `icon` first in `button`, hidden from screen readers. */
+function iconFor(button: HTMLElement, icon: string): void {
+  setIcon(
+    button.createSpan({
+      cls: "inkline-library-button-icon",
+      attr: { "aria-hidden": "true" },
+    }),
+    icon,
+  );
 }
 
 /** A note's path as the library shows it, without `.md`. */
@@ -132,7 +181,7 @@ function folderOf(file: TFile): string {
   return file.parent === null || file.parent.isRoot() ? "" : file.parent.path;
 }
 
-/** The row being edited in Quick edit. */
+/** The card being edited in Details. */
 interface EditPanel {
   readonly file: TFile;
   /** The row, whose buttons head the form. */
@@ -173,10 +222,10 @@ export class SymbolLibraryView extends ItemView {
   #editing: HTMLElement | undefined;
   #panel: EditPanel | undefined;
   /**
-   * The buttons that wait while a row is in Quick edit, disabled until it
-   * closes: every row's Uses, the edited row's too, and Show more, which hold
-   * off redrawing until then, so that a click would only take effect later,
-   * and the other rows' Quick edit, as one row is edited at a time.
+   * The buttons that wait while a card's Details is open, disabled until it
+   * closes: every card's Uses, the edited card's too, and Show more, which
+   * hold off redrawing until then, so that a click would only take effect
+   * later, and the other cards' Details, as one card is edited at a time.
    */
   #waiting: HTMLButtonElement[] = [];
   /** Says to a screen reader what a waiting button waits for. */
@@ -184,6 +233,14 @@ export class SymbolLibraryView extends ItemView {
   /** The folders the folder field offers, by the index of their option. */
   #folders: readonly string[] = [];
   #list: HTMLElement | undefined;
+  /**
+   * Follows the sizes of the cards' symbols, which Symbol size sets, to lay
+   * the cards out for it, from the window the list is in, as another window's
+   * reports only as that one draws (#498).
+   */
+  #resize: ResizeObserver | undefined;
+  /** Whether laying out the cards waits for the next frame. */
+  #fitting = false;
   /** Says that a filter may be missing symbols the index has not read yet. */
   #status: HTMLElement | undefined;
   /**
@@ -230,7 +287,8 @@ export class SymbolLibraryView extends ItemView {
     const root = this.contentEl;
     root.empty();
     root.addClass("inkline-library");
-    const controls = root.createDiv({ cls: "inkline-library-controls" });
+    const pinned = root.createDiv({ cls: "inkline-library-pinned" });
+    const controls = pinned.createDiv({ cls: "inkline-library-controls" });
     const search = controls.createEl("input", {
       type: "search",
       cls: "inkline-library-search",
@@ -260,7 +318,7 @@ export class SymbolLibraryView extends ItemView {
     });
     this.#folderField = folders;
     this.#searchField = search;
-    this.#status = root.createDiv({
+    this.#status = pinned.createDiv({
       cls: "inkline-library-status",
       text: "Still reading symbols, so more may match.",
     });
@@ -271,8 +329,12 @@ export class SymbolLibraryView extends ItemView {
       attr: { role: "list" },
     });
     nameFor(list, root, "Symbols");
+    // The shadow under the filters shows once the cards pass under them.
+    list.addEventListener("scroll", () => {
+      pinned.toggleClass("inkline-library-scrolled", list.scrollTop > 0);
+    });
     this.#waitNote = root.createSpan({
-      text: "Save or cancel Quick edit to use this.",
+      text: "Save or cancel Details to use this.",
       attr: { id: newId("wait"), hidden: "" },
     });
     list.addEventListener("pointerdown", (event) => {
@@ -284,6 +346,12 @@ export class SymbolLibraryView extends ItemView {
       if (event.key === " " && !event.repeat) this.#holdForSpace(list.win);
     });
     this.#list = list;
+    this.#resize = this.#observe(list);
+    list.onWindowMigrated(() => {
+      this.#resize?.disconnect();
+      this.#resize = this.#observe(list);
+      this.#observeCards(list);
+    });
     const touched = (file: TAbstractFile, oldPath?: string) => {
       if (
         isInkPath(file.path) ||
@@ -324,6 +392,8 @@ export class SymbolLibraryView extends ItemView {
 
   override onClose(): Promise<void> {
     this.#refresh.cancel();
+    this.#resize?.disconnect();
+    this.#resize = undefined;
     this.#editing = undefined;
     this.#panel?.release();
     this.#panel = undefined;
@@ -400,8 +470,12 @@ export class SymbolLibraryView extends ItemView {
     win.addEventListener("blur", stop);
   }
 
-  /** Shows the library as the vault holds it now, keeping the focus. */
-  #render(): void {
+  /**
+   * Shows the library as the vault holds it now, keeping the focus, and the
+   * card of `keep`, if it is shown, where it was in the list's view: a card
+   * whose Uses or Details opens or closes grows or shrinks below its top only.
+   */
+  #render(keep?: string): void {
     if (this.#editing !== undefined) return;
     const list = this.#list;
     const field = this.#folderField;
@@ -439,6 +513,7 @@ export class SymbolLibraryView extends ItemView {
     ]);
     if (key === this.#shown) return;
     this.#shown = key;
+    const keptAt = keep === undefined ? undefined : cardTop(list, keep);
     field.empty();
     field.createEl("option", { value: "-1", text: "All folders" });
     folders.forEach((folder, index) => {
@@ -464,6 +539,7 @@ export class SymbolLibraryView extends ItemView {
         cls: "inkline-library-empty",
         text: "No symbols yet. In a note, Insert symbol draws one.",
       });
+      this.#observeCards(list);
       return;
     }
     if (shown.length === 0) {
@@ -471,6 +547,7 @@ export class SymbolLibraryView extends ItemView {
         cls: "inkline-library-empty",
         text: "No symbol matches.",
       });
+      this.#observeCards(list);
       return;
     }
     for (const entry of shown) {
@@ -511,8 +588,61 @@ export class SymbolLibraryView extends ItemView {
       ) {
         target = row?.querySelector('[data-inkline-role="insert"]');
       }
-      if (target?.instanceOf(HTMLElement) === true) target.focus();
+      // Where it was: the card is put back below.
+      if (target?.instanceOf(HTMLElement) === true) {
+        target.focus({ preventScroll: true });
+      }
     }
+    this.#observeCards(list);
+    this.#fitCards(list);
+    if (keep !== undefined && keptAt !== undefined) {
+      const now = cardTop(list, keep);
+      if (now !== undefined) list.scrollTop += now - keptAt;
+    }
+  }
+
+  /** An observer of the cards' sizes, from `list`'s window. */
+  #observe(list: HTMLElement): ResizeObserver {
+    return new (ownWindow(list).ResizeObserver)(() => {
+      this.#fitSoon();
+    });
+  }
+
+  /**
+   * Observes the cards `list` shows now, and no others: each symbol's button,
+   * which Symbol size sizes. A card's first line can keep its size as its
+   * symbol grows, beside buttons taller than it.
+   */
+  #observeCards(list: HTMLElement): void {
+    const observer = this.#resize;
+    if (observer === undefined) return;
+    observer.disconnect();
+    for (const part of list.querySelectorAll(".inkline-library-insert")) {
+      observer.observe(part);
+    }
+  }
+
+  /**
+   * Lays the cards out again in the next frame, once for every change before
+   * it, as observing their sizes reports in the frame they are laid out in,
+   * and a change of layout made there would be reported only in the next.
+   */
+  #fitSoon(): void {
+    const list = this.#list;
+    if (list === undefined || this.#fitting) return;
+    this.#fitting = true;
+    list.win.requestAnimationFrame(() => {
+      this.#fitting = false;
+      if (this.#list === list) this.#fitCards(list);
+    });
+  }
+
+  /** Lays the cards out for the Symbol size, every one alike. */
+  #fitCards(list: HTMLElement): void {
+    list.toggleClass(
+      "inkline-library-two-columns",
+      symbolScale(list) >= twoColumnsFrom,
+    );
   }
 
   /**
@@ -543,17 +673,23 @@ export class SymbolLibraryView extends ItemView {
     if (target?.instanceOf(HTMLElement) === true) target.focus();
   }
 
-  /** Shows one symbol: a button that inserts it, and the notes that use it. */
+  /**
+   * Shows one symbol as a card: its first line a button with its picture,
+   * which inserts it, then its name and folder, then Uses and Details; under
+   * them, what it says about itself, and the notes that use it.
+   */
   #renderEntry(list: HTMLElement, entry: CatalogEntry, file: TFile): void {
     const row = list.createDiv({
       cls: "inkline-library-symbol",
       attr: { role: "listitem", "data-inkline-path": entry.path },
     });
-    const insert = row.createEl("button", {
+    const head = row.createDiv({ cls: "inkline-library-head" });
+    const insert = head.createEl("button", {
       cls: "inkline-library-insert",
       attr: { "data-inkline-role": "insert" },
     });
-    // Beside its name, the picture says nothing more to a screen reader.
+    // The button's name, its tooltip, names the symbol, which the picture
+    // says nothing more of to a screen reader.
     insert.createEl("img", {
       cls: "inkline-library-picture",
       attr: {
@@ -562,12 +698,13 @@ export class SymbolLibraryView extends ItemView {
         "aria-hidden": "true",
       },
     });
-    insert.createDiv({ cls: "inkline-library-text" });
+    const body = head.createDiv({ cls: "inkline-library-body" });
+    body.createDiv({ cls: "inkline-library-text" });
     insert.addEventListener("click", () => {
       this.#insert(file);
     });
     row.addEventListener("contextmenu", (event) => {
-      // Quick edit's fields keep the menu for their text.
+      // Details' fields keep the menu for their text.
       const target = event.targetNode;
       const form = row.querySelector("form");
       if (target !== null && form?.contains(target) === true) return;
@@ -584,30 +721,26 @@ export class SymbolLibraryView extends ItemView {
       showLinkMenu(this.app, file, this.leaf, event);
     });
     const expanded = this.#expanded.has(entry.path);
-    const actions = row.createDiv({ cls: "inkline-library-actions" });
+    const actions = body.createDiv({ cls: "inkline-library-actions" });
     const uses = actions.createEl("button", {
       cls: "inkline-library-uses",
-      text: usesLabel(entry.notes.length),
       attr: {
         "data-inkline-role": "uses",
         "aria-expanded": String(expanded && entry.notes.length > 0),
       },
     });
-    // Its icon and words, as a row has little room beside a name; its tooltip
-    // says what it edits, and a screen reader hears that too. It opens the
-    // form under the row's buttons, and closes it again, as Uses does its list.
+    iconFor(uses, "link");
+    uses.createSpan({ text: usesLabel(entry.notes.length) });
+    // Its icon and words, as a card has little room beside a name; its
+    // tooltip says what it edits, and a screen reader hears that too. It opens
+    // the form under the card's first line, and closes it again, as Uses does
+    // its list.
     const edit = actions.createEl("button", {
       cls: "inkline-library-edit",
       attr: { "data-inkline-role": "edit", "aria-expanded": "false" },
     });
-    setIcon(
-      edit.createSpan({
-        cls: "inkline-library-edit-icon",
-        attr: { "aria-hidden": "true" },
-      }),
-      "pencil",
-    );
-    edit.createSpan({ text: "Quick edit" });
+    iconFor(edit, "text-cursor-input");
+    edit.createSpan({ text: "Details" });
     this.#title(row, entry.name, entry.folder);
     edit.addEventListener("click", (event) => {
       // Only the first click of a double-click opens or closes the row: a
@@ -628,7 +761,7 @@ export class SymbolLibraryView extends ItemView {
     }
     uses.addEventListener("click", () => {
       if (!this.#expanded.delete(entry.path)) this.#expanded.add(entry.path);
-      this.#render();
+      this.#render(entry.path);
     });
     if (!expanded) return;
     // Under its readings and translations, as the next line of their list.
@@ -660,27 +793,31 @@ export class SymbolLibraryView extends ItemView {
   }
 
   /**
-   * Names a row's symbol: in its button, with its folder, and in the tooltips
-   * of that button and of Quick edit, which say the whole of a name or folder
-   * that the row shortens.
+   * Names a card's symbol: beside its button, with its folder, and in the
+   * tooltips of that button and of Details, which say the whole of a name or
+   * folder that the card shortens. The name runs in the direction of its own
+   * script, so that one cut off loses its end, and folder-line.ts fits the
+   * folder line to the card.
    */
   #title(row: HTMLElement, name: string, folder: string): void {
     const insert = row.querySelector<HTMLElement>(
       '[data-inkline-role="insert"]',
     );
-    const text = insert?.querySelector<HTMLElement>(".inkline-library-text");
+    const text = row.querySelector<HTMLElement>(".inkline-library-text");
     const edit = row.querySelector<HTMLElement>('[data-inkline-role="edit"]');
-    if (insert === null || text === null || text === undefined) return;
+    if (insert === null || text === null) return;
     text.empty();
-    text.createDiv({ cls: "inkline-library-name", text: name });
-    if (folder !== "") {
-      text.createDiv({ cls: "inkline-library-folder-name", text: folder });
-    }
+    text.createDiv({
+      cls: "inkline-library-name",
+      text: name,
+      attr: { dir: "auto" },
+    });
+    showFolderLine(text, folder, "inkline-library-folder-name");
     setTooltip(insert, folder === "" ? name : `${folder}/${name}`);
     if (edit !== null) {
       setTooltip(
         edit,
-        `Quick edit the name, readings, and translations of ${name}`,
+        `Details: edit the name, readings, and translations of ${name}`,
       );
     }
   }
@@ -707,10 +844,10 @@ export class SymbolLibraryView extends ItemView {
 
   /**
    * Stops the filters, the refreshes, and the buttons that wait for them while
-   * a row is being edited: Uses, the edited row's too, the other rows' Quick
-   * edit, and Show more. A symbol's button, which inserts it, the notes listed
-   * under a row, which open, and the edited row's own Quick edit, `own`, which
-   * closes it, still work.
+   * a card is being edited: Uses, the edited card's too, the other cards'
+   * Details, and Show more. A symbol's button, which inserts it, the notes
+   * listed on a card, which open, and the edited card's own Details, `own`,
+   * which closes it, still work.
    */
   #startEditing(field: HTMLElement, own: HTMLButtonElement): void {
     this.#editing = field;
@@ -743,7 +880,8 @@ export class SymbolLibraryView extends ItemView {
 
   /**
    * Leaves the focus where it was when a press on the list is on a disabled
-   * button, which does nothing, as on another row's while one is in Quick edit.
+   * button, which does nothing, as on another card's while one's Details is
+   * open.
    * The browser would take the focus to the window, out of a field being typed
    * in, where Esc and Mod+Enter work.
    */
@@ -776,18 +914,19 @@ export class SymbolLibraryView extends ItemView {
     if (this.#searchField !== undefined) this.#searchField.disabled = false;
     if (this.#folderField !== undefined) this.#folderField.disabled = false;
     this.#shown = "";
-    this.#render();
+    this.#render(file.path);
     const current = Array.from(
       this.#list?.querySelectorAll("[data-inkline-path]") ?? [],
     ).find((found) => found.getAttribute("data-inkline-path") === file.path);
     const button = current?.querySelector(`[data-inkline-role="${role}"]`);
-    if (button?.instanceOf(HTMLElement) === true) button.focus();
-    else this.#searchField?.focus();
+    if (button?.instanceOf(HTMLElement) === true) {
+      button.focus({ preventScroll: true });
+    } else this.#searchField?.focus();
   }
 
   /**
-   * Quick edit: a symbol's name, readings, and translations, in its row under
-   * its buttons, without opening the editor. This shows the fields, checks
+   * Details: a symbol's name, readings, and translations, on its card under
+   * its first line, without opening the editor. This shows the fields, checks
    * what Save can refuse before anything is written, and gives the library's
    * own write and rename to {@link QuickSave}, which runs them in turn;
    * quick-edit.ts says what the row and notices say of how it went. The
@@ -831,7 +970,7 @@ export class SymbolLibraryView extends ItemView {
       ?.setAttribute("aria-expanded", "false");
     own.setAttribute("aria-expanded", "true");
     const form = row.createEl("form", { cls: "inkline-library-edit-form" });
-    const heading = nameFor(form, form, `Quick edit ${name}`);
+    const heading = nameFor(form, form, `Details of ${name}`);
     const label = form.createEl("label", { cls: "inkline-text-field" });
     label.createSpan({ text: "Name" });
     const input = label.createEl("input", {
@@ -911,7 +1050,7 @@ export class SymbolLibraryView extends ItemView {
     });
     save.disabled = true;
     /**
-     * Lets Cancel, and the row's own Quick edit, which closes the row as Cancel
+     * Lets Cancel, and the row's own Details, which closes the row as Cancel
      * does, be used, or not while a save cannot yet be left.
      */
     const cancellable = (can: boolean): void => {
@@ -977,7 +1116,7 @@ export class SymbolLibraryView extends ItemView {
       const field = followName({ typed: input.value, given }, now);
       if (field.typed !== input.value) input.value = field.typed;
       given = field.given;
-      heading.setText(`Quick edit ${now}`);
+      heading.setText(`Details of ${now}`);
       // The row's buttons above, which name it too.
       this.#title(row, now, folderOf(file));
       row.setAttribute("data-inkline-path", file.path);
@@ -1002,7 +1141,7 @@ export class SymbolLibraryView extends ItemView {
       },
     };
     cancel.addEventListener("click", leave);
-    // In the fields, and on the row's Quick edit just above them, which closes
+    // In the fields, and on the row's Details just above them, which closes
     // the row too.
     const escape = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" || event.isComposing) return;
@@ -1146,8 +1285,16 @@ export class SymbolLibraryView extends ItemView {
       });
     });
     reread();
-    input.focus();
+    // The card stays where it is, and the form opens below its first line.
+    // Only a name field out of the list's view moves the list, as far as it
+    // takes to show it, as what is typed must show.
+    input.focus({ preventScroll: true });
     input.select();
+    const view = this.#list.getBoundingClientRect();
+    const field = input.getBoundingClientRect();
+    if (field.top < view.top || field.bottom > view.bottom) {
+      input.scrollIntoView({ block: "nearest" });
+    }
   }
 
   /**

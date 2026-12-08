@@ -40,7 +40,7 @@ export async function waitForValues(file: string, text: string): Promise<void> {
   }
 }
 
-/** Opens Quick edit for `file`, once its fields have read the file. */
+/** Opens Details for `file`, once its fields have read the file. */
 export async function openFields(file: string): Promise<void> {
   await row(file).$('[data-inkline-role="edit"]').click();
   await browser.waitUntil(async () => {

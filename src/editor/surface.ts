@@ -288,6 +288,11 @@ export class EditorSurface {
       this.render();
     });
     this.#resize.observe(canvas);
+    // The surface sets its own width, from what the box it is in has room
+    // for, so it follows that box's.
+    if (canvas.parentElement !== null) {
+      this.#resize.observe(canvas.parentElement);
+    }
     // A magnified surface's height follows the window's.
     canvas.win.addEventListener("resize", this.#windowResized);
     this.resizeView();
@@ -541,7 +546,7 @@ export class EditorSurface {
   resizeView(): void {
     const view = this.#view;
     const { canvas } = view;
-    const { width } = view.contentBox();
+    const width = view.room();
     const ratio = canvas.win.devicePixelRatio;
     view.heightLimit = canvas.win.innerHeight * 0.55;
     view.resize(width, ratio);

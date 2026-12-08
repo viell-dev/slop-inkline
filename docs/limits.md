@@ -169,15 +169,15 @@ a rename where nothing happens for a few seconds, with no question open, says it
 is waiting for Obsidian, and the message goes if it moves again. If nothing
 changes, restart Obsidian:
 
-- **In the library,** the name you typed stays in the row to copy, as a restart
-  does not keep it. **Cancel** or Esc closes the row, and stops the rename if
+- **In the library,** the name you typed stays on the card to copy, as a restart
+  does not keep it. **Cancel** or Esc closes Details, and stops the rename if
   Obsidian has not begun it yet. One it has begun can still finish, and a notice
   says so, and says again when it ends, whether it worked or not. Until then
   another rename of that symbol is refused, and says why.
-- In the library's **Quick edit**, a save that changes the name and the readings
-  or translations writes them first. Leaving it while that write waits leaves
-  the name as it was, even if the write still finishes. Leaving it while the
-  rename waits keeps them saved, as the row and a notice say.
+- In the library's **Details**, a save that changes the name and the readings or
+  translations writes them first. Leaving it while that write waits leaves the
+  name as it was, even if the write still finishes. Leaving it while the rename
+  waits keeps them saved, as the card and a notice say.
 - **In the editor,** the drawing is saved by then, and the name is in the draft.
 - **Obsidian moves the file before it updates the links.** A restart while it
   updates them leaves the notes it had not reached with the old name, whose
@@ -243,11 +243,11 @@ Some changes can still reach the file between the check and the move: one that
 Obsidian had already begun to write to the disk, and one made outside Obsidian
 at that moment, as by a sync tool. If anything is deleted, created, or renamed
 at the symbol's path or its new one before Obsidian has moved it, Inkline says
-what happened and where the symbol is now, rather than closing the library's row
-or saying only that the editor saved. Obsidian may by then have given the new
-name to another file at the old path, or moved the symbol away from a name given
-elsewhere, and Inkline cannot stop a move Obsidian has begun: look at both names
-in the library before going on.
+what happened and where the symbol is now, rather than closing the library's
+Details or saying only that the editor saved. Obsidian may by then have given
+the new name to another file at the old path, or moved the symbol away from a
+name given elsewhere, and Inkline cannot stop a move Obsidian has begun: look at
+both names in the library before going on.
 
 ## Renames and Obsidian's question
 

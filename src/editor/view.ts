@@ -376,13 +376,30 @@ export class InkView {
   }
 
   /**
-   * Fits the surface to `cssWidth` CSS pixels across, the width of its
-   * content box ({@link contentBox}).
+   * Fits the surface to as many whole device pixels across as `room` CSS
+   * pixels hold, the width its content box has room for ({@link room}).
+   *
+   * The browser paints the bitmap into the content box with each of the box's
+   * edges on the device pixel nearest it, so a box that starts or ends between
+   * device pixels has the bitmap moved and stretched to fit, by up to a
+   * device pixel (#602). So the content box is made as many device pixels
+   * across and down as the bitmap, which the browser then paints one pixel to
+   * a device pixel wherever the layout puts it, and the pointer is mapped
+   * from the corner where it paints ({@link contentBox}).
+   *
+   * That changes where new points are recorded, by the corner's rounding and
+   * by the scale, which went by `offsetWidth`, a whole number of CSS pixels,
+   * before. The two give the same points only where that width and the
+   * corner as laid out equal these, as on whole CSS pixels at 100%. Strokes
+   * already recorded never change.
    */
-  resize(cssWidth: number, devicePixelRatio: number): void {
-    const width = Math.max(1, cssWidth);
+  resize(room: number, devicePixelRatio: number): void {
+    // Chromium lays boxes out in 64ths of a pixel, and a width read back from
+    // the layout can fall short of a whole number of device pixels by less.
+    const columns = Math.max(1, Math.floor(room * devicePixelRatio + 1 / 64));
+    const width = columns / devicePixelRatio;
     // The line box fills the content box, which the bitmap is drawn into and
-    // the pointer is mapped from, so the element is taller by its frame.
+    // the pointer is mapped from, so the element is larger by its frame.
     const frame = this.#frame();
     if (this.#magnified) {
       // As tall as magnifying makes it, or the window allows, and never
@@ -392,7 +409,7 @@ export class InkView {
         usual,
         Math.min(
           (width * magnification) / visibleWidth,
-          (this.heightLimit - frame) / lineBox.height,
+          (this.heightLimit - frame.height) / lineBox.height,
         ),
       );
       this.#across = width / scale;
@@ -400,57 +417,83 @@ export class InkView {
     }
     this.#scale = width / this.#across;
     this.#ratio = devicePixelRatio;
-    const cssHeight = lineBox.height * this.#scale;
-    this.canvas.style.setProperty(
-      "--inkline-surface-height",
-      `${String(cssHeight)}px`,
+    const lineBoxHeight = lineBox.height * this.#scale;
+    const rows = Math.max(1, Math.round(lineBoxHeight * devicePixelRatio));
+    const { style } = this.canvas;
+    const pixels = (value: number): string => `${String(value)}px`;
+    // The line box's height, which the content box's is within half a device
+    // pixel of, for a CSS snippet or a test to read the scale from.
+    style.setProperty("--inkline-surface-height", pixels(lineBoxHeight));
+    style.setProperty("--inkline-surface-content-width", pixels(width));
+    style.setProperty(
+      "--inkline-surface-content-height",
+      pixels(rows / devicePixelRatio),
     );
-    this.canvas.style.setProperty(
-      "--inkline-surface-frame",
-      `${String(frame)}px`,
-    );
-    const pixelWidth = Math.max(1, Math.round(width * devicePixelRatio));
-    const pixelHeight = Math.max(1, Math.round(cssHeight * devicePixelRatio));
+    style.setProperty("--inkline-surface-frame-width", pixels(frame.width));
+    style.setProperty("--inkline-surface-frame-height", pixels(frame.height));
     for (const surface of [this.canvas, this.#committed, this.#work]) {
-      surface.width = pixelWidth;
-      surface.height = pixelHeight;
+      surface.width = columns;
+      surface.height = rows;
     }
     this.#shown = undefined;
   }
 
   /**
-   * How much of the surface's CSS height its border and padding take, in CSS
+   * How much of the surface's CSS size its border and padding take, in CSS
    * pixels: as much as they are, under Obsidian's styles, which size every
    * element by its border box, and none for a box sized by its content. A
    * border is as wide as the computed style says, a whole number of device
-   * pixels, so the content box keeps the line box's height at any zoom; left
+   * pixels, so the content box keeps the bitmap's size at any zoom; left
    * out, the border took it from the bitmap, which then drew the ink up to two
    * CSS pixels above the pointer at the bottom of the surface (#359).
    */
-  #frame(): number {
+  #frame(): { width: number; height: number } {
     const style = getComputedStyle(this.canvas);
-    if (style.boxSizing !== "border-box") return 0;
-    const { top, bottom } = insets(style);
-    return top + bottom;
+    if (style.boxSizing !== "border-box") return { width: 0, height: 0 };
+    const { left, top, right, bottom } = insets(style);
+    return { width: left + right, height: top + bottom };
+  }
+
+  /**
+   * How wide the surface's content box has room to be, in CSS pixels: as
+   * wide as the box it is in, as the surface's styles make it, less its
+   * border and padding ({@link #frame}). It comes from the layout, which a
+   * transform, as of a modal opening, leaves as it is.
+   */
+  room(): number {
+    const holder = this.canvas.parentElement;
+    if (holder === null) return 0;
+    const style = getComputedStyle(holder);
+    const { left, right } =
+      style.boxSizing === "border-box" ? insets(style) : { left: 0, right: 0 };
+    const room =
+      Number.parseFloat(style.width) - left - right - this.#frame().width;
+    return Number.isFinite(room) ? Math.max(0, room) : 0;
   }
 
   /**
    * The surface's content box, the box the browser draws the bitmap into,
    * inside its border and any padding a theme or a CSS snippet gives it: its
-   * top left corner in the window, and its size, in CSS pixels. The drawing
-   * is sized to it and the pointer mapped from it, as the border and padding
-   * would otherwise move the ink away from the pointer (#378). Its sides are
-   * as wide as the computed style says, as for {@link #frame}.
+   * top left corner in the window, and its size, in CSS pixels, with each
+   * edge on the device pixel the browser paints it on. The drawing is sized
+   * to it and the pointer mapped from it, as the border and padding would
+   * otherwise move the ink away from the pointer (#378), and the edges
+   * between device pixels would move it by up to one (#602). Its sides are as
+   * wide as the computed style says, as for {@link #frame}.
    */
   contentBox(): { left: number; top: number; width: number; height: number } {
     const { canvas } = this;
     const { left, top, right, bottom } = insets(getComputedStyle(canvas));
     const rect = canvas.getBoundingClientRect();
+    const ratio = this.#ratio;
+    const snap = (at: number): number => Math.round(at * ratio) / ratio;
+    const x = snap(rect.left + left);
+    const y = snap(rect.top + top);
     return {
-      left: rect.left + left,
-      top: rect.top + top,
-      width: canvas.offsetWidth - left - right,
-      height: canvas.offsetHeight - top - bottom,
+      left: x,
+      top: y,
+      width: snap(rect.right - right) - x,
+      height: snap(rect.bottom - bottom) - y,
     };
   }
 

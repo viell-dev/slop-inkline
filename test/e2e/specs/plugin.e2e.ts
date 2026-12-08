@@ -85,7 +85,7 @@ async function waitForText(text: string): Promise<void> {
   }
 }
 
-/** The library's Quick edit, where a new name is typed. */
+/** The library's Details, where a new name is typed. */
 const renameForm = () => browser.$(".inkline-library-edit-form");
 
 /** Opens the library, and types `typed` as its only symbol's new name. */

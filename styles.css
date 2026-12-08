@@ -89,7 +89,7 @@
 }
 
 /*
- * Fields that grow and shrink with their text, as Quick edit's do: from two
+ * Fields that grow and shrink with their text, as Details' do: from two
  * lines to eight, with Obsidian's padding and border, scrolling past that. A
  * field dragged to a height of its own keeps it. Where the browser lacks
  * field-sizing, text-fields.ts sizes them by script, to the same heights.
@@ -334,11 +334,17 @@
   /* The points and handles of a path being placed, apart from the ink. */
   --inkline-path: var(--interactive-accent);
   display: block;
-  width: 100%;
-  /* The line box's height, as the content box's, and the border and padding
-     that the border box adds to it; view.ts sets both. */
+  /* The content box, as many whole device pixels across and down as the
+     bitmap, which the browser then paints without moving or stretching it,
+     and the border and padding that the border box adds to it; view.ts sets
+     them all. */
+  width: calc(
+    var(--inkline-surface-content-width, 100%) +
+      var(--inkline-surface-frame-width, 0px)
+  );
   height: calc(
-    var(--inkline-surface-height, 288px) + var(--inkline-surface-frame, 0px)
+    var(--inkline-surface-content-height, 288px) +
+      var(--inkline-surface-frame-height, 0px)
   );
   color: var(--text-normal);
   background-color: var(--background-primary);
@@ -648,49 +654,6 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 }
 
 /*
- * A symbol in the library: its picture in a column of its own, then its name,
- * so that names line up whatever each symbol's width. The image's box is the
- * column, and the picture starts at its left. A symbol wider than the box
- * shrinks to fit, whole and in proportion, rather than being cut or pushing
- * its name along. The mask of a symbol in the text colour and the image of one
- * in its stored colour both fit the box rather than fill it.
- *
- * The library shows a symbol as tall as a note's text does, as the lists below
- * do: a line of it, 1.5 times Font size, which Obsidian keeps in
- * --font-text-size, times Symbol size (#573). The column is one and a half
- * times as wide as that, so that a symbol up to that wide shows at its size in
- * notes, and a name in the library's default sidebar keeps room beside it: at
- * twice as wide, a two-word name wraps there in some fonts at the defaults.
- */
-.inkline-library img.inkline-library-picture {
-  flex: none;
-  width: calc(2.25 * var(--font-text-size, 16px) * var(--inkline-scale, 1));
-  height: calc(1.5 * var(--font-text-size, 16px) * var(--inkline-scale, 1));
-  object-fit: contain;
-  mask-size: contain;
-  mask-position: 0 50%;
-}
-
-.inkline-stored-color .inkline-library img.inkline-library-picture {
-  object-position: 0 50%;
-}
-
-/*
- * In a right-to-left interface, where Obsidian sets `mod-rtl` and mirrors its
- * layout, a row's column is at the right of the name, and the picture starts
- * at the column's right (#256). The mask and the image are placed by
- * position, which has no value for the start side. A symbol in a note needs
- * no such rule: one shrunk to its space fills its box's width.
- */
-.mod-rtl .inkline-library img.inkline-library-picture {
-  mask-position: 100% 50%;
-}
-
-.inkline-stored-color .mod-rtl .inkline-library img.inkline-library-picture {
-  object-position: 100% 50%;
-}
-
-/*
  * Inkline's own words are English, which a right-to-left interface would lay
  * out from the right, moving the full stop or ellipsis at the end of a
  * sentence to its start (#256). In Inkline's screens, each text runs in the
@@ -847,27 +810,28 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 }
 
 /*
- * The folder shows the path folder-line.ts fits to it, which screen readers
- * skip, as its alternative text is empty. They read the whole path instead,
- * which takes no height, so that it never shows, and still asks the list for
- * its whole width: a list sized to its text, as the insert trigger's is, then
- * grows for a long folder as for a long name, rather than for what fitted it
- * before. The vault's top folder is fainter, and in italics, so that it does
- * not read as a folder of that name.
+ * A folder line, in the lists and the library's cards, shows the path
+ * folder-line.ts fits to it, which screen readers skip, as its alternative
+ * text is empty. They read the whole path instead, which takes no height, so
+ * that it never shows, and still asks the list for its whole width: a list
+ * sized to its text, as the insert trigger's is, then grows for a long folder
+ * as for a long name, rather than for what fitted it before. The vault's top
+ * folder is fainter, and in italics, so that it does not read as a folder of
+ * that name.
  */
-.inkline-suggestion-folder::before {
+.inkline-folder-line::before {
   display: block;
   content: attr(data-inkline-shown) / "";
 }
 
-.inkline-suggestion-folder .inkline-folder-full {
+.inkline-folder-line .inkline-folder-full {
   display: block;
   height: 0;
   overflow: hidden;
   white-space: nowrap;
 }
 
-.inkline-suggestion-folder.inkline-folder-top {
+.inkline-folder-line.inkline-folder-top {
   color: var(--text-faint);
   font-style: italic;
 }
@@ -878,13 +842,42 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 }
 
 /*
- * The symbol library: a filter, then a list of symbols, each a button that
- * inserts it, with Uses, which lists the notes that use it, and Quick edit.
+ * The symbol library (#582): the filters, pinned at the top of the sidebar,
+ * then a list of cards that scrolls under them, a card for each symbol. The
+ * list scrolls on its own, so that the filters stay; the view keeps Obsidian's
+ * padding at its sides, and the list at its foot.
  */
 .inkline-library {
+  --inkline-library-line: calc(
+    1.5 * var(--font-text-size, 16px) * var(--inkline-scale, 1)
+  );
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Obsidian's padding above and below go to the filters and the list. */
+.workspace-leaf-content .view-content.inkline-library {
+  padding-block: 0;
+}
+
+/*
+ * The filters, and the line saying that the index is still reading, in front
+ * of the list, with a thin shadow under them once the list has scrolled.
+ */
+.inkline-library-pinned {
+  position: relative;
+  z-index: 1;
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: var(--size-4-2);
+  padding-block: var(--size-4-3) var(--size-4-2);
+}
+
+.inkline-library-pinned.inkline-library-scrolled {
+  box-shadow: 0 var(--size-2-1) var(--size-4-1) -1px
+    var(--background-modifier-box-shadow);
 }
 
 .inkline-library-controls {
@@ -904,148 +897,226 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 }
 
 /*
- * The rows, apart from one another, so that what a row shows under its name
- * reads as part of it, not of the row below.
+ * The cards, apart from one another, so that each reads as one symbol. The
+ * list keeps its scroll where it is when a card changes: view.ts puts a card
+ * whose Uses or Details opens or closes back where it was itself.
  */
 .inkline-library-list {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: var(--size-4-2);
+  min-height: 0;
+  overflow-y: auto;
+  overflow-anchor: none;
+  padding-block: var(--size-2-1) var(--size-4-3);
 }
 
 /*
- * A row: the button with its picture and name, then the others, on one line.
- * That button takes what they leave, and it asks the line for the picture and
- * a few words of name, however long the name is, so that the name wraps in its
- * cell rather than pushing them down. They drop together, to the row's end,
- * only in a sidebar too narrow for that much. What comes under them, the row's
- * values and its notes, or Quick edit's form in their place, has no gap of the
- * row's above it: its own margin is the space that keeps it with the row.
+ * A card: a box in the note's background on the sidebar's, with a border.
+ * Its first line is the symbol's button, its name and folder, and Uses and
+ * Details; what it says about itself, and the notes that use it, or Details'
+ * form in their place, come under a divider.
  */
 .inkline-library-symbol {
+  flex: none;
+  padding: var(--size-4-2);
+  background-color: var(--background-primary);
+  border: var(--border-width, 1px) solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+}
+
+/*
+ * The first line. The name and folder, with the buttons, take what the
+ * symbol leaves, and go under it only when that is too little for a few
+ * letters of name beside the buttons, as beside a very wide symbol.
+ */
+.inkline-library-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--size-4-1);
+  gap: var(--size-4-1) var(--size-4-2);
 }
 
+/*
+ * The symbol's button holds a line of a note's text, with the symbol where it
+ * sits in that line, at its size in notes (#573): 1.5 times Font size, times
+ * Symbol size. It is at least square, with the symbol in its middle; a wider
+ * symbol widens it rather than shrinking. Only a symbol wider than the card
+ * shrinks, evenly, as one wider than its space does in a note (#241).
+ */
 .inkline-library-insert {
-  flex: 1 1 8.5em;
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: var(--size-4-1);
-  min-width: 0;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: calc(var(--inkline-library-line) + 2 * var(--size-4-1));
+  max-width: 100%;
   height: auto;
   padding: var(--size-4-1);
-  text-align: start;
 }
 
 .inkline-library-insert:hover {
   background-color: var(--background-modifier-hover);
 }
 
-/* Obsidian's buttons keep their text on one line, which this one must not. */
-.inkline-library-text {
+.inkline-library img.inkline-library-picture {
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  height: var(--inkline-library-line);
+  object-fit: contain;
+  mask-size: contain;
+  mask-position: 50% 50%;
+}
+
+.inkline-stored-color .inkline-library img.inkline-library-picture {
+  object-position: 50% 50%;
+}
+
+.inkline-library-body {
+  flex: 1 1 8em;
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-1) var(--size-4-2);
   min-width: 0;
-  overflow-wrap: anywhere;
-  white-space: normal;
+}
+
+/* As wide as is left, whatever the name and folder hold. */
+.inkline-library-text {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 /*
- * Two lines of name and one of folder at most, so that a long one leaves the
- * row about as tall as its neighbours. The row's tooltip has the whole of it.
+ * One line each. The name is cut off with an ellipsis; folder-line.ts
+ * shortens the folder's path to fit first, and the ellipsis is only a
+ * fallback there. The symbol's button has the whole of both in its tooltip. A
+ * name runs in the direction of its own script, as its element says, so that a
+ * name cut off loses its end, and starts at the left, where an English
+ * interface's text does; in a right-to-left interface, the rule for Inkline's
+ * screens above puts it at the right, and the folder's rule below.
  */
 .inkline-library-name,
-.inkline-library-folder-name {
-  display: -webkit-box;
+.inkline-library-folder-name::before {
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
 }
 
+/* A folder's path runs in the direction of what it holds, as a name does. */
+.inkline-library-folder-name::before {
+  unicode-bidi: plaintext;
+}
+
+.mod-rtl .inkline-library-folder-name::before {
+  text-align: right;
+}
+
+/* The top folder's own style is the lists' folder line's, above. */
 .inkline-library-folder-name {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
-  -webkit-line-clamp: 1;
 }
 
+/* Uses on top of Details, as wide as each other. */
 .inkline-library-actions {
   flex: none;
   display: flex;
+  flex-direction: column;
   gap: var(--size-4-1);
-  margin-inline-start: auto;
 }
 
 /*
- * Narrower than Obsidian's own padding, to leave the name room. Uses is as
- * wide as it is with a count of two digits, so that every row's name has the
- * same room, and every row's buttons drop at the same width.
+ * From a Symbol size whose button is about as tall as the name, the folder,
+ * and a row of buttons (twoColumnsFrom in view.ts), every card puts Uses and
+ * Details under the folder, side by side, and gives the name and folder the
+ * card's width beside the symbol. The two wrap onto two lines when a wide
+ * symbol leaves them too little room.
+ */
+.inkline-library-two-columns .inkline-library-body {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.inkline-library-two-columns .inkline-library-text {
+  flex: none;
+}
+
+.inkline-library-two-columns .inkline-library-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+/*
+ * Narrower than Obsidian's own padding, to leave the name room, each with an
+ * icon before its word.
  */
 .inkline-library-uses,
 .inkline-library-edit {
+  gap: var(--size-2-2);
   height: auto;
-  padding-inline: var(--size-4-1);
+  padding: var(--size-2-2) var(--size-4-1);
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
 }
 
 .inkline-library-uses {
-  min-width: 5em;
   font-variant-numeric: tabular-nums;
 }
 
-.inkline-library-edit {
-  gap: var(--size-2-1);
-}
-
-.inkline-library-edit-icon {
+.inkline-library-button-icon {
   display: flex;
 }
 
-.inkline-library-edit-icon .svg-icon {
+.inkline-library-button-icon .svg-icon {
   width: var(--icon-xs);
   height: var(--icon-xs);
 }
 
 /*
- * A row's Quick edit while its form is open under the row's buttons, pressed,
- * as a click on it closes the form again: flat, in the colours Obsidian gives
- * an icon button that is on, where the others stand out in Obsidian's colours
- * for a button, with a shadow. Obsidian draws the focus ring as a shadow too,
- * which stays.
+ * Uses while its list is open, and Details while its form is, pressed, as a
+ * click on either closes it again: flat, in the colours Obsidian gives an icon
+ * button that is on, where the others stand out in Obsidian's colours for a
+ * button, with a shadow. Obsidian draws the focus ring as a shadow too, which
+ * stays.
  */
+.inkline-library-uses[aria-expanded="true"],
 .inkline-library-edit[aria-expanded="true"] {
   color: var(--icon-color-active);
   background-color: var(--background-modifier-active-hover);
 }
 
+.inkline-library-uses[aria-expanded="true"]:not(:focus-visible),
 .inkline-library-edit[aria-expanded="true"]:not(:focus-visible) {
   box-shadow: none;
 }
 
 /*
  * What a symbol says about itself, and the notes that use it once Uses lists
- * them, under its row, from the row's start, at the size of Quick edit's
- * labels, each with its label in bold. They have 4 px above them, under the
- * row's buttons, and 4 px below, before the list's gap, and read as one list,
- * with no space between them. A row with neither has nothing here, so that it
- * keeps its height.
+ * them, under a divider across the card, at the size of Details' labels, each
+ * with its label in bold, as one list, with no space between them. A card
+ * with neither has nothing there, so that it keeps the height of its first
+ * line. Details' form takes their place, under the same divider.
  */
 .inkline-library-values,
 .inkline-library-notes {
-  flex-basis: 100%;
   min-width: 0;
-  margin-block: var(--size-4-1);
   font-size: var(--font-ui-small);
 }
 
-/*
- * Uses follow a symbol's values with no space between: the row is a flex
- * box, whose margins add up, so the second takes the first's off.
- */
-.inkline-library-values + .inkline-library-notes {
-  margin-block-start: calc(-1 * var(--size-4-1));
+.inkline-library-head
+  + :is(
+    .inkline-library-values,
+    .inkline-library-notes,
+    .inkline-library-edit-form
+  ) {
+  margin-block-start: var(--size-4-2);
+  padding-block-start: var(--size-4-2);
+  border-block-start: var(--border-width, 1px) solid
+    var(--background-modifier-border);
 }
 
 .inkline-library-values .inkline-values {
@@ -1084,17 +1155,14 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 }
 
 /*
- * Quick edit: the name, readings and translations, each the row's width,
- * under the row's buttons in place of what shows there, and as that sits, 4 px
- * below the buttons and 4 px above the list's gap.
+ * Details: the name, readings and translations, each the card's width, under
+ * its first line in place of what shows there, under the same divider.
  */
 .inkline-library-edit-form {
-  flex-basis: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--size-4-1);
   min-width: 0;
-  margin-block: var(--size-4-1);
 }
 
 .inkline-library-edit-form .inkline-text-field input {

@@ -414,7 +414,7 @@ describe("A symbol replaced at its path as it is saved", function () {
 
   const form = () => browser.$(".inkline-library-edit-form");
 
-  /** Opens Quick edit on gate, and types the reading KA. */
+  /** Opens Details on gate, and types the reading KA. */
   async function typeInLibrary(): Promise<ReturnType<typeof browser.$>> {
     await browser.executeObsidianCommand("inkline:show-library");
     const row = browser.$(
@@ -427,14 +427,14 @@ describe("A symbol replaced at its path as it is saved", function () {
     return save;
   }
 
-  /** Waits for Quick edit's row to say `text`, of why it was not saved. */
+  /** Waits for gate's card in Details to say `text`, of why it was not saved. */
   async function waitForReason(text: string): Promise<void> {
     await browser.waitUntil(async () =>
       (await form().$(".inkline-library-edit-error").getText()).includes(text),
     );
   }
 
-  /** Checks that Quick edit stays, with KA typed, to save again. */
+  /** Checks that Details stays, with KA typed, to save again. */
   async function expectFieldsKept(): Promise<void> {
     expect(await form().isExisting()).toBe(true);
     expect(
@@ -443,7 +443,7 @@ describe("A symbol replaced at its path as it is saved", function () {
   }
 
   for (const how of ["adapter", "vault"] as const) {
-    it(`leaves a new file alone from Quick edit, when the old went through the ${how}`, async function () {
+    it(`leaves a new file alone from Details, when the old went through the ${how}`, async function () {
       await createSymbol("gate.ink.png");
       await giveReading("gate.ink.png", "TA");
       const save = await typeInLibrary();
