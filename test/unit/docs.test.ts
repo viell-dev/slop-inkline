@@ -1,7 +1,7 @@
 // Checks that the documentation site, and the repository's own documents that
 // GitHub shows, say what the code does: the commands, the editor's keys, the
-// defaults, the public release's Obsidian version, the Node.js version, the
-// BRAT check's versions, and every link and example. The site's build checks
+// defaults, the minimum Obsidian versions, the Node.js version, the BRAT
+// check's versions, and every link and example. The site's build checks
 // that its own pages exist; this checks the rest.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -10,6 +10,10 @@ import { describe, expect, it } from "vitest";
 import manifest from "../../manifest.json" with { type: "json" };
 import packageJson from "../../package.json" with { type: "json" };
 import versions from "../../versions.json" with { type: "json" };
+import {
+  developmentPath,
+  siteUrl,
+} from "../../docs/.vitepress/theme/guides.ts";
 import { compareSemver } from "../../scripts/lib/version.ts";
 import { emptyDocument } from "../../src/ink/document.ts";
 import { controls, keyText } from "../../src/editor/buttons.ts";
@@ -130,18 +134,25 @@ function links(text: string): string[] {
 /** Links to files on the repository's main branch, as GitHub shows them. */
 const repositoryLink =
   /^https:\/\/github\.com\/viell-dev\/slop-inkline\/(?:blob|tree)\/main\//;
-/** Where the site's pages are, as it is deployed. */
-const site = "https://viell-dev.github.io/slop-inkline/";
+/**
+ * Where the site's pages are, as it is deployed: the latest public release's
+ * guide at the root, and this branch's under `next/` on main.
+ */
+const site = siteUrl;
+const nextSite = `${siteUrl}${developmentPath}`;
 
 /**
  * What is wrong with `href`, a link in the repository's document `name` as
  * GitHub shows it, or undefined: a path from the document's folder, a file on
- * main, or a page of the site, and a heading in it.
+ * main, or a page of the site, and a heading in it. A page at the site's root
+ * is checked against this checkout's guide too, which on main is the next
+ * release's: a page it renames must keep its links working at the root.
  */
 function documentLinkProblem(name: string, href: string): string | undefined {
   const [path = "", fragment] = href.split("#");
   if (href.startsWith(site)) {
-    const target = `${path.slice(site.length) || "index"}.md`;
+    const from = href.startsWith(nextSite) ? nextSite : site;
+    const target = `${path.slice(from.length) || "index"}.md`;
     if (!pages.includes(target)) return "no such page";
     if (fragment !== undefined && !anchors(page(target)).includes(fragment)) {
       return "no such heading";
@@ -310,23 +321,27 @@ describe("the documentation", () => {
     expect(settings).toContain(`${String(defaultSettings.symbolScale)}%`);
   });
 
-  it("names the public release's minimum Obsidian version, on desktop only", () => {
-    // A pre-release can raise the manifest's minimum ahead of the public
-    // release. The public release's entry in versions.json still gives the
-    // published minimum.
-    const minimum = Object.entries(versions).find(
+  it("names the guide's own minimum Obsidian version, and the public release's, on desktop only", () => {
+    // Each branch's guide describes that branch, so it gives the minimum its
+    // manifest names, which a pre-release can raise on main ahead of the
+    // public release. The README describes installing the public release,
+    // whose entry in versions.json gives the minimum it was published with.
+    const published = Object.entries(versions).find(
       ([version]) => version === manifest.version,
     )?.[1];
-    if (minimum === undefined) {
+    if (published === undefined) {
       throw new Error(
         `No Obsidian minimum for ${manifest.version} in versions.json`,
       );
     }
+    const named = (minimum: string): RegExp =>
+      new RegExp(`Obsidian\\s+${minimum.replaceAll(".", "\\.")}`);
     expect(manifest.isDesktopOnly).toBe(true);
-    expect(page("install.md")).toContain(`Obsidian **${minimum} or later**`);
-    const named = new RegExp(`Obsidian\\s+${minimum.replaceAll(".", "\\.")}`);
-    expect(page("index.md")).toMatch(named);
-    expect(source("README.md")).toMatch(named);
+    expect(page("install.md")).toContain(
+      `Obsidian **${manifest.minAppVersion} or later**`,
+    );
+    expect(page("index.md")).toMatch(named(manifest.minAppVersion));
+    expect(source("README.md")).toMatch(named(published));
   });
 
   it("names the Node.js versions the package needs", () => {
@@ -393,7 +408,7 @@ describe("the documentation", () => {
     const updated = {
       "docs/index.md": "::: info Public release\n\nInkline 1.0.0 is out.\n",
       "docs/install.md":
-        "::: info Unreleased\n\nThis option is available in the 1.1.0 pre-release.\n\n:::\n",
+        "## Pre-releases\n\nA release with an odd minor version, as 1.1.0, is a pre-release.\n",
       "README.md":
         "Inkline is in Obsidian's community plugin directory. A release with an\nodd minor version is a pre-release.\n",
     };

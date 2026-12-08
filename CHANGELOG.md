@@ -9,6 +9,28 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- The lists that insert a symbol, the insert trigger's and **Inkline: Insert
+  existing symbol**'s, the editor's **Copy from**, and **Inkline: Recover
+  drafts** show each symbol centred in a column as wide as the widest symbol
+  listed, at least as wide as a line is tall, with a faint line before the text,
+  so that every row's text starts in the same place. A wide symbol no longer
+  shrinks to fit a fixed column. The name, the folder, and the reading or
+  translation a row was found by take one line each, cut off with an ellipsis; a
+  long folder shortens by dropping the folders between its first and last first,
+  as in `Scripts/…/Motion`. A symbol in the vault's top folder, and a draft of
+  one, shows _Top folder_
+  ([#583](https://github.com/viell-dev/slop-inkline/issues/583)).
+- The [user guide](https://viell-dev.github.io/slop-inkline/) has a version for
+  each release. The latest public release's stays at its root, the development
+  version, which describes what the next release is being built from, is under
+  [`/next/`](https://viell-dev.github.io/slop-inkline/next/), and from 1.4.0 on
+  each earlier public release's is under its own path, such as `/1.2/`. A menu
+  beside the site's title switches between them, and a banner on every version
+  but the root's says which it is and links to the root. The guide no longer
+  marks what the public release does not have yet **Unreleased**.
+
 ### Fixed
 
 - Text typed straight after saving a new symbol could go to the start of the

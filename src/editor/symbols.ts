@@ -50,16 +50,17 @@ import {
   type FileState,
   type Listed,
 } from "./recovery.ts";
-import {
-  InkEditorModal,
-  type EditorOptions,
-  type EditorTools,
-  type SymbolCopy,
-  type SymbolUses,
-} from "./modal.ts";
+import type {
+  EditorOptions,
+  EditorTools,
+  SymbolCopy,
+  SymbolUses,
+} from "./editor.ts";
+import { InkEditorModal } from "./modal.ts";
 import { visibleWidth } from "./view.ts";
 import type { InsertionPoint } from "../notes/insertion.ts";
 import { embedFor } from "../notes/embeds.ts";
+import { showFolderLine } from "../notes/folder-line.ts";
 import {
   CutShort,
   PathTaken,
@@ -75,7 +76,7 @@ import {
   takenReason,
 } from "../notes/symbol-writes.ts";
 import { parentPath, present, stillAlive, toBuffer } from "../notes/vault.ts";
-import { shownGuides, type Settings } from "../settings.ts";
+import { shownGuides, symbolScaleRange, type Settings } from "../settings.ts";
 import { symbolStem, type NameChoice } from "../notes/names.ts";
 import { makeFolder, newSymbolPath } from "../notes/symbol-folders.ts";
 import {
@@ -1295,13 +1296,16 @@ async function fileStateAt(app: App, path: string): Promise<FileState> {
 }
 
 /**
- * The most pixels a picture in the list of drafts has across and down: three
- * times the column its row shows it in at Symbol size 200% in 16-pixel text,
- * 72 by 48, as styles.css sizes every list's pictures, for screens of up to
- * three device pixels to each, so that each one stays a few kilobytes, however
- * large the drawing or its base layer.
+ * The most pixels a picture in the list of drafts has down: three times its
+ * height in a row at the largest Symbol size in 16-pixel text, 1.5 × 16 pixels
+ * times that size, as styles.css sizes every list's pictures, for screens of up
+ * to three device pixels to each. Across, it has at most four times that, so
+ * that each one stays a few kilobytes, however large the drawing or its base
+ * layer: a drawing wider than four times its height shows a little softer
+ * there at the largest sizes.
  */
-const previewSize = { width: 216, height: 144 };
+const previewHeight = (3 * 1.5 * 16 * symbolScaleRange.max) / 100;
+const previewSize = { width: 4 * previewHeight, height: previewHeight };
 
 /**
  * A small picture of what opening `draft` as a new symbol brings back, drawn
@@ -1412,17 +1416,21 @@ class DraftList extends SuggestModal<DraftRow> {
         attr: { src: preview, alt: "", "aria-hidden": "true" },
       });
     }
+    // A draft with no picture leaves the picture's column empty, and its text
+    // in the column beside it, as styles.css places it.
     const text = el.createDiv({ cls: "inkline-suggestion-text" });
     text.createDiv({
       cls: "inkline-suggestion-name",
       text: listedName(listed),
     });
     const place = listedPlace(listed);
-    if (place !== "") {
-      text.createDiv({ cls: "inkline-suggestion-folder", text: place });
+    if ("folder" in place) {
+      showFolderLine(text, place.folder, "inkline-suggestion-folder");
+    } else {
+      text.createDiv({ cls: "inkline-suggestion-place", text: place.sentence });
     }
     text.createDiv({
-      cls: "inkline-suggestion-folder",
+      cls: "inkline-suggestion-detail",
       text: listedDetail(
         listed,
         new Date(listed.draft.savedAt).toLocaleString(),

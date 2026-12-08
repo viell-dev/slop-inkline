@@ -18,6 +18,7 @@ import {
 import { isInkPath } from "../format/ink-file.ts";
 import { insideCode } from "./code.ts";
 import { embedFor } from "./embeds.ts";
+import { showFolderLine } from "./folder-line.ts";
 import { symbolStem } from "./names.ts";
 import {
   findText,
@@ -136,8 +137,9 @@ export function findSymbols(
 }
 
 /**
- * Shows a symbol in a list: its picture, its name, its folder, and the value
- * `found` that it was found by, so that a match with another name is no mystery.
+ * Shows a symbol in a list: its picture, then its name, its folder, and the
+ * value `found` that it was found by, so that a match with another name is no
+ * mystery, each on one line.
  */
 export function renderSymbol(
   app: App,
@@ -158,9 +160,8 @@ export function renderSymbol(
   });
   const text = el.createDiv({ cls: "inkline-suggestion-text" });
   text.createDiv({ cls: "inkline-suggestion-name", text: nameOf(file) });
-  const folder = file.parent;
-  if (folder !== null && !folder.isRoot()) {
-    text.createDiv({ cls: "inkline-suggestion-folder", text: folder.path });
+  if (file.parent !== null) {
+    showFolderLine(text, file.parent.path, "inkline-suggestion-folder");
   }
   if (found !== undefined) showValues(text, found.field, [found.value]);
 }

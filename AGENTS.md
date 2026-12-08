@@ -147,17 +147,19 @@ check that the marker keeps its own line in issue and pull request bodies.
 
 ## Delivery
 
-`main` is protected by the rulesets in [.github/rulesets/](.github/rulesets/):
-every change arrives through a pull request from a task branch, and version tags
-have no `v` prefix and are immutable. The files record the live rulesets but do
-not apply them; after a pull request that changes one merges, update the live
-ruleset to match. [.github/labels.json](.github/labels.json) is the label list
-in the same way. The Settings workflow compares the live labels and rulesets
-with these files, and checks how issues and pull requests use the labels, weekly
-and on request; run it after applying a change. It also runs on a pull request
-that changes its own code, where it fails while a change to the files in the
-same pull request is not applied yet. GitHub shows a ruleset's bypass actors to
-administrators only, so it compares them only when run with such a token, as
+`main`, and each release series branch such as `release/1.2`, which the guide to
+that series is built from, are protected by the rulesets in
+[.github/rulesets/](.github/rulesets/): every change arrives through a pull
+request from a task branch, and version tags have no `v` prefix and are
+immutable. The files record the live rulesets but do not apply them; after a
+pull request that changes one merges, update the live ruleset to match.
+[.github/labels.json](.github/labels.json) is the label list in the same way.
+The Settings workflow compares the live labels and rulesets with these files,
+and checks how issues and pull requests use the labels, weekly and on request;
+run it after applying a change. It also runs on a pull request that changes its
+own code, where it fails while a change to the files in the same pull request is
+not applied yet. GitHub shows a ruleset's bypass actors to administrators only,
+so it compares them only when run with such a token, as
 `node scripts/settings.ts` with `GH_TOKEN` set.
 
 - Merge with a merge commit after checking the exact head:
