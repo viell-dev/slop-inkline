@@ -205,6 +205,16 @@ interface Saved {
 /** How a drag held through the end of a save ends. */
 type DragEnd = "escape" | "pointercancel" | "return";
 
+/** What {@link dragThroughSave} read in the page. */
+interface DragThroughSave {
+  /** The first stroke's first y in the draft the end of the save kept. */
+  draftY: number | null;
+  /** How many drafts there were a while after Esc, the pointer still down. */
+  draftsAfterEscape: number | null;
+  /** Whether the pointer was let go before that count. */
+  releasedBeforeCount: boolean;
+}
+
 /**
  * Drags the drawing from `from` to `to`, fractions of the surface, while a
  * save held at its write ({@link hold}) goes on, and ends the drag as `end`
@@ -212,15 +222,16 @@ type DragEnd = "escape" | "pointercancel" | "return";
  * capture. In the page, the first move of the drag lets the save go on;
  * once the status line says "Saved", the draft is read, as the end of the
  * save kept it, and for `pointercancel` the drag's pointer is cancelled. Esc
- * comes, or the pointer goes back to `from`, three seconds into the drag, and
- * it is let go after that. Returns the first stroke's first y in that draft,
- * or null if the save did not end during the drag.
+ * comes, or the pointer goes back to `from`, three seconds into the drag.
+ * After Esc, the drafts are counted while the pointer is still down, so the
+ * count shows what Esc did without the release. The pointer is let go after
+ * that. `draftY` is null if the save did not end during the drag.
  */
 async function dragThroughSave(
   from: readonly [number, number],
   to: readonly [number, number],
   end: DragEnd,
-): Promise<number | null> {
+): Promise<DragThroughSave> {
   await browser.executeObsidian(({ app }, cancel) => {
     const canvas = document.querySelector(".inkline-editor .inkline-surface");
     const status = document.querySelector(".inkline-editor .inkline-status");
@@ -231,7 +242,14 @@ async function dragThroughSave(
       pointerId?: number;
       draftY: number | null;
       released: boolean;
-    } = { draftY: null, released: false };
+      draftsAfterEscape: number | null;
+      releasedBeforeCount: boolean;
+    } = {
+      draftY: null,
+      released: false,
+      draftsAfterEscape: null,
+      releasedBeforeCount: false,
+    };
     Reflect.set(window, "inklineDragThroughSave", log);
     canvas.addEventListener("pointermove", (event) => {
       if ((event.buttons & 1) === 0 || log.pointerId !== undefined) return;
@@ -248,6 +266,20 @@ async function dragThroughSave(
     canvas.addEventListener("pointerup", () => {
       log.released = true;
     });
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Escape") return;
+        // After Esc's own handling, and well before the release.
+        window.setTimeout(() => {
+          log.releasedBeforeCount = log.released;
+          log.draftsAfterEscape = new window.inklineTest.drafts.DraftStore(
+            app,
+          ).list().length;
+        }, 300);
+      },
+      { capture: true, once: true },
+    );
     const watch = new MutationObserver(() => {
       if (status.textContent !== "Saved" || log.released) return;
       watch.disconnect();
@@ -287,8 +319,9 @@ async function dragThroughSave(
     .pause(3000);
   keys.pause(10).pause(10).pause(10).pause(3000);
   if (end === "escape") {
-    keys.down(Key.Escape).up(Key.Escape);
-    pointer.pause(10).pause(10);
+    // Held a second after Esc, while the page counts the drafts.
+    keys.down(Key.Escape).up(Key.Escape).pause(1000);
+    pointer.pause(10).pause(10).pause(1000);
   } else if (end === "return") {
     pointer.move({ ...at(from), duration: 20 });
     keys.pause(10);
@@ -300,11 +333,15 @@ async function dragThroughSave(
   await letGo();
   return browser.execute(() => {
     const log: unknown = Reflect.get(window, "inklineDragThroughSave");
-    const y: unknown =
-      typeof log === "object" && log !== null
-        ? Reflect.get(log, "draftY")
-        : null;
-    return typeof y === "number" ? y : null;
+    const read = (key: string): unknown =>
+      typeof log === "object" && log !== null ? Reflect.get(log, key) : null;
+    const y = read("draftY");
+    const count = read("draftsAfterEscape");
+    return {
+      draftY: typeof y === "number" ? y : null,
+      draftsAfterEscape: typeof count === "number" ? count : null,
+      releasedBeforeCount: read("releasedBeforeCount") === true,
+    };
   });
 }
 
@@ -586,9 +623,14 @@ describe("Dragging the drawing with Move while a save ends", function () {
       await hold("write", "001.ink.png");
       await browser.keys(["Control", "s"]);
       // The end of the save kept the drawing where the drag showed it.
-      const kept = await dragThroughSave([0.5, 0.4], [0.5, 0.7], end);
-      expect(kept).not.toBeNull();
-      expect(kept).toBeGreaterThan(y);
+      const read = await dragThroughSave([0.5, 0.4], [0.5, 0.7], end);
+      expect(read.draftY).not.toBeNull();
+      expect(read.draftY).toBeGreaterThan(y);
+      if (end === "escape") {
+        // Esc itself, with the pointer still down, forgot the draft.
+        expect(read.releasedBeforeCount).toBe(false);
+        expect(read.draftsAfterEscape).toBe(0);
+      }
       // The drag ended where it started, so the drawing is as saved, and its
       // draft goes.
       await browser.waitUntil(async () => (await storedDrafts()).length === 0, {
