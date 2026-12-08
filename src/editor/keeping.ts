@@ -1118,6 +1118,7 @@ export class Keeping {
       // A large file takes a moment. Reload was the answer about the drawing as
       // it stood then, and says nothing of what was added to it since.
       this.#session.drawing ||
+      this.#session.dragging ||
       this.#session.document !== drawn ||
       JSON.stringify(this.#host.text()?.typed()) !== typed
     ) {
@@ -1312,16 +1313,17 @@ export class Keeping {
 
   /**
    * Saves the drawing as it is now, with a stroke still being drawn ended
-   * first. Only one save runs at a time; strokes drawn meanwhile stay
-   * unsaved. After a save, the session moves into the saved file's
-   * coordinates. A failed save says why and keeps the editor open. Returns
-   * whether the drawing was saved. `resume` saves again, if a change to the
-   * file stops this one and the answer is to go on.
+   * first, and the drawing being dragged left where it shows. Only one save
+   * runs at a time; strokes drawn meanwhile stay unsaved. After a save, the
+   * session moves into the saved file's coordinates. A failed save says why
+   * and keeps the editor open. Returns whether the drawing was saved.
+   * `resume` saves again, if a change to the file stops this one and the
+   * answer is to go on.
    */
   #save(resume: () => void = () => void this.#save()): Promise<boolean> {
     if (this.#saving !== undefined) return this.#saving;
     if (this.#retired) return Promise.resolve(false);
-    if (this.#session.drawing) {
+    if (this.#session.drawing || this.#session.dragging) {
       this.#session.end();
       this.#changed();
     }

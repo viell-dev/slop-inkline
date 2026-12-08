@@ -105,6 +105,53 @@ export function snapToGrid(
   };
 }
 
+/** How far Move's drag moves the drawing: across in pixels, down in units. */
+export interface DragOffset {
+  readonly dxPixels: number;
+  readonly dyUnits: number;
+}
+
+/**
+ * How far Move's drag moves the drawing when the pointer has moved `dx` and
+ * `dy` document pixels from where it was pressed: to the nearest whole pixel
+ * each way, or with `cell`, the grid's spacing, by the nearest whole number
+ * of cells, as Shift with Up and Down moves it. Whole pixels across keep a
+ * save's pixels and record what they were, as a save crops on whole pixels,
+ * and they keep a base layer on its pixels both ways. A cell down is as many
+ * units as Up and Down move it, and a cell across the nearest whole pixel.
+ */
+export function dragOffset(dx: number, dy: number, cell?: number): DragOffset {
+  // Adding 0 makes the -0 that rounding a small negative number gives 0.
+  if (cell === undefined) {
+    return {
+      dxPixels: Math.round(dx) + 0,
+      dyUnits: toUnits(Math.round(dy)) + 0,
+    };
+  }
+  const across = Math.round(dx / cell);
+  const down = Math.round(dy / cell);
+  return {
+    dxPixels: Math.round(across * cell) + 0,
+    dyUnits: down * toUnits(cell) + 0,
+  };
+}
+
+/**
+ * The whole drawing being dragged with Move: the document and the grid's
+ * columns as the press took hold of them, where the pointer was pressed and
+ * last was, in document pixels, how far that moves the drawing, and the
+ * document moved so far, which the session shows as its own until the drag
+ * ends.
+ */
+interface DrawingDrag {
+  from: InkDocument;
+  gridOrigin: number;
+  start: InputPoint;
+  at: InputPoint;
+  offset: DragOffset;
+  moved: InkDocument;
+}
+
 /** The way a stroke runs out through one of its ends, in units. */
 interface EndRun {
   readonly dx: number;
@@ -542,6 +589,8 @@ export class DrawingSession {
    * until anything else happens to the history or the saved drawing.
    */
   #moved: InkDocument | undefined;
+  /** The whole drawing being dragged with Move ({@link startDrag}). */
+  #drag: DrawingDrag | undefined;
   /** The last guess at a document's grid, for {@link gridOrigin}. */
   #guessed:
     | {
@@ -598,8 +647,14 @@ export class DrawingSession {
    * the drawing when a save moves that, and with a restored one.
    */
   get gridOrigin(): number {
-    const { document, gridOrigin } = this.#history.present;
     const period = this.#period;
+    // The columns go with the drawing as it is dragged across, as they do
+    // when a save moves it: nothing across the drawing area holds them.
+    const drag = this.#drag;
+    if (drag !== undefined) {
+      return withinSpacing(drag.gridOrigin + drag.offset.dxPixels, period);
+    }
+    const { document, gridOrigin } = this.#history.present;
     if (gridOrigin !== undefined) return withinSpacing(gridOrigin, period);
     const { grid } = this;
     const guessed = this.#guessed;
@@ -626,8 +681,9 @@ export class DrawingSession {
     return this.#shift ? this.#snapped(point) : point;
   }
 
+  /** The drawing: as Move's drag has moved it so far, while it is dragged. */
   get document(): InkDocument {
-    return this.#history.present.document;
+    return this.#drag?.moved ?? this.#history.present.document;
   }
 
   /** The document as last saved, or as opened. */
@@ -649,24 +705,31 @@ export class DrawingSession {
   get canUndo(): boolean {
     return (
       this.#active === undefined &&
+      this.#drag === undefined &&
       (this.#dropped !== undefined || this.#history.canUndo)
     );
   }
 
   get canRedo(): boolean {
-    return this.#active === undefined && this.#history.canRedo;
+    return (
+      this.#active === undefined &&
+      this.#drag === undefined &&
+      this.#history.canRedo
+    );
   }
 
   /** Whether the document differs from the last saved one. */
   get dirty(): boolean {
-    return (
-      this.#history.present.document !== this.#saved ||
-      this.#active !== undefined
-    );
+    return this.document !== this.#saved || this.#active !== undefined;
   }
 
   get drawing(): boolean {
     return this.#active !== undefined;
+  }
+
+  /** Whether Move is dragging the whole drawing ({@link startDrag}). */
+  get dragging(): boolean {
+    return this.#drag !== undefined;
   }
 
   /**
@@ -1232,8 +1295,15 @@ export class DrawingSession {
    * pointer moved counts as its last move, and Shift is as the editor last
    * knew it, from the pointer and the keys, whatever the release says, so
    * that a key it missed can change nothing it showed.
+   *
+   * The drawing being dragged with Move stays where it shows, as
+   * {@link endDrag} leaves it, as when a save ends what the pointer is doing.
    */
   end(release?: InputPoint, shift?: boolean): void {
+    if (this.#drag !== undefined) {
+      this.endDrag();
+      return;
+    }
     const placed = this.#active;
     if (placed?.polygon === true) {
       const now = shift ?? false;
@@ -1449,12 +1519,14 @@ export class DrawingSession {
 
   /**
    * Takes Shift as pressed or let go, with the pointer still, as a key event
-   * says, for how an eraser's stroke being drawn would end. Returns whether
-   * that can change what it shows.
+   * says, for how an eraser's stroke being drawn would end, and for whether
+   * Move's drag goes by grid cells. Returns whether that can change what it
+   * shows.
    */
   holdShift(down: boolean): boolean {
     const changed = down !== this.#shiftNow;
     this.#shiftNow = down;
+    if (this.#drag !== undefined) return this.#placeDrag(this.#drag);
     return changed && this.#active?.sweep === true;
   }
 
@@ -1467,7 +1539,7 @@ export class DrawingSession {
    */
   undo(): boolean {
     this.#moved = undefined;
-    if (this.#active !== undefined) return false;
+    if (this.#active !== undefined || this.#drag !== undefined) return false;
     const dropped = this.#dropped;
     if (dropped === undefined) return this.#history.undo();
     this.#dropped = undefined;
@@ -1482,7 +1554,7 @@ export class DrawingSession {
 
   redo(): boolean {
     this.#moved = undefined;
-    if (this.#active !== undefined) return false;
+    if (this.#active !== undefined || this.#drag !== undefined) return false;
     const redone = this.#history.redo();
     if (redone) this.#dropped = undefined;
     return redone;
@@ -1494,10 +1566,10 @@ export class DrawingSession {
    * {@link drop} does, for one {@link undo} to bring back with the drawing.
    * A shape that drop dropped before is forgotten as the drawing changes, and
    * kept with nothing to remove, as nothing changes then. A stroke being
-   * dragged keeps everything.
+   * dragged keeps everything, and so does the drawing being dragged.
    */
   clear(): void {
-    if (this.drawing && !this.placing) return;
+    if ((this.drawing && !this.placing) || this.dragging) return;
     const placed = this.drop() ? this.#dropped : undefined;
     const { strokes, base } = this.document;
     if (strokes.length === 0 && base === undefined) return;
@@ -1508,13 +1580,14 @@ export class DrawingSession {
   /**
    * Moves the whole drawing up or down by `dyUnits`, as one undoable step
    * with the moves just before it, so that one undo takes back a key held
-   * down. Returns whether there was a drawing to move: a stroke being drawn
-   * keeps everything.
+   * down. Returns whether there was a drawing to move: a stroke being drawn,
+   * or the drawing being dragged, keeps everything.
    */
   moveDrawing(dyUnits: number): boolean {
     const { document } = this;
     if (
       this.#active !== undefined ||
+      this.#drag !== undefined ||
       (document.strokes.length === 0 && document.base === undefined)
     ) {
       return false;
@@ -1526,6 +1599,100 @@ export class DrawingSession {
     this.#moved = moved;
     this.#dropped = undefined;
     return true;
+  }
+
+  /**
+   * Takes hold of the whole drawing to drag it with Move, from `at`, where
+   * the pointer is pressed, with Shift down as `shift` says. Until
+   * {@link endDrag} or {@link cancelDrag}, the drawing is shown where
+   * {@link dragTo} takes it, and nothing else changes it: what would, waits,
+   * as for a stroke being drawn, and what ends a stroke first, as a save
+   * does, ends the drag ({@link end}). Returns whether there was a drawing
+   * to take: not while a stroke is being drawn or a shape placed.
+   */
+  startDrag(at: InputPoint, shift = false): boolean {
+    const { document } = this;
+    if (
+      this.#active !== undefined ||
+      this.#drag !== undefined ||
+      (document.strokes.length === 0 && document.base === undefined)
+    ) {
+      return false;
+    }
+    this.#shiftNow = shift;
+    this.#drag = {
+      from: document,
+      gridOrigin: this.gridOrigin,
+      start: at,
+      at,
+      offset: { dxPixels: 0, dyUnits: 0 },
+      moved: document,
+    };
+    return true;
+  }
+
+  /**
+   * Moves the drawing being dragged as far as the pointer, now at `to`, has
+   * moved from where it was pressed, as {@link dragOffset} says, by grid
+   * cells while `shift` says Shift is down. Returns whether the drawing moved.
+   */
+  dragTo(to: InputPoint, shift = false): boolean {
+    const drag = this.#drag;
+    if (drag === undefined) return false;
+    this.#shiftNow = shift;
+    drag.at = to;
+    return this.#placeDrag(drag);
+  }
+
+  /**
+   * Moves the drawing being dragged to where the pointer last was, by cells
+   * while Shift is down now. Returns whether it moved.
+   */
+  #placeDrag(drag: DrawingDrag): boolean {
+    const { dxPixels, dyUnits } = dragOffset(
+      drag.at.x - drag.start.x,
+      drag.at.y - drag.start.y,
+      this.#shiftNow ? this.grid.spacing : undefined,
+    );
+    const { offset } = drag;
+    if (dxPixels === offset.dxPixels && dyUnits === offset.dyUnits) {
+      return false;
+    }
+    drag.offset = { dxPixels, dyUnits };
+    drag.moved =
+      dxPixels === 0 && dyUnits === 0
+        ? drag.from
+        : moveDocument(drag.from, dxPixels, dyUnits);
+    return true;
+  }
+
+  /**
+   * Leaves the drawing being dragged where it is, as one undoable step of its
+   * own, with the grid's columns moved across with it. Returns whether it
+   * moved: a drag that ends where it started changes nothing.
+   */
+  endDrag(): boolean {
+    const drag = this.#drag;
+    if (drag === undefined) return false;
+    this.#drag = undefined;
+    this.#moved = undefined;
+    if (drag.moved === drag.from) return false;
+    this.#dropped = undefined;
+    this.#history.push({
+      document: drag.moved,
+      gridOrigin: drag.gridOrigin + drag.offset.dxPixels,
+    });
+    return true;
+  }
+
+  /**
+   * Puts the drawing being dragged back where the press took hold of it, as
+   * Esc and a cancelled pointer do. Returns whether one was being dragged.
+   */
+  cancelDrag(): boolean {
+    const dragged = this.#drag !== undefined;
+    this.#drag = undefined;
+    return dragged;
   }
 
   /**
@@ -1542,7 +1709,7 @@ export class DrawingSession {
       this.grid,
     ),
   ): void {
-    if (this.#active !== undefined) return;
+    if (this.#active !== undefined || this.#drag !== undefined) return;
     this.#moved = undefined;
     this.#dropped = undefined;
     this.#history.push({ document, gridOrigin });
@@ -1569,6 +1736,19 @@ export class DrawingSession {
         (gridOrigin ?? gridOriginOf(document, 0, period, grid)) + dxPixels,
     }));
     this.#saved = move(this.#saved);
+    // A drag that started during the save goes on from where it is now.
+    const drag = this.#drag;
+    if (drag !== undefined) {
+      const along = (point: InputPoint): InputPoint => ({
+        ...point,
+        x: point.x + dxPixels,
+      });
+      drag.from = move(drag.from);
+      drag.moved = move(drag.moved);
+      drag.gridOrigin += dxPixels;
+      drag.start = along(drag.start);
+      drag.at = along(drag.at);
+    }
     // A shape that Esc or Clear dropped comes back where it was over the
     // drawing.
     for (const active of [this.#active, this.#dropped?.active]) {

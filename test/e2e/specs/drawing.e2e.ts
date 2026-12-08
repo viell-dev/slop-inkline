@@ -162,6 +162,7 @@ describe("The editor", function () {
           ended: () => false,
           overflow: () => 0,
           draws: () => true,
+          dragsDrawing: () => false,
           around: () => ({ above: [], below: [] }),
           convertBarShown: () => undefined,
           watchCss: () => () => undefined,
