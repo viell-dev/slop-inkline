@@ -1063,6 +1063,27 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 }
 
 /*
+ * Below that size, where the first line would leave the name less than 6em
+ * (nameAtLeast in view.ts), every card keeps the name and folder beside the
+ * symbol and puts Uses and Details side by side in a row of their own under
+ * both (#620). Where even 6em of name has no room beside the symbol, the name
+ * and folder go under it, as beside a very wide symbol.
+ */
+.inkline-library-narrow .inkline-library-body {
+  display: contents;
+}
+
+.inkline-library-narrow .inkline-library-text {
+  flex: 1 1 6em;
+}
+
+.inkline-library-narrow .inkline-library-actions {
+  flex: 1 1 100%;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+/*
  * Narrower than Obsidian's own padding, to leave the name room, each with an
  * icon before its word.
  */

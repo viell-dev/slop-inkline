@@ -359,7 +359,11 @@ A symbol in the vault's top folder says _Top folder_, in italics. Hold the
 pointer over the symbol for its whole name and folder; **Details** also shows
 the whole name. **Uses** and **Details** stand one over the other at the card's
 end. At Ink size 200%, they go under the folder, side by side, so that the name
-and folder have the card's width beside the larger symbol.
+and folder have the card's width beside the larger symbol. Below that, in a
+sidebar too narrow for the name to keep room for about a dozen letters beside
+them, they go to a row of their own under the symbol and the name, side by side,
+and the name and folder stay beside the symbol. Only in a pane narrower still,
+or beside a very wide symbol, do the name and folder go under the symbol.
 
 The filters stay at the top of the sidebar while the cards scroll under them.
 
