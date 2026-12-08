@@ -1682,7 +1682,7 @@ describe("making a symbol's file", () => {
       );
     };
     await expect(make(writesOf(vault))).rejects.toThrow(
-      `EACCES: permission denied, as the symbol was put at ${at}`,
+      `EACCES: permission denied, as the ink was put at ${at}`,
     );
   });
 
@@ -1732,7 +1732,7 @@ describe("takenReason", () => {
       "a file came to a.ink.png that Obsidian has not listed yet, and was left as it is; save again in a moment",
     );
     expect(await takenReason(vault, "b.ink.png")).toBe(
-      "a file came to b.ink.png as the symbol was saved, and has gone again; save again",
+      "a file came to b.ink.png as the ink was saved, and has gone again; save again",
     );
   });
 
@@ -1740,7 +1740,7 @@ describe("takenReason", () => {
     const vault = new FakeVault();
     vault.put("Signs/A.ink.png");
     expect(await takenReason(vault, "Signs/a.ink.png")).toBe(
-      "Signs has A.ink.png, whose name differs from a.ink.png only in letter case, which this computer reads as the same name; rename or move A.ink.png to save the symbol there",
+      "Signs has A.ink.png, whose name differs from a.ink.png only in letter case, which this computer reads as the same name; rename or move A.ink.png to save the ink there",
     );
     // A disk that tells letter case apart can have both.
     vault.adapter.putUnlisted("Signs/a.ink.png", pinned);

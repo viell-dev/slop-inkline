@@ -1,7 +1,7 @@
 import { browser } from "@wdio/globals";
 
 /**
- * Sets Symbol size to `percent` through Inkline's settings tab, as a person's
+ * Sets Ink size to `percent` through Inkline's settings tab, as a person's
  * choice there does (`setControlValue`), and checks that the tab took it.
  */
 export async function setSymbolScale(percent: number): Promise<void> {
@@ -32,7 +32,7 @@ export async function setSymbolScale(percent: number): Promise<void> {
     await tab.setControlValue("symbolScale", value);
     if (tab.getControlValue("symbolScale") !== value) {
       throw new Error(
-        `the settings tab did not take ${String(value)} for Symbol size`,
+        `the settings tab did not take ${String(value)} for Ink size`,
       );
     }
   }, percent);

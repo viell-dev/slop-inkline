@@ -134,9 +134,9 @@ describe("Inkline settings", function () {
     expect(await settingItem("Insert trigger").$("input").getValue()).toBe(
       ";;",
     );
-    expect(await settingItem("Symbol folder").$("input").getValue()).toBe("");
+    expect(await settingItem("Ink folder").$("input").getValue()).toBe("");
     expect(await settingItem("Brush size").$(dropdown).getValue()).toBe("1");
-    expect(await settingItem("Symbol size").$("input").getValue()).toBe("100");
+    expect(await settingItem("Ink size").$("input").getValue()).toBe("100");
     expect(await settingItem("Grid size").$("input").getValue()).toBe("5");
     expect(await settingItem("Editor buttons").$(dropdown).getValue()).toBe(
       "icons",
@@ -144,7 +144,7 @@ describe("Inkline settings", function () {
     // Pen pressure was removed with pen-device support (#101).
     expect(await settingItem("Pen pressure").isExisting()).toBe(false);
     for (const name of [
-      "Text colour",
+      "Text color",
       "Show in a new editor",
       "Ascender line",
       "Cap height line",
@@ -206,9 +206,9 @@ describe("Inkline settings", function () {
 
   it("stores a symbol folder, refusing one that leaves the vault", async function () {
     await openSettings();
-    await settingItem("Symbol folder").$("input").setValue("/Signs/Script/");
+    await settingItem("Ink folder").$("input").setValue("/Signs/Script/");
     await waitForStored({ symbolFolder: "Signs/Script" });
-    await settingItem("Symbol folder").$("input").setValue("../Signs");
+    await settingItem("Ink folder").$("input").setValue("../Signs");
     // A change stored after it shows that the refused folder stored nothing.
     await settingItem("Brush size").$(dropdown).selectByAttribute("value", "2");
     await waitForStored({ brushSize: 2, symbolFolder: "Signs/Script" });
@@ -311,11 +311,11 @@ describe("Inkline settings", function () {
     const before = await sizes();
     expect(before).toHaveLength(2);
     await openSettings();
-    await settingItem("Symbol size").$("input").click();
+    await settingItem("Ink size").$("input").click();
     await browser.keys(["Home"]);
     // Native slider keys: 50%, then ten 5% steps to 100%, then ten to 150%.
     for (let step = 0; step < 20; step++) await browser.keys(["ArrowRight"]);
-    await clickSettingToggle("Text colour");
+    await clickSettingToggle("Text color");
     await waitForStored({ symbolScale: 150, textColor: false });
     await closeSettings();
     const after = await sizes();
@@ -373,9 +373,9 @@ describe("Inkline settings", function () {
   it("applies display settings to new and existing popout windows", async function () {
     await createSymbol("gate.ink.png");
     await openSettings();
-    await settingItem("Symbol size").$("input").click();
+    await settingItem("Ink size").$("input").click();
     await browser.keys(["End"]);
-    await clickSettingToggle("Text colour");
+    await clickSettingToggle("Text color");
     await waitForStored({
       symbolScale: symbolScaleRange.max,
       textColor: false,
@@ -413,9 +413,9 @@ describe("Inkline settings", function () {
       mask: "none",
     });
     await openSettings();
-    await settingItem("Symbol size").$("input").click();
+    await settingItem("Ink size").$("input").click();
     await browser.keys(["Home"]);
-    await clickSettingToggle("Text colour");
+    await clickSettingToggle("Text color");
     await waitForStored({ symbolScale: 50, textColor: true });
     await closeSettings();
     const changed = await popoutState();
@@ -467,7 +467,7 @@ describe("Inkline settings", function () {
     });
     try {
       await clickSettingToggle("Show in a new editor");
-      await clickSettingToggle("Text colour");
+      await clickSettingToggle("Text color");
       await browser.executeObsidian(({ plugins }) => {
         const release: unknown = Reflect.get(
           plugins.inkline,
@@ -531,7 +531,7 @@ describe("Inkline settings", function () {
         Reflect.deleteProperty(plugin, "inklineOriginalSaveData");
       });
     }
-    await clickSettingToggle("Text colour");
+    await clickSettingToggle("Text color");
     await waitForStored({ guides: false, textColor: false });
     await closeSettings();
   });
@@ -549,12 +549,12 @@ describe("Inkline settings", function () {
     expect(await settingItem("Insert trigger").$("input").getValue()).toBe(
       ";;",
     );
-    expect(await settingItem("Symbol folder").$("input").getValue()).toBe("");
-    expect(await settingItem("Symbol size").$("input").getValue()).toBe("100");
+    expect(await settingItem("Ink folder").$("input").getValue()).toBe("");
+    expect(await settingItem("Ink size").$("input").getValue()).toBe("100");
     await closeSettings();
   });
 
-  it("sets Symbol size to 400% and shows a note, the lists, and the library at that size", async function () {
+  it("sets Ink size to 400% and shows a note, the lists, and the library at that size", async function () {
     await createSymbol("dot.ink.png", [400]);
     await createSymbol("Glyphs/wide.ink.png", [400, 3000]);
     await browser.executeObsidian(async ({ app }) => {
@@ -619,7 +619,7 @@ describe("Inkline settings", function () {
       expect(explicitBefore?.width).toBeCloseTo(24, 0);
 
       await openSettings();
-      const slider = settingItem("Symbol size").$("input");
+      const slider = settingItem("Ink size").$("input");
       expect(await slider.getAttribute("min")).toBe(
         String(symbolScaleRange.min),
       );
@@ -733,7 +733,7 @@ describe("Inkline settings", function () {
       await browser.keys(["Escape"]);
       await browser.$(".suggestion-container").waitForExist({ reverse: true });
 
-      // Insert existing symbol.
+      // Insert existing ink.
       await browser.executeObsidianCommand("inkline:insert-existing-symbol");
       await checkList(
         ".prompt .suggestion-item",

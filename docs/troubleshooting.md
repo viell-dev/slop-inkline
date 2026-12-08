@@ -8,13 +8,13 @@ only images from the vault whose file names end in `.ink.png` as characters; any
 other image stays a picture. A symbol file opened in its own tab stays a picture
 too.
 
-**Insert symbol is not in the command palette.** It needs a note open in editing
-view, Live Preview or source mode, where there is a cursor to insert at; Reading
-view has none.
+**Create and insert ink is not in the command palette.** It needs a note open in
+editing view, Live Preview or source mode, where there is a cursor to insert at;
+Reading view has none.
 
-**Edit symbol is not offered.** The command needs the cursor on a symbol's
-embed, outside code and front matter. A right-click on the symbol itself offers
-it, as [Edit a symbol](./notes.md#edit-a-symbol) lists.
+**Edit ink is not offered.** The command needs the cursor on a symbol's embed,
+outside code and front matter. A right-click on the symbol itself offers it, as
+[Edit a symbol](./notes.md#edit-a-symbol) lists.
 
 **Typing the insert trigger lists nothing.** The list does not open in code or
 front matter, nor when a space follows the trigger straight away. Code is where
@@ -24,12 +24,12 @@ title line into the callout. Nor does it open in a `$$` math block, and in a
 list item, how far a line is indented counts as Reading view counts it, as
 [Insert a symbol you have](./notes.md#insert-a-symbol-you-have) says. With no
 symbols in the vault yet, the trigger shows nothing, and **Inkline: Insert
-existing symbol** says so. Typed with a space, a name matches only symbols whose
+existing ink** says so. Typed with a space, a name matches only symbols whose
 names hold what you typed.
 
 **A table comes apart at the key after a symbol.** In Live Preview, if the text
 of a table cell ended in a space when you inserted a symbol there with
-**Inkline: Insert existing symbol** or from the editor, the next key garbles the
+**Inkline: Insert existing ink** or from the editor, the next key garbles the
 table. It is Obsidian's. Undo at once, then leave the note and come back before
 you type in the table again, as [Known limits](./limits.md#in-general) says.
 
@@ -38,7 +38,7 @@ version of the file format than this Inkline reads. Update Inkline, as
 [Install](./install.md#update) describes; this version will not edit the symbol,
 so that it never loses what the newer one stored.
 
-**"This symbol has unsaved changes from a newer version of Inkline …"** A newer
+**"This ink has unsaved changes from a newer version of Inkline …"** A newer
 version of Inkline kept a draft of the symbol, which this version cannot read,
 as after you went back to this version from that one. The draft stays as it was:
 update Inkline to get it back, as
@@ -47,10 +47,10 @@ update Inkline to get it back, as
 **"… Unsaved changes to it are kept as a draft. To get them back, …"** The
 symbol did not open, as its file is not a valid PNG or its strokes cannot be
 read, and the editor had kept a draft of it, as when a crash cut short a save.
-Opening such a symbol asks **Open the unsaved drawing as a new symbol?** in
-place of this notice. The notice comes only if another window opened while the
-symbol was read, so that the question does not take the keys from it, and then
-says to run **Inkline: Recover drafts**, which lists the draft.
+Opening such a symbol asks **Open the unsaved drawing as a new ink?** in place
+of this notice. The notice comes only if another window opened while the symbol
+was read, so that the question does not take the keys from it, and then says to
+run **Inkline: Recover drafts**, which lists the draft.
 [Drafts whose symbol is gone or does not open](./recovery.md#drafts-whose-symbol-is-gone-or-does-not-open)
 says how to get the draft back.
 
@@ -79,7 +79,7 @@ Nothing is wrong with it, and it looks as it did;
 [Pictures without strokes](./recovery.md#pictures-without-strokes) says what you
 can do with it.
 
-**"Could not save the symbol: …"** The reason follows the colon, such as a name
+**"Could not save the ink: …"** The reason follows the colon, such as a name
 refused or a file that could not be written. The editor stays open with the
 drawing, which is also kept as a draft: fix what the notice says, and save
 again.
@@ -107,7 +107,7 @@ turned off, even one waiting for Obsidian to finish another rename, says "…
 could not be renamed to …: Inkline was disabled" the same way, at once, and
 renames nothing.
 
-**"The readings and translations are saved, but the symbol was not renamed:" in
+**"The readings and translations are saved, but the ink was not renamed:" in
 Details.** The reason follows on the next line. The library wrote the readings
 and translations you typed, and then could not rename the symbol, for that
 reason. The name you typed stays on the card: deal with the reason, and **Save**
@@ -133,10 +133,10 @@ there, then save again or close without saving.
 **"… is saved, but was not inserted, as the note it was for, …, was deleted."**
 The note you started the symbol in was deleted while you drew, as by sync or on
 another device. The symbol is saved in its file: insert it where you want it
-with **Inkline: Insert existing symbol** or the
+with **Inkline: Insert existing ink** or the
 [insert trigger](./notes.md#insert-a-symbol-you-have).
 
-**"No next symbol was started, as the note it was for, …, was deleted."** You
+**"No next ink was started, as the note it was for, …, was deleted."** You
 pressed **Next** after the note you were drawing symbols into was deleted, as by
 sync or on another device. The symbol you were on is saved; there is no note for
 the next one to go into.
@@ -147,15 +147,14 @@ try again. When the reason is that a note could not be saved first, Obsidian
 says why too. Nothing was renamed, and the note keeps its text in its editor:
 deal with what stopped the save, and save the symbol again.
 
-**"Check the symbol's embed in …: it may still have the old name."** The symbol
-was renamed, but the note's editor had not taken the new name five seconds
-later, as on a very slow disk. Inkline leaves the note's text alone. Look at the
-embed in that note, and if it still has the old name, change it by hand.
+**"Check the ink's embed in …: it may still have the old name."** The symbol was
+renamed, but the note's editor had not taken the new name five seconds later, as
+on a very slow disk. Inkline leaves the note's text alone. Look at the embed in
+that note, and if it still has the old name, change it by hand.
 
-**"The note changed where the symbol was going, so it was added at the end of
-…"** The text around the place where you started the symbol changed too much to
-be found again. The symbol is at the end of that note; move its embed where it
-belongs.
+**"The note changed where the ink was going, so it was added at the end of …"**
+The text around the place where you started the ink changed too much to be found
+again. The symbol is at the end of that note; move its embed where it belongs.
 
 **"Inkline could not keep a draft of the latest changes …"** The vault's local
 storage refused the draft, as when it is full: save the symbol to keep the

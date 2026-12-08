@@ -189,24 +189,24 @@ describe("Draft recovery", function () {
     await restart();
     await tryToEdit("Signs/square.ink.png");
     await browser.waitUntil(
-      async () => (await topButton("Open as new symbol")) !== undefined,
+      async () => (await topButton("Open as new ink")) !== undefined,
       { timeoutMsg: "no question about the draft" },
     );
     await saveScreenshot("draft-recovery-question-unopened");
     const question = await topText();
-    expect(question).toContain("Open the unsaved drawing as a new symbol?");
+    expect(question).toContain("Open the unsaved drawing as a new ink?");
     expect(question).toMatch(
       /square\.ink\.png does not open: \S.*\S\. Inkline/,
     );
     expect(question).toContain(
-      "They can open in a new symbol, saved in Signs, and square.ink.png stays as it is.",
+      "They can open as a new ink, saved in Signs, and square.ink.png stays as it is.",
     );
     expect(question).toContain(
       "Its base layer was in that file, so only its strokes would come back.",
     );
-    await clickTop("Open as new symbol");
+    await clickTop("Open as new ink");
     await waitForEditor();
-    await waitForStatus("Opened the unsaved drawing as a new symbol");
+    await waitForStatus("Opened the unsaved drawing as a new ink");
     // Its folder has a symbol of the file's name, so the field starts empty,
     // for the next number there.
     expect((await nameField()).value).toBe("");
@@ -249,7 +249,7 @@ describe("Draft recovery", function () {
     });
     await restart();
     await tryToEdit("gate.ink.png");
-    await clickTop("Open as new symbol");
+    await clickTop("Open as new ink");
     await waitForEditor();
   }
 
@@ -294,7 +294,7 @@ describe("Draft recovery", function () {
     });
     await browser.keys(["Control", "s"]);
     await waitForStatus(
-      "Not saved: the vault's top folder already has a symbol named tower",
+      "Not saved: the vault's top folder already has an ink named tower",
     );
     expect(await symbolFiles()).toEqual(["gate.ink.png", "tower.ink.png"]);
     // Kept for gate.ink.png, as before the save, not for tower.ink.png.
@@ -409,7 +409,7 @@ describe("Draft recovery", function () {
     });
     await browser.keys(["Control", "s"]);
     await waitForStatus(
-      "Not saved: the vault's top folder already has a symbol named tower",
+      "Not saved: the vault's top folder already has an ink named tower",
     );
     expect(await draftKeptFor()).toEqual({
       kind: "file",
@@ -511,7 +511,7 @@ describe("Draft recovery", function () {
     // The save goes on, finds the path taken, and is refused.
     await letGo();
     await waitForNotice(
-      "Could not save the symbol: the vault's top folder already has a symbol named tower",
+      "Could not save the ink: the vault's top folder already has an ink named tower",
     );
     await browser.pause(500);
     expect(await draftKeptFor()).toEqual({
@@ -521,7 +521,7 @@ describe("Draft recovery", function () {
     expect(await bytesOfFile("tower.ink.png")).toEqual(tower);
     // It opens again as a new symbol, and another name saves it.
     await tryToEdit("gate.ink.png");
-    await clickTop("Open as new symbol");
+    await clickTop("Open as new ink");
     await waitForEditor();
     await nameSymbol("door");
     await browser.keys(["Control", "Enter"]);
@@ -590,12 +590,12 @@ describe("Draft recovery", function () {
     await saveScreenshot("draft-recovery-list");
     expect(rows).toHaveLength(1);
     expect(rows[0]?.text).toMatch(
-      /^towerRunesKept .+\. Its file was deleted or moved: opens its unsaved changes as a new symbol\.$/,
+      /^towerRunesKept .+\. Its file was deleted or moved: opens its unsaved changes as a new ink\.$/,
     );
     // A picture of the two strokes, as the first save would draw them, as
     // tall as a note's line of Obsidian's default 16-pixel text and as wide
     // as the drawing at that height, as every list shows a symbol, and no
-    // taller than a row needs at the largest Symbol size on a screen of up to
+    // taller than a row needs at the largest Ink size on a screen of up to
     // three device pixels to each (capped at a symbol's own 192-pixel height),
     // nor more than four times as wide.
     const { largest, nativeHeight } = await browser.execute(() => ({
@@ -614,7 +614,7 @@ describe("Draft recovery", function () {
     ).toBeLessThan(1);
     await browser.keys(["Enter"]);
     await browser.waitUntil(
-      async () => (await topButton("Open as new symbol")) !== undefined,
+      async () => (await topButton("Open as new ink")) !== undefined,
       { timeoutMsg: "no question about the draft" },
     );
     await saveScreenshot("draft-recovery-question-gone");
@@ -622,10 +622,8 @@ describe("Draft recovery", function () {
     expect(question).toContain(
       "tower.ink.png is no longer in the vault, but Inkline kept unsaved changes to it from",
     );
-    expect(question).toContain(
-      "They can open in a new symbol, saved in Runes.",
-    );
-    await clickTop("Open as new symbol");
+    expect(question).toContain("They can open as a new ink, saved in Runes.");
+    await clickTop("Open as new ink");
     await waitForEditor();
     expect((await nameField()).value).toBe("tower");
     await saveScreenshot("draft-recovery-editor");
@@ -676,7 +674,7 @@ describe("Draft recovery", function () {
     const rows = await listedRows();
     await saveScreenshot("draft-recovery-list-opens");
     const opens =
-      /^towerRunesKept .+\. Opens the symbol, to restore its unsaved changes\.$/;
+      /^towerRunesKept .+\. Opens the ink to restore its unsaved changes\.$/;
     expect(rows).toHaveLength(2);
     expect(rows[0]?.text).toMatch(opens);
     expect(rows[1]?.text).toMatch(opens);
@@ -702,7 +700,7 @@ describe("Draft recovery", function () {
     await draftThenStop("gate.ink.png");
     await restart();
     await browser.executeObsidianCommand("inkline:recover-drafts");
-    expect((await listedRows())[0]?.text).toMatch(/Opens the symbol/);
+    expect((await listedRows())[0]?.text).toMatch(/Opens the ink/);
     await browser.executeObsidian(async ({ app }) => {
       const file = app.vault.getFileByPath("gate.ink.png");
       if (file === null) throw new Error("no gate.ink.png");
@@ -710,7 +708,7 @@ describe("Draft recovery", function () {
     });
     await browser.keys(["Enter"]);
     await browser.waitUntil(
-      async () => (await topButton("Open as new symbol")) !== undefined,
+      async () => (await topButton("Open as new ink")) !== undefined,
       { timeoutMsg: "no question about the draft" },
     );
     expect(await topText()).toContain("gate.ink.png is no longer in the vault");
@@ -778,7 +776,7 @@ describe("Draft recovery", function () {
     const rows = await listedRows();
     expect(rows).toHaveLength(1);
     expect(rows[0]?.text).toMatch(
-      /^gateTop folderKept .+\. Its file does not open: not a PNG file\. Opens its unsaved changes as a new symbol\.$/,
+      /^gateTop folderKept .+\. Its file does not open: not a PNG file\. Opens its unsaved changes as a new ink\.$/,
     );
     await browser.keys(["Enter"]);
     await clickTop("Discard");
@@ -830,11 +828,11 @@ describe("Draft recovery", function () {
   async function openListed(): Promise<string> {
     await browser.keys(["Enter"]);
     await browser.waitUntil(
-      async () => (await topButton("Open as new symbol")) !== undefined,
+      async () => (await topButton("Open as new ink")) !== undefined,
       { timeoutMsg: "no question about the draft" },
     );
     const question = await topText();
-    await clickTop("Open as new symbol");
+    await clickTop("Open as new ink");
     await waitForEditor();
     return question;
   }
@@ -858,15 +856,15 @@ describe("Draft recovery", function () {
     await saveScreenshot("draft-recovery-list-new");
     expect(rows).toHaveLength(1);
     expect(rows[0]?.text).toMatch(
-      /^New symbolStarted in Doomed\.mdKept .+\. Its note was deleted or moved: opens the unsaved drawing as a new symbol, inserted in no note\.$/,
+      /^New inkStarted in Doomed\.mdKept .+\. Its note was deleted or moved: opens the unsaved drawing as a new ink, inserted in no note\.$/,
     );
     expect(rows[0]?.picture).toBeGreaterThan(0);
     const question = await openListed();
     expect(question).toContain(
-      "Doomed, the note a new symbol was started in, is no longer in the vault, but Inkline kept the symbol's unsaved drawing from",
+      "Doomed, the note a new ink was started in, is no longer in the vault, but Inkline kept its unsaved drawing from",
     );
     expect(question).toContain(
-      "It can open in a new symbol, saved where new symbols go, and inserted in no note. Once it is saved, run Inkline: Insert existing symbol with the cursor where you want it.",
+      "It can open as a new ink, saved where new inks go, and inserted in no note. Once it is saved, run Inkline: Insert existing ink with the cursor where you want it.",
     );
     expect((await nameField()).value).toBe("");
     await browser.keys(["Control", "Enter"]);
@@ -898,25 +896,25 @@ describe("Draft recovery", function () {
     await saveScreenshot("draft-recovery-list-new-in-note");
     expect(rows).toHaveLength(1);
     expect(rows[0]?.text).toMatch(
-      /^New symbolStarted in Kept\.mdKept .+\. Opens the unsaved drawing as a new symbol, inserted in no note\.$/,
+      /^New inkStarted in Kept\.mdKept .+\. Opens the unsaved drawing as a new ink, inserted in no note\.$/,
     );
     expect(rows[0]?.picture).toBeGreaterThan(0);
     await browser.keys(["Enter"]);
     await browser.waitUntil(
-      async () => (await topButton("Open as new symbol")) !== undefined,
+      async () => (await topButton("Open as new ink")) !== undefined,
       { timeoutMsg: "no question about the draft" },
     );
     await saveScreenshot("draft-recovery-question-new-in-note");
     const question = await topText();
     expect(question).toContain(
-      "Inkline kept the unsaved drawing of a new symbol started in Kept, from",
+      "Inkline kept the unsaved drawing of a new ink started in Kept, from",
     );
     expect(question).toContain(
-      "It can open in a new symbol, saved where new symbols go, and inserted in no note. Once it is saved, run Inkline: Insert existing symbol with the cursor where you want it.",
+      "It can open as a new ink, saved where new inks go, and inserted in no note. Once it is saved, run Inkline: Insert existing ink with the cursor where you want it.",
     );
-    await clickTop("Open as new symbol");
+    await clickTop("Open as new ink");
     await waitForEditor();
-    await waitForStatus("Opened the unsaved drawing as a new symbol");
+    await waitForStatus("Opened the unsaved drawing as a new ink");
     await browser.keys(["Control", "Enter"]);
     await waitClosed();
     // The test vault puts new attachments at its top.
@@ -959,16 +957,16 @@ describe("Draft recovery", function () {
     const rows = await listedRows();
     expect(rows).toHaveLength(1);
     expect(rows[0]?.text).toMatch(
-      /^001Started in Editor\.mdKept .+\. Its note was deleted or moved: opens the unsaved drawing as a new symbol, inserted in no note\.$/,
+      /^001Started in Editor\.mdKept .+\. Its note was deleted or moved: opens the unsaved drawing as a new ink, inserted in no note\.$/,
     );
     const question = await openListed();
     expect(question).toContain(
-      "It can open in a new symbol, saved in the vault's top folder and inserted in no note. Its first save made 001.ink.png: saving writes over that file if nothing changed it since, and otherwise makes another beside it.",
+      "It can open as a new ink, saved in the vault's top folder and inserted in no note. Its first save made 001.ink.png: saving writes over that file if nothing changed it since, and otherwise makes another beside it.",
     );
     expect(await nameField()).toEqual({
       value: "",
       placeholder:
-        "New symbol: name it, or leave it to keep the name 001 if its file is unchanged",
+        "New ink: name it, or leave it to keep the name 001 if its file is unchanged",
     });
     await browser.keys(["Control", "Enter"]);
     await waitClosed();
@@ -996,7 +994,7 @@ describe("Draft recovery", function () {
     // The field cannot know yet that the save will leave the file, so it says
     // what an empty name keeps only on that condition.
     expect((await nameField()).placeholder).toBe(
-      "New symbol: name it, or leave it to keep the name 001 if its file is unchanged",
+      "New ink: name it, or leave it to keep the name 001 if its file is unchanged",
     );
     await browser.keys(["Control", "Enter"]);
     await waitClosed();
@@ -1135,7 +1133,7 @@ describe("Draft recovery", function () {
     );
     await restart();
     await tryToEdit("Signs/square.ink.png");
-    await clickTop("Open as new symbol");
+    await clickTop("Open as new ink");
     await waitForEditor();
     await browser.waitUntil(async () => {
       const drafts = await storedDrafts();
@@ -1288,7 +1286,7 @@ describe("Draft recovery", function () {
     expect(rows[0]?.picture).toBeGreaterThan(0);
     const question = await openListed();
     expect(question).not.toContain("base layer");
-    await waitForStatus("Opened the unsaved drawing as a new symbol");
+    await waitForStatus("Opened the unsaved drawing as a new ink");
     await browser.keys(["Control", "Enter"]);
     await waitClosed();
     expect(await symbolFiles()).toEqual(["001.ink.png", "square.ink.png"]);
@@ -1396,13 +1394,13 @@ describe("Draft recovery", function () {
     // while the person draws and saves in the editor.
     await holdDecoding();
     await browser.keys(["Enter"]);
-    await clickTop("Open as new symbol");
+    await clickTop("Open as new ink");
     await waitForEditor();
     await waitForHeldDecoding();
     // Nothing is claimed until the draft is restored, so an empty name takes
     // the next number, as the field says.
     expect((await nameField()).placeholder).toBe(
-      "New symbol: name it, or leave it for the next number",
+      "New ink: name it, or leave it for the next number",
     );
     await draw([
       [0.6, 0.3],
@@ -1447,7 +1445,7 @@ describe("Draft recovery", function () {
     await browser.waitUntil(
       async () =>
         (await nameField()).placeholder ===
-        "New symbol: name it, or leave it to keep the name gate if its file is unchanged",
+        "New ink: name it, or leave it to keep the name gate if its file is unchanged",
       { timeoutMsg: "the name field did not follow the rename" },
     );
     await browser.keys(["Control", "Enter"]);
@@ -1471,18 +1469,18 @@ describe("Draft recovery", function () {
     await listedRows();
     await browser.keys(["Enter"]);
     await browser.waitUntil(
-      async () => (await topButton("Open as new symbol")) !== undefined,
+      async () => (await topButton("Open as new ink")) !== undefined,
     );
     // The button, kept to be clicked once the question has gone.
     await browser.execute(() => {
       const button = [...document.querySelectorAll("button")].find(
-        (each) => each.textContent === "Open as new symbol",
+        (each) => each.textContent === "Open as new ink",
       );
       Reflect.set(window, "inklineAnswer", button);
     });
     await obsidianPage.disablePlugin("inkline");
     await browser.waitUntil(
-      async () => (await topButton("Open as new symbol")) === undefined,
+      async () => (await topButton("Open as new ink")) === undefined,
       { timeoutMsg: "the question stayed open" },
     );
     await browser.execute(() => {
@@ -1516,7 +1514,7 @@ describe("Draft recovery", function () {
     await waitForNotice(
       "Unsaved changes to it are kept as a draft. To get them back, run Inkline: Recover drafts from the command palette.",
     );
-    expect(await topButton("Open as new symbol")).toBeUndefined();
+    expect(await topButton("Open as new ink")).toBeUndefined();
     await browser.keys(["Escape"]);
     expect(await editorOpen()).toBe(false);
     expect(await draftCount()).toBe(1);

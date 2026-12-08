@@ -237,7 +237,7 @@ function renameNotice(
   failure: unknown,
   names: Names,
 ): string {
-  const reason = reasonOf(failure, "The symbol could not be renamed.");
+  const reason = reasonOf(failure, "The ink could not be renamed.");
   const first = written ? `Saved ${names.was}. ` : "";
   return failure instanceof RenameDisturbed
     ? `${first}Renaming ${names.was} to ${names.typed}: ${reason}`
@@ -300,14 +300,14 @@ export function reportSave(
         : failure.step === "write"
           ? writeNotice(
               renaming,
-              reasonOf(failure.error, "The symbol could not be saved."),
+              reasonOf(failure.error, "The ink could not be saved."),
               names,
             )
           : renameNotice(written, failure.error, names),
     });
   }
   if (failure.step === "write") {
-    const reason = reasonOf(failure.error, "The symbol could not be saved.");
+    const reason = reasonOf(failure.error, "The ink could not be saved.");
     if (!open) {
       return report({
         closes: false,
@@ -341,12 +341,12 @@ export function reportSave(
   const saved =
     failure.error instanceof RenameDisturbed
       ? "The readings and translations are saved."
-      : "The readings and translations are saved, but the symbol was not renamed:";
+      : "The readings and translations are saved, but the ink was not renamed:";
   return report({
     closes: false,
     lines: [
       ...(written ? [saved] : []),
-      reasonOf(failure.error, "The symbol could not be renamed."),
+      reasonOf(failure.error, "The ink could not be renamed."),
     ],
   });
 }

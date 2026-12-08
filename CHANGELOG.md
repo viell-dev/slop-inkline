@@ -11,13 +11,21 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
-- **Symbol size** in the settings now runs from 50% to 400% in steps of 5%, up
-  from 200%, with the same 100% default and stored setting so existing
-  preferences carry over unchanged
+- **Ink size** in the settings now runs from 50% to 400% in steps of 5%, up from
+  200%, with the same 100% default and stored setting so existing preferences
+  carry over unchanged
   ([#574](https://github.com/viell-dev/slop-inkline/issues/574)). Library cards
   still switch to two columns from 200%. A build older than this reads a stored
   value above 200% as the default 100%, and can overwrite it if it saves
   settings.
+- Inkline calls a saved item an **ink** and the character it depicts a
+  **symbol** ([#587](https://github.com/viell-dev/slop-inkline/issues/587)). In
+  the command palette, **Insert symbol** is now **Create and insert ink**,
+  **Insert existing symbol** is **Insert existing ink**, **Edit symbol** is
+  **Edit ink**, and **Show symbol library** is **Show ink library**. Existing
+  hotkeys still work. The sidebar is **Inks**, with **Filter inks**, and the
+  settings are **Ink folder**, **Ink size**, and **Text color**. **Make ink**
+  still converts a picture's marks into ink in the drawing.
 - The editor's controls have a new layout
   ([#552](https://github.com/viell-dev/slop-inkline/issues/552)). The header
   holds the symbol's name, **Readings and translations**, and **Help**. Above

@@ -247,7 +247,7 @@ describe("The symbol library", function () {
     await filterBy("zz");
     await waitForNames([]);
     expect(await browser.$(".inkline-library-empty").getText()).toBe(
-      "No symbol matches.",
+      "No inks match.",
     );
     await filterBy("");
     await chooseFolder("All folders");
@@ -453,9 +453,7 @@ describe("The symbol library", function () {
     await showLibrary();
     await waitForNames(["gate"]);
     await libraryRowNamed("gate").$(".inkline-library-insert").click();
-    await waitForNotice(
-      "Open a note in editing view to insert a symbol there.",
-    );
+    await waitForNotice("Open a note in editing view to insert an ink there.");
     expect(
       await browser.executeObsidian(async ({ app }) => {
         const file = app.vault.getFileByPath("Welcome.md");
@@ -465,7 +463,7 @@ describe("The symbol library", function () {
     ).toBe(before);
   });
 
-  it("offers Edit symbol in a symbol's menu", async function () {
+  it("offers Edit ink in a symbol's menu", async function () {
     await createSymbol("gate.ink.png");
     await showLibrary();
     await waitForNames(["gate"]);
@@ -473,13 +471,13 @@ describe("The symbol library", function () {
       .$(".inkline-library-insert")
       .click({ button: "right" });
     await browser.waitUntil(async () =>
-      (await menuItems()).includes("Edit symbol"),
+      (await menuItems()).includes("Edit ink"),
     );
     // The menu Obsidian shows for a link to the file.
     expect(await menuItems()).toContain("Open in new tab");
     // Use pointer input on the displayed item. A programmatic DOM click can
     // run before the host's menu activation task.
-    const edit = browser.$(".menu-item-title=Edit symbol");
+    const edit = browser.$(".menu-item-title=Edit ink");
     await edit.waitForDisplayed();
     await edit.click();
     await waitForEditor();
@@ -544,7 +542,7 @@ describe("The symbol library", function () {
       browser.$(".inkline-library-empty").isExisting(),
     );
     expect(await browser.$(".inkline-library-empty").getText()).toBe(
-      "No symbols yet. In a note, Insert symbol draws one.",
+      "No inks yet. In a note, run Inkline: Create and insert ink to draw a symbol and save it as an ink.",
     );
     // The command shows the one library, however often it runs.
     await showLibrary();

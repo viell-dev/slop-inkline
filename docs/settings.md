@@ -2,16 +2,16 @@
 
 Open **Settings → Inkline** to change these choices:
 
-| Setting        | Default                     | What it changes                                                                               |
-| -------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
-| Symbol size    | 100%                        | Height relative to the usual line height, from 50% to 400%, in steps of 5%.                   |
-| Text colour    | On                          | Symbols take the colour of the surrounding text. Off, they show their stored grey pixels.     |
-| Insert trigger | `;;`                        | These characters and a few letters of a name, reading, or translation list symbols to insert. |
-| Symbol folder  | Empty                       | The folder in the vault for new symbols. Empty puts them where new attachments go.            |
-| Brush size     | M, the second of four sizes | The starting size of both brushes, Draw's and Erase's.                                        |
-| Grid size      | 5 cells                     | How many of the grid's cells span the font's x-height, from 2 to 10.                          |
-| Editor buttons | Icons only                  | What the editor's buttons show: icons and text, icons only, or text only.                     |
-| Guides         | Shown, with every line      | Whether an editor starts with the guides shown, and which font lines they show.               |
+| Setting        | Default                     | What it changes                                                                            |
+| -------------- | --------------------------- | ------------------------------------------------------------------------------------------ |
+| Ink size       | 100%                        | Height relative to the usual line height, from 50% to 400%, in steps of 5%.                |
+| Text color     | On                          | Symbols take the surrounding text color. Turn this off to show their stored gray pixels.   |
+| Insert trigger | `;;`                        | These characters and a few letters of a name, reading, or translation list inks to insert. |
+| Ink folder     | Empty                       | The folder in the vault for new inks. Empty puts them where new attachments go.            |
+| Brush size     | M, the second of four sizes | The starting size of both brushes, Draw's and Erase's.                                     |
+| Grid size      | 5 cells                     | How many of the grid's cells span the font's x-height, from 2 to 10.                       |
+| Editor buttons | Icons only                  | What the editor's buttons show: icons and text, icons only, or text only.                  |
+| Guides         | Shown, with every line      | Whether an editor starts with the guides shown, and which font lines they show.            |
 
 Size and colour apply at once to existing symbols in open notes, including
 Reading view, Live Preview, and popout windows. At 100%, symbols are 1.5 times
@@ -19,10 +19,10 @@ the text's size, the usual line height. A size written in an embed, as in
 `![[tower.ink.png|24]]`, stays as written. These settings change how symbols
 show, leaving the PNG files and their strokes as they are. The lists of symbols,
 such as the insert trigger's and the library, show each symbol at the size the
-note's text and Symbol size give it, as
+note's text and Ink size give it, as
 [Insert a symbol you have](./notes.md#insert-a-symbol-you-have) says.
 
-A larger Symbol size, such as 150% or 200%, shows finer detail. At 100%, brush S
+A larger Ink size, such as 150% or 200%, shows finer detail. At 100%, brush S
 shows grey and strokes under about 8 of the drawing's pixels apart can run
 together; at 200%, S shows mostly as dark as the text and strokes 4 apart stay
 apart, as [Drawing](./drawing.md#draw-and-erase) says.
@@ -76,7 +76,7 @@ notice says the change applies for the session; the next successful change
 stores the current choices together.
 
 New symbols go where Obsidian puts a note's new attachments, as **Settings →
-Files and links → Default location for new attachments** says, unless **Symbol
+Files and links → Default location for new attachments** says, unless **Ink
 folder** names a folder in the vault from its top, such as `Symbols` or
 `Conlang/Signs`. Empty, or just `/`, follows Obsidian. Inkline makes the folder,
 and any folder it is in, when it saves the first symbol there; a folder there

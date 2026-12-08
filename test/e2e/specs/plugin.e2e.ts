@@ -236,7 +236,7 @@ describe("What Inkline started, once it unloads", function () {
     await startOver();
   });
 
-  it("closes Insert existing symbol as it unloads, and a new one inserts once it is back", async function () {
+  it("closes Insert existing ink as it unloads, and a new one inserts once it is back", async function () {
     await openAtMarker("Unload.md", "ONE");
     await browser.executeObsidianCommand("inkline:insert-existing-symbol");
     await browser.$(".prompt-input").waitForDisplayed();
@@ -316,7 +316,7 @@ describe("What Inkline started, once it unloads", function () {
     await browser.pause(500);
     await image.click({ button: "right" });
     await browser.waitUntil(async () =>
-      (await menuItems()).includes("Edit symbol"),
+      (await menuItems()).includes("Edit ink"),
     );
     // Counts reads of the symbol, the first thing opening it does.
     await browser.executeObsidian(({ app }) => {
@@ -336,8 +336,8 @@ describe("What Inkline started, once it unloads", function () {
     try {
       await obsidianPage.disablePlugin("inkline");
       // Obsidian leaves the menu open, with the item still in it.
-      expect(await menuItems()).toContain("Edit symbol");
-      await choose("Edit symbol");
+      expect(await menuItems()).toContain("Edit ink");
+      await choose("Edit ink");
       await browser.pause(500);
       expect(
         await browser.execute((): unknown =>
@@ -561,7 +561,7 @@ describe("What Inkline started, once it unloads", function () {
       // Settled where the note puts them, for the right-click below too.
       await browser.pause(500);
       expect(await tagged()).toBe(0);
-      // Nor does a listener give its menu Edit symbol.
+      // Nor does a listener give its menu Edit ink.
       // The first symbol's image, not one of the editor's empty images
       // beside each embed.
       const image = browser.$(
@@ -573,7 +573,7 @@ describe("What Inkline started, once it unloads", function () {
       );
       await image.click({ button: "right" });
       await browser.waitUntil(async () => (await menuItems()).length > 0);
-      expect(await menuItems()).not.toContain("Edit symbol");
+      expect(await menuItems()).not.toContain("Edit ink");
       await browser.keys(["Escape"]);
     } finally {
       // Undoes whatever the callback started, should it have.

@@ -186,7 +186,7 @@ async function drag(from: At, to: At): Promise<void> {
 
 /** What the status line says once a path has ended or closed. */
 function waiting(state: "ended" | "closed"): string {
-  return `Path ${state}: adjust its points and handles; Enter or Finish path makes it ink`;
+  return `Path ${state}: adjust its points and handles; Enter or Finish path applies it`;
 }
 
 /**
@@ -989,14 +989,14 @@ describe("Path", function () {
         expect([how, await topText()]).toEqual([
           how,
           expect.stringContaining(
-            "the path you are placing is not ink yet: saving makes it ink as it is",
+            "saving will apply the path you are placing as it is",
           ),
         ]);
         await clickTop("Keep drawing");
         await waitForStatus(
           ended
-            ? "Path kept: Enter or Finish path makes it ink, and Esc drops it"
-            : "Path kept: Enter ends it, Finish path makes it ink, and Esc drops it",
+            ? "Path kept: Enter or Finish path applies it, and Esc drops it"
+            : "Path kept: Enter ends it, Finish path applies it, and Esc drops it",
         );
         await waitForMarks([0.3, 0.5], [0.6, 0.5]);
         // The drawing area has the focus back, which the close button or the

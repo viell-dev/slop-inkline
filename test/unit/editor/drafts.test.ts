@@ -1772,11 +1772,11 @@ describe("unshownBase", () => {
 
 describe("offerQuestion", () => {
   const kept = "21/11/2026, 10:00:00";
-  const asked = "This symbol has unsaved changes from 21/11/2026, 10:00:00.";
+  const asked = "This ink has unsaved changes from 21/11/2026, 10:00:00.";
   const moved =
-    " The symbol was saved again since then, so its strokes may not line up.";
+    " The ink was saved again since then, so its strokes may not line up.";
   const replaced =
-    " The symbol was saved again since then, so restoring puts this drawing in place of the saved one.";
+    " The ink was saved again since then, so restoring puts this drawing in place of the saved one.";
   const retyped =
     " Its readings or translations changed since then, so look over what you typed before saving.";
   const unreadable =

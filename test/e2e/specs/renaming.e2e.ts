@@ -564,9 +564,7 @@ describe("The editor", function () {
       );
       expect(
         notices.filter((notice) =>
-          /Could not save the symbol|could not be renamed|old name/.test(
-            notice,
-          ),
+          /Could not save the ink|could not be renamed|old name/.test(notice),
         ),
       ).toEqual([]);
     } finally {

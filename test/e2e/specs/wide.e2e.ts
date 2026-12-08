@@ -19,7 +19,7 @@ import {
 } from "../support/wide-symbol.ts";
 
 /**
- * The Symbol size setting, as a factor: 200%, at which the symbol would be
+ * The Ink size setting, as a factor: 200%, at which the symbol would be
  * 1,000 pixels wide in 16-pixel text, wider than a note's line, and wider
  * still than a hover preview.
  */

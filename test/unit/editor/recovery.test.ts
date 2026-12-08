@@ -366,8 +366,8 @@ describe("what the list says", () => {
   });
 
   it("names a new symbol's draft by the name typed, or its first save's file, from its note", () => {
-    expect(listedName(newSymbol())).toBe("New symbol");
-    expect(listedName(newSymbol({}, { name: "  " }))).toBe("New symbol");
+    expect(listedName(newSymbol())).toBe("New ink");
+    expect(listedName(newSymbol({}, { name: "  " }))).toBe("New ink");
     expect(listedName(newSymbol({ file: made }))).toBe("007");
     expect(listedName(newSymbol({ file: made }, { name: "arch" }))).toBe(
       "arch",
@@ -400,16 +400,16 @@ describe("what the list says", () => {
 
   it("says what became of each draft's symbol, and what choosing it does", () => {
     expect(listedDetail(onSymbol("tower.ink.png"), "today")).toBe(
-      "Kept today. Opens the symbol, to restore its unsaved changes.",
+      "Kept today. Opens the ink to restore its unsaved changes.",
     );
     expect(listedDetail(onSymbol("tower.ink.png", true), "today")).toBe(
       "Kept today. Its file is from a newer version of Inkline: update Inkline, then open it to restore its unsaved changes.",
     );
     expect(listedDetail(asNew("tower.ink.png", gone), "today")).toBe(
-      "Kept today. Its file was deleted or moved: opens its unsaved changes as a new symbol.",
+      "Kept today. Its file was deleted or moved: opens its unsaved changes as a new ink.",
     );
     expect(listedDetail(asNew("tower.ink.png", damaged), "today")).toBe(
-      "Kept today. Its file does not open: its strokes cannot be read. Opens its unsaved changes as a new symbol.",
+      "Kept today. Its file does not open: its strokes cannot be read. Opens its unsaved changes as a new ink.",
     );
     expect(
       listedDetail(
@@ -420,13 +420,13 @@ describe("what the list says", () => {
         "today",
       ),
     ).toBe(
-      "Kept today. Its file does not open: the file ends early. Opens its unsaved changes as a new symbol.",
+      "Kept today. Its file does not open: the file ends early. Opens its unsaved changes as a new ink.",
     );
     expect(listedDetail(newSymbol(), "today")).toBe(
-      "Kept today. Its note was deleted or moved: opens the unsaved drawing as a new symbol, inserted in no note.",
+      "Kept today. Its note was deleted or moved: opens the unsaved drawing as a new ink, inserted in no note.",
     );
     expect(listedDetail(newSymbol({}, {}, true), "today")).toBe(
-      "Kept today. Opens the unsaved drawing as a new symbol, inserted in no note.",
+      "Kept today. Opens the unsaved drawing as a new ink, inserted in no note.",
     );
   });
 });
@@ -436,38 +436,38 @@ describe("recoveryQuestion", () => {
     expect(
       recoveryQuestion(asNew("Runes/tower.ink.png", gone), "today"),
     ).toEqual({
-      title: "Open the unsaved drawing as a new symbol?",
+      title: "Open the unsaved drawing as a new ink?",
       content:
-        "tower.ink.png is no longer in the vault, but Inkline kept unsaved changes to it from today. They can open in a new symbol, saved in Runes.",
+        "tower.ink.png is no longer in the vault, but Inkline kept unsaved changes to it from today. They can open as a new ink, saved in Runes.",
     });
     expect(
       recoveryQuestion(asNew("tower.ink.png", damaged), "today").content,
     ).toBe(
-      "tower.ink.png does not open: its strokes cannot be read. Inkline kept unsaved changes to it from today. They can open in a new symbol, saved in the vault's top folder, and tower.ink.png stays as it is.",
+      "tower.ink.png does not open: its strokes cannot be read. Inkline kept unsaved changes to it from today. They can open as a new ink, saved in the vault's top folder, and tower.ink.png stays as it is.",
     );
   });
 
   it("says what happened to a new symbol's note, where the symbol goes, and how to insert it", () => {
     expect(recoveryQuestion(newSymbol(), "today")).toEqual({
-      title: "Open the unsaved drawing as a new symbol?",
+      title: "Open the unsaved drawing as a new ink?",
       content:
-        "Old, the note a new symbol was started in, is no longer in the vault, but Inkline kept the symbol's unsaved drawing from today. It can open in a new symbol, saved where new symbols go, and inserted in no note. Once it is saved, run Inkline: Insert existing symbol with the cursor where you want it.",
+        "Old, the note a new ink was started in, is no longer in the vault, but Inkline kept its unsaved drawing from today. It can open as a new ink, saved where new inks go, and inserted in no note. Once it is saved, run Inkline: Insert existing ink with the cursor where you want it.",
     });
     expect(recoveryQuestion(newSymbol({ file: made }), "today").content).toBe(
-      "Old, the note a new symbol was started in, is no longer in the vault, but Inkline kept the symbol's unsaved drawing from today. It can open in a new symbol, saved in Runes and inserted in no note. Its first save made 007.ink.png: saving writes over that file if nothing changed it since, and otherwise makes another beside it. Once it is saved, run Inkline: Insert existing symbol with the cursor where you want it.",
+      "Old, the note a new ink was started in, is no longer in the vault, but Inkline kept its unsaved drawing from today. It can open as a new ink, saved in Runes and inserted in no note. Its first save made 007.ink.png: saving writes over that file if nothing changed it since, and otherwise makes another beside it. Once it is saved, run Inkline: Insert existing ink with the cursor where you want it.",
     );
   });
 
   it("says where a new symbol's draft whose note is there goes, and how to insert it", () => {
     expect(recoveryQuestion(newSymbol({}, {}, true), "today")).toEqual({
-      title: "Open the unsaved drawing as a new symbol?",
+      title: "Open the unsaved drawing as a new ink?",
       content:
-        "Inkline kept the unsaved drawing of a new symbol started in Old, from today. It can open in a new symbol, saved where new symbols go, and inserted in no note. Once it is saved, run Inkline: Insert existing symbol with the cursor where you want it.",
+        "Inkline kept the unsaved drawing of a new ink started in Old, from today. It can open as a new ink, saved where new inks go, and inserted in no note. Once it is saved, run Inkline: Insert existing ink with the cursor where you want it.",
     });
     expect(
       recoveryQuestion(newSymbol({ file: made }, {}, true), "today").content,
     ).toBe(
-      "Inkline kept the unsaved drawing of a new symbol started in Old, from today. It can open in a new symbol, saved in Runes and inserted in no note. Its first save made 007.ink.png: saving writes over that file if nothing changed it since, and otherwise makes another beside it. Once it is saved, run Inkline: Insert existing symbol with the cursor where you want it.",
+      "Inkline kept the unsaved drawing of a new ink started in Old, from today. It can open as a new ink, saved in Runes and inserted in no note. Its first save made 007.ink.png: saving writes over that file if nothing changed it since, and otherwise makes another beside it. Once it is saved, run Inkline: Insert existing ink with the cursor where you want it.",
     );
   });
 

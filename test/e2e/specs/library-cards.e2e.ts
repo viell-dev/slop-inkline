@@ -1,14 +1,14 @@
 // The library's cards (#582), in real Obsidian: a card for each symbol, its
 // symbol's button sized as the symbol is in a note and at least square, its
 // name and folder on one line each, and Uses over Details beside them, or
-// under them from Symbol size 200% on, across Symbol size's range, in the
-// stored colour, and beside a picture that will not load; the filters pinned
-// while the cards scroll under them; a folder's path shortened to fit, and
-// the top folder in a style of its own; a name in a right-to-left script; a
-// card that stays where it is as Uses and Details open and close; and what a
-// card does: inserting, filtering, opening a note, editing readings and
-// translations, and renaming, and a card going with its deleted file.
-// Positions are read back from Obsidian. Every symbol and note is synthetic.
+// under them from Ink size 200% on, across Ink size's range, in the stored
+// colour, and beside a picture that will not load; the filters pinned while
+// the cards scroll under them; a folder's path shortened to fit, and the top
+// folder in a style of its own; a name in a right-to-left script; a card that
+// stays where it is as Uses and Details open and close; and what a card does:
+// inserting, filtering, opening a note, editing readings and translations,
+// and renaming, and a card going with its deleted file. Positions are read
+// back from Obsidian. Every symbol and note is synthetic.
 
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
@@ -25,12 +25,12 @@ import {
 } from "../support/windows.ts";
 
 /**
- * The Symbol size, in percent, from which every card puts Uses and Details
+ * The Ink size, in percent, from which every card puts Uses and Details
  * under its folder rather than beside its name (twoColumnsFrom in view.ts).
  */
 const twoColumnsPercent = 200;
 
-/** Symbol size's bounds and step, as settings.ts gives them, in percent. */
+/** Ink size's bounds and step, as settings.ts gives them, in percent. */
 async function sizeRange(): Promise<{
   min: number;
   max: number;
@@ -144,7 +144,7 @@ async function useTheme(theme: "moonstone" | "obsidian"): Promise<void> {
 }
 
 /**
- * Sets Symbol size through Inkline's settings to `scale` (as a factor, such as
+ * Sets Ink size through Inkline's settings to `scale` (as a factor, such as
  * 4 for 400%), and sets note text size to `text` pixels on the body.
  */
 async function useSizes(scale: number, text: number): Promise<void> {
@@ -456,7 +456,7 @@ async function pictureOfLibrary(name: string, bottom?: number): Promise<void> {
 }
 
 /**
- * Moves the Symbol size slider in Inkline's settings with `keys`, and waits
+ * Moves the Ink size slider in Inkline's settings with `keys`, and waits
  * for Inkline to store `percent`. Obsidian opens its settings in a window of
  * their own in some versions, which closes again after.
  */
@@ -483,7 +483,7 @@ async function setSymbolSize(
     await tab.waitForDisplayed();
     await tab.click();
     const slider = browser.$(
-      `//div[contains(concat(' ', normalize-space(@class), ' '), ' setting-item ')][.//div[contains(@class, 'setting-item-name')][normalize-space(.)="Symbol size"]]//input`,
+      `//div[contains(concat(' ', normalize-space(@class), ' '), ' setting-item ')][.//div[contains(@class, 'setting-item-name')][normalize-space(.)="Ink size"]]//input`,
     );
     await slider.waitForDisplayed();
     await slider.click();
@@ -498,7 +498,7 @@ async function setSymbolSize(
             Reflect.get(stored, "symbolScale") === wanted
           );
         }, percent),
-      { timeoutMsg: `Symbol size was not stored as ${String(percent)}%` },
+      { timeoutMsg: `Ink size was not stored as ${String(percent)}%` },
     );
   } finally {
     const settings = await browser.getWindowHandle();
@@ -551,7 +551,7 @@ describe("The library's cards", function () {
     ["moonstone", "light"],
     ["obsidian", "dark"],
   ] as const) {
-    it(`shows each symbol as a card across Symbol size's range, in the ${name} theme`, async function () {
+    it(`shows each symbol as a card across Ink size's range, in the ${name} theme`, async function () {
       await useTheme(theme);
       await showLibrary(symbols.length);
       // A card stands out from the sidebar: a box with a border, in another
@@ -697,7 +697,7 @@ describe("The library's cards", function () {
     await saveScreenshot("library-cards-stored-broken");
   });
 
-  it("switches every card to two columns at Symbol size 200% and keeps them through its largest", async function () {
+  it("switches every card to two columns at Ink size 200% and keeps them through its largest", async function () {
     await showLibrary(symbols.length);
     const { min, max, step } = await sizeRange();
     // The slider's own keys: End for its largest, Home then steps to 200%, a

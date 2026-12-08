@@ -590,8 +590,8 @@ export class Keeping {
       drafts?.recover !== undefined && this.#options.file?.() === undefined
         ? "run Inkline: Recover drafts"
         : drafts?.target().kind === "file"
-          ? "open this symbol again"
-          : "start a new symbol in this note";
+          ? "open this ink again"
+          : "start a new ink in this note";
     this.#host.showWaiting(
       `${savingWaits} ${
         this.keepDraft()
@@ -623,8 +623,8 @@ export class Keeping {
       this.#host.say("Draft not kept", () => !this.#draftKept);
       this.#host.notice(
         parseRecord(serializeRecord(this.#kept)).ok
-          ? "Inkline could not keep a draft of the latest changes, because the vault's local storage refused it. Save the symbol to keep them."
-          : "Inkline could not keep a draft of the latest changes, because they take the drawing past what a symbol can hold. Undo them to save it.",
+          ? "Inkline could not keep a draft of the latest changes, because the vault's local storage refused it. Save the ink to keep them."
+          : "Inkline could not keep a draft of the latest changes, because the drawing exceeds what an ink file can hold. Undo the latest changes to save it.",
       );
     } else if (
       kept &&
@@ -796,7 +796,7 @@ export class Keeping {
     // version to offer, and this says so, as the changes would seem lost.
     if (offers.newer) {
       this.#host.notice(
-        "This symbol has unsaved changes from a newer version of Inkline, which this version cannot restore. Update Inkline to get them back.",
+        "This ink has unsaved changes from a newer version of Inkline, which this version cannot restore. Update Inkline to get them back.",
       );
     }
     if (found === undefined) return;
@@ -844,7 +844,7 @@ export class Keeping {
       this.#unshownBase = unshownBase(found, readable);
       this.#restore(drafts, draft);
       if (readable) {
-        this.#host.say("Opened the unsaved drawing as a new symbol");
+        this.#host.say("Opened the unsaved drawing as a new ink");
       } else {
         this.#host.notice(
           "The unsaved drawing's base layer cannot be read, so only its strokes came back.",
@@ -1061,7 +1061,7 @@ export class Keeping {
     };
     const clash = this.#textClashes(opened);
     this.#host.ask({
-      title: "The symbol changed on disk",
+      title: "The ink changed on disk",
       content: `${this.displayName} was changed outside this editor. Reload it to take that change in; Undo then brings your drawing back while the editor is open${clash ? ", but not the readings or translations you typed, which the file changed too" : ""}. Or keep your drawing, and saving it replaces the change.`,
       answers: [
         {
@@ -1193,7 +1193,7 @@ export class Keeping {
     const asking = new Promise<boolean>((resolve) => {
       this.#host.ask({
         title: `Change ${name} everywhere?`,
-        content: `${usedText(name, uses)} Replace changes it in all of them. For a variant that leaves them as they are, start a new symbol with Copy from instead.`,
+        content: `${usedText(name, uses)} Replace changes it in all of them. For a variant that leaves them as they are, start a new ink with Copy from instead.`,
         answers: [
           {
             text: "Replace",
@@ -1418,7 +1418,7 @@ export class Keeping {
         const reason = error instanceof Error ? error.message : String(error);
         this.#host.say(`Not saved: ${reason}`);
         if (!(error instanceof Unsaved)) {
-          this.#host.notice(`Could not save the symbol: ${reason}`);
+          this.#host.notice(`Could not save the ink: ${reason}`);
         }
         return false;
       } finally {

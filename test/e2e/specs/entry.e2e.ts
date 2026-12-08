@@ -114,7 +114,7 @@ async function closePopouts(main: string): Promise<void> {
 }
 
 /**
- * Whether the command palette would offer Edit symbol in the active note,
+ * Whether the command palette would offer Edit ink in the active note,
  * as Obsidian asks the command; its API does not say.
  */
 async function offered(): Promise<unknown> {
@@ -269,20 +269,20 @@ describe("Editing a symbol from a note", function () {
     await browser.$(".inkline-editor").waitForExist({ reverse: true });
   });
 
-  it("offers Edit symbol in Live Preview's own menu for the image", async function () {
+  it("offers Edit ink in Live Preview's own menu for the image", async function () {
     await open("Entry.md", "live");
     await menuSources();
     await rightClickSymbol("source");
     await browser.waitUntil(async () =>
-      (await menuItems()).includes("Edit symbol"),
+      (await menuItems()).includes("Edit ink"),
     );
     // Obsidian's menu, which Inkline neither replaces nor builds one under,
     // and which holds the item once though it could take another.
     const items = await menuItems();
     expect(items).toContain("Copy image");
-    expect(items.filter((item) => item === "Edit symbol")).toHaveLength(1);
+    expect(items.filter((item) => item === "Edit ink")).toHaveLength(1);
     expect(await menuSources()).toEqual(["link-context-menu"]);
-    await choose("Edit symbol");
+    await choose("Edit ink");
     expect(await editorName()).toBe("001");
     await closeEditor();
   });
@@ -296,16 +296,16 @@ describe("Editing a symbol from a note", function () {
     // image menu holds it.
     expect(await menuSources()).toEqual(["link-context-menu"]);
     const items = await menuItems();
-    expect(items).toContain("Edit symbol");
+    expect(items).toContain("Edit ink");
     expect(items).toContain("Open in new tab");
     expect(items.some((item) => item.startsWith("Rename"))).toBe(true);
     expect(items).toContain("Reveal file in navigation");
-    expect(items.filter((item) => item === "Edit symbol")).toHaveLength(1);
+    expect(items.filter((item) => item === "Edit ink")).toHaveLength(1);
     // Obsidian opens its image viewer on a right-click there, as the picture
     // below shows, but not on a symbol's.
     await browser.pause(300);
     expect(await viewerOpen()).toBe(false);
-    await choose("Edit symbol");
+    await choose("Edit ink");
     expect(await editorName()).toBe("001");
     await closeEditor();
     // A picture that is no symbol gets no menu from Inkline, and Obsidian's
@@ -323,7 +323,7 @@ describe("Editing a symbol from a note", function () {
     await open("Host.md", "preview");
     await rightClickSymbol("reading", ".markdown-embed");
     await browser.waitUntil(async () =>
-      (await menuItems()).includes("Edit symbol"),
+      (await menuItems()).includes("Edit ink"),
     );
     await browser.pause(300);
     expect(await viewerOpen()).toBe(false);
@@ -334,10 +334,10 @@ describe("Editing a symbol from a note", function () {
       // the editor opens.
       await rightClickInPopout();
       await browser.waitUntil(async () =>
-        (await menuItems()).includes("Edit symbol"),
+        (await menuItems()).includes("Edit ink"),
       );
       expect(await viewerOpen()).toBe(false);
-      await choose("Edit symbol");
+      await choose("Edit ink");
       expect(await editorName()).toBe("001");
       await closeEditor();
     } finally {
@@ -361,7 +361,7 @@ describe("Editing a symbol from a note", function () {
       );
       await rightClickInPopout();
       await browser.waitUntil(async () =>
-        (await menuItems()).includes("Edit symbol"),
+        (await menuItems()).includes("Edit ink"),
       );
       expect(await viewerOpen()).toBe(false);
       await browser.keys(["Escape"]);
@@ -433,7 +433,7 @@ describe("Editing a symbol from a note", function () {
     }
   });
 
-  it("offers Edit symbol once in the editor's menu on an embed's text", async function () {
+  it("offers Edit ink once in the editor's menu on an embed's text", async function () {
     await open("Entry.md", "source");
     // Obsidian's menu is for where the click is, wherever the cursor was.
     for (const cursor of ["Top line", "001.ink.png"]) {
@@ -452,8 +452,8 @@ describe("Editing a symbol from a note", function () {
         .click({ button: "right" });
       await browser.waitUntil(async () => (await menuItems()).length > 0);
       const items = await menuItems();
-      expect(items.filter((item) => item === "Edit symbol")).toHaveLength(1);
-      await choose("Edit symbol");
+      expect(items.filter((item) => item === "Edit ink")).toHaveLength(1);
+      await choose("Edit ink");
       expect(await editorName()).toBe("001");
       await closeEditor();
     }
@@ -468,7 +468,7 @@ describe("Editing a symbol from a note", function () {
     try {
       await rightClickEmbedText();
       await browser.waitUntil(async () => (await menuItems()).length > 0);
-      await choose("Edit symbol");
+      await choose("Edit ink");
       expect(await editorName()).toBe("001");
     } finally {
       held = await release();
@@ -479,7 +479,7 @@ describe("Editing a symbol from a note", function () {
 
   it("keeps the keyboard when a menu loads just before the editor opens", async function () {
     await open("Entry.md", "source");
-    await chooseOnShowing("Edit symbol");
+    await chooseOnShowing("Edit ink");
     await rightClickEmbedText();
     expect(await editorName()).toBe("001");
     await keyboardIsTheEditors();
