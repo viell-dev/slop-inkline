@@ -9,6 +9,14 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Fixed
+
+- A long folder's path on a library card was not shortened again as the
+  library's pane was resized after its tab moved to another window, so the last
+  folder could be cut off, or folders that would fit stayed hidden. It now fits
+  in every window the library moves to
+  ([#604](https://github.com/viell-dev/slop-inkline/issues/604)).
+
 ## 1.3.0 - 2026-12-08
 
 This is the first pre-release of the 1.3 line, an alpha of 1.4.0, the next
@@ -73,14 +81,12 @@ and drafts keep the layout that every release from 0.9.2 on uses.
   ([#582](https://github.com/viell-dev/slop-inkline/issues/582)). The symbol is
   as large as in a note's text, at the Symbol size setting, beside its name and,
   under that, its folder, a line each: a long name is cut off at its end, and a
-  long folder's path leaves out middle folders before it is cut off, and is
-  shortened again as the library's pane is resized, in a popout window as well
-  ([#604](https://github.com/viell-dev/slop-inkline/issues/604)). Symbols in the
-  vault's top folder say _Top folder_. **Uses** and **Details** stand one over
-  the other at the card's end, or from a Symbol size of 200% side by side under
-  the folder. Readings, translations, and the notes Uses lists show under a line
-  across the card. The filters stay at the top while the cards scroll under
-  them. **Quick edit** is now **Details**.
+  long folder's path leaves out middle folders before it is cut off. Symbols in
+  the vault's top folder say _Top folder_. **Uses** and **Details** stand one
+  over the other at the card's end, or from a Symbol size of 200% side by side
+  under the folder. Readings, translations, and the notes Uses lists show under
+  a line across the card. The filters stay at the top while the cards scroll
+  under them. **Quick edit** is now **Details**.
 
 ### Fixed
 
