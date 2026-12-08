@@ -16,6 +16,7 @@ import { openAtMarker, startOver } from "../support/editor.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
 import { symbolWith, type Fields } from "../support/symbol-text.ts";
 import { framesDrawn } from "../support/waits.ts";
+import { moveLibraryToPopout, setLibraryWidth } from "../support/windows.ts";
 
 /** A box's top and bottom, in pixels. */
 interface Edges {
@@ -443,49 +444,11 @@ async function typeLines(
 }
 
 /**
- * Moves the library's tab to a new popout window, as dragging it out of the
- * window it is in does, from `main`, the main window, and switches to the new
- * window once the library's Details is there.
- */
-async function moveLibraryToPopout(main: string): Promise<void> {
-  await browser.switchToWindow(main);
-  const before = await browser.getWindowHandles();
-  await browser.executeObsidian(({ app }) => {
-    const [leaf] = app.workspace.getLeavesOfType("inkline-library");
-    if (leaf === undefined) throw new Error("no library");
-    app.workspace.moveLeafToPopout(leaf);
-  });
-  let popout: string | undefined;
-  await browser.waitUntil(async () => {
-    const handles = await browser.getWindowHandles();
-    popout = handles.find((handle) => !before.includes(handle));
-    return popout !== undefined;
-  });
-  if (popout === undefined) throw new Error("no popout window");
-  await browser.switchToWindow(popout);
-  await form().waitForExist({ timeoutMsg: "Details did not move along" });
-}
-
-/**
  * Narrows the library's pane, in the window switched to, to `width` pixels,
- * as a split beside it would, and reads the reading field after six of that
- * window's own frames, which nothing here asks the main window to draw.
+ * and reads the reading field after six of that window's own frames.
  */
 async function narrowedReading(width: number) {
-  await browser.execute(async (wanted) => {
-    const pane = document.querySelector<HTMLElement>(
-      '.workspace-leaf-content[data-type="inkline-library"] > .view-content',
-    );
-    if (pane === null) throw new Error("no library here");
-    pane.style.width = `${String(wanted)}px`;
-    for (let count = 0; count < 6; count++) {
-      await new Promise<void>((resolve) => {
-        window.requestAnimationFrame(() => {
-          resolve();
-        });
-      });
-    }
-  }, width);
+  await setLibraryWidth(width);
   return fieldBox("reading");
 }
 
@@ -993,6 +956,7 @@ describe("The library's look", function () {
       // field follows the window it is in, each time (#503).
       for (const width of [320, 220]) {
         await moveLibraryToPopout(main);
+        await form().waitForExist({ timeoutMsg: "Details did not move along" });
         // The field as the new window first lays it out.
         await framesDrawn();
         const before = await fieldBox("reading");

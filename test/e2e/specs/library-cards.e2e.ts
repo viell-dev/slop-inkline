@@ -18,6 +18,11 @@ import { createSymbol, openAtMarker, startOver } from "../support/editor.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
 import { fieldsOf, symbolWith } from "../support/symbol-text.ts";
 import { framesDrawn } from "../support/waits.ts";
+import {
+  moveLibraryBack,
+  moveLibraryToPopout,
+  setLibraryWidth,
+} from "../support/windows.ts";
 
 /**
  * The largest Symbol size the cards are checked at, as a scale: the most that
@@ -226,8 +231,10 @@ async function measure(): Promise<Shown> {
             Number.parseFloat(
               style.getPropertyValue(`border-${side.toLowerCase()}-width`),
             );
+          // A card made in one window keeps that window's prototypes in
+          // another, where `instanceof` would not know them.
           const picture = part(card, "img");
-          if (!(picture instanceof HTMLImageElement)) throw new Error("no img");
+          if (!picture.instanceOf(HTMLImageElement)) throw new Error("no img");
           const name = part(card, ".inkline-library-name");
           const folder = part(card, ".inkline-library-folder-name");
           return {
@@ -394,6 +401,26 @@ async function wouldOverflow(path: string, text: string): Promise<boolean> {
     path,
     text,
   );
+}
+
+/**
+ * Checks that every folder line fits now, and that the deep folder's is
+ * shortened no more than it has to be: the stage before the one it shows
+ * would not fit. Gives the library as measured.
+ */
+async function expectFoldersFitted(): Promise<Shown> {
+  const shown = await measure();
+  for (const each of shown.cards) expect(each.folderCut).toBe(false);
+  const parts = deepFolder.split("/");
+  const longer = [
+    deepFolder,
+    `${parts[0] ?? ""}/…/${parts.at(-1) ?? ""}`,
+    `…/${parts.at(-1) ?? ""}`,
+  ][stageOf(cardOf(shown, deepPath).folderText) - 1];
+  if (longer !== undefined) {
+    expect(await wouldOverflow(deepPath, longer)).toBe(true);
+  }
+  return shown;
 }
 
 /** Where the card of `path` is, from the top of the list's view. */
@@ -830,23 +857,12 @@ describe("The library's cards", function () {
     for (const width of [500, 380, 340, 300, 270, 240, 220, 200]) {
       await setSidebar(width);
       await framesDrawn();
-      const shown = await measure();
-      const deep = cardOf(shown, deepPath);
+      // Each line fits, and each step is taken only when the one before it
+      // does not fit.
+      const deep = cardOf(await expectFoldersFitted(), deepPath);
       const stage = stageOf(deep.folderText);
       steps.push({ line: deep.folder.right - deep.folder.left, stage });
       seen.add(stage);
-      // Each line fits.
-      for (const each of shown.cards) expect(each.folderCut).toBe(false);
-      // Each step is taken only when the one before it does not fit.
-      const parts = deepFolder.split("/");
-      const longer = [
-        deepFolder,
-        `${parts[0] ?? ""}/…/${parts.at(-1) ?? ""}`,
-        `…/${parts.at(-1) ?? ""}`,
-      ][stage - 1];
-      if (longer !== undefined) {
-        expect(await wouldOverflow(deepPath, longer)).toBe(true);
-      }
     }
     // Shorter only as the line narrows. A narrower sidebar can widen it: with
     // too little room beside the symbol, the name, folder, and buttons go under
@@ -915,6 +931,40 @@ describe("The library's cards", function () {
         .getAttribute("aria-label"),
     ).toBe("dot");
     await pictureOfLibrary("library-cards-folders");
+  });
+
+  it("shortens a folder's path to fit in each window the library moves to, as that window draws", async function () {
+    await showLibrary(symbols.length);
+    const main = await browser.getWindowHandle();
+    try {
+      // The lines follow the width of the popout's pane, narrowed and widened
+      // again there, with nothing asking the main window to draw (#604).
+      await moveLibraryToPopout(main);
+      await setLibraryWidth(null);
+      const moved = await expectFoldersFitted();
+      expect(stageOf(cardOf(moved, deepPath).folderText)).toBe(0);
+      await setLibraryWidth(240);
+      await card(deepPath).scrollIntoView({ block: "center" });
+      await saveScreenshot("library-cards-folders-popout");
+      const narrow = await expectFoldersFitted();
+      expect(stageOf(cardOf(narrow, deepPath).folderText)).toBeGreaterThan(0);
+      await setLibraryWidth(null);
+      const wide = await expectFoldersFitted();
+      expect(stageOf(cardOf(wide, deepPath).folderText)).toBe(0);
+      // And in the main window, once the tab is back in the sidebar.
+      await moveLibraryBack(main);
+      await setSidebar(500);
+      await setLibraryWidth(240);
+      const back = await expectFoldersFitted();
+      expect(stageOf(cardOf(back, deepPath).folderText)).toBeGreaterThan(0);
+      await setLibraryWidth(null);
+      const widened = await expectFoldersFitted();
+      expect(stageOf(cardOf(widened, deepPath).folderText)).toBeLessThan(
+        stageOf(cardOf(back, deepPath).folderText),
+      );
+    } finally {
+      await browser.switchToWindow(main);
+    }
   });
 
   it("cuts off a long name at its end, in a right-to-left script as well", async function () {
