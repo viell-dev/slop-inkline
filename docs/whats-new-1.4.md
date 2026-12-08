@@ -26,7 +26,10 @@ you reuse, including its drawing, readings, and translations. Look for **Insert
 existing ink**, **Edit ink**, and **Show ink library** in the command palette.
 Existing hotkeys still work.
 
-In settings, look for **Ink folder**, **Ink size**, and **Text color**.
+In settings, look for **Ink folder**, **Ink size**, and **Text color**. The
+settings are now grouped: the insert trigger and the ink folder first, then
+**Appearance**, **Editor**, and **Grid and guides**. See
+[Settings](./settings.md).
 
 ## Use the redesigned drawing tools
 

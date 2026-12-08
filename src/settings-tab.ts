@@ -12,6 +12,7 @@ import { buttonLabelNames } from "./editor/buttons.ts";
 import { gridCellRange, guideNames, type GuideName } from "./editor/guides.ts";
 import {
   defaultSettings,
+  gridSizeGuide,
   guideSettings,
   settingKeys,
   symbolFolderProblem,
@@ -30,7 +31,7 @@ const guideLabels: Readonly<Record<GuideName, string>> = {
   descender: "Descender line",
 };
 
-/** What each line marks, and the colour the editor draws it in. */
+/** What each line marks, and the color the editor draws it in. */
 const guideDescriptions: Readonly<Record<GuideName, string>> = {
   ascender: "The font's upper extent, shown in purple.",
   "cap height": "The top of a capital such as H, shown in blue.",
@@ -38,6 +39,20 @@ const guideDescriptions: Readonly<Record<GuideName, string>> = {
   baseline: "Where letters sit, shown as a solid orange line.",
   descender: "The font's lower extent, shown in pink.",
 };
+
+/**
+ * Grid size's description: what the number means, and a link to the guide,
+ * which explains how the grid's rows follow the guides and Zoom.
+ */
+function gridDescription(): DocumentFragment {
+  return createFragment((fragment) => {
+    fragment.appendText(
+      "How many grid cells fit in the height of a lowercase x in the note's font. More cells make a finer grid. See ",
+    );
+    fragment.createEl("a", { text: "how the grid works", href: gridSizeGuide });
+    fragment.appendText(".");
+  });
+}
 
 /** What the tab needs of the plugin: its settings, and a way to change one. */
 export interface SettingsHost {
@@ -61,32 +76,13 @@ export class InklineSettingTab extends PluginSettingTab {
   }
 
   override getSettingDefinitions(): SettingDefinitionItem[] {
+    // Grouped as Obsidian's guidelines for plugin settings say: the settings
+    // for the whole plugin first, without a heading, then a heading for each
+    // part of Inkline that has settings of its own.
     return [
       {
-        name: "Ink size",
-        desc: "Height in text, relative to the usual line height. A size written in an embed is kept.",
-        control: {
-          type: "slider",
-          key: "symbolScale",
-          defaultValue: defaultSettings.symbolScale,
-          min: symbolScaleRange.min,
-          max: symbolScaleRange.max,
-          step: symbolScaleRange.step,
-          displayFormat: (value) => `${String(value)}%`,
-        },
-      },
-      {
-        name: "Text color",
-        desc: "Symbols take the color of the text around them. Turn this off to show their stored gray pixels.",
-        control: {
-          type: "toggle",
-          key: "textColor",
-          defaultValue: defaultSettings.textColor,
-        },
-      },
-      {
         name: "Insert trigger",
-        desc: "Type these characters in a note, then part of an ink's name, reading, or translation, to find inks to insert.",
+        desc: "Type these characters in a note, then part of an ink's name, reading, or translation, to list inks to insert. Change them if you type these characters for something else.",
         aliases: ["type to insert", "suggest"],
         control: {
           type: "text",
@@ -98,8 +94,8 @@ export class InklineSettingTab extends PluginSettingTab {
       },
       {
         name: "Ink folder",
-        desc: "The vault folder where new inks are saved. It is created when you save your first ink there. Leave this blank to use Obsidian's attachment location.",
-        aliases: ["attachment folder", "location"],
+        desc: "The vault folder where new inks are saved, created with the first one. Leave this blank to save them where Obsidian puts new attachments.",
+        aliases: ["symbol folder", "attachment folder", "location"],
         control: {
           type: "text",
           key: "symbolFolder",
@@ -109,58 +105,101 @@ export class InklineSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "Brush size",
-        desc: "The size every tool starts with in a new editor, as the brush's width in drawing pixels. Next keeps the sizes chosen.",
-        control: {
-          type: "dropdown",
-          key: "brushWidth",
-          defaultValue: String(defaultSettings.brushWidth),
-          options: Object.fromEntries(
-            brushWidths.map((width) => [String(width), String(width)]),
-          ),
-        },
-      },
-      {
-        name: "Shared brush size",
-        desc: "Draw, Erase, and the shapes use one brush size, so changing it in one tool changes it in all. Turn this off to have each tool keep its own size.",
-        aliases: ["sync", "same size"],
-        control: {
-          type: "toggle",
-          key: "sharedBrushSize",
-          defaultValue: defaultSettings.sharedBrushSize,
-        },
-      },
-      {
-        name: "Grid size",
-        desc: "How many cells of the editor's grid span the x-height of the note's font; more make a finer grid, and Zoom shows twice as many. The grid's rows also pass through each line turned on under Guides.",
-        aliases: ["snap", "cells"],
-        control: {
-          type: "slider",
-          key: "gridCells",
-          defaultValue: defaultSettings.gridCells,
-          min: gridCellRange.min,
-          max: gridCellRange.max,
-          step: 1,
-        },
-      },
-      {
-        name: "Editor buttons",
-        desc: "What the editor's buttons show. Icons only, the default, leaves the most room to draw; each button still names itself and its shortcut when pointed at.",
-        aliases: ["icons", "toolbar", "labels"],
-        control: {
-          type: "dropdown",
-          key: "buttonLabels",
-          defaultValue: defaultSettings.buttonLabels,
-          options: { ...buttonLabelNames },
-        },
+        type: "group",
+        heading: "Appearance",
+        items: [
+          {
+            name: "Ink size",
+            desc: "How tall inks show in notes, the editor's preview, and the lists of inks. At 100%, an ink is as tall as a line of text, 1.5 times the font size. An embed with a size of its own keeps it.",
+            aliases: ["symbol size", "scale", "height"],
+            control: {
+              type: "slider",
+              key: "symbolScale",
+              defaultValue: defaultSettings.symbolScale,
+              min: symbolScaleRange.min,
+              max: symbolScaleRange.max,
+              step: symbolScaleRange.step,
+              displayFormat: (value) => `${String(value)}%`,
+            },
+          },
+          {
+            name: "Text color",
+            desc: "Symbols take the color of the text around them. Turn this off to show their stored gray pixels.",
+            control: {
+              type: "toggle",
+              key: "textColor",
+              defaultValue: defaultSettings.textColor,
+            },
+          },
+        ],
       },
       {
         type: "group",
-        heading: "Guides",
+        heading: "Editor",
+        // #559's Default editor mode goes first here, as #588 records.
         items: [
           {
-            name: "Show in a new editor",
-            desc: "A new editor shows the lines turned on below to draw on. G shows or hides them there.",
+            name: "Editor buttons",
+            desc: "What the editor's buttons show. Icons only leaves the most room to draw, and each button still shows its name and shortcut when you point at it.",
+            aliases: ["icons", "toolbar", "labels"],
+            control: {
+              type: "dropdown",
+              key: "buttonLabels",
+              defaultValue: defaultSettings.buttonLabels,
+              options: { ...buttonLabelNames },
+            },
+          },
+          {
+            name: "Brush size",
+            desc: "The width each tool's brush starts with in a new editor. Every ink is 192 drawing pixels tall.",
+            aliases: ["width", "stroke"],
+            control: {
+              type: "dropdown",
+              key: "brushWidth",
+              defaultValue: String(defaultSettings.brushWidth),
+              options: Object.fromEntries(
+                brushWidths.map((width) => [
+                  String(width),
+                  `${String(width)} drawing pixels`,
+                ]),
+              ),
+            },
+          },
+          {
+            name: "Shared brush size",
+            desc: "Draw, Erase, and the shapes use one brush size, so changing it in one tool changes it in all. Turn this off to have each tool keep its own size.",
+            aliases: ["sync", "same size"],
+            control: {
+              type: "toggle",
+              key: "sharedBrushSize",
+              defaultValue: defaultSettings.sharedBrushSize,
+            },
+          },
+        ],
+      },
+      {
+        type: "group",
+        heading: "Grid and guides",
+        items: [
+          {
+            name: "Grid size",
+            desc: gridDescription(),
+            aliases: ["snap", "cells"],
+            control: {
+              type: "slider",
+              key: "gridCells",
+              defaultValue: defaultSettings.gridCells,
+              min: gridCellRange.min,
+              max: gridCellRange.max,
+              step: 1,
+              // A no-break space, as the value's label is narrow enough for
+              // the unit to wrap under the number.
+              displayFormat: (value) => `${String(value)}\u00a0cells`,
+            },
+          },
+          {
+            name: "Show guides in a new editor",
+            desc: "A new editor shows the font's lines turned on below to draw on. G shows or hides them there.",
             control: {
               type: "toggle",
               key: "guides",

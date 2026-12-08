@@ -9,6 +9,20 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- The settings are grouped
+  ([#588](https://github.com/viell-dev/slop-inkline/issues/588)). **Insert
+  trigger** and **Ink folder** come first, then **Ink size** and **Text color**
+  under **Appearance**, **Editor buttons**, **Brush size**, and **Shared brush
+  size** under **Editor**, and **Grid size** with the guides under **Grid and
+  guides**, where **Show in a new editor** is now **Show guides in a new
+  editor**. Grid size shows its value in cells, the brush's widths say they are
+  in drawing pixels, and Grid size's description is shorter, with a link to the
+  guide for how the grid works. Searching the settings for **Symbol size** or
+  **Symbol folder** finds them under their new names. Every setting keeps its
+  stored value.
+
 ## 1.3.1 - 2026-12-08
 
 This is the second alpha of 1.4.0, the next public release. The drawing editor

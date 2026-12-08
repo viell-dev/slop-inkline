@@ -1,7 +1,11 @@
 import { browser, expect } from "@wdio/globals";
 import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { obsidianPage } from "wdio-obsidian-service";
-import { defaultSettings, symbolScaleRange } from "../../../src/settings.ts";
+import {
+  defaultSettings,
+  gridSizeGuide,
+  symbolScaleRange,
+} from "../../../src/settings.ts";
 import { loadModules } from "../support/browser.ts";
 import { brushSize, chooseBrushSize } from "../support/editing.ts";
 import {
@@ -142,21 +146,11 @@ describe("Inkline settings", function () {
     // The scale's widths, in drawing pixels, thinnest first.
     expect(
       await brush.$$("option").map(async (option) => option.getText()),
-    ).toEqual([
-      "6",
-      "8",
-      "9",
-      "10",
-      "11",
-      "12",
-      "13",
-      "14",
-      "15",
-      "16",
-      "18",
-      "21",
-      "24",
-    ]);
+    ).toEqual(
+      [6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 24].map(
+        (width) => `${String(width)} drawing pixels`,
+      ),
+    );
     expect(await settingItem("Ink size").$("input").getValue()).toBe("100");
     expect(await settingItem("Grid size").$("input").getValue()).toBe("5");
     expect(await settingItem("Editor buttons").$(dropdown).getValue()).toBe(
@@ -167,7 +161,7 @@ describe("Inkline settings", function () {
     for (const name of [
       "Text color",
       "Shared brush size",
-      "Show in a new editor",
+      "Show guides in a new editor",
       "Ascender line",
       "Cap height line",
       "x-height line",
@@ -179,6 +173,48 @@ describe("Inkline settings", function () {
       ).toContain("is-enabled");
     }
     await saveScreenshot("settings");
+    await closeSettings();
+  });
+
+  it("groups the settings under their headings, each value with its unit", async function () {
+    await openSettings();
+    // The settings for the whole plugin first, without a heading, then one
+    // heading for each part, in the order the guide's settings page gives.
+    // Each name on a line of its own, the first one included.
+    const text = `\n${await browser.$(".vertical-tab-content").getText()}\n`;
+    const order = [
+      "Insert trigger",
+      "Ink folder",
+      "Appearance",
+      "Ink size",
+      "Text color",
+      "Editor",
+      "Editor buttons",
+      "Brush size",
+      "Shared brush size",
+      "Grid and guides",
+      "Grid size",
+      "Show guides in a new editor",
+      "Ascender line",
+      "Descender line",
+    ];
+    const positions = order.map((name) => text.indexOf(`\n${name}\n`));
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(await settingItem("Ink size").getText()).toContain("100%");
+    expect(await settingItem("Grid size").getText()).toMatch(/\b5\s+cells\b/u);
+    expect(
+      await settingItem("Brush size").$(dropdown).$("option:checked").getText(),
+    ).toBe(`${String(defaultBrushWidth)} drawing pixels`);
+    // Grid size's description leads to the guide, which explains the rest.
+    const link = settingItem("Grid size").$(".setting-item-description a");
+    expect(await link.getText()).toBe("how the grid works");
+    expect(await link.getAttribute("href")).toBe(gridSizeGuide);
+    await saveScreenshot("settings-arrangement");
+    await settingItem("Editor buttons").scrollIntoView();
+    await saveScreenshot("settings-arrangement-editor");
+    await settingItem("Grid size").scrollIntoView();
+    await saveScreenshot("settings-arrangement-grid");
     await closeSettings();
   });
 
@@ -255,7 +291,7 @@ describe("Inkline settings", function () {
     expect(await settingItem("Brush size").$(dropdown).getValue()).toBe("24");
     // A change to another setting stores the width, and leaves the old size
     // as it was, for going back to that version.
-    await clickSettingToggle("Show in a new editor");
+    await clickSettingToggle("Show guides in a new editor");
     await waitForStored({ brushWidth: 24, brushSize: 3, guides: false });
     await settingItem("Brush size").$(dropdown).selectByAttribute("value", "9");
     await waitForStored({ brushWidth: 9, brushSize: 3 });
@@ -315,7 +351,7 @@ describe("Inkline settings", function () {
     await settingItem("Brush size")
       .$(dropdown)
       .selectByAttribute("value", "21");
-    await clickSettingToggle("Show in a new editor");
+    await clickSettingToggle("Show guides in a new editor");
     await waitForStored({ brushWidth: 21, guides: false });
     await closeSettings();
     await obsidianPage.disablePlugin("inkline");
@@ -540,7 +576,7 @@ describe("Inkline settings", function () {
       };
     });
     try {
-      await clickSettingToggle("Show in a new editor");
+      await clickSettingToggle("Show guides in a new editor");
       await clickSettingToggle("Text color");
       await browser.executeObsidian(({ plugins }) => {
         const release: unknown = Reflect.get(
@@ -590,7 +626,7 @@ describe("Inkline settings", function () {
       plugin.saveData = () => Promise.reject(new Error("disk is full"));
     });
     try {
-      await clickSettingToggle("Show in a new editor");
+      await clickSettingToggle("Show guides in a new editor");
       await waitForNotice("Inkline settings could not be saved");
     } finally {
       await browser.executeObsidian(({ plugins }) => {
