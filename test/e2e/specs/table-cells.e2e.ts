@@ -28,9 +28,11 @@ import {
   holdInklineTimers,
   intoCell,
   letInklineTimersGo,
+  libraryInsertionRecord,
   waitForLastRow,
   waitForNoteEverywhere,
   waitForRowEverywhere,
+  watchLibraryInsertion,
 } from "../support/table-cell.ts";
 
 /** The note `intoCell` makes, with `gate.ink.png` in the cell it goes into. */
@@ -216,10 +218,19 @@ describe("Symbols in a table cell in Live Preview", function () {
         `//div[contains(@class, "inkline-library-symbol")][.//div[contains(@class, "inkline-library-name")][text()="${name}"]]`,
       );
     await row("gate").waitForExist();
+    // The symbol has gone missing here in CI with no reproduction (#616): the
+    // record says where the press landed and what changed the note.
+    await watchLibraryInsertion();
     await row("gate").$(".inkline-library-picture").click();
-    await waitForLastRow("| same![[gate.ink.png]] | same |");
+    await waitForLastRow(
+      "| same![[gate.ink.png]] | same |",
+      libraryInsertionRecord,
+    );
     await row("path").$(".inkline-library-picture").click();
-    await waitForLastRow("| same![[gate.ink.png]]![[path.ink.png]] | same |");
+    await waitForLastRow(
+      "| same![[gate.ink.png]]![[path.ink.png]] | same |",
+      libraryInsertionRecord,
+    );
     await browser.executeObsidian(({ app }) => {
       app.workspace.detachLeavesOfType("inkline-library");
     });
@@ -237,6 +248,7 @@ describe("Symbols in a table cell in Live Preview", function () {
       `//div[contains(@class, "inkline-library-symbol")][.//div[contains(@class, "inkline-library-name")][text()="gate"]]`,
     );
     await gate.waitForExist();
+    await watchLibraryInsertion();
     await holdInklineTimers();
     await gate.$(".inkline-library-picture").click();
     await browser
@@ -245,7 +257,10 @@ describe("Symbols in a table cell in Live Preview", function () {
       )
       .click();
     await letInklineTimersGo();
-    await waitForLastRow("| same![[gate.ink.png]] | same |");
+    await waitForLastRow(
+      "| same![[gate.ink.png]] | same |",
+      libraryInsertionRecord,
+    );
     await browser.executeObsidian(({ app }) => {
       app.workspace.detachLeavesOfType("inkline-library");
     });
