@@ -86,6 +86,14 @@ export const defaultSettings: Settings = {
  */
 export const symbolScaleRange = { min: 50, max: 400, step: 5 } as const;
 
+/**
+ * Where the guide explains Grid size, which the settings tab links to: the
+ * guide to the latest public release, whose page and heading
+ * `test/unit/docs.test.ts` checks that this checkout's guide has.
+ */
+export const gridSizeGuide =
+  "https://viell-dev.github.io/slop-inkline/settings#grid-size";
+
 /** The most characters a trigger may have. */
 const maxTrigger = 8;
 

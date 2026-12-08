@@ -19,7 +19,11 @@ import { emptyDocument } from "../../src/ink/document.ts";
 import { controls, keyText } from "../../src/editor/buttons.ts";
 import { DrawingSession } from "../../src/editor/session.ts";
 import { textLinks } from "../../src/notes/links.ts";
-import { defaultSettings, symbolScaleRange } from "../../src/settings.ts";
+import {
+  defaultSettings,
+  gridSizeGuide,
+  symbolScaleRange,
+} from "../../src/settings.ts";
 import { isInkPath } from "../../src/format/ink-file.ts";
 import { bratVersionProblems } from "../support/updates.ts";
 
@@ -482,6 +486,15 @@ describe("the documentation", () => {
     );
     expect(quoted.length).toBeGreaterThan(3);
     for (const part of quoted) expect(code, part).toContain(part);
+  });
+
+  it("links the settings tab to a page and a heading the guide has", () => {
+    // The link leads to the latest public release's guide, so it is checked
+    // against this checkout's, as a document's links to the site are.
+    expect(gridSizeGuide.startsWith(site)).toBe(true);
+    expect(documentLinkProblem("src/settings.ts", gridSizeGuide)).toBe(
+      undefined,
+    );
   });
 
   it("links only to pages, headings, and repository files that exist", () => {
