@@ -12,9 +12,58 @@
   scrollbar-gutter: stable;
 }
 
-/* Obsidian's close control sits over the header's end. */
+/*
+ * The modal's padding at that end gives the place back, so that the editor's
+ * margin there is the same as at its other sides (#641): editor.ts measures
+ * the place, which is nothing where scroll bars take no room, as on macOS.
+ */
+.modal.inkline-editor {
+  --inkline-padding-end: max(
+    0px,
+    var(--size-4-4) - var(--inkline-scrollbar-gutter, 0px)
+  );
+  padding-inline-end: var(--inkline-padding-end);
+}
+
+/*
+ * Obsidian's close control, at the header's end, as a square button with an
+ * icon only, like Help beside it (#641): the same size, look, and icon, in
+ * line with the header and the content's end. The header leaves it its room
+ * and a gap. Obsidian 1.13.4 to 1.15.1 call it `modal-header-button`;
+ * buttons.e2e.ts fails should a later version call it something else, which
+ * would leave Obsidian's own look.
+ */
 .inkline-editor .modal-header {
-  padding-inline-end: var(--size-4-8);
+  padding-inline-end: calc(var(--input-height) + var(--size-4-2));
+}
+
+.modal.inkline-editor > .modal-header-button {
+  --icon-size: var(--icon-s);
+  --icon-color: var(--text-normal);
+  --icon-color-hover: var(--text-normal);
+  top: var(--size-4-4);
+  inset-inline-end: var(--inkline-padding-end);
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--input-height);
+  height: var(--input-height);
+  padding: 0;
+  color: var(--text-normal);
+  background-color: var(--interactive-normal);
+  border-radius: var(--button-radius);
+  box-shadow: var(--input-shadow);
+}
+
+.modal.inkline-editor > .modal-header-button:hover {
+  background-color: var(--interactive-hover);
+  box-shadow: var(--input-shadow-hover);
+}
+
+.inkline-editor .modal-title [data-inkline-button="help"] {
+  flex: none;
+  justify-content: center;
+  width: var(--input-height);
+  padding: 0;
 }
 
 /*
@@ -34,7 +83,8 @@
 }
 
 /*
- * It keeps its width, up to half the title's, and the name field gives way:
+ * A button of the editor's own size and look, as the others are (#641). It
+ * keeps its width, up to half the title's, and the name field gives way:
  * what it says while empty does not shorten, and what it shows of the
  * readings and translations ends in an ellipsis.
  */
@@ -44,17 +94,12 @@
   gap: var(--size-4-3);
   min-width: 0;
   max-width: 50%;
-  height: auto;
-  padding: var(--size-4-1) var(--size-4-2);
-  color: var(--text-muted);
-  font-size: var(--font-ui-smaller);
   font-weight: var(--font-normal);
-  background: none;
-  box-shadow: none;
 }
 
 .inkline-text-toggle .inkline-values {
   min-width: 0;
+  font-size: inherit;
   text-align: start;
 }
 
@@ -235,9 +280,11 @@
   align-items: center;
 }
 
+/* Two digits wide, the most a width on the scale has, in its middle (#641). */
 .inkline-size-box .inkline-size-field {
-  width: calc(4ch + 2 * var(--size-4-2));
-  text-align: end;
+  box-sizing: border-box;
+  width: calc(2ch + 2 * var(--size-4-2) + 2 * var(--input-border-width));
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
@@ -922,6 +969,24 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 .inkline-library-folder {
   flex: 1 1 6em;
   min-width: 0;
+}
+
+/*
+ * Below Ink size 200%, the filters change their layout where the cards do
+ * (#641), as view.ts gives them the cards' classes: on one line while the
+ * cards' first line holds Uses and Details, and a line each once the cards
+ * put those in a row of their own. From 200%, they wrap where they run out
+ * of room.
+ */
+.inkline-library-controls:not(
+  .inkline-library-two-columns,
+  .inkline-library-narrow
+) {
+  flex-wrap: nowrap;
+}
+
+.inkline-library-controls.inkline-library-narrow > * {
+  flex-basis: 100%;
 }
 
 /*

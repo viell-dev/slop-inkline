@@ -73,12 +73,13 @@ apart can run together; at 200%, 6 shows mostly as dark as the text and strokes
 which leaves the most room to draw and puts the general controls on one line;
 **Icons and text**, the icon beside each button's name; or **Text only**. With
 names, the view's buttons take a line of their own below the others. The brush
-size keeps its number, and the row that **Make ink** opens keeps its words,
-under every choice. Each button's tooltip still gives its name, and its shortcut
-where it has one, and screen readers read the same names. Icons and text was the
-default through 1.3.0. Inkline stores every setting whenever you change one, so
-in a vault where any setting was changed in one of those versions, the buttons
-keep showing icons and text until you choose again.
+size keeps its number, the row that **Make ink** opens keeps its words, and
+**Help**, beside the close button, shows only its icon, under every choice. Each
+button's tooltip still gives its name, and its shortcut where it has one, and
+screen readers read the same names. Icons and text was the default through
+1.3.0. Inkline stores every setting whenever you change one, so in a vault where
+any setting was changed in one of those versions, the buttons keep showing icons
+and text until you choose again.
 
 **Brush size** sets every tool's brush when an editor opens: Draw's, Erase's,
 and the shapes'. It is a width in the drawing's pixels, from the same 13 widths

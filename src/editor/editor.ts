@@ -23,7 +23,7 @@ import {
   saveInk,
   type EditableInk,
 } from "../ink/canvas.ts";
-import { toUnits, type InkDocument } from "../ink/document.ts";
+import type { InkDocument } from "../ink/document.ts";
 import type { DrawableBase } from "../ink/render.ts";
 import {
   isBlank,
@@ -136,6 +136,26 @@ export interface EditorTools {
  * held, they move it one grid spacing.
  */
 const nudge = 1;
+
+/**
+ * Keeps on `element`, as `--inkline-scrollbar-gutter`, the width of the place
+ * that its styles keep for its scroll bar, which the modal's padding gives
+ * back (styles.css). The place is the scroll bar's own width, which the
+ * system, the theme, and Obsidian's Native scrollbars setting choose, and
+ * which CSS cannot read. It is measured once, as the editor opens and before
+ * anything is laid out in it, so that the drawing area is sized only once.
+ */
+function keepScrollbarGutter(element: HTMLElement): void {
+  const style = element.win.getComputedStyle(element);
+  const gutter =
+    element.offsetWidth -
+    element.clientWidth -
+    (Number.parseFloat(style.borderLeftWidth) || 0) -
+    (Number.parseFloat(style.borderRightWidth) || 0);
+  element.setCssProps({
+    "--inkline-scrollbar-gutter": `${String(Math.max(0, gutter))}px`,
+  });
+}
 
 /** What the status line says of a file opened from its pixels, and why. */
 const noStrokes =
@@ -381,6 +401,7 @@ export class InkEditor extends Component {
     const frame = this.#frame;
     // What the editor's styles go by, in any frame.
     frame.element.addClass("inkline-editor");
+    keepScrollbarGutter(frame.element);
     this.#addNameField();
     this.#addTextFields();
     // The general controls and the tool's rows above the drawing, and the
@@ -481,8 +502,8 @@ export class InkEditor extends Component {
       clear: () => {
         this.#clear();
       },
-      moveDrawing: (direction, byCell) => {
-        this.#moveDrawing(direction, byCell);
+      moveDrawing: (direction) => {
+        this.#moveDrawing(direction);
       },
       toggleGuides: () => {
         this.#toggleGuides();
@@ -1158,10 +1179,10 @@ export class InkEditor extends Component {
 
   /**
    * What an arrow key does when no picture is being moved, unless a field
-   * has the focus: the up and down keys move the drawing, by a grid cell's
-   * width with `shift`, unless ink is being made of a picture; and the left
-   * and right ones move a magnified view along it. Returns whether it did
-   * anything.
+   * has the focus: the up and down keys move the drawing, with `shift` as
+   * without, unless ink is being made of a picture; and the left and right
+   * ones, without `shift`, move a magnified view along it. Returns whether it
+   * did anything.
    */
   #arrowKey(name: PictureKey, shift: boolean): boolean {
     const direction =
@@ -1175,22 +1196,22 @@ export class InkEditor extends Component {
     ) {
       return false;
     }
-    this.#moveDrawing(direction, shift);
+    this.#moveDrawing(direction);
     return true;
   }
 
   /**
-   * Moves the whole drawing up or down by a pixel, or with `byCell` by a grid
-   * cell's width, as Shift moves a picture. Not while a save is running: it
-   * has read the drawing, and a move in the same undo step as that one would
-   * leave no way back to what was saved.
+   * Moves the whole drawing up or down by a pixel, or by a grid cell's width
+   * while Snap puts points on the grid shown, as Move's drag goes. Not while
+   * a save is running: it has read the drawing, and a move in the same undo
+   * step as that one would leave no way back to what was saved.
    */
-  #moveDrawing(direction: -1 | 1, byCell: boolean): void {
+  #moveDrawing(direction: -1 | 1): void {
     if (this.#tracing.converting !== undefined || this.#keeping.saving) {
       return;
     }
-    const step = byCell ? this.#session.grid.spacing : nudge;
-    if (this.#session.moveDrawing(direction * toUnits(step))) this.#changed();
+    const session = this.#session;
+    if (session.moveDrawing(direction * session.moveStep)) this.#changed();
   }
 
   /**

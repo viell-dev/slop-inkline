@@ -23,6 +23,16 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
+- The editor's header and size field are tidier
+  ([#641](https://github.com/viell-dev/slop-inkline/issues/641)). **Help** and
+  the close button are square buttons with only their icons, under every
+  **Editor buttons** choice, and **Readings and translations** is the size of
+  the other buttons. The brush's **Size** field is two digits wide, with its
+  number in the middle. The editor's margin at its right is the same as at its
+  other sides, where it was wider by the room kept for a scroll bar. In the
+  library, **Filter inks** and the folder menu take a line each at the same
+  width at which the cards move **Uses** and **Details** to a row of their own.
+
 - The guide's **What's new** section has one page per public minor version. The
   1.1 pre-releases are covered by 1.2's page, which they led to
   ([#630](https://github.com/viell-dev/slop-inkline/issues/630)).
@@ -38,6 +48,26 @@ even one a public release; earlier pre-releases carry a suffix such as
   guide for how the grid works. Searching the settings for **Symbol size** or
   **Symbol folder** finds them under their new names. Every setting keeps its
   stored value.
+
+- Shift no longer changes what **Move** does
+  ([#642](https://github.com/viell-dev/slop-inkline/issues/642)). A drag with
+  Shift held goes both ways, as without it, where it used to keep to one
+  direction. **Up** and **Down**, and the up and down arrow keys, move the
+  drawing by a grid cell's width with **Snap** on and the grid shown, as a drag
+  does, and by a pixel otherwise, with Shift or without; before, Shift chose the
+  grid cell, whether or not the grid was shown. Shift with the arrow keys still
+  moves a picture to trace over by a grid cell while **Move picture** is on.
+
+### Fixed
+
+- A path no longer bends strangely at its corners. Its ink had lumps outside a
+  sharp corner and a notch or fillet inside one, as it was saved as one stroke
+  turning there. It is now saved as a stroke for each part between two corners,
+  which meet round outside the corner and sharp inside it, as the brush would
+  leave it. A curve through smooth points is one stroke, as before, and one Undo
+  still takes back the whole path. An ink with paths still opens and looks the
+  same in earlier versions. A path already saved keeps its bends: draw it again
+  to remove them ([#643](https://github.com/viell-dev/slop-inkline/issues/643)).
 
 ## 1.3.1 - 2026-12-08
 

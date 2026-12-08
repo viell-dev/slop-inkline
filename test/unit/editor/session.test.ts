@@ -18,7 +18,11 @@ import {
 import { finerGrid, fontGrid, type Grid } from "../../../src/editor/guides.ts";
 import { sweptStroke } from "../../../src/editor/sweep.ts";
 import type { BaseLayer, Stroke } from "../../../src/format/record.ts";
-import { emptyDocument, type InkDocument } from "../../../src/ink/document.ts";
+import {
+  emptyDocument,
+  toUnits,
+  type InkDocument,
+} from "../../../src/ink/document.ts";
 import { smoothShape } from "../../../src/ink/outline.ts";
 
 /**
@@ -854,6 +858,25 @@ describe("DrawingSession's moveDrawing", () => {
     expect(session.document).toBe(again);
   });
 
+  it("steps a pixel, or a grid cell's width while snapping, finer in Zoom", () => {
+    const session = withStroke();
+    expect(session.moveStep).toBe(16);
+    session.snap = true;
+    const { spacing } = session.grid;
+    expect(spacing).not.toBe(1);
+    expect(session.moveStep).toBe(toUnits(spacing));
+    // As far down as Move's drag goes for one cell.
+    expect(session.moveStep).toBe(dragOffset(0, spacing, spacing).dyUnits);
+    session.moveDrawing(session.moveStep);
+    expect(session.document.strokes[0]?.points[1]).toBe(
+      20 * 16 + toUnits(spacing),
+    );
+    session.grid = finerGrid(plainGrid);
+    expect(session.moveStep).toBe(toUnits(plainGrid.spacing / 2));
+    session.snap = false;
+    expect(session.moveStep).toBe(16);
+  });
+
   it("keeps the grid where it was", () => {
     const session = withStroke();
     session.snap = true;
@@ -882,39 +905,19 @@ describe("dragOffset", () => {
 
   it("moves by the nearest whole number of cells with one", () => {
     // Cells of 12.5 pixels: two across is 25 pixels, and one down 200 units.
-    expect(dragOffset(30, 10, { cell: 12.5 })).toEqual({
+    expect(dragOffset(30, 10, 12.5)).toEqual({
       dxPixels: 25,
       dyUnits: 200,
     });
-    expect(dragOffset(-6, -6.5, { cell: 12.5 })).toEqual({
+    expect(dragOffset(-6, -6.5, 12.5)).toEqual({
       dxPixels: 0,
       dyUnits: -200,
     });
     // Three cells of 10.3 pixels across are the nearest whole pixel, 31; down,
     // three times what Up and Down move for a cell, 165 units.
-    expect(dragOffset(31, 31, { cell: 10.3 })).toEqual({
+    expect(dragOffset(31, 31, 10.3)).toEqual({
       dxPixels: 31,
       dyUnits: 495,
-    });
-  });
-
-  it("keeps to the way the pointer went farther on one axis, across for a tie", () => {
-    expect(dragOffset(10.4, -3.6, { oneAxis: true })).toEqual({
-      dxPixels: 10,
-      dyUnits: 0,
-    });
-    expect(dragOffset(-3.6, 10.4, { oneAxis: true })).toEqual({
-      dxPixels: 0,
-      dyUnits: 160,
-    });
-    expect(dragOffset(-5, 5, { oneAxis: true })).toEqual({
-      dxPixels: -5,
-      dyUnits: 0,
-    });
-    // By cells too: the other way stays put, even past half a cell.
-    expect(dragOffset(30, 10, { cell: 12.5, oneAxis: true })).toEqual({
-      dxPixels: 25,
-      dyUnits: 0,
     });
   });
 });
@@ -994,22 +997,25 @@ describe("DrawingSession's drag", () => {
     ]);
   });
 
-  it("keeps to one direction while Shift is down, at the pointer or with it still", () => {
+  it("goes both ways whatever Shift does, with Snap off or on", () => {
     const session = withStroke();
+    session.holdShift(true);
     session.startDrag({ x: 0, y: 0 });
-    session.dragTo({ x: 7, y: 3 }, true);
-    expect(firstPoint(session)).toEqual([17 * 16, 20 * 16]);
-    session.dragTo({ x: 2, y: -9 }, true);
-    expect(firstPoint(session)).toEqual([10 * 16, 11 * 16]);
-    // Shift let go with the pointer still: both ways, as the pointer went.
-    expect(session.holdShift(false)).toBe(true);
-    expect(firstPoint(session)).toEqual([12 * 16, 11 * 16]);
-    expect(session.holdShift(false)).toBe(false);
-    expect(session.holdShift(true)).toBe(true);
+    session.dragTo({ x: 7, y: 3 });
+    expect(firstPoint(session)).toEqual([17 * 16, 23 * 16]);
+    // Let go and pressed again with the pointer still: nothing moves.
+    const shown = session.document;
+    session.holdShift(false);
+    session.holdShift(true);
+    expect(session.document).toBe(shown);
+    const { spacing } = session.grid;
+    session.snap = true;
+    session.dragTo({ x: spacing * 2.2, y: spacing * 0.8 });
     session.endDrag();
-    expect(firstPoint(session)).toEqual([10 * 16, 11 * 16]);
-    // Shift with the pointer still changes nothing else.
-    expect(session.holdShift(false)).toBe(false);
+    expect(firstPoint(session)).toEqual([
+      (10 + Math.round(spacing * 2)) * 16,
+      20 * 16 + toUnits(spacing),
+    ]);
   });
 
   it("goes by the finer grid's cells in Zoom", () => {
@@ -2002,7 +2008,7 @@ describe("DrawingSession's cuts", () => {
       };
       const next = drag();
       const shown = next.activeStrokes;
-      expect(next.holdShift(true), shape).toBe(false);
+      next.holdShift(true);
       next.end();
       const released = drag();
       released.end(last);
@@ -2144,9 +2150,10 @@ describe("DrawingSession's cuts", () => {
     const snapOff = (session: DrawingSession): void => {
       session.snap = false;
     };
-    expect(tap(true, (session) => session.holdShift(true))).toEqual(
-      circle(32, 32),
-    );
+    const shiftDown = (session: DrawingSession): void => {
+      session.holdShift(true);
+    };
+    expect(tap(true, shiftDown)).toEqual(circle(32, 32));
     expect(tap(true, snapOff)).toEqual(circle(32, 32));
     expect(tap(false, snapOn)).toEqual(circle(39, 39));
     // The final check of #381: a report at the press's own place, as a
@@ -2342,7 +2349,7 @@ describe("DrawingSession's cuts", () => {
       const shown = shownAfter(
         () => drawn(last, false),
         (session) => {
-          expect(session.holdShift(true)).toBe(false);
+          session.holdShift(true);
         },
         last,
       );
@@ -2356,7 +2363,7 @@ describe("DrawingSession's cuts", () => {
       const shown = shownAfter(
         () => drawn(last, true),
         (session) => {
-          expect(session.holdShift(false)).toBe(false);
+          session.holdShift(false);
         },
         last,
       );
@@ -3484,6 +3491,165 @@ describe("DrawingSession's paths", () => {
     }
   });
 
+  it("saves a stroke for each part between two corners, which their round ends join as the brush would", () => {
+    // A V, an L, a gentle turn, and an N, each of corners clicked, at the
+    // thinnest brush, at 12, and at the thickest. The check is against each
+    // stroke's outline taken as straight edges; the renderer draws curves
+    // through their midpoints, which path.e2e.ts checks in saved pixels.
+    const shapes: (readonly (readonly [number, number])[])[] = [
+      [
+        [20, 150],
+        [50, 40],
+        [80, 150],
+      ],
+      [
+        [110, 40],
+        [110, 150],
+        [190, 150],
+      ],
+      [
+        [220, 150],
+        [250, 60],
+        [320, 30],
+      ],
+      [
+        [350, 150],
+        [350, 40],
+        [420, 150],
+        [420, 40],
+      ],
+    ];
+    const away = (
+      x: number,
+      y: number,
+      corners: readonly (readonly [number, number])[],
+    ): number => {
+      let nearest = Infinity;
+      for (let index = 1; index < corners.length; index++) {
+        const [x0, y0] = corners[index - 1] ?? [0, 0];
+        const [x1, y1] = corners[index] ?? [0, 0];
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const t = Math.min(
+          1,
+          Math.max(0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)),
+        );
+        nearest = Math.min(
+          nearest,
+          Math.hypot(x - x0 - t * dx, y - y0 - t * dy),
+        );
+      }
+      return nearest;
+    };
+    for (const width of [6, 12, 24]) {
+      for (const corners of shapes) {
+        const session = sessionOf(emptyDocument);
+        session.shape = "path";
+        session.width = width;
+        for (const [x, y] of corners) click(session, x, y);
+        session.end();
+        const { strokes } = session.document;
+        expect(strokes).toHaveLength(corners.length - 1);
+        expect(session.canUndo).toBe(true);
+        const outlines = strokes.map((stroke) => {
+          if (stroke.kind !== undefined) throw new Error("not smooth");
+          expect(stroke.size).toBe(width * 16);
+          const shape = smoothShape(stroke);
+          return shape.kind === "smooth" ? shape.outline.flat() : [];
+        });
+        // Around each corner, the ink covers what is nearer the lines than
+        // the brush's half width, and nothing further, to within a quarter
+        // of a pixel: one stroke turning there bulged and folded by pixels.
+        const half = width / 2;
+        const wrong: string[] = [];
+        for (const [cx, cy] of corners.slice(1, -1)) {
+          for (let x = cx - 3 * half; x <= cx + 3 * half; x += 0.5) {
+            for (let y = cy - 3 * half; y <= cy + 3 * half; y += 0.5) {
+              const off = away(x, y, corners) - half;
+              if (Math.abs(off) <= 0.25) continue;
+              const inked = outlines.some((outline) => covers(outline, x, y));
+              if (inked !== off < 0) wrong.push(`(${String(x)}, ${String(y)})`);
+            }
+          }
+        }
+        expect(wrong, `${String(width)}: ${corners.join(" ")}`).toEqual([]);
+        session.undo();
+        expect(session.document.strokes).toEqual([]);
+      }
+    }
+  });
+
+  it("fills a closed path of corners round the whole path, then a stroke for each side, as one undoable step", () => {
+    const session = sessionOf(emptyDocument);
+    session.shape = "path";
+    session.fill = true;
+    click(session, 20, 20);
+    click(session, 80, 20);
+    click(session, 50, 70);
+    click(session, 20, 20);
+    expect(session.pathState).toBe("closed");
+    session.end();
+    const { strokes } = session.document;
+    expect(strokes.map(({ kind }) => kind)).toEqual([
+      "fill",
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    const [inside, ...sides] = strokes;
+    // The sides run round from the first point back to it, each from the
+    // corner where the one before it ends, and the fill goes round through
+    // all their points.
+    expect(sides.map((side) => [pixels(side)[0], pixels(side).at(-1)])).toEqual(
+      [
+        [
+          { x: 20, y: 20 },
+          { x: 80, y: 20 },
+        ],
+        [
+          { x: 80, y: 20 },
+          { x: 50, y: 70 },
+        ],
+        [
+          { x: 50, y: 70 },
+          { x: 20, y: 20 },
+        ],
+      ],
+    );
+    expect(inside?.points).toEqual(
+      sides.flatMap(({ points }, index) =>
+        index === 0 ? points : points.slice(2),
+      ),
+    );
+    expect(covers(inside?.points ?? [], 50 * 16, 35 * 16)).toBe(true);
+    session.undo();
+    expect(session.document.strokes).toEqual([]);
+  });
+
+  it("cuts only the path's two ends with Flat ends, not the corners between its parts", () => {
+    const session = sessionOf(emptyDocument);
+    session.snap = true;
+    session.flatEnds = true;
+    session.shape = "path";
+    // Down from a row, across, and up to a row: a U.
+    for (const [x, y] of [
+      [32, 64],
+      [32, 144],
+      [96, 144],
+      [96, 64],
+    ] as const) {
+      click(session, x, y, true);
+    }
+    session.end();
+    const { strokes } = session.document;
+    expect(strokes).toHaveLength(3);
+    expect(strokes.map(({ cut }) => cut)).toEqual([
+      { start: "up" },
+      undefined,
+      { end: "up" },
+    ]);
+  });
+
   it("shows the next curve to the pointer, closed on the first point, and ended on the last", () => {
     const session = sessionOf(emptyDocument);
     session.shape = "path";
@@ -3494,8 +3660,14 @@ describe("DrawingSession's paths", () => {
     expect(shown.at(-1)).toEqual({ x: 40, y: 20 });
     expect(session.pathMarks?.nodes).toEqual([{ x: 10, y: 20, onGrid: false }]);
     click(session, 40, 20);
+    // Closed on the first point, it comes back from the corner at the second
+    // point as a stroke of its own.
     session.extend([{ x: 11, y: 21 }]);
-    expect(pixels(drawn(session)).at(-1)).toEqual({ x: 10, y: 20 });
+    expect(session.activeStrokes).toHaveLength(2);
+    expect(pixels(session.activeStrokes.at(-1)).at(-1)).toEqual({
+      x: 10,
+      y: 20,
+    });
     expect(session.pathMarks?.target).toEqual({ kind: "point", index: 0 });
     session.extend([{ x: 41, y: 20 }]);
     expect(pixels(drawn(session)).at(-1)).toEqual({ x: 40, y: 20 });

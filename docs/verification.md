@@ -226,7 +226,13 @@ must keep released files readable and looking the same, as
   draws with. The status line and the hint below the drawing area take turns,
   and the hint is not announced. Under each of Icons only, Icons and text, and
   Text only, every button keeps its name and tooltip, shows its icon or name as
-  chosen, and stays inside an editor 420 pixels wide, its rows wrapping
+  chosen, and stays inside an editor 420 pixels wide, its rows wrapping. Under
+  each, in both themes, **Help** and the close button are squares of a button's
+  height, alike in look and on hover, in line with the header, the close button
+  at the content's end; **Readings and translations** has the other buttons'
+  height and text size; the editor's margin is the same at its end as at its
+  start and top; and the size field has room for the widest width's two digits
+  and no more, in its middle
   ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts)).
   Which tool draws what, with which brush, is pinned in
   [tools.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/tools.test.ts).
@@ -455,14 +461,21 @@ must keep released files readable and looking the same, as
   ([#528](https://github.com/viell-dev/slop-inkline/issues/528))
   ([polygon.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/polygon.e2e.ts)).
 - A path placed with the mouse and the keys, of corners clicked and smooth
-  points dragged out, on the grid with Snap and off it, is saved as one stroke
+  points dragged out, on the grid with Snap and off it, is saved as strokes
   without a kind through points along its curve no more than a pixel apart, from
-  its first point to its last exactly, and its saved pixels show ink along the
-  curve and none on the straight line between its ends, matching a redraw of its
-  record. While it is placed, the next curve follows the pointer after a drag as
-  after a click, and pointing at the first point shows the filled shape a click
-  there makes; Undo takes back a point and a drag, and a point and a handle's
-  end dragged move the curve. Enter or a click on the last point ends it, and a
+  its first point to its last exactly, one for each part between two corners, so
+  that a curve through smooth points is one stroke. Its saved pixels show ink
+  along the curve and none on the straight line between its ends, and at a
+  corner, ink round outside it and sharp inside it, as the brush leaves a
+  corner, matching a redraw of its record; at the thinnest, middle, and thickest
+  brushes, the ink around a corner covers what lies within half the brush of the
+  lines meeting there, and nothing further, to within a quarter of a pixel
+  ([#643](https://github.com/viell-dev/slop-inkline/issues/643))
+  ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
+  While it is placed, the next curve follows the pointer after a drag as after a
+  click, and pointing at the first point shows the filled shape a click there
+  makes; Undo takes back a point and a drag, and a point and a handle's end
+  dragged move the curve. Enter or a click on the last point ends it, and a
   click on its first point closes it, filled with **Toggle fill**, and it is not
   ink yet: no curve follows the pointer, its controls stay, and the status line
   says how to finish it, again at a press beside it, which places and draws
@@ -514,8 +527,9 @@ must keep released files readable and looking the same, as
   Snap's button is unavailable and S says why; hiding the grid pauses Snap, and
   showing it again brings it back
   ([snap.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/snap.e2e.ts)).
-  With **Move**, a drag goes by whole grid cells with Snap on, and only across
-  or only up and down with Shift held, with Snap off or on
+  With **Move**, a drag, and Up and Down, go by whole grid cells with Snap on
+  and the grid shown, and by pixels with Snap off or the grid hidden, both ways
+  and with Shift as without
   ([move-drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/move-drawing.e2e.ts)),
   and **Next** keeps Snap
   ([next-symbol.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/next-symbol.e2e.ts)).
@@ -523,8 +537,9 @@ must keep released files readable and looking the same, as
   Shift; that a straight part, an ellipse or a circle, and a path's next point
   or a handle being dragged show, as Snap is turned on or off with the pointer
   still, what letting go there leaves; that a circle on a font's uneven grid is
-  as wide as its box's longer side; a drag kept to one direction; and when
-  Snap's button is on and available
+  as wide as its box's longer side; that Move's drag and Up and Down go by cells
+  while snapping, in Zoom the finer grid's; and when Snap's button is on and
+  available
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts),
   [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts)).
 - A view that adds each stroke to what it has drawn and measured shows what a
@@ -1045,16 +1060,18 @@ must keep released files readable and looking the same, as
   setting switches them at 200%, keeps them through 400%, and switches back at
   195%. So it is in the stored colour, and beside a picture that will not load.
   Below 200%, a sidebar too narrow for one line puts Uses and Details side by
-  side in a row of their own under the name and folder, and the default sidebar
-  keeps one line from the first frame the library shows, and as the library
-  redraws behind another tab. The filters stay put while the cards scroll under
-  them, with a shadow once they do. A card stays where it is as Uses and Details
-  open and close, by mouse and keyboard. A deep folder's path shortens in stages
-  to fit as the card narrows, never more than it must, the top folder shows as
-  _Top folder_ in its own style, and a long name, in a right-to-left script as
-  well, is cut off at its end. From a card a symbol inserts, the filter finds
-  it, Uses opens a note, Details edits its readings and translations and renames
-  it, and the card goes with its deleted file
+  side in a row of their own under the name and folder. The filter and the
+  folder menu then take a line each, and share one while the cards keep one
+  line, from a sidebar of 300 pixels to one of 200 and in a 160-pixel pane. The
+  default sidebar keeps one line from the first frame the library shows, and as
+  the library redraws behind another tab. The filters stay put while the cards
+  scroll under them, with a shadow once they do. A card stays where it is as
+  Uses and Details open and close, by mouse and keyboard. A deep folder's path
+  shortens in stages to fit as the card narrows, never more than it must, the
+  top folder shows as _Top folder_ in its own style, and a long name, in a
+  right-to-left script as well, is cut off at its end. From a card a symbol
+  inserts, the filter finds it, Uses opens a note, Details edits its readings
+  and translations and renames it, and the card goes with its deleted file
   ([library-cards.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-cards.e2e.ts)).
 - Renaming on a library card: links follow, PNG bytes stay identical, names in
   other scripts work, errors keep the entered name for retry, a deleted and

@@ -390,6 +390,10 @@ and the name and folder stay beside the symbol. Only in a pane narrower still,
 or beside a very wide symbol, do the name and folder go under the symbol.
 
 The filters stay at the top of the sidebar while the cards scroll under them.
+**Filter inks** and the folder menu share a line, and each takes a line of its
+own where the cards put **Uses** and **Details** in a row of their own, so that
+the filters and the cards change together. From Ink size 200%, they go on two
+lines only when they have too little room.
 
 A symbol's [readings and translations](#readings-and-translations) show on its
 card under a line across it, a line for each, which a long list shortens. They

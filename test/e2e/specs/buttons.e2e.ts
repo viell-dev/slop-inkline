@@ -69,14 +69,14 @@ const usual: Readonly<Record<string, string>> = {
   copy: "Copy from: start from a copy of another ink (V)",
   guides: "Guides (G)",
   grid: "Grid: show a grid of dots as a guide, for Snap to put points on (Shift+G)",
-  snap: "Snap: with the grid on, put each point you place on the nearest dot: the ends of strokes, the corners of shapes, and the points and handles of paths; Move drags by whole grid cells (S)",
+  snap: "Snap: with the grid on, put each point you place on the nearest dot: the ends of strokes, the corners of shapes, and the points and handles of paths; Move, dragged or with Up and Down, goes by whole grid cells (S)",
   "flat-ends":
     "Flat ends: with Snap on, ends of strokes drawn with Draw or Erase, and of paths, that Snap puts on a row, coming in at 45° or steeper, stop flush with it, rather than rounding past it (T)",
   zoom: "Zoom: a taller view of the drawing, up to twice as large, with twice as many grid cells each way; its scroll bar moves along it, and so do the wheel and the left and right arrow keys while Move picture is off (Z)",
   fit: "Fit: center the drawing in the view, and out of Zoom show all of it if it is wider; the drawing itself stays as it is (F)",
   save: "Save (Mod+Enter)",
   next: "Next: save this ink and start a new one (Mod+Shift+Enter)",
-  move: "Move: drag the whole drawing anywhere, with Shift only across or only up and down, or move it with Up and Down or the up and down arrow keys",
+  move: "Move: drag the whole drawing anywhere, or move it with Up and Down or the up and down arrow keys; with Snap on, it goes by whole grid cells",
   draw: "Draw: add ink freehand (P)",
   erase: "Erase: take ink away freehand (E)",
   ellipse:
@@ -87,9 +87,9 @@ const usual: Readonly<Record<string, string>> = {
   trace:
     "Trace: choose a picture to trace over, move and scale it, or make ink of it",
   "move-up":
-    "Up: move the whole drawing up a pixel, or with Shift a grid cell's width (ArrowUp)",
+    "Up: move the whole drawing up a pixel, or a grid cell's width with Snap on (ArrowUp)",
   "move-down":
-    "Down: move the whole drawing down a pixel, or with Shift a grid cell's width (ArrowDown)",
+    "Down: move the whole drawing down a pixel, or a grid cell's width with Snap on (ArrowDown)",
   erasing:
     "Toggle erase: while on, this shape takes ink away rather than adding it; each shape keeps its own",
   fill: "Toggle fill: while on, this shape is drawn solid: an ellipse, and a polygon or path closed on its first point; each shape keeps its own, and it doesn't fill what is already drawn (B)",
@@ -196,6 +196,12 @@ interface Edges {
   readonly bottom: number;
 }
 
+/** A box's size. */
+interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
 /** The general controls' groups, in the order the page has them. */
 async function generalGroups(): Promise<
   { readonly name: string; readonly box: Edges }[]
@@ -223,6 +229,166 @@ async function edgesOf(selector: string): Promise<Edges> {
     const { left, right, top, bottom } = element.getBoundingClientRect();
     return { left, right, top, bottom };
   }, selector);
+}
+
+/** The space between the header's buttons: Obsidian's `--size-4-2`. */
+const gap = 8;
+
+/** How a header button looks, which Help and the close button share. */
+interface Look {
+  readonly background: string;
+  readonly shadow: string;
+  readonly radius: string;
+  readonly colour: string;
+}
+
+/**
+ * The header's buttons, the editor's margins, and the size field, as laid
+ * out now: Help, Obsidian's close button, Readings and translations, and
+ * Undo for a button's usual size; the margin inside the editor's border at
+ * its start, its end, and its top; and the size field's alignment, the room
+ * inside it for text, and the width of the widest width on the scale in its
+ * font.
+ */
+async function headerLayout(): Promise<{
+  readonly help: {
+    readonly box: Edges & Size;
+    readonly look: Look;
+    readonly icon: number;
+  };
+  readonly close: {
+    readonly box: Edges & Size;
+    readonly look: Look;
+    readonly icon: number;
+  };
+  readonly toggle: Size & { readonly font: string };
+  readonly undo: Size & { readonly font: string };
+  readonly content: Edges;
+  readonly margins: {
+    readonly start: number;
+    readonly end: number;
+    readonly top: number;
+  };
+  readonly size: {
+    readonly align: string;
+    readonly room: number;
+    readonly widest: number;
+  };
+}> {
+  return browser.execute((widths) => {
+    const editor = activeDocument.querySelector(".inkline-editor");
+    if (editor?.instanceOf(HTMLElement) !== true) throw new Error("no editor");
+    const part = (selector: string): HTMLElement => {
+      const found = editor.querySelector(selector);
+      if (found?.instanceOf(HTMLElement) !== true) {
+        throw new Error(`no ${selector}`);
+      }
+      return found;
+    };
+    const box = (element: Element) => {
+      const { left, right, top, bottom, width, height } =
+        element.getBoundingClientRect();
+      return { left, right, top, bottom, width, height };
+    };
+    const button = (element: HTMLElement) => {
+      const style = getComputedStyle(element);
+      const icon = element.querySelector("svg");
+      if (icon === null) throw new Error("no icon");
+      return {
+        box: box(element),
+        look: {
+          background: style.backgroundColor,
+          shadow: style.boxShadow,
+          radius: style.borderRadius,
+          colour: style.color,
+        },
+        icon: icon.getBoundingClientRect().width,
+      };
+    };
+    const sized = (element: HTMLElement) => ({
+      ...box(element),
+      font: getComputedStyle(element).fontSize,
+    });
+    const content = box(part(".modal-content"));
+    const header = box(part(".modal-header"));
+    const outer = box(editor);
+    const border = getComputedStyle(editor);
+    const field = part(".inkline-size-field");
+    const fieldStyle = getComputedStyle(field);
+    // The widest width on the scale, as the field's font lays it out.
+    const probe = activeDocument.createElement("span");
+    for (const property of [
+      "font-family",
+      "font-size",
+      "font-weight",
+      "font-style",
+      "font-variant-numeric",
+      "letter-spacing",
+    ]) {
+      probe.style.setProperty(property, fieldStyle.getPropertyValue(property));
+    }
+    probe.style.position = "absolute";
+    probe.style.whiteSpace = "pre";
+    activeDocument.body.append(probe);
+    const widest = Math.max(
+      ...widths.map((width) => {
+        probe.textContent = String(width);
+        return probe.getBoundingClientRect().width;
+      }),
+    );
+    probe.remove();
+    return {
+      help: button(part('[data-inkline-button="help"]')),
+      close: button(part(":scope > .modal-header-button")),
+      toggle: sized(part(".inkline-text-toggle")),
+      undo: sized(part('[data-inkline-button="undo"]')),
+      content,
+      margins: {
+        start:
+          content.left - outer.left - Number.parseFloat(border.borderLeftWidth),
+        end:
+          outer.right -
+          content.right -
+          Number.parseFloat(border.borderRightWidth),
+        top: header.top - outer.top - Number.parseFloat(border.borderTopWidth),
+      },
+      size: {
+        align: fieldStyle.textAlign,
+        room:
+          field.getBoundingClientRect().width -
+          ["Left", "Right"].reduce(
+            (sum, side) =>
+              sum +
+              Number.parseFloat(
+                fieldStyle.getPropertyValue(`padding-${side}`),
+              ) +
+              Number.parseFloat(
+                fieldStyle.getPropertyValue(`border-${side}-width`),
+              ),
+            0,
+          ),
+        widest,
+      },
+    };
+  }, brushWidths);
+}
+
+/** How Help or the close button looks once it stops changing. */
+async function settledLook(which: "help" | "close"): Promise<Look> {
+  let last = "";
+  let look: Look | undefined;
+  await browser.waitUntil(
+    async () => {
+      look = (await headerLayout())[which].look;
+      const now = JSON.stringify(look);
+      const settled = now === last;
+      last = now;
+      return settled;
+    },
+    { interval: 150, timeoutMsg: `${which} kept changing` },
+  );
+  if (look === undefined) throw new Error("no look");
+  return look;
 }
 
 /**
@@ -1150,6 +1316,11 @@ describe("Editor buttons", function () {
       const buttons = await shownButtons();
       expect(labels(buttons)).toEqual(usual);
       for (const button of buttons) {
+        // Help shows only its icon under every choice (#641).
+        if (button.id === "help") {
+          expect([button.text, button.icon]).toEqual(["", true]);
+          continue;
+        }
         expect(button.text).not.toBe("");
         expect(button.hasIcon).toBe(
           choice === "both" && button.id in buttonIcons,
@@ -1222,6 +1393,60 @@ describe("Editor buttons", function () {
       await setAccent("");
     }
   });
+
+  for (const choice of ["icons", "both", "text"] as const) {
+    it(`sizes the header's buttons and the size field alike, with even margins, in both themes: ${choice}`, async function () {
+      await storeLabels(choice);
+      await openEditor();
+      for (const theme of ["theme-light", "theme-dark"]) {
+        await browser.execute((wanted) => {
+          document.body.removeClass("theme-light", "theme-dark");
+          document.body.addClass(wanted);
+        }, theme);
+        const shown = await headerLayout();
+        // Help and Obsidian's close button: squares of a button's height,
+        // alike, with icons of one size, in line with the header, a gap
+        // apart, the close button at the content's end (#641).
+        const { help, close, content } = shown;
+        expect(help.box.width).toBeCloseTo(help.box.height, 0);
+        expect(help.box.height).toBeCloseTo(shown.undo.height, 0);
+        expect(close.box.width).toBeCloseTo(help.box.width, 0);
+        expect(close.box.height).toBeCloseTo(help.box.height, 0);
+        expect(close.box.top).toBeCloseTo(help.box.top, 0);
+        expect(close.look).toEqual(help.look);
+        expect(close.icon).toBeCloseTo(help.icon, 0);
+        expect(close.box.left - help.box.right).toBeCloseTo(gap, 0);
+        expect(close.box.right).toBeCloseTo(content.right, 0);
+        // Readings and translations: a button of the others' size.
+        expect(shown.toggle.height).toBeCloseTo(shown.undo.height, 0);
+        expect(shown.toggle.font).toBe(shown.undo.font);
+        // The same margin at the editor's end as at its start and top.
+        expect(
+          Math.abs(shown.margins.end - shown.margins.start),
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(shown.margins.top - shown.margins.start),
+        ).toBeLessThanOrEqual(1);
+        // The size field: two digits wide, the widest width's in its
+        // middle, with no room for more.
+        expect(shown.size.align).toBe("center");
+        expect(shown.size.room).toBeGreaterThanOrEqual(shown.size.widest - 0.5);
+        expect(shown.size.room).toBeLessThan(shown.size.widest + 3);
+        // Pointing at either shows the same hover, once any transition
+        // has run.
+        await browser.$('[data-inkline-button="help"]').moveTo();
+        const helpHover = await settledLook("help");
+        expect(helpHover).not.toEqual(help.look);
+        await browser.$(".inkline-editor > .modal-header-button").moveTo();
+        expect(await settledLook("close")).toEqual(helpHover);
+        await surface().moveTo();
+        await saveScreenshot(
+          `buttons-header-${theme}-${choice}`,
+          browser.$(".inkline-editor"),
+        );
+      }
+    });
+  }
 
   for (const choice of ["icons", "both", "text"] as const) {
     it(`keeps every button in a narrow editor in the dark theme, wrapping its rows: ${choice}`, async function () {

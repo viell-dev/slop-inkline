@@ -75,10 +75,10 @@ unsaved changes asks, even after Esc in a field.
 | Shift+G                   | Grid                 | Show or hide the grid of dots.                              |
 | S                         | Snap                 | Place points on the grid while it shows, or freely.         |
 | T                         | Flat ends            | End strokes that Snap put on the grid flat, or round.       |
-| Shift, held while drawing |                      | Draw a straight line or a circle, or move one way only.     |
+| Shift, held while drawing |                      | Draw a straight line or a circle.                           |
 | V                         | Copy from            | Start a new ink from a copy of another.                     |
 | F                         | Fit                  | Center the drawing; out of Zoom, show a wide one whole.     |
-| ArrowUp                   | Up                   | Move the drawing up a pixel; Shift, a grid cell's width.    |
+| ArrowUp                   | Up                   | Move the drawing up a pixel; with Snap, a grid cell.        |
 | ArrowDown                 | Down                 | Move it down the same way.                                  |
 | Z                         | Zoom                 | Show the drawing up to twice as large, or as usual.         |
 | M                         | Move picture         | Move and scale the picture being traced, or stop.           |
@@ -91,12 +91,12 @@ unsaved changes asks, even after Esc in a field.
 | Esc                       |                      | Drop a shape being placed, or else close the editor.        |
 
 Shift held while drawing keeps what you drag straight or regular, with the grid
-on or off: a straight line with Draw and Erase, a circle with Ellipse, and a
-drag with **Move** only across or only up and down. It does nothing to a
-polygon's corners or a path's points. **Snap** puts what you place on the grid
-instead: a stroke's start and end, an ellipse's or a polygon's corners, a path's
-points and handles' ends, and a drag with Move, by whole grid cells. It needs
-the grid shown, and hiding the grid pauses it.
+on or off: a straight line with Draw and Erase, and a circle with Ellipse. It
+does nothing to a polygon's corners, a path's points, or the drawing moved with
+**Move**. **Snap** puts what you place on the grid instead: a stroke's start and
+end, an ellipse's or a polygon's corners, and a path's points and handles' ends;
+and it moves the drawing by whole grid cells, dragged with Move or with Up and
+Down. It needs the grid shown, and hiding the grid pauses it.
 [Drawing](./drawing.md#straight-lines-and-the-grid) says what each does at each
 moment. Esc before you let go of a drag with Move puts the drawing back where it
 was.

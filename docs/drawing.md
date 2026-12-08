@@ -7,10 +7,11 @@ ink**, or for one you have, from **Edit ink** or a
 [double-click on it](./notes.md#edit-a-symbol). Its parts, from the top:
 
 - the **Ink name** field, which holds the ink's name, and, beside it, its
-  [readings and translations](#readings-and-translations) and **Help**;
+  [readings and translations](#readings-and-translations), then **Help** and the
+  close button, which show only their icons;
 - the **general controls**: Undo, Redo, Clear, and Copy from; Guides, Grid,
   Snap, Flat ends, Zoom, and Fit; and Save and Next at the end. The editor's
-  buttons show an icon, a name, or both, as **Editor buttons** in the
+  other buttons show an icon, a name, or both, as **Editor buttons** in the
   [settings](./settings.md) chooses, with each one's name and shortcut in its
   tooltip;
 - the **settings row** of the tool chosen, which starts with the tool's name and
@@ -252,9 +253,11 @@ Erase would, at that brush's size, with round ends.
 
 Once it is ink, a path is like any other stroke: one Undo takes all of it back,
 Erase takes away from it, and its points and handles can't be moved again. It is
-saved as an ordinary stroke along the curve, so a symbol with paths opens and
-looks the same in earlier versions of Inkline. Choose **Draw** or **Erase** to
-draw freehand; **Next** keeps Path chosen.
+saved as ordinary strokes along the curve, one for each part between two
+corners, which meet at a corner with their round ends, as the brush would leave
+it. So an ink with paths opens and looks the same in earlier versions of
+Inkline. Choose **Draw** or **Erase** to draw freehand; **Next** keeps Path
+chosen.
 
 With **Snap** on, a point or a handle's end goes on the grid as you place it: a
 point as you press, a handle's end, or a point you move, as you let go. With
@@ -303,13 +306,11 @@ on or off:
   from there. Held all the way through, it draws a straight line from where you
   pressed to where you let go.
 - With Ellipse, it makes a circle.
-- With Move, it keeps the drag to one direction, only across or only up and
-  down, whichever way the pointer has gone further.
 - With Polygon and Path, whose sides are straight or follow their handles, it
   does nothing.
 
-With the arrow keys, Shift moves by a grid cell instead of a pixel, as **Up**
-and **Down** and **Move picture** say.
+Shift makes no difference to Move: a drag goes both ways, and **Up** and
+**Down** go by a grid cell rather than a pixel with Snap on.
 
 **Grid** (Shift+G) shows a grid of dots, for scripts built from straight strokes
 and dots. The grid is a guide: you can keep it on to judge distances and still
@@ -323,7 +324,7 @@ dot, for every tool:
   Shift and Snap together draw a straight line from one dot to another;
 - an ellipse's corners, a polygon's corners, and a path's points and handles'
   ends;
-- a drag with Move, which goes by whole grid cells.
+- a drag with Move, and **Up** and **Down**, which go by whole grid cells.
 
 Snap is a switch, off in a new editor, and **Next** keeps it. It needs the grid:
 with the grid hidden, its button is unavailable and S says why, and hiding the
@@ -392,13 +393,12 @@ With **Move** chosen, drag anywhere on the drawing area to move the whole
 drawing with the pointer, every stroke and any ink made from a picture, in any
 direction; the pointer shows a hand. It moves by whole pixels of the drawing, or
 with **Snap** on by whole grid cells each way, in Zoom the finer grid's, as Up
-and Down move it with Shift. Hold Shift to move it only across or only up and
-down, whichever way the pointer has gone further; pressing or letting go of
-Shift during the drag moves the drawing to match. Press Esc before you let go to
-put the drawing back where it was, and one Undo takes back a whole drag. A pen
-or a finger drags as the mouse does. Dragging moves the ink, not the view: in
-Zoom, the wheel, the left and right arrow keys, and the scroll bar still move
-along the drawing.
+and Down move it; turning Snap on or off during the drag moves the drawing to
+match. Holding Shift changes nothing. Press Esc before you let go to put the
+drawing back where it was, and one Undo takes back a whole drag. A pen or a
+finger drags as the mouse does. Dragging moves the ink, not the view: in Zoom,
+the wheel, the left and right arrow keys, and the scroll bar still move along
+the drawing.
 
 While some of the drawing shows in the drawing area, only up and down change the
 saved ink. A save crops to what shows there, wherever it is across, so a drawing
@@ -409,14 +409,15 @@ columns go across with the drawing, so what Snap put on them stays on them; its
 rows stay with the guides.
 
 **Up** (ArrowUp) and **Down** (ArrowDown), in the settings row of **Move**, move
-the whole drawing up or down by a pixel of the drawing, or by a grid cell's
-width with Shift, in Zoom the finer grid's, so that a shape drawn against a line
-can sit on it; their keys do so whichever tool is chosen. They move every stroke
-and any ink made from a picture, and one Undo takes back moves made in a row.
-Ink moved past an edge of the drawing area stays in the drawing and can be moved
-back, but it isn't in the saved image while it is above or below the area. While
-**Move picture** is on, the arrow keys move the picture instead, and while
-**Make ink** is open they do nothing to the drawing.
+the whole drawing up or down by a pixel of the drawing, or with **Snap** on and
+the grid shown by a grid cell's width, in Zoom the finer grid's, so that a shape
+drawn against a line can sit on it; their keys do so whichever tool is chosen,
+with Shift or without. They move every stroke and any ink made from a picture,
+and one Undo takes back moves made in a row. Ink moved past an edge of the
+drawing area stays in the drawing and can be moved back, but it isn't in the
+saved image while it is above or below the area. While **Move picture** is on,
+the arrow keys move the picture instead, and while **Make ink** is open they do
+nothing to the drawing.
 
 ## Guides, view, and width
 

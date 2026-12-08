@@ -130,6 +130,9 @@ interface Card {
 /** The library as laid out now. */
 interface Shown {
   readonly pinned: Edges;
+  /** The filter and the folder field, above the cards. */
+  readonly search: Edges;
+  readonly folderField: Edges;
   readonly list: Edges;
   readonly listScroll: { client: number; scroll: number };
   readonly twoColumns: boolean;
@@ -237,6 +240,8 @@ async function measure(): Promise<Shown> {
     };
     return {
       pinned: edges(part(document, ".inkline-library-pinned")),
+      search: edges(part(document, ".inkline-library-search")),
+      folderField: edges(part(document, "select.inkline-library-folder")),
       list: edges(list),
       listScroll: { client: list.clientWidth, scroll: list.scrollWidth },
       twoColumns: list.classList.contains("inkline-library-two-columns"),
@@ -309,6 +314,23 @@ async function measureAt(height: number): Promise<Shown> {
   // The cards are fitted in the frame after they are laid out.
   await framesDrawn();
   return measure();
+}
+
+/**
+ * Checks that the filter and the folder field share a line while the cards'
+ * first line holds Uses and Details, and take a line each, as wide as each
+ * other, once the cards put those in a row of their own (#641).
+ */
+function expectFilters(shown: Shown): void {
+  const { search, folderField: folder } = shown;
+  if (layoutOf(shown) === "narrow") {
+    expect(folder.top).toBeGreaterThanOrEqual(search.bottom - 0.5);
+    expect(folder.left).toBeCloseTo(search.left, 0);
+    expect(folder.right).toBeCloseTo(search.right, 0);
+  } else {
+    expect(folder.top).toBeCloseTo(search.top, 0);
+    expect(folder.left).toBeGreaterThanOrEqual(search.right);
+  }
 }
 
 /** The card of the symbol at `path`. */
@@ -719,6 +741,7 @@ describe("The library's cards", function () {
         const layout = layoutOf(shown);
         seen.add(layout);
         for (const each of shown.cards) expectCard(each, height, layout);
+        expectFilters(shown);
         expect(shown.listScroll.scroll).toBeLessThanOrEqual(
           shown.listScroll.client,
         );
@@ -758,6 +781,7 @@ describe("The library's cards", function () {
       await setLibraryWidth(160);
       const narrowest = await measureAt(height);
       expect(layoutOf(narrowest)).toBe("narrow");
+      expectFilters(narrowest);
       for (const each of narrowest.cards) {
         expectCard(each, height, "narrow");
         expect(each.name.top).toBeGreaterThanOrEqual(each.insert.bottom - 0.5);
