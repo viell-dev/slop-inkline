@@ -852,7 +852,7 @@ describe("A symbol replaced at its path as it is saved", function () {
     await fillDiskAt(staging);
     await browser.keys(["Control", "s"]);
     await waitForNotice(
-      "Could not save the symbol: ENOSPC: no space left on device, write",
+      "Could not save the ink: ENOSPC: no space left on device, write",
     );
     await waitForStatus("Not saved: ENOSPC: no space left on device, write");
     expect(await browser.$(".inkline-status").getText()).not.toContain("holds");
@@ -870,7 +870,7 @@ describe("A symbol replaced at its path as it is saved", function () {
     await cutCopyAt("gate.ink.png", 64);
     await browser.keys(["Control", "s"]);
     await waitForNotice(
-      "Could not save the symbol: ENOSPC: no space left on device, copyfile; gate.ink.png holds what was written before it stopped, which saving again writes whole",
+      "Could not save the ink: ENOSPC: no space left on device, copyfile; gate.ink.png holds what was written before it stopped, which saving again writes whole",
     );
     expect(await sizeOnDisk("gate.ink.png")).toBe(64);
     expect(await stagedFiles()).toEqual([]);
@@ -936,7 +936,7 @@ describe("A symbol replaced at its path as it is saved", function () {
     await cutCopyAt("gate.ink.png", 64);
     await browser.keys(["Control", "s"]);
     await waitForNotice(
-      "Could not save the symbol: ENOSPC: no space left on device, copyfile; gate.ink.png holds what was written before it stopped, which saving again writes whole",
+      "Could not save the ink: ENOSPC: no space left on device, copyfile; gate.ink.png holds what was written before it stopped, which saving again writes whole",
     );
     expect(await sizeOnDisk("gate.ink.png")).toBe(64);
     await waitForListed("gate.ink.png");
@@ -966,7 +966,7 @@ describe("A symbol replaced at its path as it is saved", function () {
     await fillDiskAt("gate.ink.png");
     await browser.keys(["Control", "s"]);
     await waitForNotice(
-      "Could not save the symbol: ENOSPC: no space left on device, write; gate.ink.png holds what was written before it stopped, which saving again writes whole",
+      "Could not save the ink: ENOSPC: no space left on device, write; gate.ink.png holds what was written before it stopped, which saving again writes whole",
     );
     expect(await sizeOnDisk("gate.ink.png")).toBe(64);
     await browser.keys(["Control", "s"]);
@@ -1060,7 +1060,7 @@ describe("A symbol replaced at its path as it is saved", function () {
     }, staging);
     await browser.keys(["Control", "s"]);
     await waitForStatus(
-      "Not saved: ENOENT: no such file or directory, as the symbol was put at Signs/gate.ink.png",
+      "Not saved: ENOENT: no such file or directory, as the ink was put at Signs/gate.ink.png",
     );
     expect(await browser.$(".inkline-status").getText()).not.toContain(staging);
     expect(await stagedFiles()).toEqual([]);
@@ -1289,7 +1289,7 @@ describe("A symbol replaced at its path as it is saved", function () {
     await browser.keys(["Control", "s"]);
     expect(await waitForReplaced()).toBe(true);
     await waitForStatus(
-      "Not saved: the vault's top folder already has a symbol named gate",
+      "Not saved: the vault's top folder already has an ink named gate",
     );
     expect(await symbolFiles()).toEqual(["gate.ink.png"]);
     expect(await readingOf("gate.ink.png")).toEqual(["theirs"]);

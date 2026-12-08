@@ -247,11 +247,11 @@ describe("renameSaved", () => {
     });
     // Asked as the library asks it, and as an editor's save does.
     expect(() => checkRename(files, file, "Ki")).toThrow(
-      "Obsidian is still renaming this symbol.",
+      "Obsidian is still renaming this ink.",
     );
     await expect(
       renameSaved(files, renaming(files, file, "Ki"), wait),
-    ).rejects.toThrow("Obsidian is still renaming this symbol.");
+    ).rejects.toThrow("Obsidian is still renaming this ink.");
     moving.release();
     await first;
     // Refused at once, before it saved a note.
@@ -275,7 +275,7 @@ describe("renameSaved", () => {
     const first = renameSaved(files, renaming(files, file, "Ka"), wait);
     const second = renameSaved(files, renaming(files, file, "Ki"), wait);
     const refused = expect(second).rejects.toThrow(
-      "Obsidian is still renaming this symbol.",
+      "Obsidian is still renaming this ink.",
     );
     const moving = held();
     setup.moving = moving.promise;
@@ -370,7 +370,7 @@ describe("renameSaved", () => {
       };
       await expect(
         renameSaved(files, renaming(files, file, "Ka"), wait),
-      ).rejects.toThrow("dir already has a symbol named Ka");
+      ).rejects.toThrow("dir already has an ink named Ka");
       expect(steps).toEqual(["saveOpenNotes", "unchanged"]);
       expect(vault.getFileByPath("dir/001.ink.png")).toBe(file);
     });
@@ -401,9 +401,7 @@ describe("renameSaved", () => {
       vault.add("dir/Ka.ink.png");
       clean = true;
       for (const call of cleaning) call();
-      await expect(renamed).rejects.toThrow(
-        "dir already has a symbol named Ka",
-      );
+      await expect(renamed).rejects.toThrow("dir already has an ink named Ka");
       expect(steps).toEqual(["saveOpenNotes", "unchanged"]);
     });
 
@@ -476,7 +474,7 @@ describe("renameSaved", () => {
     const asked = renaming(files, file, "Ka");
     vault.add("dir/Ka.ink.png");
     await expect(renameSaved(files, asked, wait)).rejects.toThrow(
-      "dir already has a symbol named Ka",
+      "dir already has an ink named Ka",
     );
     expect(steps).toEqual([]);
   });
@@ -558,11 +556,11 @@ describe("checkRename", () => {
     );
     setup.vault.add("dir/Ka.ink.png");
     expect(() => checkRename(setup.files, file, "KA")).toThrow(
-      "dir already has a symbol named KA",
+      "dir already has an ink named KA",
     );
     setup.vault.delete(file);
     expect(() => checkRename(setup.files, file, "Ki")).toThrow(
-      "The symbol is no longer in the vault.",
+      "The ink is no longer in the vault.",
     );
   });
 });

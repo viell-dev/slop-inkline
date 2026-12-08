@@ -178,7 +178,7 @@ function parseHeader(data: Uint8Array): ImageHeader {
     throw new PngError("IHDR has an invalid size");
   }
   if (!bitDepths.get(colorType)?.includes(bitDepth)) {
-    throw new PngError("IHDR has an invalid bit depth or colour type");
+    throw new PngError("IHDR has an invalid bit depth or color type");
   }
   if (
     compression !== 0 ||
@@ -212,7 +212,7 @@ function checkStructure(chunks: readonly Chunk[]): void {
   if (count("PLTE") > 1) throw new PngError("more than one PLTE chunk");
   if (colorType === 3 && palette === -1) throw new PngError("no PLTE chunk");
   if ((colorType === 0 || colorType === 4) && palette !== -1) {
-    throw new PngError("PLTE chunk in a greyscale image");
+    throw new PngError("PLTE chunk in a grayscale image");
   }
   if (palette > firstData) throw new PngError("PLTE chunk after IDAT");
   const last = chunks.at(-1);

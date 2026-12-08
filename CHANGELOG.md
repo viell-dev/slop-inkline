@@ -23,6 +23,14 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
+- Inkline calls a saved item an **ink** and the character it depicts a
+  **symbol** ([#587](https://github.com/viell-dev/slop-inkline/issues/587)). In
+  the command palette, **Insert symbol** is now **Create and insert ink**,
+  **Insert existing symbol** is **Insert existing ink**, **Edit symbol** is
+  **Edit ink**, and **Show symbol library** is **Show ink library**. Existing
+  hotkeys still work. The sidebar is **Inks**, with **Filter inks**, and the
+  settings are **Ink folder**, **Ink size**, and **Text color**. **Make ink**
+  still converts a picture's marks into ink in the drawing.
 - The editor's controls have a new layout
   ([#552](https://github.com/viell-dev/slop-inkline/issues/552)). The header
   holds the symbol's name, **Readings and translations**, and **Help**. Above

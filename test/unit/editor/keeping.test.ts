@@ -408,7 +408,7 @@ async function editor(setup: Setup = {}) {
   const drawing =
     disk.bytes === undefined ? undefined : await drawingOf(disk.bytes);
   const options: KeepingOptions = {
-    title: "New symbol",
+    title: "New ink",
     ...(existing === undefined ? {} : { name: "one" }),
     ...(setup.startingName === undefined
       ? {}
@@ -550,7 +550,7 @@ async function editor(setup: Setup = {}) {
 }
 
 /** What a change made elsewhere is asked about as. */
-const changedOnDisk = "The symbol changed on disk";
+const changedOnDisk = "The ink changed on disk";
 
 describe("Keeping", () => {
   it("saves the drawing, follows the file it wrote, and asks nothing about it", async () => {
@@ -584,7 +584,7 @@ describe("Keeping", () => {
     // The look at the file after the save finds what the host said it left.
     await editing.settled();
     expect(editing.notices).toEqual([
-      "Could not save the symbol: the disk is full",
+      "Could not save the ink: the disk is full",
     ]);
     await editing.keeping.saveOnly();
     expect(editing.writes).toHaveLength(1);
@@ -1110,7 +1110,7 @@ describe("Keeping", () => {
     expect(store.list()).toEqual([]);
     // Nor does it try to, which would fail, as it has no time it was kept.
     expect(editing.notices).toEqual([
-      "Could not save the symbol: Inkline was disabled",
+      "Could not save the ink: Inkline was disabled",
     ]);
     // One kept as it retired stays, whatever asks to forget it.
     const other = await editor({
@@ -1383,7 +1383,7 @@ async function recovering(
         if (refused) {
           claim = before;
           keepDraft();
-          throw new Error("the folder already has a symbol named one");
+          throw new Error("the folder already has an ink named one");
         }
         disk.bytes = bytes;
         at("written");
@@ -1456,7 +1456,7 @@ describe("Keeping a draft opened as a new symbol", () => {
     editing.draw(30);
     await editing.keeping.saveOnly();
     expect(editing.said.at(-1)).toBe(
-      "Not saved: the folder already has a symbol named one",
+      "Not saved: the folder already has an ink named one",
     );
     expect(Object.fromEntries(seen)).toEqual({
       claimed: { gate: ["gate's file"], made: [] },
@@ -1508,7 +1508,7 @@ describe("Keeping a draft opened as a new symbol", () => {
     editing.draw(50);
     await editing.keeping.saveOnly();
     expect(editing.waiting.at(-1)).toContain(
-      "restart Obsidian and open this symbol again.",
+      "restart Obsidian and open this ink again.",
     );
   });
 });

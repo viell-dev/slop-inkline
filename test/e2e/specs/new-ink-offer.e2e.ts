@@ -227,7 +227,7 @@ describe("Drawing a new ink from the insert trigger", function () {
     await createSymbol("moon.ink.png");
     await browser.keys(["Control", "s"]);
     await waitForStatus(
-      "Not saved: the vault's top folder already has a symbol named moon",
+      "Not saved: the vault's top folder already has an ink named moon",
     );
     expect(await noteText()).toBe(noteWith(";;moon"));
     await nameSymbol("moon 2");

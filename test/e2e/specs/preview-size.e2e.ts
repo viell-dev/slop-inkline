@@ -1,5 +1,5 @@
 // The line of text below the editor's drawing area shows the symbol at the
-// Symbol size setting, as a note does (#534): as tall as the same symbol in
+// Ink size setting, as a note does (#534): as tall as the same symbol in
 // Reading view, in text of the same size, and standing as far below the
 // text beside it, which stays on the line with it. At 200% the line is two
 // lines tall, and the editor keeps it, and the status line below it, in the
@@ -30,7 +30,7 @@ const stroke = [
   [0.5, 0.75],
 ] as const;
 
-/** Sets the Symbol size setting, in percent, and starts Inkline with it. */
+/** Sets the Ink size setting, in percent, and starts Inkline with it. */
 async function symbolSize(percent: number): Promise<void> {
   await browser.executeObsidian(async ({ plugins }, symbolScale) => {
     await plugins.inkline.saveData({ symbolScale });
@@ -245,12 +245,12 @@ describe("The editor's line of text", function () {
       }
       expect(shown.fontSize).toBe(fontSize);
       expect(noted.fontSize).toBe(fontSize);
-      // 1.5 em times the Symbol size, in both.
+      // 1.5 em times the Ink size, in both.
       const height = 1.5 * fontSize * (percent / 100);
       expect(shown.height).toBeCloseTo(height, 1);
       expect(noted.height).toBeCloseTo(height, 1);
       // Standing as far below the text before it, as both drop it by
-      // 0.375 em times the Symbol size, and the text after it on the same
+      // 0.375 em times the Ink size, and the text after it on the same
       // line. Both lie on whole CSS pixels or halves of one.
       expect(Math.abs(shown.belowText - noted.belowText)).toBeLessThan(0.5);
       expect(Math.abs(shown.textApart)).toBeLessThan(0.5);

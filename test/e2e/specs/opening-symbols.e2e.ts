@@ -225,7 +225,7 @@ describe("The editor", function () {
       async () => (await topButton("Restore")) !== undefined,
     );
     expect(await topText()).toContain(
-      "The symbol was saved again since then, so its strokes may not line up.",
+      "The ink was saved again since then, so its strokes may not line up.",
     );
     await clickTop("Restore");
     await browser.keys(["Control", "Enter"]);

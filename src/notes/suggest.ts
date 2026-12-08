@@ -59,13 +59,13 @@ export type SymbolTexts = SymbolTextIndex<TFile>;
  */
 const stillReading = {
   command: "…",
-  purpose: "still reading symbols, so more may match",
+  purpose: "still reading inks, so more may match",
 };
 
 /** What the list shows under a suggestion's rows. */
 const instructions = [
   { command: "↑↓", purpose: "to choose" },
-  { command: "↵", purpose: "to insert the symbol" },
+  { command: "↵", purpose: "to insert the ink" },
   { command: "esc", purpose: "to dismiss" },
 ];
 
@@ -340,7 +340,7 @@ export class SymbolSuggest extends EditorSuggest<TriggerRow> {
 
   /**
    * The note's view whose editor the trigger is in, which a new ink's embed
-   * can go into, as Inkline: Insert symbol's does: the active Markdown view
+   * can go into, as Inkline: Create and insert ink's does: the active Markdown view
    * in editing view, showing the note the trigger is in. None for an editor
    * elsewhere, such as a note's card on a canvas.
    */
@@ -469,8 +469,8 @@ export class SymbolSearch extends SuggestModal<SymbolMatch> {
     this.#notePath = notePath;
     this.#unloaded = unloaded;
     this.#chosen = chosen;
-    this.setPlaceholder("Insert which symbol?");
-    this.emptyStateText = "No symbol has that name, reading, or translation.";
+    this.setPlaceholder("Insert which ink?");
+    this.emptyStateText = "No ink has that name, reading, or translation.";
   }
 
   // The list listens for the unload from when it opens until it closes: one

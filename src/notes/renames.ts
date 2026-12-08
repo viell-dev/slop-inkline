@@ -106,7 +106,7 @@ function notBeingRenamed<File extends VaultFile>(
   file: File,
 ): void {
   if (files.beingRenamed.has(file)) {
-    throw new Error("Obsidian is still renaming this symbol.");
+    throw new Error("Obsidian is still renaming this ink.");
   }
 }
 

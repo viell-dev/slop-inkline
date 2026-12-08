@@ -28,8 +28,8 @@ limits.
 Inkline's page in the directory is
 <https://community.obsidian.md/plugins/inkline>.
 
-Inkline is ready: run **Inkline: Insert symbol** from the command palette in a
-note, as [Your first symbol](./start.md) shows.
+Inkline is ready: run **Inkline: Create and insert ink** from the command
+palette in a note, as [Your first symbol](./start.md) shows.
 
 If Inkline does not show there yet, install the ZIP from the latest release,
 below.
@@ -65,8 +65,8 @@ below.
 3. In Obsidian, open **Settings → Community plugins**, turn community plugins on
    if needed, and enable **Inkline**. Restart Obsidian if it is not listed.
 
-Inkline is ready: run **Inkline: Insert symbol** from the command palette in a
-note, as [Your first symbol](./start.md) shows.
+Inkline is ready: run **Inkline: Create and insert ink** from the command
+palette in a note, as [Your first symbol](./start.md) shows.
 
 The ZIP has the same three plugin files as the loose assets. `SHA256SUMS`
 records SHA-256 checksums for both. The older 0.1.0 release predates the install
@@ -224,7 +224,7 @@ embeds, which Obsidian shows as images, as
 editor open keeps its unsaved strokes as a draft, which the editor offers back
 when Inkline is on again.
 
-Turning Inkline off also closes **Inkline: Insert existing symbol**, and stops a
+Turning Inkline off also closes **Inkline: Insert existing ink**, and stops a
 rename or a change of readings and translations that the library is still saving
 and that has not yet reached Obsidian, with a notice saying so, so that you can
 make it again once Inkline is on. A rename that Obsidian has not begun, from the
