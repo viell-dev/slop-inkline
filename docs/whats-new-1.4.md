@@ -47,8 +47,9 @@ above it.
 New settings start with **Icons only** for **Editor buttons**. A vault with
 settings saved before the update keeps its choice. Strokes track the pointer
 more closely at fractional zoom, and the drawing returns sooner after resizing
-the editor. A path's corners are round outside and sharp inside, without the
-bends a sharp turn used to leave in its ink.
+the editor. A path's corners, and those between straight parts that Shift draws
+in one stroke, are round outside and sharp inside, without the bends a sharp
+turn used to leave in their ink.
 
 - **Use Shift for straight or regular shapes.** Hold it to draw or erase a
   straight line, or make a circle with **Ellipse**.

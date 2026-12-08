@@ -303,7 +303,11 @@ on or off:
   has got to, and what you drew before stays where it is; let go part way, it
   leaves the straight part as it is, and the stroke follows the pointer again
   from there. Held all the way through, it draws a straight line from where you
-  pressed to where you let go.
+  pressed to where you let go. A stroke with straight parts is saved as a stroke
+  for each part, which meet with their round ends where a straight part starts
+  or ends, so a corner between two straight parts is round outside and sharp
+  inside, as the brush would leave it. One Undo still takes back the whole
+  stroke, and a turn you draw freehand stays as you drew it.
 - With Ellipse, it makes a circle.
 - With Polygon and Path, whose sides are straight or follow their handles, it
   does nothing.

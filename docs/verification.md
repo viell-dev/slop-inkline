@@ -514,12 +514,25 @@ must keep released files readable and looking the same, as
   stroke starts and ends on grid points and keeps its way between; Shift draws a
   straight line, from grid point to grid point with Snap on and between any
   points with it off; and the end goes where Snap says whether Shift goes up or
-  down just before the button. A polygon's corners go on the grid as Snap is at
-  each click, its next side follows Snap turned on or off with the pointer
-  still, and Shift changes neither. An ellipse's corners go on the grid with
-  Snap, and Shift makes a circle with Snap on and off. With the grid hidden,
-  Snap's button is unavailable and S says why; hiding the grid pauses Snap, and
-  showing it again brings it back
+  down just before the button. A stroke drawn in straight parts, an L with a
+  little freehand at its corner, is saved as a stroke for each part, each from
+  where the one before ends, which one Undo takes back and Redo brings back
+  together, and its saved pixels show ink round outside the corner and sharp
+  inside it, matching a redraw of its record
+  ([drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drawing.e2e.ts));
+  at the thinnest, middle, and thickest brushes, the ink around a corner between
+  two straight parts covers what lies within half the brush of the lines meeting
+  there, and nothing further, to within a quarter of a pixel; Flat ends cuts
+  only the whole stroke's two ends; an eraser's sweep stays one stroke; and a
+  turn drawn freehand stays in one stroke
+  ([#647](https://github.com/viell-dev/slop-inkline/issues/647))
+  ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
+  A polygon's corners go on the grid as Snap is at each click, its next side
+  follows Snap turned on or off with the pointer still, and Shift changes
+  neither. An ellipse's corners go on the grid with Snap, and Shift makes a
+  circle with Snap on and off. With the grid hidden, Snap's button is
+  unavailable and S says why; hiding the grid pauses Snap, and showing it again
+  brings it back
   ([snap.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/snap.e2e.ts)).
   With **Move**, a drag, and Up and Down, go by whole grid cells with Snap on
   and the grid shown, and by pixels with Snap off or the grid hidden, both ways

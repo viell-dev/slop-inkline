@@ -617,6 +617,49 @@ export async function recordOf(path: string): Promise<string> {
   }, path);
 }
 
+/**
+ * The alpha of the symbol saved at `path` at each point, in its pixels, and
+ * how many of its pixels differ by more than one level from a redraw of its
+ * record. It needs {@link loadModules}.
+ */
+export async function savedAlpha(
+  points: readonly { x: number; y: number }[],
+  path = "001.ink.png",
+): Promise<{ alpha: number[]; redrawn: number }> {
+  return browser.executeObsidian(
+    async ({ app }, points, filePath) => {
+      const file = app.vault.getFileByPath(filePath);
+      if (file === null) throw new Error(`no ${filePath}`);
+      const bytes = new Uint8Array(await app.vault.readBinary(file));
+      const { canvas, render } = window.inklineTest;
+      const opened = await canvas.openInk(bytes);
+      if (opened.kind !== "editable") throw new Error("not editable");
+      const bitmap = await canvas.decodePng(bytes);
+      const saved = canvas.readPixels(bitmap);
+      bitmap.close();
+      const { width, height } = saved;
+      const surface = new OffscreenCanvas(width, height);
+      const context = surface.getContext("2d");
+      if (context === null) throw new Error("no context");
+      render.drawInk(context, opened.document.strokes, undefined);
+      const again = context.getImageData(0, 0, width, height).data;
+      let redrawn = 0;
+      for (let at = 3; at < again.length; at += 4) {
+        if (Math.abs((again[at] ?? 0) - (saved.data[at] ?? 0)) > 1) redrawn++;
+      }
+      return {
+        alpha: points.map(
+          ({ x, y }) =>
+            saved.data[(Math.floor(y) * width + Math.floor(x)) * 4 + 3] ?? 0,
+        ),
+        redrawn,
+      };
+    },
+    points,
+    path,
+  );
+}
+
 /** A button in the topmost modal, such as the close question's. */
 export async function topButton(
   text: string,
