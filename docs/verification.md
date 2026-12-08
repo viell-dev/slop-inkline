@@ -1020,6 +1020,15 @@ must keep released files readable and looking the same, as
   ([search.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/search.test.ts)),
   and the index goes on past a damaged file and a costly one
   ([text-index.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/text-index.test.ts)).
+- The insert trigger's list, Insert existing ink, and Copy from find an ink by
+  two or three pieces of what was typed, in any order, in its name and one
+  reading or translation, after every other match, and show the letters that
+  matched in bold
+  ([piece-search.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/piece-search.e2e.ts)).
+  The pieces' rules and limits, their ranking, and which letters show bold are
+  unit-tested, and so is the time they take: matching 5,000 inks, and texts made
+  to cost the most, takes time in line with the text's length
+  ([pieces.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/pieces.test.ts)).
 - In the insert trigger's list, Insert existing ink, Copy from, and the list of
   drafts, in both themes and at Ink size 50%, 100%, and 200%, the line before
   every row's text is at the same x, to within a pixel, and each picture is as

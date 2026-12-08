@@ -9,6 +9,18 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Added
+
+- The insert trigger's list, **Insert existing ink**, and **Copy from** find an
+  ink by pieces of its name, readings, and translations typed in any order
+  ([#644](https://github.com/viell-dev/slop-inkline/issues/644)). Typed without
+  a space, two or three pieces each match the start of a word, with two letters
+  or more, or the inside of one, with three or more, in the name and one reading
+  or translation, so `;;nounsing` finds an ink translated _Singular Abstract
+  Noun Marker_. A number is matched whole, never split between pieces. These
+  matches come after the others, which keep their order. Each row shows the
+  letters that matched in bold, in its name and in the value it was found by.
+
 ### Changed
 
 - The editor's header and size field are tidier

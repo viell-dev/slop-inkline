@@ -10,6 +10,7 @@ import {
   MarkdownView,
   Notice,
   prepareFuzzySearch,
+  renderMatches,
   setIcon,
   SuggestModal,
   type App,
@@ -27,13 +28,18 @@ import { offeredName, symbolStem } from "./names.ts";
 import {
   findText,
   holdsTyped,
+  matchPieces,
+  preparePieces,
   rankSymbols,
+  searchableName,
   textQuery,
+  textSpans,
   triggerQuery,
   type Candidate,
   type FoundText,
+  type Span,
 } from "./search.ts";
-import { showValues } from "./text-fields.ts";
+import { fieldLabel } from "./text-fields.ts";
 import type { SymbolTextIndex } from "./text-index.ts";
 import { markNotice } from "../notices.ts";
 
@@ -72,10 +78,15 @@ const instructions = [
 /** Below any match, as a value's match is sure to have a score of its own. */
 const lowestScore = -1e9;
 
-/** A symbol that matched, and the value that did where its name did not. */
+/**
+ * A symbol that matched, the value that did where its name did not, and
+ * which letters of its name did.
+ */
 export interface SymbolMatch extends Candidate {
   readonly file: TFile;
   readonly found?: FoundText;
+  /** The letters of its name that matched, as parts of it. */
+  readonly nameSpans?: readonly Span[];
 }
 
 /** A symbol's name: its file's name without `.ink.png`. */
@@ -90,7 +101,9 @@ function nameOf(file: TFile): string {
  * recently each changed. An empty query matches every symbol. A query with a
  * space matches only names and values that hold it, so that a sentence typed on
  * after a trigger stops matching. A value must hold what was typed: a fuzzy
- * match of the words of a translation would find nearly anything.
+ * match of the words of a translation would find nearly anything. After all
+ * those come the symbols that match by pieces of what was typed, in any
+ * order, as `matchPieces` finds them, when it has no space.
  */
 export function matchSymbols(
   app: App,
@@ -103,6 +116,7 @@ export function matchSymbols(
   const wanted = textQuery(typed);
   const matchKey =
     wanted === undefined ? undefined : prepareFuzzySearch(wanted.needle);
+  const pieces = wanted && preparePieces(wanted);
   const uses = app.metadataCache.resolvedLinks[notePath] ?? {};
   const candidates = app.vault
     .getFiles()
@@ -113,17 +127,37 @@ export function matchSymbols(
         query.includes(" ") && !holdsTyped(name, query)
           ? null
           : match === undefined
-            ? { score: 0 }
+            ? { score: 0, matches: [] }
             : match(name);
       const text = wanted && texts.textOf(file);
       const found = wanted && text && findText(text, wanted);
-      if (named === null && found === undefined) return [];
+      if (named === null && found === undefined) {
+        if (pieces === undefined) return [];
+        const loose = matchPieces(pieces, searchableName(name), text);
+        if (loose === undefined) return [];
+        const { name: spans, found: held, ...rank } = loose;
+        return [
+          {
+            file,
+            name,
+            path: file.path,
+            score: 0,
+            byName: false,
+            pieces: rank,
+            uses: uses[file.path] ?? 0,
+            modified: file.stat.mtime,
+            nameSpans: textSpans(name, spans, pieces.query.marked),
+            ...(held === undefined ? {} : { found: held }),
+          },
+        ];
+      }
       const valued = found && matchKey?.(found.key);
       return [
         {
           file,
           name,
           path: file.path,
+          ...(named === null ? {} : { nameSpans: named.matches }),
           score: Math.max(
             named?.score ?? lowestScore,
             valued?.score ?? lowestScore,
@@ -164,15 +198,28 @@ export function findSymbols(
 }
 
 /**
+ * Shows `text` in `el`, with the letters `spans` says matched in bold, as
+ * Obsidian's own lists show them.
+ */
+function showMatched(
+  el: HTMLElement,
+  text: string,
+  spans: readonly Span[] | undefined,
+): void {
+  if (spans === undefined || spans.length === 0) el.setText(text);
+  else renderMatches(el, text, [...spans]);
+}
+
+/**
  * Shows a symbol in a list: its picture, then its name, its folder, and the
- * value `found` that it was found by, so that a match with another name is no
- * mystery, each on one line.
+ * value it was found by, so that a match with another name is no mystery,
+ * each on one line, with the letters that matched in bold.
  */
 export function renderSymbol(
   app: App,
   file: TFile,
   el: HTMLElement,
-  found?: FoundText,
+  { found, nameSpans }: Pick<SymbolMatch, "found" | "nameSpans">,
 ): void {
   // Its picture is text, as the renderer paints symbols in text.
   el.addClass("inkline-suggestion", "inkline-text");
@@ -186,11 +233,28 @@ export function renderSymbol(
     },
   });
   const text = el.createDiv({ cls: "inkline-suggestion-text" });
-  text.createDiv({ cls: "inkline-suggestion-name", text: nameOf(file) });
+  showMatched(
+    text.createDiv({ cls: "inkline-suggestion-name" }),
+    nameOf(file),
+    nameSpans,
+  );
   if (file.parent !== null) {
     showFolderLine(text, file.parent.path, "inkline-suggestion-folder");
   }
-  if (found !== undefined) showValues(text, found.field, [found.value]);
+  if (found !== undefined) {
+    // One value, as text-fields.ts's showValues lays out a field's values,
+    // with its matched letters.
+    const line = text.createDiv({ cls: "inkline-values" });
+    line.createSpan({
+      cls: "inkline-values-label",
+      text: `${fieldLabel(found.field, 1)}: `,
+    });
+    showMatched(
+      line.createEl("bdi"),
+      found.value,
+      textSpans(found.value, found.spans, found.marked),
+    );
+  }
 }
 
 /**
@@ -376,7 +440,7 @@ export class SymbolSuggest extends EditorSuggest<TriggerRow> {
 
   override renderSuggestion(row: TriggerRow, el: HTMLElement): void {
     if (isOffer(row)) renderOffer(row.name, el);
-    else renderSymbol(this.app, row.file, el, row.found);
+    else renderSymbol(this.app, row.file, el, row);
   }
 
   override selectSuggestion(row: TriggerRow): void {
@@ -492,7 +556,7 @@ export class SymbolSearch extends SuggestModal<SymbolMatch> {
   }
 
   override renderSuggestion(match: SymbolMatch, el: HTMLElement): void {
-    renderSymbol(this.app, match.file, el, match.found);
+    renderSymbol(this.app, match.file, el, match);
   }
 
   override onChooseSuggestion({ file }: SymbolMatch): void {

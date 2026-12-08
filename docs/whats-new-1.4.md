@@ -94,6 +94,12 @@ stay beside the symbol when there is room. Cards fit the pane as it opens,
 folder paths refit after moving the library to another window, and tooltips stay
 in place when an ink has no extra details to show.
 
+Find an ink by pieces of its name, readings, and translations, typed in any
+order. For example, `;;nounsing` finds an ink translated _Singular Abstract Noun
+Marker_. These matches come after the usual ones. The insert trigger's list,
+**Insert existing ink**, and **Copy from** show the letters that matched in
+bold. See [inserting an ink you have](./notes.md#insert-a-symbol-you-have).
+
 The insert, copy, and draft lists align names beside a shared symbol column, so
 you can scan the names even when symbols have different widths. When you insert
 from the library into a Markdown table in Live Preview, the ink stays in the
