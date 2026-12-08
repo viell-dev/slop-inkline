@@ -921,6 +921,9 @@ describe("The library's look", function () {
     await typeLines("reading", [
       "a reading long enough to go on past the end of the field, wrap onto a second line of it, then onto a third, and in a sidebar this wide onto a fourth",
     ]);
+    // The list's scroll bar, which the taller form brings, narrows the field,
+    // which then fits again as the window draws.
+    await framesDrawn();
     reading = await fieldBox("reading");
     const wrapped = (reading.height - reading.edges) / reading.line;
     expect(wrapped).toBeGreaterThanOrEqual(2.95);
