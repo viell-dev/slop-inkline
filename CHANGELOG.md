@@ -30,6 +30,16 @@ even one a public release; earlier pre-releases carry a suffix such as
   beside the site's title switches between them, and a banner on every version
   but the root's says which it is and links to the root. The guide no longer
   marks what the public release does not have yet **Unreleased**.
+- The symbol library shows each symbol as a card
+  ([#582](https://github.com/viell-dev/slop-inkline/issues/582)). The symbol is
+  as large as in a note's text, at the Symbol size setting, beside its name and,
+  under that, its folder, a line each: a long name is cut off at its end, and a
+  long folder's path leaves out middle folders before it is cut off. Symbols in
+  the vault's top folder say _Top folder_. **Uses** and **Details** stand one
+  over the other at the card's end, or from a Symbol size of 200% side by side
+  under the folder. Readings, translations, and the notes Uses lists show under
+  a line across the card. The filters stay at the top while the cards scroll
+  under them. **Quick edit** is now **Details**.
 
 ## 1.2.0 - 2026-12-07
 

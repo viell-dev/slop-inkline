@@ -61,7 +61,7 @@ async function beginRename(name: string, typed: string): Promise<void> {
 }
 
 /**
- * Waits for a row named `name` that is not in Quick edit, whose buttons, name
+ * Waits for a row named `name` that is not in Details, whose buttons, name
  * and all, stay above its form, and checks that no form is left open.
  */
 async function waitForName(name: string): Promise<void> {

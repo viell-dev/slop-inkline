@@ -197,7 +197,7 @@ describe("The symbol library", function () {
     ).toBe(true);
     await waitForNames(["001", "gate", "tower"]);
     expect(await libraryRows()).toEqual([
-      { name: "001", folder: "", uses: "Uses (2)", painted: true },
+      { name: "001", folder: "Top folder", uses: "Uses (2)", painted: true },
       { name: "gate", folder: "Runes", uses: "Uses (0)", painted: true },
       { name: "tower", folder: "Runes", uses: "Uses (1)", painted: true },
     ]);

@@ -1,4 +1,4 @@
-// The library's rows and Quick edit in real Obsidian: the list's name, which
+// The library's rows and Details in real Obsidian: the list's name, which
 // shows no tooltip, and one Save of a symbol's name, readings, and
 // translations, of nothing, a cancel, and one part failing. A new name alone is
 // in library-renaming.e2e.ts, and readings and translations alone in
@@ -90,13 +90,13 @@ function rowOf(file: string): string {
 
 const form = () => browser.$(".inkline-library-edit-form");
 /**
- * Quick edit's name field, where `nameField` in support/editing.ts reads the
+ * Details' name field, where `nameField` in support/editing.ts reads the
  * symbol editor's.
  */
 const formNameField = () => form().$("input");
 const formButton = (text: "Save" | "Cancel") => form().$(`button=${text}`);
 
-/** The button of `role` in `file`'s row, above Quick edit's form when open. */
+/** The button of `role` in `file`'s row, above Details' form when open. */
 function rowButton(
   file: string,
   role: "insert" | "uses" | "edit",
@@ -105,8 +105,8 @@ function rowButton(
 }
 
 /**
- * Two of the ways to leave gate's Quick edit while its save waits, as a
- * person would: Cancel, and Esc on the row's own Quick edit. The third, a
+ * Two of the ways to leave gate's Details while its save waits, as a
+ * person would: Cancel, and Esc on the row's own Details. The third, a
  * click on that button, has a test of its own. Each calls the row's one way
  * of leaving, whichever step of the save waits, and that step alone decides
  * what is said, which quick-edit.test.ts checks for each step; so the tests
@@ -115,7 +115,7 @@ function rowButton(
 const leavers = {
   cancel: ["Cancel", async () => formButton("Cancel").click()],
   escape: [
-    "Esc on the row's Quick edit",
+    "Esc on the row's Details",
     async () => {
       await browser.execute(
         (selector) => {
@@ -219,12 +219,12 @@ async function clicksSeen(): Promise<string[]> {
   });
 }
 
-/** How many Quick edit forms the library holds. */
+/** How many Details forms the library holds. */
 async function formCount(): Promise<number> {
   return browser.$$(".inkline-library-edit-form").length;
 }
 
-/** Opens Quick edit on `file`'s row, once its fields have read the file. */
+/** Opens Details on `file`'s row, once its fields have read the file. */
 async function quickEdit(file: string): Promise<void> {
   await browser.$(rowOf(file)).$(".inkline-library-edit").click();
   await formButton("Save").waitForEnabled();
@@ -341,7 +341,7 @@ async function cutShort(file: string): Promise<void> {
 }
 
 /**
- * Presses Quick edit's Save on `gate.ink.png` as its reading changes on disk
+ * Presses Details' Save on `gate.ink.png` as its reading changes on disk
  * to THEIRS, so that the save finds the change and is refused, and changes the
  * file again once the save's own read has read it, before that read gives its
  * answer, as sync could: to read LATER (`text`), cut short (`cut`), or deleted
@@ -559,11 +559,11 @@ describe("The library's rows", function () {
     expect(await list.getComputedRole()).toBe("list");
     expect(await list.getComputedLabel()).toBe("Symbols");
 
-    // Quick edit has a name of its own, which shows no tooltip either.
+    // Details has a name of its own, which shows no tooltip either.
     await quickEdit("b said.ink.png");
     expect(await form().getAttribute("aria-label")).toBe(null);
     expect(await form().getComputedRole()).toBe("form");
-    expect(await form().getComputedLabel()).toBe("Quick edit b said");
+    expect(await form().getComputedLabel()).toBe("Details of b said");
     await watchTooltips();
     const hint = await boxOf(".inkline-library-edit-form .inkline-text-hint");
     expect(
@@ -574,7 +574,7 @@ describe("The library's rows", function () {
   });
 });
 
-describe("Quick edit in the library", function () {
+describe("Details in the library", function () {
   before(async function () {
     await loadModules();
   });
@@ -610,7 +610,7 @@ describe("Quick edit in the library", function () {
         .$(rowOf("gate.ink.png"))
         .$(".inkline-library-edit")
         .getText(),
-    ).toBe("Quick edit");
+    ).toBe("Details");
     await quickEdit("gate.ink.png");
     await saveScreenshot("library-quick-edit");
     expect(await formNameField().getValue()).toBe("gate");
@@ -634,7 +634,7 @@ describe("Quick edit in the library", function () {
       order.push(now.field ?? now.text);
     }
     expect(order).toEqual(["reading", "translation", "Save", "Cancel"]);
-    // One row at a time: another row's Quick edit waits, and Tab passes it.
+    // One row at a time: another row's Details waits, and Tab passes it.
     const other = browser.$(rowOf("tower.ink.png")).$(".inkline-library-edit");
     expect(await other.getProperty("disabled")).toBe(true);
     await browser.keys(["Tab"]);
@@ -750,7 +750,7 @@ describe("Quick edit in the library", function () {
     }
   });
 
-  it("heads the form with the row's buttons, whose Quick edit closes it as Cancel does", async function () {
+  it("heads the form with the row's buttons, whose Details closes it as Cancel does", async function () {
     await symbolWith("gate.ink.png", {
       reading: ["TA"],
       translation: ["door"],
@@ -765,7 +765,7 @@ describe("Quick edit in the library", function () {
     await row().$(".inkline-library-notes").waitForExist();
     expect(await own().getAttribute("aria-expanded")).toBe("false");
     await quickEdit("gate.ink.png");
-    // The symbol, Uses and Quick edit stay, and the form takes the place of
+    // The symbol, Uses and Details stay, and the form takes the place of
     // the readings, translations and notes under them.
     expect(await row().$(".inkline-library-name").getText()).toBe("gate");
     expect(await row().$(".inkline-library-picture").isExisting()).toBe(true);
@@ -776,12 +776,12 @@ describe("Quick edit in the library", function () {
     // Its Uses waits, as the other rows' do, and shows no list meanwhile.
     expect(await uses().isEnabled()).toBe(false);
     expect(await uses().getAttribute("aria-expanded")).toBe("false");
-    // Its Quick edit says that its form is open, and still works.
+    // Its Details says that its form is open, and still works.
     expect(await own().isEnabled()).toBe(true);
     expect(await own().getAttribute("aria-expanded")).toBe("true");
     expect(await own().getComputedRole()).toBe("button");
     expect(await own().getComputedLabel()).toBe(
-      "Quick edit the name, readings, and translations of gate",
+      "Details: edit the name, readings, and translations of gate",
     );
     // Back from the name, Tab reaches it and then the symbol, past Uses.
     await browser.keys(["Shift", "Tab"]);
@@ -874,7 +874,7 @@ describe("Quick edit in the library", function () {
     });
   });
 
-  it("opens no second form when the row is closed during a press on its Quick edit, and saves nothing from the one it keeps", async function () {
+  it("opens no second form when the row is closed during a press on its Details, and saves nothing from the one it keeps", async function () {
     await symbolWith("gate.ink.png", { reading: ["TA"] });
     const before = await bytesOf("gate.ink.png");
     await showLibrary();
@@ -937,7 +937,7 @@ describe("Quick edit in the library", function () {
       await browser.keys(["Escape"]);
       await browser.pause(200);
       expect(await formCount()).toBe(1);
-      // Sun's Quick edit no longer waits, and from the keyboard opens nothing
+      // Sun's Details no longer waits, and from the keyboard opens nothing
       // until the list is drawn again without gate's form.
       expect(await rowButton("sun.ink.png", "edit").isEnabled()).toBe(true);
       await browser.execute(
@@ -980,7 +980,7 @@ describe("Quick edit in the library", function () {
     expect(await bytesOf("gate.ink.png")).toBe(before);
   });
 
-  it("shows the symbol's menu from its row in Quick edit, and leaves the fields their own", async function () {
+  it("shows the symbol's menu from its row in Details, and leaves the fields their own", async function () {
     await symbolWith("gate.ink.png", { reading: ["TA"] });
     await showLibrary();
     await quickEdit("gate.ink.png");
@@ -995,6 +995,9 @@ describe("Quick edit in the library", function () {
     );
     expect(await menuItems()).toContain("Open in new tab");
     await saveScreenshot("library-quick-edit-menu");
+    // Closed, so that it covers nothing the next test clicks.
+    await browser.keys(["Escape"]);
+    await browser.$(".menu").waitForExist({ reverse: true });
   });
 
   it("refuses a name before it writes anything, and keeps all that was typed", async function () {
@@ -1174,7 +1177,7 @@ describe("Quick edit in the library", function () {
     expect(await symbolFiles()).toEqual(["synced.ink.png"]);
   });
 
-  it("says the readings are saved when the rename after them is left with the row's Quick edit", async function () {
+  it("says the readings are saved when the rename after them is left with the row's Details", async function () {
     await setStalledAfter(shortStall);
     await symbolWith("gate.ink.png", { reading: ["TA"] });
     await noteUsing("Uses.md", "gate.ink.png");
@@ -1670,17 +1673,21 @@ describe("Quick edit in the library", function () {
     });
     // The form's name follows the file, and the name typed stays.
     await browser.waitUntil(
-      async () => (await form().getComputedLabel()) === "Quick edit arch",
+      async () => (await form().getComputedLabel()) === "Details of arch",
     );
     expect(await formNameField().getValue()).toBe("lintel");
-    // The row's buttons above it name the symbol as it is now.
+    // The card's buttons above it name the symbol as it is now.
     const row = browser.$(rowOf("Signs/arch.ink.png"));
     expect(await row.$(".inkline-library-edit-form").isExisting()).toBe(true);
     expect(await row.$(".inkline-library-name").getText()).toBe("arch");
-    expect(await row.$(".inkline-library-folder-name").getText()).toBe("Signs");
+    expect(
+      await row
+        .$(".inkline-library-folder-name")
+        .getAttribute("data-inkline-shown"),
+    ).toBe("Signs");
     expect(
       await rowButton("Signs/arch.ink.png", "edit").getComputedLabel(),
-    ).toBe("Quick edit the name, readings, and translations of arch");
+    ).toBe("Details: edit the name, readings, and translations of arch");
     await browser.keys(["Enter"]);
     await waitForClosed();
     expect(await symbolFiles()).toEqual(["Signs/lintel.ink.png"]);
