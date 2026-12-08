@@ -45,7 +45,8 @@ The tool column is to the left of the drawing. Trace's controls are in the row
 above it.
 
 New settings start with **Icons only** for **Editor buttons**. A vault with
-settings saved before the update keeps its choice. Strokes track the pointer
+settings saved before the update keeps its choice. **Help** and the close button
+show only their icons, as squares, under every choice. Strokes track the pointer
 more closely at fractional zoom, and the drawing returns sooner after resizing
 the editor.
 
@@ -85,9 +86,10 @@ the top as you scroll. See
 The gate card shows its readings, translations, and the two notes that use it.
 
 In a narrow sidebar, **Uses** and **Details** move to a row below the name and
-symbol. The name and folder stay beside the symbol when there is room. Cards fit
-the pane as it opens, folder paths refit after moving the library to another
-window, and tooltips stay in place when an ink has no extra details to show.
+symbol, and the filter and the folder menu to a row each. The name and folder
+stay beside the symbol when there is room. Cards fit the pane as it opens,
+folder paths refit after moving the library to another window, and tooltips stay
+in place when an ink has no extra details to show.
 
 The insert, copy, and draft lists align names beside a shared symbol column, so
 you can scan the names even when symbols have different widths. When you insert

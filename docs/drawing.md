@@ -7,10 +7,11 @@ ink**, or for one you have, from **Edit ink** or a
 [double-click on it](./notes.md#edit-a-symbol). Its parts, from the top:
 
 - the **Ink name** field, which holds the ink's name, and, beside it, its
-  [readings and translations](#readings-and-translations) and **Help**;
+  [readings and translations](#readings-and-translations), then **Help** and the
+  close button, which show only their icons;
 - the **general controls**: Undo, Redo, Clear, and Copy from; Guides, Grid,
   Snap, Flat ends, Zoom, and Fit; and Save and Next at the end. The editor's
-  buttons show an icon, a name, or both, as **Editor buttons** in the
+  other buttons show an icon, a name, or both, as **Editor buttons** in the
   [settings](./settings.md) chooses, with each one's name and shortcut in its
   tooltip;
 - the **settings row** of the tool chosen, which starts with the tool's name and
