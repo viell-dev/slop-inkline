@@ -2,6 +2,7 @@
 // that use it, in order, and filtered by name, reading, translation, and
 // folder. The view in view.ts shows them.
 
+import type { SymbolText } from "../format/text.ts";
 import {
   findText,
   holdsTyped,
@@ -9,6 +10,7 @@ import {
   type FoundText,
   type SearchableText,
 } from "../notes/search.ts";
+import { isBlank } from "../notes/text-fields.ts";
 
 /** A symbol file as the catalog reads it. */
 export interface SymbolFile {
@@ -19,6 +21,16 @@ export interface SymbolFile {
   readonly folder: string;
   /** What it says about itself, once that has been read. */
   readonly text?: SearchableText;
+}
+
+/**
+ * What a symbol's card shows of its readings and translations: nothing for a
+ * symbol that has none, as for one not read yet, so that the library need not
+ * redraw as the index reads it.
+ */
+export function shownText(file: SymbolFile): SymbolText | undefined {
+  const { text } = file;
+  return text === undefined || isBlank(text.text) ? undefined : text.text;
 }
 
 /** A symbol in the library, with the notes that use it. */

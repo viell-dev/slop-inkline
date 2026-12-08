@@ -25,16 +25,16 @@ import { isInkPath } from "../format/ink-file.ts";
 import { embedFor } from "../notes/embeds.ts";
 import { showLinkMenu } from "../notes/entries.ts";
 import { watchSave, type SaveWait } from "../notes/file-writes.ts";
-import { writeAt } from "../notes/insertion.ts";
+import { closeCell, writeAt } from "../notes/insertion.ts";
 import { insertionAt } from "../notes/links.ts";
 import { symbolStem } from "../notes/names.ts";
+import { editingCell } from "../notes/note-insertion.ts";
 import type { SymbolTexts } from "../notes/suggest.ts";
 import type { SymbolFiles } from "../notes/symbol-files.ts";
 import { checkRename, renameChecked, type Renaming } from "../notes/renames.ts";
 import { topFolderLabel } from "../notes/folder-path.ts";
 import { showFolderLine } from "../notes/folder-line.ts";
 import {
-  isBlank,
   noText,
   showValues,
   TextFields,
@@ -45,6 +45,7 @@ import {
   catalog,
   filterCatalog,
   foldersOf,
+  shownText,
   type CatalogEntry,
 } from "./catalog.ts";
 import {
@@ -504,7 +505,7 @@ export class SymbolLibraryView extends ItemView {
         this.#expanded.has(entry.path),
         // Its picture's address, which changes as the file does.
         pictureOf(this.app.vault, files.get(entry.path)),
-        entry.text?.text ?? null,
+        shownText(entry) ?? null,
         entry.found?.value ?? null,
       ]),
     ]);
@@ -824,11 +825,12 @@ export class SymbolLibraryView extends ItemView {
    * filter found first. A symbol with none keeps a row of the usual height.
    */
   #renderValues(row: HTMLElement, entry: CatalogEntry): void {
-    const { text, found } = entry;
-    if (text === undefined || isBlank(text.text)) return;
+    const text = shownText(entry);
+    if (text === undefined) return;
     const values = row.createDiv({ cls: "inkline-library-values" });
+    const { found } = entry;
     for (const field of textFields) {
-      const held = text.text[field];
+      const held = text[field];
       if (held.length === 0) continue;
       showValues(
         values,
@@ -1320,6 +1322,11 @@ export class SymbolLibraryView extends ItemView {
     const embed = embedFor(this.app, file, view.file.path);
     const text = editor.getValue();
     const place = insertionAt(text, editor.posToOffset(editor.getCursor()));
+    // A table cell being edited would take the embed only as Obsidian passes
+    // it to the cell's own editor, a moment later, and drop it if that editor
+    // closed first, as when a click opens another cell (#616). So the cell
+    // closes, and the embed goes straight into the note's text.
+    if (editingCell(view)) closeCell(editor, place.at);
     writeAt(editor, place.at, place.before + embed);
   }
 }
