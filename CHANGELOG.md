@@ -9,6 +9,45 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.3.0 - 2026-12-08
+
+This is the first pre-release of the 1.3 line, an alpha of 1.4.0, the next
+public release. 1.4.0 redesigns Inkline's interface, and this alpha brings its
+first parts: the library shows each symbol as a card, and the lists that insert
+a symbol line their rows up on a column for the symbols. Features can still
+arrive and change in this line until a goal for 1.4.0 is agreed, and so can
+their names: **Details**, which takes the place of the library's **Quick edit**,
+is a provisional name.
+
+Most of the redesign is still to come, as
+[#584](https://github.com/viell-dev/slop-inkline/issues/584) tracks: among it
+the editor's layout and controls
+([#552](https://github.com/viell-dev/slop-inkline/issues/552)), an editor that
+opens in a tab of its own
+([#559](https://github.com/viell-dev/slop-inkline/issues/559)), the commands
+([#586](https://github.com/viell-dev/slop-inkline/issues/586)), and the words
+Inkline uses for what it stores and draws
+([#587](https://github.com/viell-dev/slop-inkline/issues/587)). Until then, the
+editor, the commands, and the settings work as they do in 1.2.0.
+
+The guide has a version for each release now. The guide at the site's root goes
+on describing 1.2.0, and the
+[development version](https://viell-dev.github.io/slop-inkline/next/) describes
+what this pre-release is built from, and moves on with later changes.
+
+Obsidian does not offer pre-releases: it goes on offering 1.2.0 from the
+community plugins. To try 1.3.0, best in a vault of its own, install
+`inkline-1.3.0.zip` from this release's assets by hand, or choose version
+`1.3.0` in BRAT, as
+[the install guide](https://viell-dev.github.io/slop-inkline/install) says.
+Where Inkline is installed already, copy only `main.js`, `manifest.json`, and
+`styles.css` into its folder, and keep `data.json`, which holds your settings.
+BRAT's **latest** choice moves to 1.3.0 by itself. To go back, install 1.2.0 the
+same way.
+
+The file format is unchanged: a symbol saved with 1.3.0 opens in 1.0.0 to 1.2.0,
+and drafts keep the layout that every release from 0.9.2 on uses.
+
 ### Changed
 
 - The lists that insert a symbol, the insert trigger's and **Inkline: Insert
