@@ -27,6 +27,15 @@ even one a public release; earlier pre-releases carry a suffix such as
   **Symbol folder** finds them under their new names. Every setting keeps its
   stored value.
 
+- Shift no longer changes what **Move** does
+  ([#642](https://github.com/viell-dev/slop-inkline/issues/642)). A drag with
+  Shift held goes both ways, as without it, where it used to keep to one
+  direction. **Up** and **Down**, and the up and down arrow keys, move the
+  drawing by a grid cell's width with **Snap** on and the grid shown, as a drag
+  does, and by a pixel otherwise, with Shift or without; before, Shift chose the
+  grid cell, whether or not the grid was shown. Shift with the arrow keys still
+  moves a picture to trace over by a grid cell while **Move picture** is on.
+
 ## 1.3.1 - 2026-12-08
 
 This is the second alpha of 1.4.0, the next public release. The drawing editor

@@ -514,8 +514,9 @@ must keep released files readable and looking the same, as
   Snap's button is unavailable and S says why; hiding the grid pauses Snap, and
   showing it again brings it back
   ([snap.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/snap.e2e.ts)).
-  With **Move**, a drag goes by whole grid cells with Snap on, and only across
-  or only up and down with Shift held, with Snap off or on
+  With **Move**, a drag, and Up and Down, go by whole grid cells with Snap on
+  and the grid shown, and by pixels with Snap off or the grid hidden, both ways
+  and with Shift as without
   ([move-drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/move-drawing.e2e.ts)),
   and **Next** keeps Snap
   ([next-symbol.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/next-symbol.e2e.ts)).
@@ -523,8 +524,9 @@ must keep released files readable and looking the same, as
   Shift; that a straight part, an ellipse or a circle, and a path's next point
   or a handle being dragged show, as Snap is turned on or off with the pointer
   still, what letting go there leaves; that a circle on a font's uneven grid is
-  as wide as its box's longer side; a drag kept to one direction; and when
-  Snap's button is on and available
+  as wide as its box's longer side; that Move's drag and Up and Down go by cells
+  while snapping, in Zoom the finer grid's; and when Snap's button is on and
+  available
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts),
   [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts)).
 - A view that adds each stroke to what it has drawn and measured shows what a

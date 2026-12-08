@@ -228,7 +228,7 @@ describe("controls", () => {
     for (const id of Object.keys(buttonIcons)) expect(ids).toContain(id);
   });
 
-  it("runs the same command from a button and from its keys, with Shift for a cell", () => {
+  it("runs one command for each button", () => {
     const calls: string[] = [];
     const record =
       (name: string) =>
@@ -273,16 +273,14 @@ describe("controls", () => {
       scalePictureStep: record("scalePictureStep"),
       refocus: record("refocus"),
     };
-    const ran = (shift: boolean): Record<string, string[]> =>
-      Object.fromEntries(
-        controls.map((control) => {
-          calls.length = 0;
-          control.run(editor, shift);
-          return [control.id, [...calls]];
-        }),
-      );
-    const plain = ran(false);
-    expect(plain).toEqual({
+    const ran = Object.fromEntries(
+      controls.map((control) => {
+        calls.length = 0;
+        control.run(editor);
+        return [control.id, [...calls]];
+      }),
+    );
+    expect(ran).toEqual({
       help: ["help"],
       undo: ["undo"],
       redo: ["redo"],
@@ -299,8 +297,8 @@ describe("controls", () => {
       ...Object.fromEntries(
         editorTools.map((tool) => [tool, [`selectTool ${tool}`]]),
       ),
-      "move-up": ["moveDrawing -1 false"],
-      "move-down": ["moveDrawing 1 false"],
+      "move-up": ["moveDrawing -1"],
+      "move-down": ["moveDrawing 1"],
       erasing: ["toggleErase"],
       fill: ["toggleFill"],
       finish: ["finishPath"],
@@ -317,12 +315,6 @@ describe("controls", () => {
       "size-1": ["setSize 12"],
       "size-2": ["setSize 18"],
       "size-3": ["setSize 24"],
-    });
-    // Shift moves the drawing by a cell, and changes nothing else.
-    expect(ran(true)).toEqual({
-      ...plain,
-      "move-up": ["moveDrawing -1 true"],
-      "move-down": ["moveDrawing 1 true"],
     });
   });
 });
