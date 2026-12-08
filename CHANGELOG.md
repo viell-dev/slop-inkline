@@ -9,14 +9,45 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.3.2 - 2026-12-08
+
+This is the third alpha of 1.4.0, the next public release. You can find an ink
+by typing pieces of its name, readings, or translations in any order. Settings
+are grouped, the editor and narrow library have layout refinements, and Move
+uses the same grid rule for dragging and stepping. Try drawing a new Path corner
+or a turn between two straight parts with Shift in Draw to see how the ink meets
+at the corner.
+
+This build includes the changes requested in [#639's test of
+1.3.1][owner-testing-1-3-1]. The redesign is still in progress
+([#584](https://github.com/viell-dev/slop-inkline/issues/584)). The full editor
+in its own tab and the related keyboard shortcuts and ways to open it are still
+to come. See [What's new in 1.4][alpha-1-3-2-guide] in the development guide.
+
+Obsidian's community plugins still offer 1.2.0. To try 1.3.2, install
+`inkline-1.3.2.zip` from this release's assets, or choose version `1.3.2` in
+BRAT. For an existing installation, save any open drawing and turn Inkline off
+before copying the ZIP's three plugin files, `main.js`, `manifest.json`, and
+`styles.css`, into its folder. Keep `data.json` for your settings and turn
+Inkline back on. BRAT's **latest** choice moves to 1.3.2 automatically. To go
+back, use the ZIP for 1.3.1 or 1.2.0, or choose that version explicitly in BRAT.
+See the [install guide][install-guide-1-3-2] for both methods.
+
+The file format and draft layout are unchanged. Inks saved in 1.3.2 also open in
+earlier 1.x releases, and drafts keep the layout used since 0.9.2.
+
+[owner-testing-1-3-1]: https://github.com/viell-dev/slop-inkline/issues/639
+[alpha-1-3-2-guide]: https://viell-dev.github.io/slop-inkline/next/whats-new-1.4
+[install-guide-1-3-2]: https://viell-dev.github.io/slop-inkline/install
+
 ### Added
 
 - The insert trigger's list, **Insert existing ink**, and **Copy from** find an
   ink by pieces of its name, readings, and translations typed in any order
   ([#644](https://github.com/viell-dev/slop-inkline/issues/644)). Typed without
-  a space, two or three pieces each match the start of a word, with two letters
-  or more, or the inside of one, with three or more, in the name and one reading
-  or translation, so `;;nounsing` finds an ink translated _Singular Abstract
+  a space, two or three pieces match different words in the name and up to one
+  reading or translation. Each piece needs two letters at the start of a word or
+  three inside it, so `;;nounsing` finds an ink translated _Singular Abstract
   Noun Marker_. A number is matched whole, never split between pieces. These
   matches come after the others, which keep their order. Each row shows the
   letters that matched in bold, in its name and in the value it was found by.
