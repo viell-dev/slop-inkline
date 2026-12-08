@@ -1,8 +1,9 @@
 # What's new in 1.4
 
-The drawing tools have a new layout, and you can draw a missing symbol without
-leaving your note. The library uses cards so you can see an ink's details and
-where you use it.
+The drawing tools have a new layout. You can draw a missing symbol without
+leaving your note, or find one you already drew by typing pieces of its name,
+readings, or translations. The library uses cards so you can see an ink's
+details and where you use it.
 
 ::: info In development
 
@@ -26,11 +27,6 @@ you reuse, including its drawing, readings, and translations. Look for **Insert
 existing ink**, **Edit ink**, and **Show ink library** in the command palette.
 Existing hotkeys still work.
 
-In settings, look for **Ink folder**, **Ink size**, and **Text color**. The
-settings are now grouped: the insert trigger and the ink folder first, then
-**Appearance**, **Editor**, and **Grid and guides**. See
-[Settings](./settings.md).
-
 ## Use the redesigned drawing tools
 
 Choose a tool beside the drawing area. Its settings sit just above the drawing,
@@ -48,20 +44,23 @@ New settings start with **Icons only** for **Editor buttons**. A vault with
 settings saved before the update keeps its choice. **Help** and the close button
 show only their icons, as squares, under every choice. Strokes track the pointer
 more closely at fractional zoom, and the drawing returns sooner after resizing
-the editor. A path's corners, and those between straight parts that Shift draws
-in one stroke, are round outside and sharp inside, without the bends a sharp
-turn used to leave in their ink.
+the editor.
 
 - **Use Shift for straight or regular shapes.** Hold it to draw or erase a
   straight line, or make a circle with **Ellipse**.
+- **Draw corners with Path or Shift.** Corners in a new path or between straight
+  parts you draw with Shift are round outside and sharp inside. One Undo takes
+  back the whole path or stroke. To fix a bend in ink you already saved, redraw
+  that path or stroke. See [Paths](./drawing.md#paths) and
+  [Straight lines and the grid](./drawing.md#straight-lines-and-the-grid).
 - **Use Snap to line up with the grid.** Show **Grid** and turn on **Snap** (S)
   to put points on grid dots. **Flat ends** uses snapped ends. See
   [Straight lines and the grid](./drawing.md#straight-lines-and-the-grid).
-- **Drag with Move to reposition the whole drawing.** Turn on **Snap** to move
-  by grid cells, as **Up** and **Down** and the up and down arrow keys then do
-  too. Shift no longer makes them move by a grid cell. Undo takes back the drag.
-  Up and down change where the symbol sits relative to the text baseline. A
-  sideways drag repositions the drawing in the editor. See
+- **Drag with Move to reposition the whole drawing.** A drag moves in both
+  directions, even with Shift held. With **Grid** visible and **Snap** on,
+  dragging, **Up** and **Down**, and the up and down arrow keys move by grid
+  cells. Otherwise they move by drawing pixels. Undo takes back the drag. Up and
+  down change where the symbol sits relative to the text baseline. See
   [Move the drawing](./drawing.md#move-the-drawing).
 - **Choose a numbered brush width.** The four sizes are now 13 widths in drawing
   pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24. Type one in
@@ -105,8 +104,13 @@ you can scan the names even when symbols have different widths. When you insert
 from the library into a Markdown table in Live Preview, the ink stays in the
 intended cell even if you immediately click another cell.
 
-Use **Ink size** in settings to make inks in notes and previews larger. Its
-range is now 50–400%, with the same 100% default. See [Settings](./settings.md).
+## Find your settings
+
+**Insert trigger** and **Ink folder** come first, followed by **Appearance**,
+**Editor**, and **Grid and guides**. Look under **Appearance** for **Text
+color** and **Ink size**, which now ranges from 50–400%, with the same 100%
+default. **Brush size** shows widths in drawing pixels and **Grid size** shows
+its value in cells. See [Settings](./settings.md).
 
 ## Planned for 1.4
 
@@ -123,7 +127,8 @@ carry over too. If you update by ZIP, keep `data.json` to retain your settings.
 A release before 1.3.1 reads an Ink size above 200% as 100% and can overwrite it
 when saving settings. See [how to update](./install.md#update).
 
-The guide has a **What's new** section for release highlights and an archived
+The guide has one **What's new** page per public minor version. This page
+includes the 1.3.x previews that lead to 1.4. You can also find the archived
 [guide to 1.0](./versions.md) in the version menu.
 
 See the [full changelog][changelog] for every change.
