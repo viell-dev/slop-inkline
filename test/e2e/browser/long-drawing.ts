@@ -9,6 +9,7 @@ import {
   type Stroke,
   type Tool,
 } from "../../../src/format/record.ts";
+import { legacyBrushWidths } from "../../../src/editor/brushes.ts";
 import { cropSpan, joinSpans, type Span } from "../../../src/editor/guides.ts";
 import { DrawingSession, type Shape } from "../../../src/editor/session.ts";
 import { InkView } from "../../../src/editor/view.ts";
@@ -335,7 +336,8 @@ export async function runSequence(
   const brush = (shape: Shape): void => {
     session.tool = chance(0.4) ? "eraser" : "pen";
     session.shape = shape;
-    session.sizeIndex = whole(0, 3);
+    // The four widths it has always drawn with, so that it draws as before.
+    session.width = legacyBrushWidths[whole(0, 3)] ?? 12;
     session.fill = chance(0.5);
     session.flatEnds = chance(0.4);
     session.snap = chance(0.4);

@@ -535,7 +535,7 @@ export async function editorGrid(): Promise<{
     const stored: unknown = (await app.vault.adapter.exists(path))
       ? JSON.parse(await app.vault.adapter.read(path))
       : undefined;
-    const chosen = settings.readSettings(stored, 4);
+    const chosen = settings.readSettings(stored);
     const shown = settings.shownGuides(chosen);
     const { spacing, rows } = guides.fontGrid(
       guides.fontGuides(metrics).filter((guide) => shown.has(guide.name)),

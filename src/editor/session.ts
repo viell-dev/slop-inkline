@@ -17,6 +17,7 @@ import {
 } from "../ink/document.ts";
 import { lineBox } from "../ink/geometry.ts";
 import { History } from "../ink/history.ts";
+import { defaultBrushWidth } from "./brushes.ts";
 import { finerGrid, type Grid } from "./guides.ts";
 import {
   PathPlacer,
@@ -28,27 +29,6 @@ import {
   type PathState,
 } from "./path.ts";
 import { sweptStroke } from "./sweep.ts";
-
-export interface BrushSize {
-  /** The button label. */
-  readonly label: string;
-  /** The stroke's diameter in em, so that it scales with the text. */
-  readonly em: number;
-}
-
-/**
- * The brush sizes, by how they look beside text. Sans and serif text fonts
- * have stems of about 0.09 em in their regular weight and 0.15 to 0.19 em in
- * bold, so M draws as regular text, L as bold, XL heavier, and S half as
- * thick as text, for fine detail. At a 16 px font they are 0.75, 1.5, 2.25,
- * and 3 px wide; their steps of 3/64 em keep whole document pixels.
- */
-export const brushSizes: readonly BrushSize[] = [
-  { label: "S", em: 3 / 64 },
-  { label: "M", em: 6 / 64 },
-  { label: "L", em: 9 / 64 },
-  { label: "XL", em: 12 / 64 },
-];
 
 /**
  * The longest gap left between two recorded points, in document pixels. A
@@ -490,8 +470,14 @@ export class DrawingSession {
    * without fill, and everything inside it.
    */
   fill = false;
-  /** Each tool keeps its own selected size for the life of the session. */
-  readonly sizes: Record<Tool, number> = { pen: 1, eraser: 1 };
+  /**
+   * Each tool's brush width, in drawing pixels, which it keeps for the life
+   * of the session.
+   */
+  readonly widths: Record<Tool, number> = {
+    pen: defaultBrushWidth,
+    eraser: defaultBrushWidth,
+  };
 
   /** What dragging draws, with the pen or the eraser. */
   get shape(): Shape {
@@ -507,12 +493,13 @@ export class DrawingSession {
     this.#shape = shape;
   }
 
-  get sizeIndex(): number {
-    return this.sizes[this.tool];
+  /** The current tool's brush width, in drawing pixels. */
+  get width(): number {
+    return this.widths[this.tool];
   }
 
-  set sizeIndex(index: number) {
-    this.sizes[this.tool] = index;
+  set width(width: number) {
+    this.widths[this.tool] = width;
   }
   /**
    * How near a press must be to the mark of a path's point, other than its
@@ -640,10 +627,9 @@ export class DrawingSession {
     return this.sizeFor(this.tool);
   }
 
-  /** The nominal diameter for a tool's selected size. */
+  /** The nominal diameter for a tool's brush width, in units. */
   sizeFor(tool: Tool): number {
-    const brush = brushSizes[this.sizes[tool]] ?? brushSizes[1];
-    return toUnits((brush?.em ?? 6 / 64) * lineBox.pxPerEm);
+    return toUnits(this.widths[tool]);
   }
 
   get canUndo(): boolean {

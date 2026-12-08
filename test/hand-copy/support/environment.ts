@@ -59,6 +59,7 @@ export function pageRecord(): PageRecord {
   const keys = [
     "trigger",
     "symbolFolder",
+    "brushWidth",
     "brushSize",
     "gridCells",
     "buttonLabels",
@@ -89,6 +90,7 @@ export function pageRecord(): PageRecord {
   const compiledFamily = text
     ? style.fontFamily
     : style.getPropertyValue("--font-text").trim();
+  const brushWidth = plugin.settingTab.getControlValue("brushWidth");
   const brushSize = plugin.settingTab.getControlValue("brushSize");
   return {
     dir: `${window.app.vault.adapter.getBasePath()}/${plugin.manifest.dir}`,
@@ -112,13 +114,16 @@ export function pageRecord(): PageRecord {
       ...Object.fromEntries(
         keys.map((key) => [key, plugin.settingTab.getControlValue(key)]),
       ),
-      // The setting gives the size's index, as text or as a number.
+      // From the numbered scale on, the setting gives the width in drawing
+      // pixels; before it, the size's index, as text or as a number.
       brushSizeName:
-        typeof brushSize === "string" || typeof brushSize === "number"
-          ? ["S", "M", "L", "XL"].find(
-              (_, at) => String(at) === String(brushSize),
-            )
-          : undefined,
+        typeof brushWidth === "string" || typeof brushWidth === "number"
+          ? String(brushWidth)
+          : typeof brushSize === "string" || typeof brushSize === "number"
+            ? ["S", "M", "L", "XL"].find(
+                (_, at) => String(at) === String(brushSize),
+              )
+            : undefined,
     },
     selector,
   };

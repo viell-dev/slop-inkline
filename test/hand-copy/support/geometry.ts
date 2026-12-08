@@ -270,20 +270,26 @@ function geometry(): Geometry | null {
       );
     }
   }
-  // A release with a tool column chooses the size in its settings row's list,
-  // and names the tool there; an earlier one has a button for each size, and
-  // the pen and the eraser beside the shapes.
+  // A release with a tool column chooses the size in its settings row: as a
+  // width in drawing pixels in its size field, from the numbered scale on, or
+  // by name in its list before that. An earlier one has a button for each
+  // size, and the pen and the eraser beside the shapes.
   const column = buttons.some(
     (button) => button.dataset.inklineButton === "draw",
+  );
+  const sizeField = editor.querySelector<HTMLInputElement>(
+    ".inkline-size .inkline-size-field",
   );
   const sizeList = editor.querySelector<HTMLSelectElement>(
     ".inkline-size select:not([aria-hidden])",
   );
   const sizes = ["S", "M", "L", "XL"];
   const brush = column
-    ? sizeList !== null && sizeList.getClientRects().length > 0
-      ? (sizeList.selectedOptions[0]?.text ?? null)
-      : null
+    ? sizeField !== null && sizeField.getClientRects().length > 0
+      ? sizeField.value
+      : sizeList !== null && sizeList.getClientRects().length > 0
+        ? (sizeList.selectedOptions[0]?.text ?? null)
+        : null
     : (sizes.find((_, at) => pressed(`size-${String(at)}`)) ?? null);
   const shape = ["ellipse", "polygon", "path"].find(pressed);
   const tool = column
@@ -299,7 +305,13 @@ function geometry(): Geometry | null {
     : (["pen", "eraser"].find(pressed) ?? null);
   const brushes = brushSizes(scale);
   const symbolScale = Number(inkline.settingTab.getControlValue("symbolScale"));
-  const radius = brush === null ? 0 : (brushes[brush]?.screen ?? 0) / 2;
+  // A size by name, or a width on the numbered scale.
+  const diameter =
+    brush === null
+      ? 0
+      : (brushes[brush]?.screen ??
+        (Number.isFinite(Number(brush)) ? Number(brush) * scale : 0));
+  const radius = diameter / 2;
   const centres = (top: string, bottom: string): Centres | null => {
     const above = guides[top];
     const below = guides[bottom];

@@ -17,7 +17,7 @@ import {
   type ControlRow,
   type EditorCommands,
 } from "../../../src/editor/buttons.ts";
-import { brushSizes } from "../../../src/editor/session.ts";
+import { brushWidths } from "../../../src/editor/brushes.ts";
 import {
   editorTools,
   startingShapes,
@@ -114,9 +114,7 @@ describe("controls", () => {
     // One tool in the column, in the column's order.
     expect(row("tools")).toEqual(editorTools);
     expect(row("convert")).toEqual(["light", "apply", "cancel"]);
-    expect(row("keys")).toEqual(
-      brushSizes.map((_, index) => `size-${String(index)}`),
-    );
+    expect(row("keys")).toEqual(["size-0", "size-1", "size-2", "size-3"]);
   });
 
   it("gives each tool's settings row its own buttons", () => {
@@ -164,10 +162,10 @@ describe("controls", () => {
     ]);
   });
 
-  it("gives each brush size its key, with no button of its own", () => {
+  it("keeps 1 to 4 on the widths of S, M, L, and XL, with no button of their own", () => {
     const sizes = controls.filter(({ id }) => id.startsWith("size-"));
     expect(sizes.map(({ text, label }) => [text, label])).toEqual(
-      brushSizes.map((size) => [size.label, `Brush size ${size.label}`]),
+      ["6", "12", "18", "24"].map((width) => [width, `Brush size ${width}`]),
     );
     expect(sizes.map(shownKey)).toEqual(["1", "2", "3", "4"]);
     expect(sizes.every(({ row }) => row === "keys")).toBe(true);
@@ -312,12 +310,10 @@ describe("controls", () => {
       light: ["toggleLight"],
       apply: ["applyInk"],
       cancel: ["cancelInk"],
-      ...Object.fromEntries(
-        brushSizes.map((_, index) => [
-          `size-${String(index)}`,
-          [`setSize ${String(index)}`],
-        ]),
-      ),
+      "size-0": ["setSize 6"],
+      "size-1": ["setSize 12"],
+      "size-2": ["setSize 18"],
+      "size-3": ["setSize 24"],
     });
     // Shift moves the drawing by a cell, and changes nothing else.
     expect(ran(true)).toEqual({
@@ -343,7 +339,7 @@ describe("buttonStates", () => {
     canEndFlat: false,
     flatEnds: false,
     zoomed: false,
-    sizeIndex: 1,
+    width: 12,
     canUndo: false,
     canRedo: false,
     placing: false,
@@ -398,7 +394,7 @@ describe("buttonStates", () => {
         ...Object.fromEntries(settingsIds.map((id) => [id, false])),
       },
       tool: "draw",
-      sizeIndex: 1,
+      width: 12,
       convertBar: false,
       threshold: undefined,
       hint: "",
@@ -419,7 +415,7 @@ describe("buttonStates", () => {
     const shown = (tool: (typeof editorTools)[number]): string[] => {
       const record = states({
         tool,
-        sizeIndex: ["move", "trace"].includes(tool) ? undefined : 1,
+        width: ["move", "trace"].includes(tool) ? undefined : 12,
       }).shown;
       return Object.keys(record).filter((id) => record[id]);
     };
@@ -608,11 +604,11 @@ describe("buttonStates", () => {
     expect(
       states({ guides: false, grid: true, zoomed: true }).pressed,
     ).toMatchObject({ guides: false, grid: true, zoom: true });
-    brushSizes.forEach((_, index) => {
-      expect(states({ sizeIndex: index }).sizeIndex).toBe(index);
-    });
-    expect(states({ tool: "move", sizeIndex: undefined })).toMatchObject({
-      sizeIndex: undefined,
+    for (const width of brushWidths) {
+      expect(states({ width }).width).toBe(width);
+    }
+    expect(states({ tool: "move", width: undefined })).toMatchObject({
+      width: undefined,
       shown: { size: false },
     });
   });
@@ -627,7 +623,7 @@ describe("buttonStates", () => {
       moving: true,
       converting: { threshold: 1, light: true },
       saving: true,
-      sizeIndex: undefined,
+      width: undefined,
     });
     expect(ids(busy.pressed)).toEqual(ids(buttonStates(opened).pressed));
     expect(ids(busy.disabled)).toEqual(ids(buttonStates(opened).disabled));
@@ -672,13 +668,12 @@ describe("quickStart", () => {
     expect(named).toBeGreaterThan(10);
   });
 
-  it("names the brush sizes from first to last, with their keys", () => {
-    const sizes = controls.filter(({ id }) => id.startsWith("size-"));
-    const [first] = sizes;
-    const last = sizes.at(-1);
-    if (first === undefined || last === undefined) throw new Error("no sizes");
+  it("names the scale's ends and the widths the keys choose", () => {
     expect(text).toContain(
-      `Sizes ${first.text}–${last.text} (${shownKey(first)}–${shownKey(last)})`,
+      `from ${String(brushWidths[0])} to ${String(brushWidths.at(-1))}:`,
     );
+    const sizes = controls.filter(({ id }) => id.startsWith("size-"));
+    expect(sizes.map(shownKey)).toEqual(["1", "2", "3", "4"]);
+    expect(text).toContain("the keys 1 to 4 choose 6, 12, 18, and 24.");
   });
 });

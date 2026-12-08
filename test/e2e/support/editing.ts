@@ -114,32 +114,33 @@ export async function pressed(button: string): Promise<string | null> {
 }
 
 /**
- * The brush size that the size list in the settings row shows, by its name:
- * S, M, L, or XL. The list keeps the last size it showed while a tool that
- * draws nothing hides it.
+ * The brush width that the size field in the settings row shows, in drawing
+ * pixels, as its text. The field keeps the last width it showed while a tool
+ * that draws nothing hides it.
  */
 export async function brushSize(): Promise<string> {
   return browser.execute(() => {
-    const list = activeDocument.querySelector(
-      ".inkline-editor .inkline-size select:not([aria-hidden])",
+    const field = activeDocument.querySelector(
+      ".inkline-editor .inkline-size .inkline-size-field",
     );
-    if (list?.instanceOf(HTMLSelectElement) !== true) {
-      throw new Error("no size list");
+    if (field?.instanceOf(HTMLInputElement) !== true) {
+      throw new Error("no size field");
     }
-    return list.selectedOptions[0]?.text ?? "";
+    return field.value;
   });
 }
 
 /**
- * Chooses the brush size `label`, S, M, L, or XL, in the settings row's size
- * list, as a person does with the pointer.
+ * Chooses the brush width `width` from the list beside the settings row's
+ * size field, as a person does with the pointer.
  */
-export async function chooseBrushSize(label: string): Promise<void> {
+export async function chooseBrushSize(width: string): Promise<void> {
+  await browser.$(".inkline-editor .inkline-size-list").click();
   await browser
-    .$(".inkline-editor .inkline-size select:not([aria-hidden])")
-    .selectByVisibleText(label);
-  await browser.waitUntil(async () => (await brushSize()) === label, {
-    timeoutMsg: `the size list did not show ${label}`,
+    .$(`//div[contains(@class, "menu-item")][normalize-space(.)="${width}"]`)
+    .click();
+  await browser.waitUntil(async () => (await brushSize()) === width, {
+    timeoutMsg: `the size field did not show ${width}`,
   });
 }
 

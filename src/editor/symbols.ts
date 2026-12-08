@@ -352,7 +352,7 @@ export function insertExistingSymbol(
  */
 function startingTools(settings: Settings): EditorTools {
   return {
-    sizeIndex: settings.brushSize,
+    width: settings.brushWidth,
     grid: false,
     guides: settings.guides,
   };

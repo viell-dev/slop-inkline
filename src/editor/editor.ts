@@ -91,10 +91,13 @@ export interface EditorTools {
    * unfilled.
    */
   readonly shapes?: ShapeSettings;
-  /** The brush size that both the pen and the eraser start with. */
-  readonly sizeIndex: number;
-  /** Both tools' sizes when continuing with Next. */
-  readonly sizes?: Readonly<Record<Tool, number>>;
+  /**
+   * The brush width that both the pen and the eraser start with, in drawing
+   * pixels, on the scale that brushes.ts holds.
+   */
+  readonly width: number;
+  /** Both tools' widths when continuing with Next. */
+  readonly widths?: Readonly<Record<Tool, number>>;
   readonly grid: boolean;
   /** Whether strokes end flat on the grid; a new editor's round ends. */
   readonly flatEnds?: boolean;
@@ -292,15 +295,12 @@ export class InkEditor extends Component {
     this.#options = options;
     this.#session = new DrawingSession(options.document);
     if (options.tools !== undefined) {
-      const { sizeIndex, grid, guides } = options.tools;
+      const { width, grid, guides } = options.tools;
       this.#tool = options.tools.tool ?? "draw";
       this.#shapes = options.tools.shapes ?? startingShapes;
       Object.assign(
-        this.#session.sizes,
-        options.tools.sizes ?? {
-          pen: sizeIndex,
-          eraser: sizeIndex,
-        },
+        this.#session.widths,
+        options.tools.widths ?? { pen: width, eraser: width },
       );
       this.#session.snap = grid;
       this.#session.flatEnds = options.tools.flatEnds === true;
@@ -428,8 +428,8 @@ export class InkEditor extends Component {
       toggleFill: () => {
         this.#toggleFill();
       },
-      setSize: (index) => {
-        this.#setSize(index);
+      setSize: (width) => {
+        this.#setSize(width);
       },
       undo: () => {
         this.#undo();
@@ -1365,10 +1365,11 @@ export class InkEditor extends Component {
   }
 
   /**
-   * Sets the brush size of the tool chosen: the pen's or the eraser's, as
-   * {@link brushOf} says. Move and Trace draw nothing, so the key says so.
+   * Sets the brush width of the tool chosen, in drawing pixels: the pen's or
+   * the eraser's, as {@link brushOf} says. Move and Trace draw nothing, so the
+   * key says so.
    */
-  #setSize(index: number): void {
+  #setSize(width: number): void {
     const brush = brushOf(this.#tool, this.#shapes);
     if (brush === undefined) {
       this.#announce(
@@ -1376,7 +1377,7 @@ export class InkEditor extends Component {
       );
       return;
     }
-    this.#session.sizes[brush] = index;
+    this.#session.widths[brush] = width;
     this.#session.rebrush();
     this.#updateButtons();
     this.#render();
@@ -1443,7 +1444,7 @@ export class InkEditor extends Component {
       canEndFlat: this.#canEndFlat,
       flatEnds: this.#session.flatEnds,
       zoomed: this.#surface?.zoomed === true,
-      sizeIndex: brush === undefined ? undefined : this.#session.sizes[brush],
+      width: brush === undefined ? undefined : this.#session.widths[brush],
       canUndo: this.#session.canUndo,
       canRedo: this.#session.canRedo,
       placing: this.#session.placing,
@@ -1573,15 +1574,15 @@ export class InkEditor extends Component {
     const next = this.#options.next;
     if (next === undefined) return;
     void this.#keeping.saveAndNext(() => {
-      const { sizeIndex, snap } = this.#session;
+      const { width, snap } = this.#session;
       const picture = this.#tracing.handOver();
       const textShown = this.#textStrip?.isShown() === true;
       this.#finish();
       next({
         tool: this.#tool,
         shapes: this.#shapes,
-        sizeIndex,
-        sizes: { ...this.#session.sizes },
+        width,
+        widths: { ...this.#session.widths },
         grid: snap,
         flatEnds: this.#session.flatEnds,
         guides: this.#guidesShown,

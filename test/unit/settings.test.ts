@@ -9,9 +9,6 @@ import {
   withSetting,
 } from "../../src/settings.ts";
 
-/** The number of brush sizes, as the editor has them. */
-const sizes = 4;
-
 describe("triggerProblem", () => {
   it("accepts a trigger of one to eight characters, one not a letter or digit", () => {
     for (const trigger of [";;", "::", "/", "a;", "@sym", "👉", "§§§§§§§§"]) {
@@ -44,47 +41,51 @@ describe("triggerProblem", () => {
 
 describe("withSetting", () => {
   it("sets a value its setting can hold", () => {
-    expect(withSetting(defaultSettings, "trigger", "::", sizes)).toEqual({
+    expect(withSetting(defaultSettings, "trigger", "::")).toEqual({
       ...defaultSettings,
       trigger: "::",
     });
-    expect(withSetting(defaultSettings, "brushSize", 3, sizes)?.brushSize).toBe(
-      3,
+    expect(withSetting(defaultSettings, "brushSize", 3)?.brushSize).toBe(3);
+    expect(defaultSettings.brushWidth).toBe(12);
+    expect(withSetting(defaultSettings, "brushWidth", 15)?.brushWidth).toBe(15);
+    // The settings tab's list gives its choice as text, and a width that is
+    // not on the scale, as one stored by a version with another scale, comes
+    // to the nearest on it.
+    expect(withSetting(defaultSettings, "brushWidth", "8")?.brushWidth).toBe(8);
+    expect(withSetting(defaultSettings, "brushWidth", 17)?.brushWidth).toBe(18);
+    expect(withSetting(defaultSettings, "brushWidth", 1)?.brushWidth).toBe(6);
+    expect(withSetting(defaultSettings, "brushWidth", 400)?.brushWidth).toBe(
+      24,
     );
     // The dropdown gives its choice as text.
+    expect(withSetting(defaultSettings, "brushSize", "0")?.brushSize).toBe(0);
     expect(
-      withSetting(defaultSettings, "brushSize", "0", sizes)?.brushSize,
-    ).toBe(0);
-    expect(
-      withSetting(defaultSettings, "symbolFolder", " /Notes/Signs/ ", sizes)
+      withSetting(defaultSettings, "symbolFolder", " /Notes/Signs/ ")
         ?.symbolFolder,
     ).toBe("Notes/Signs");
-    expect(
-      withSetting(defaultSettings, "symbolFolder", "", sizes)?.symbolFolder,
-    ).toBe("");
-    expect(withSetting(defaultSettings, "guides", false, sizes)?.guides).toBe(
+    expect(withSetting(defaultSettings, "symbolFolder", "")?.symbolFolder).toBe(
+      "",
+    );
+    expect(withSetting(defaultSettings, "guides", false)?.guides).toBe(false);
+    expect(withSetting(defaultSettings, "textColor", false)?.textColor).toBe(
       false,
     );
-    expect(
-      withSetting(defaultSettings, "textColor", false, sizes)?.textColor,
-    ).toBe(false);
     for (const symbolScale of [50, 75, 100, 150, 200]) {
       expect(
-        withSetting(defaultSettings, "symbolScale", symbolScale, sizes)
-          ?.symbolScale,
+        withSetting(defaultSettings, "symbolScale", symbolScale)?.symbolScale,
       ).toBe(symbolScale);
     }
     expect(defaultSettings.gridCells).toBe(5);
     for (const gridCells of [2, 5, 8, 10]) {
       expect(
-        withSetting(defaultSettings, "gridCells", gridCells, sizes)?.gridCells,
+        withSetting(defaultSettings, "gridCells", gridCells)?.gridCells,
       ).toBe(gridCells);
     }
     // Icons only by default, after 1.2.0, as it leaves the most room to draw.
     expect(defaultSettings.buttonLabels).toBe("icons");
     for (const buttonLabels of ["both", "icons", "text"]) {
       expect(
-        withSetting(defaultSettings, "buttonLabels", buttonLabels, sizes)
+        withSetting(defaultSettings, "buttonLabels", buttonLabels)
           ?.buttonLabels,
       ).toBe(buttonLabels);
     }
@@ -100,6 +101,15 @@ describe("withSetting", () => {
       ["brushSize", "big"],
       ["brushSize", ""],
       ["brushSize", "  "],
+      ["brushWidth", 0],
+      ["brushWidth", -12],
+      ["brushWidth", 12.5],
+      ["brushWidth", "12.5"],
+      ["brushWidth", "big"],
+      ["brushWidth", ""],
+      ["brushWidth", Number.NaN],
+      ["brushWidth", Number.POSITIVE_INFINITY],
+      ["brushWidth", true],
       ["symbolFolder", "../Signs"],
       ["symbolFolder", ".hidden"],
       ["symbolFolder", 3],
@@ -124,7 +134,7 @@ describe("withSetting", () => {
       ["buttonLabels", ""],
       ["buttonLabels", true],
     ] as const) {
-      expect(withSetting(defaultSettings, key, value, sizes)).toBeUndefined();
+      expect(withSetting(defaultSettings, key, value)).toBeUndefined();
     }
   });
 });
@@ -132,7 +142,7 @@ describe("withSetting", () => {
 describe("readSettings", () => {
   it("starts with the defaults", () => {
     for (const data of [undefined, null, "settings", 3, []]) {
-      expect(readSettings(data, sizes)).toEqual(defaultSettings);
+      expect(readSettings(data)).toEqual(defaultSettings);
     }
   });
 
@@ -140,6 +150,7 @@ describe("readSettings", () => {
     const stored = {
       trigger: "::",
       symbolFolder: "Notes/Signs",
+      brushWidth: 14,
       brushSize: 2,
       gridCells: 8,
       // As stored before Icons only was the default: a stored choice stays.
@@ -153,24 +164,54 @@ describe("readSettings", () => {
       symbolScale: 150,
       textColor: false,
     };
-    expect(readSettings(stored, sizes)).toEqual(stored);
+    expect(readSettings(stored)).toEqual(stored);
     // Earlier versions stored a Pen pressure setting, which is gone.
-    expect(readSettings({ ...stored, pressure: false }, sizes)).toEqual(stored);
+    expect(readSettings({ ...stored, pressure: false })).toEqual(stored);
+  });
+
+  it("starts the brush width from the size an earlier version stored", () => {
+    // S, M, L, and XL, by their positions, as versions before the scale
+    // store them, keep their widths.
+    for (const [brushSize, brushWidth] of [
+      [0, 6],
+      [1, 12],
+      [2, 18],
+      [3, 24],
+    ] as const) {
+      expect(readSettings({ brushSize })).toEqual({
+        ...defaultSettings,
+        brushSize,
+        brushWidth,
+      });
+    }
+    // A width stored by this version comes first, and the old size stays as
+    // it was, for going back to an earlier version.
+    expect(readSettings({ brushSize: 3, brushWidth: 9 })).toMatchObject({
+      brushSize: 3,
+      brushWidth: 9,
+    });
+    // A width it cannot read leaves the old size's.
+    expect(readSettings({ brushSize: 0, brushWidth: "wide" })).toMatchObject({
+      brushSize: 0,
+      brushWidth: 6,
+    });
+    // Neither gives the default.
+    expect(readSettings({ brushSize: 7, brushWidth: -1 })).toEqual(
+      defaultSettings,
+    );
   });
 
   it("keeps the default for each value it cannot read, and ignores others", () => {
     expect(
-      readSettings(
-        {
-          trigger: "a b",
-          brushSize: 9,
-          gridCells: 0,
-          buttonLabels: "none",
-          size: 2,
-          guides: "no",
-        },
-        sizes,
-      ),
+      readSettings({
+        trigger: "a b",
+        brushWidth: "M",
+        brushSize: 9,
+        gridCells: 0,
+        buttonLabels: "none",
+        size: 2,
+        guides: "no",
+      }),
     ).toEqual(defaultSettings);
   });
 });

@@ -1,5 +1,5 @@
 import { browser, expect } from "@wdio/globals";
-import { brushSizes } from "../../../src/editor/session.ts";
+import { legacyBrushWidths } from "../../../src/editor/brushes.ts";
 import { loadModules } from "../support/browser.ts";
 import { save } from "../support/editing.ts";
 import {
@@ -218,11 +218,13 @@ describe("Brush sizes beside text", function () {
     await startOver();
   });
 
+  // The widths of the four sizes before the scale, which the keys 1 to 4
+  // choose: S, M, L, and XL, 6, 12, 18, and 24 drawing pixels.
   it("draws M about as heavy as regular text, L near bold, S finer and XL heavier", async function () {
     await openEditor();
     const fonts = await fontStems();
     // One upright stroke a size, with the mouse, so with no pressure.
-    for (const [index] of brushSizes.entries()) {
+    for (const [index] of legacyBrushWidths.entries()) {
       await browser.keys(String(index + 1));
       const x = 0.2 + index * 0.15;
       await draw([
@@ -236,10 +238,10 @@ describe("Brush sizes beside text", function () {
     const runs = await savedRuns("middle row");
     const widths = runs.map((run) => run.width);
     console.log("Brush widths", JSON.stringify({ widths, fonts }));
-    expect(widths).toHaveLength(brushSizes.length);
+    expect(widths).toHaveLength(legacyBrushWidths.length);
     // A stroke without pressure is as wide as its size, in document pixels.
-    brushSizes.forEach((size, index) => {
-      expect(Math.abs((widths[index] ?? 0) - size.em * 128)).toBeLessThan(0.5);
+    legacyBrushWidths.forEach((width, index) => {
+      expect(Math.abs((widths[index] ?? 0) - width)).toBeLessThan(0.5);
     });
     const [s = 0, m = 0, l = 0, xl = 0] = widths;
     // The editor's own font, and the others only where the host has them.
@@ -262,7 +264,7 @@ describe("Brush sizes beside text", function () {
     // their mean covers every position a stroke can take against the screen's
     // pixels.
     const phases = 8;
-    const sizes = brushSizes.map((size) => size.em * 128 * 16);
+    const sizes = legacyBrushWidths.map((width) => width * 16);
     await browser.executeObsidian(
       async ({ app }, units, count) => {
         const strokes = units.flatMap((size, preset) =>

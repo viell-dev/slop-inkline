@@ -55,13 +55,14 @@ node test/hand-copy/session.ts start <name> --out <dir> --examples <dir>
   ID, the loaded Inkline version and SHA-256 of every file in its vault plugin
   directory, Obsidian and Electron versions, window size in CSS pixels and pixel
   ratio, theme, text size, computed font family, rendered fonts, and Inkline's
-  settings. `brushSizeName` gives the displayed size (S, M, L, or XL) beside the
-  `brushSize` index. It samples the active note or a probe in the same font
-  style when the note has no available font sample. It warns on standard error
-  and in `warnings` if another window is open or the main window is smaller than
-  its normal full-screen size, and names the other window by its title. It reads
-  the note that is open, so run it while nothing else is changing the view, and
-  not at the same time as `page.ts edit`.
+  settings. `brushSizeName` gives the displayed size: the `brushWidth` in
+  drawing pixels from the numbered scale on, or S, M, L, or XL for the
+  `brushSize` index before it. It samples the active note or a probe in the same
+  font style when the note has no available font sample. It warns on standard
+  error and in `warnings` if another window is open or the main window is
+  smaller than its normal full-screen size, and names the other window by its
+  title. It reads the note that is open, so run it while nothing else is
+  changing the view, and not at the same time as `page.ts edit`.
 - `geometry <name> [--table]` reads the open Inkline editor. See
   [geometry.ts](#geometryts).
 - `stop <name> [--unfinished]` removes the container and its temporary vault.

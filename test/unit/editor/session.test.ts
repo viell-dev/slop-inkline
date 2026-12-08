@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { brushWidths } from "../../../src/editor/brushes.ts";
 import {
   DrawingSession,
-  brushSizes,
   ellipsePoints,
   gridCuts,
   maxGap,
@@ -45,29 +45,20 @@ function covers(points: readonly number[], x: number, y: number): boolean {
   return turns !== 0;
 }
 
-describe("brushSizes", () => {
-  it("run from 0.75 to 3 px at a 16 px font, in whole document pixels", () => {
-    expect(brushSizes.map((size) => size.em * 16)).toEqual([
-      0.75, 1.5, 2.25, 3,
-    ]);
-    expect(brushSizes.map((size) => size.em * 128)).toEqual([6, 12, 18, 24]);
-  });
-});
-
 describe("DrawingSession", () => {
   it("remembers each tool's size, and draws with the chosen tool's", () => {
     const session = new DrawingSession(emptyDocument);
-    session.sizeIndex = 0;
+    session.width = 6;
     session.tool = "eraser";
-    expect(session.sizeIndex).toBe(1);
-    session.sizeIndex = 3;
+    expect(session.width).toBe(12);
+    session.width = 24;
     session.tool = "pen";
-    expect(session.sizeIndex).toBe(0);
+    expect(session.width).toBe(6);
     session.begin({ x: 0, y: 0 });
     expect(drawn(session)).toMatchObject({ tool: "pen", size: 96 });
     session.end();
     session.tool = "eraser";
-    expect(session.sizeIndex).toBe(3);
+    expect(session.width).toBe(24);
     session.begin({ x: 0, y: 0 });
     expect(drawn(session)).toMatchObject({ tool: "eraser", kind: "fill" });
     expect(session.activeSize).toBe(384);
@@ -76,13 +67,24 @@ describe("DrawingSession", () => {
 
   it("commits a stroke with the current brush, in units", () => {
     const session = new DrawingSession(emptyDocument);
-    session.sizeIndex = 2;
+    session.width = 18;
     session.begin({ x: 10, y: 20 });
     session.extend([{ x: 10.5, y: 21 }]);
     session.end();
     expect(session.document.strokes).toEqual([
       { tool: "pen", size: 288, points: [160, 320, 168, 336] },
     ]);
+  });
+
+  it("records each width on the scale exactly, in sixteenths of a pixel", () => {
+    for (const width of brushWidths) {
+      const session = new DrawingSession(emptyDocument);
+      session.width = width;
+      session.begin({ x: 10, y: 20 });
+      session.extend([{ x: 30, y: 20 }]);
+      session.end();
+      expect(session.document.strokes[0]?.size).toBe(width * 16);
+    }
   });
 
   it("skips repeated points", () => {
@@ -1410,7 +1412,7 @@ describe("DrawingSession's cuts", () => {
       const run = (tool: "pen" | "eraser") => {
         const session = new DrawingSession(emptyDocument);
         session.tool = tool;
-        session.sizeIndex = 1;
+        session.width = 12;
         session.snap = true;
         session.flatEnds = true;
         session.begin(drag.begin, drag.shift);
@@ -1444,7 +1446,7 @@ describe("DrawingSession's cuts", () => {
     const session = new DrawingSession(emptyDocument);
     session.flatEnds = true;
     session.tool = "eraser";
-    session.sizeIndex = 3;
+    session.width = 24;
     session.begin({ x: 3, y: 16 });
     session.extend([{ x: 4, y: 40 }]);
     session.extend([{ x: 3, y: 64 }], true);
@@ -1463,7 +1465,7 @@ describe("DrawingSession's cuts", () => {
   it("saves an eraser's stroke as the area its brush swept, as it was shown", () => {
     const session = new DrawingSession(emptyDocument);
     session.tool = "eraser";
-    session.sizeIndex = 3;
+    session.width = 24;
     session.begin({ x: 10, y: 50 });
     // A tap so far is the brush's circle, marked at its centre.
     const [dot] = session.activeStrokes;
@@ -1539,7 +1541,8 @@ describe("DrawingSession's cuts", () => {
     for (let trial = 0; trial < 400; trial++) {
       const session = new DrawingSession(emptyDocument);
       session.tool = "eraser";
-      session.sizeIndex = Math.floor(between(0, 4));
+      session.width =
+        brushWidths[Math.floor(between(0, brushWidths.length))] ?? 12;
       session.flatEnds = random() < 0.5;
       session.snap = random() < 0.5;
       const straight = random() < 0.2;
@@ -1646,7 +1649,7 @@ describe("DrawingSession's cuts", () => {
     const drag = (known: boolean) => {
       const session = new DrawingSession(emptyDocument);
       session.tool = "eraser";
-      session.sizeIndex = 3;
+      session.width = 24;
       session.snap = true;
       session.begin({ x: 32, y: 32 });
       session.extend([{ x: 32, y: 144 }]);
@@ -1751,7 +1754,7 @@ describe("DrawingSession's cuts", () => {
     ) => {
       const session = new DrawingSession(emptyDocument);
       session.tool = "eraser";
-      session.sizeIndex = 0;
+      session.width = 6;
       session.snap = true;
       session.begin({ x: 39, y: 39 }, press);
       for (const at of way) session.extend([at], wayShift);
@@ -1833,7 +1836,8 @@ describe("DrawingSession's cuts", () => {
       | { kind: "grid" }
       | { kind: "end"; at?: InputPoint; shift?: boolean };
     for (let trial = 0; trial < 600; trial++) {
-      const size = Math.floor(between(0, 4));
+      const size =
+        brushWidths[Math.floor(between(0, brushWidths.length))] ?? 12;
       const flat = random() < 0.6;
       const snap = random() < 0.6;
       let shift = random() < 0.4;
@@ -1878,7 +1882,7 @@ describe("DrawingSession's cuts", () => {
       const run = (tool: "pen" | "eraser") => {
         const session = new DrawingSession(emptyDocument);
         session.tool = tool;
-        session.sizeIndex = size;
+        session.width = size;
         session.flatEnds = flat;
         session.snap = snap;
         session.begin(start, pressShift);
@@ -1935,7 +1939,7 @@ describe("DrawingSession's cuts", () => {
     ): DrawingSession => {
       const session = new DrawingSession(emptyDocument);
       session.tool = "eraser";
-      session.sizeIndex = 3;
+      session.width = 24;
       session.snap = grid;
       session.begin({ x: 32, y: 176 });
       session.extend([{ x: 144, y: 176 }]);
@@ -2494,7 +2498,7 @@ describe("DrawingSession's fill", () => {
   it("erases a filled shape's line at the eraser's width, as well as its inside", () => {
     const session = new DrawingSession(emptyDocument);
     session.tool = "eraser";
-    session.sizeIndex = 3;
+    session.width = 24;
     session.fill = true;
     session.shape = "ellipse";
     session.begin({ x: 10, y: 20 });
@@ -2521,7 +2525,7 @@ describe("DrawingSession's fill", () => {
     session.fill = true;
     clicks(session, ...triangle.slice(0, 3));
     session.tool = "eraser";
-    session.sizeIndex = 0;
+    session.width = 6;
     session.rebrush();
     clicks(session, [10, 20]);
     expect(session.document.strokes).toMatchObject([
@@ -2917,7 +2921,7 @@ describe("DrawingSession's polygons", () => {
     expect(session.placing).toBe(false);
     click(session, 10, 20);
     session.tool = "eraser";
-    session.sizeIndex = 3;
+    session.width = 24;
     // Until it is given the brush, it keeps the one it started with.
     expect(drawn(session)).toMatchObject({ tool: "pen", size: 192 });
     session.rebrush();
@@ -3055,10 +3059,10 @@ describe("DrawingSession's paths", () => {
   });
 
   it("draws the curve at the brush's width at every size, its sides along it", () => {
-    for (const [index, brush] of brushSizes.entries()) {
+    for (const width of brushWidths) {
       const session = new DrawingSession(emptyDocument);
       session.shape = "path";
-      session.sizeIndex = index;
+      session.width = width;
       quarter(session);
       const [stroke] = session.document.strokes;
       if (stroke === undefined || stroke.kind !== undefined) {
@@ -3066,7 +3070,7 @@ describe("DrawingSession's paths", () => {
       }
       const shape = smoothShape(stroke);
       if (shape.kind !== "smooth") throw new Error("a dot");
-      const half = (brush.em * 128) / 2;
+      const half = width / 2;
       // Every corner of the outline away from the round ends lies the brush's
       // half width inside or outside the circle, to within a quarter of a
       // pixel, at 0.21 pixels for the largest brush. These are the outline's
@@ -3080,10 +3084,10 @@ describe("DrawingSession's paths", () => {
         );
         if (fromEnds <= half + 1) continue;
         const off = Math.abs(Math.hypot(x - 100, y - 100) - 50);
-        expect(Math.abs(off - half), brush.label).toBeLessThan(0.25);
+        expect(Math.abs(off - half), String(width)).toBeLessThan(0.25);
         sides++;
       }
-      expect(sides, brush.label).toBeGreaterThan(4);
+      expect(sides, String(width)).toBeGreaterThan(4);
     }
   });
 
@@ -3308,14 +3312,14 @@ describe("DrawingSession's paths", () => {
     expect(session.document.strokes).toEqual([]);
     click(session, 10, 20);
     session.tool = "eraser";
-    session.sizeIndex = 3;
+    session.width = 24;
     expect(drawn(session)).toMatchObject({ tool: "pen", size: 192 });
     session.rebrush();
     expect(drawn(session)).toMatchObject({ tool: "eraser", size: 384 });
     click(session, 40, 20);
     click(session, 40, 20);
     // Ended, it takes a brush chosen meanwhile too.
-    session.sizeIndex = 2;
+    session.width = 18;
     session.rebrush();
     session.end();
     expect(session.document.strokes[0]).toMatchObject({
@@ -3577,7 +3581,7 @@ describe("DrawingSession's shapes being placed, as drafts keep them and Esc drop
     // path being placed takes it.
     session.drop();
     session.tool = "eraser";
-    session.sizeIndex = 3;
+    session.width = 24;
     session.rebrush();
     session.undo();
     expect(session.placedStrokes[0]).toMatchObject({
