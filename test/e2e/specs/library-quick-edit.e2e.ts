@@ -470,6 +470,58 @@ async function watchTooltips(): Promise<void> {
   });
 }
 
+/**
+ * Has the vault's reads of `file` wait, from its creation on, until
+ * {@link letIndexReadGo}, or `undoStubs()` if a test ends first.
+ */
+async function holdIndexRead(file: string): Promise<void> {
+  await browser.executeObsidian(({ app }, wanted) => {
+    const ownBefore = Object.hasOwn(app.vault, "readBinary");
+    const previous: unknown = Reflect.get(app.vault, "readBinary");
+    const read = app.vault.readBinary.bind(app.vault);
+    let go = (): void => undefined;
+    const gate = new Promise<void>((resolve) => {
+      go = resolve;
+    });
+    const reads: Promise<unknown>[] = [];
+    const wrapper: typeof app.vault.readBinary = (asked) => {
+      if (asked.path !== wanted) return read(asked);
+      const held = gate.then(() => read(asked));
+      reads.push(held);
+      return held;
+    };
+    Reflect.set(window, "inklineIndexReads", reads);
+    Reflect.set(window, "inklineAtEnd-index-read", () => {
+      Reflect.deleteProperty(window, "inklineAtEnd-index-read");
+      if (Reflect.get(app.vault, "readBinary") === wrapper) {
+        if (ownBefore) Reflect.set(app.vault, "readBinary", previous);
+        else Reflect.deleteProperty(app.vault, "readBinary");
+      }
+      go();
+    });
+    app.vault.readBinary = wrapper;
+  }, file);
+}
+
+/**
+ * Lets the reads {@link holdIndexRead} holds go, and returns once they have
+ * read, or throws if none came or one failed: the index keeps a file it could
+ * not read as unread.
+ */
+async function letIndexReadGo(): Promise<void> {
+  await browser.execute(async () => {
+    const letGo: unknown = Reflect.get(window, "inklineAtEnd-index-read");
+    const reads: unknown = Reflect.get(window, "inklineIndexReads");
+    Reflect.deleteProperty(window, "inklineIndexReads");
+    if (typeof letGo !== "function" || !Array.isArray(reads)) {
+      throw new Error("no read held");
+    }
+    Reflect.apply(letGo, window, []);
+    if (reads.length === 0) throw new Error("nothing read the file");
+    await Promise.all(reads);
+  });
+}
+
 /** The tooltips seen since {@link watchTooltips}, which stops watching. */
 async function tooltipsSeen(): Promise<string[]> {
   return browser.execute(() => {
@@ -508,6 +560,25 @@ describe("The library's rows", function () {
     );
     await warmUpPointer();
     await watchTooltips();
+    // A redraw takes the button from under the pointer, and Obsidian then
+    // shows no tooltip until the pointer moves (#616): a failure says whether
+    // the button the pointer moved onto is still there.
+    await browser.execute(() => {
+      Reflect.deleteProperty(window, "inklinePointed");
+      document.addEventListener(
+        "mousemove",
+        ({ target }) => {
+          Reflect.set(
+            window,
+            "inklinePointed",
+            target instanceof Element
+              ? target.closest(".inkline-library-insert")
+              : null,
+          );
+        },
+        { capture: true, once: true },
+      );
+    });
     const start = Date.now();
     expect(
       await pointAt((long.left + long.right) / 2, (long.top + long.bottom) / 2),
@@ -520,9 +591,22 @@ describe("The library's rows", function () {
         ),
       );
     } catch (error) {
-      const focus = await browser.execute(() => document.hasFocus());
+      const { focus, button } = await browser.execute(() => {
+        const pointed: unknown = Reflect.get(window, "inklinePointed");
+        return {
+          focus: document.hasFocus(),
+          button:
+            pointed === undefined
+              ? "no pointer move was seen"
+              : !(pointed instanceof Element)
+                ? "the pointer moved onto no ink's button"
+                : pointed.isConnected
+                  ? "the button the pointer moved onto is still there"
+                  : "the button the pointer moved onto has been redrawn",
+        };
+      });
       throw new Error(
-        `the tooltips were ${JSON.stringify(await tooltipsSeen())}, and the window ${focus ? "had" : "lacked"} the focus`,
+        `the tooltips were ${JSON.stringify(await tooltipsSeen())}, the window ${focus ? "had" : "lacked"} the focus, and ${button}`,
         { cause: error },
       );
     }
@@ -571,6 +655,51 @@ describe("The library's rows", function () {
     ).toContain("inkline-text-hint");
     await browser.pause(patience);
     expect(others(await tooltipsSeen())).toEqual([]);
+  });
+
+  // A symbol that says nothing looks the same read or not, so the index
+  // reading it redraws no card: a redraw would take a tooltip from under a
+  // resting pointer (#616). The index reads it after its card is drawn, as on
+  // a busy machine. With a filter, the library says whether the index is
+  // still reading, as it draws.
+  it("draw a new symbol's card once, though the index reads it after", async function () {
+    await showLibrary();
+    await browser.$(".inkline-library-search").setValue("plain");
+    await holdIndexRead("a plain.ink.png");
+    await browser.execute((selector) => {
+      const list = document.querySelector(".inkline-library-list");
+      if (list === null) throw new Error("no list");
+      const cards = new Set<Element>();
+      const watcher = new MutationObserver(() => {
+        const card = list.querySelector(selector);
+        if (card !== null) cards.add(card);
+      });
+      watcher.observe(list, { childList: true });
+      Reflect.set(window, "inklineCards", cards);
+      Reflect.set(window, "inklineCardWatcher", watcher);
+    }, rowOf("a plain.ink.png"));
+    await createSymbol("a plain.ink.png");
+    await browser.$(rowOf("a plain.ink.png")).waitForExist();
+    const reading = browser.$(".inkline-library-status");
+    expect(await reading.isDisplayed()).toBe(true);
+    await letIndexReadGo();
+    // Choosing the folder shown draws the library at once, which takes in
+    // what the index has read, until it says it has read everything.
+    await browser.waitUntil(async () => {
+      await browser.execute(() => {
+        document
+          .querySelector(".inkline-library-folder")
+          ?.dispatchEvent(new Event("change"));
+      });
+      return !(await reading.isDisplayed());
+    });
+    const drawn = await browser.execute(() => {
+      const watcher: unknown = Reflect.get(window, "inklineCardWatcher");
+      if (watcher instanceof MutationObserver) watcher.disconnect();
+      const cards: unknown = Reflect.get(window, "inklineCards");
+      return cards instanceof Set ? cards.size : 0;
+    });
+    expect(drawn).toBe(1);
   });
 });
 

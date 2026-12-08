@@ -141,6 +141,17 @@ even one a public release; earlier pre-releases carry a suffix such as
   by up to about a pixel and a half at the far side, and a point snapped to the
   grid can then land on the next grid point
   ([#602](https://github.com/viell-dev/slop-inkline/issues/602)).
+- An ink clicked in the library while a table cell was being edited could be
+  lost: Obsidian passes the change to the cell's own editor a moment later, and
+  drops it if another cell opens first, as a click back into the table could do
+  on a busy computer. The cell now closes and the ink goes straight into the
+  note's text, as the editor's own insertion has done since 1.1.0
+  ([#616](https://github.com/viell-dev/slop-inkline/issues/616)).
+- The library redrew every card as it finished reading an ink with no readings
+  or translations, though nothing on the cards changed, which took away a
+  tooltip about to show under a resting pointer. It now redraws only when what a
+  card shows changes
+  ([#616](https://github.com/viell-dev/slop-inkline/issues/616)).
 - When the editor changed size, the drawing area showed blank, without its ink
   or guides, for two frames before it was drawn again, as it was sized again a
   frame later to the size it already had. It is now sized once, and shows blank

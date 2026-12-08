@@ -3,6 +3,7 @@ import {
   catalog,
   filterCatalog,
   foldersOf,
+  shownText,
   type SymbolFile,
 } from "../../../src/library/catalog.ts";
 import { searchableText } from "../../../src/notes/search.ts";
@@ -165,5 +166,21 @@ describe("filterCatalog, by what a symbol says", () => {
   it("finds a symbol not yet read by its name alone", () => {
     expect(filterCatalog(said, "unread", undefined)).toHaveLength(1);
     expect(filterCatalog(said, "zz", undefined)).toEqual([]);
+  });
+});
+
+describe("shownText", () => {
+  it("shows a symbol's readings and translations", () => {
+    const text = { reading: ["TA"], translation: [] };
+    expect(
+      shownText({ ...file("gate.ink.png"), text: searchableText(text) }),
+    ).toEqual(text);
+  });
+
+  // So that the index reading such a symbol redraws no card (#616).
+  it("shows nothing alike for a symbol that says nothing and one not read", () => {
+    const blank = searchableText({ reading: [], translation: [] });
+    expect(shownText({ ...file("gate.ink.png"), text: blank })).toBeUndefined();
+    expect(shownText(file("gate.ink.png"))).toBeUndefined();
   });
 });
