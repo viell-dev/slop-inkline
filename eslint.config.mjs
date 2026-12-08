@@ -74,4 +74,15 @@ export default defineConfig(
     files: ["scripts/**"],
     rules: { "no-restricted-globals": "off" },
   },
+  // The documentation site's theme runs in the reader's browser, not in
+  // Obsidian: it reads the list of the guide's versions with fetch, and has
+  // no popout windows to find a document in.
+  {
+    files: ["docs/.vitepress/theme/**"],
+    languageOptions: { globals: globals.browser },
+    rules: {
+      "no-restricted-globals": "off",
+      "obsidianmd/prefer-active-doc": "off",
+    },
+  },
 );

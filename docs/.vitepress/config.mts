@@ -1,13 +1,23 @@
 // The documentation site, built with VitePress and served by GitHub Pages.
-// The Pages workflow sets DOCS_COMMIT, the commit it builds, and
-// DOCS_VERSION, the release the site describes; versions.md describes which
-// it deploys. A build without them, as on a pull request or a developer's
-// machine, says that it describes the unreleased development version.
+// The Pages workflow builds each version of the guide from its own branch,
+// as versions.md describes, and sets DOCS_COMMIT, the commit it builds,
+// DOCS_VERSION, the release the guide describes, DOCS_PATH, where the build
+// goes under the site's root, and DOCS_BRANCH, where its pages are edited;
+// theme/guides.ts reads the last three. A build without them, as on a pull
+// request or a developer's machine, says that it describes the unreleased
+// development version, and goes at the site's root.
 
 import { execFileSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { join, posix } from "node:path";
-import { defineConfig } from "vitepress";
+import { defineConfig, type HeadConfig } from "vitepress";
+import {
+  guideBuild,
+  pageAddresses,
+  siteRoot,
+  siteUrl,
+} from "./theme/guides.ts";
+import type { ThemeConfig } from "./theme/versions.ts";
 
 const repository = "https://github.com/viell-dev/slop-inkline";
 
@@ -21,24 +31,32 @@ function gitCommit(): string {
   }
 }
 
+const guide = guideBuild(process.env);
 const commit = process.env.DOCS_COMMIT ?? gitCommit();
-const version = process.env.DOCS_VERSION ?? "unreleased";
-const released = version !== "unreleased";
+const version = guide.version ?? "unreleased";
+const released = guide.version !== undefined;
 const short = commit.slice(0, 7);
 const state = released
   ? `Describes Inkline ${version}`
   : "Describes the unreleased development version";
+// Search engines index the guide at the site's root only, and its sitemap
+// lists its pages only; every other version's pages ask not to be indexed.
+const indexed = guide.path === "";
+const head: HeadConfig[] = [
+  ["meta", { name: "inkline-docs-commit", content: commit }],
+];
+if (!indexed) head.push(["meta", { name: "robots", content: "noindex" }]);
 
-export default defineConfig({
+export default defineConfig<ThemeConfig>({
   title: "Inkline",
   description:
     "An Obsidian plugin for drawing symbols that no font has and writing with them inline in your notes like characters, saved as plain PNG images.",
   lang: "en",
-  base: "/slop-inkline/",
+  base: `${siteRoot}${guide.path}`,
   cleanUrls: true,
   lastUpdated: false,
-  sitemap: { hostname: "https://viell-dev.github.io/slop-inkline/" },
-  head: [["meta", { name: "inkline-docs-commit", content: commit }]],
+  ...(indexed ? { sitemap: { hostname: siteUrl } } : {}),
+  head,
   markdown: {
     // A link out of docs/, as to the test fixtures, works on GitHub, where
     // the page sits in the repository; on the site it leads to the same
@@ -58,14 +76,23 @@ export default defineConfig({
     },
   },
   // What the deployment's check reads back: the commit the site was built
-  // from, and which version it describes.
-  async buildEnd({ outDir }) {
+  // from, which version it describes, where it goes, and its pages, by their
+  // addresses under that path.
+  async buildEnd({ outDir, pages, rewrites }) {
+    const record = {
+      commit,
+      version,
+      released,
+      path: guide.path,
+      pages: pageAddresses(pages, rewrites.map),
+    };
     await writeFile(
       join(outDir, "version.json"),
-      `${JSON.stringify({ commit, version, released }, null, 2)}\n`,
+      `${JSON.stringify(record, null, 2)}\n`,
     );
   },
   themeConfig: {
+    guide,
     nav: [
       { text: "Guide", link: "/start" },
       { text: "Reference", link: "/file-format" },
@@ -103,7 +130,7 @@ export default defineConfig({
     outline: { level: [2, 3] },
     socialLinks: [{ icon: "github", link: repository }],
     editLink: {
-      pattern: `${repository}/edit/main/docs/:path`,
+      pattern: `${repository}/edit/${guide.branch}/docs/:path`,
       text: "Edit this page on GitHub",
     },
     footer: {

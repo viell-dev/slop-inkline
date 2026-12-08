@@ -1,5 +1,10 @@
 # Releasing
 
+**On this branch, `release/1.0`,** follow
+[RELEASING.md on `main`](https://github.com/viell-dev/slop-inkline/blob/main/RELEASING.md)
+rather than this copy: releases are prepared and published from `main`, and this
+branch only follows them, as the [Documentation](#documentation) below says.
+
 A release is a GitHub release whose tag is the version, with no `v` prefix,
 carrying the three files Obsidian installs: `main.js`, `manifest.json`, and
 `styles.css`, plus `inkline-<version>.zip` containing those files inside an
@@ -702,20 +707,12 @@ resulting screenshots as well as the assertions.
 
 ## Documentation
 
-The guide and its corrections live on protected `main`. Once a public release is
-published and verified, deploy the same main commit with:
-
-```sh
-gh workflow run pages.yml --ref main
-```
-
-The workflow builds its own main commit and reads every deployed page back. It
-waits when that commit's manifest names a public release that is still being
-prepared. A pre-release keeps the last public version in the manifest, so its
-preparation and any documentation corrections can deploy on merge. A manual run
-after publishing a pre-release is optional. Keep behavior absent from the public
-release labelled **Unreleased**, as [docs/versions.md](docs/versions.md)
-describes.
+This branch, `release/1.0`, holds the guide to 1.0, which the Pages workflow on
+`main` builds and deploys, as [docs/versions.md](docs/versions.md) describes. A
+correction to it goes in a pull request to this branch, and a later 1.0 release
+is merged into it once published, as
+[RELEASING.md on `main`](https://github.com/viell-dev/slop-inkline/blob/main/RELEASING.md#documentation)
+says.
 
 ## Archive copies
 

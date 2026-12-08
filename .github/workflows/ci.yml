@@ -1,8 +1,11 @@
 name: CI
 
 on:
+  # After a merge to main or to a release series branch, as release/1.2, which
+  # the rulesets protect alike. A run that passes on a release series branch
+  # redeploys the site, as pages.yml says.
   push:
-    branches: [main]
+    branches: [main, "release/*"]
   pull_request:
   # Weekly, so that a new public Obsidian release is tested within a week.
   schedule:
