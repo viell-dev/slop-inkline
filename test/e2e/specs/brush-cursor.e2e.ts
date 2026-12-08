@@ -1,5 +1,6 @@
 import { browser, expect } from "@wdio/globals";
-import { brushSizes } from "../../../src/editor/session.ts";
+import { brushWidths, defaultBrushWidth } from "../../../src/editor/brushes.ts";
+import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
 import { cursorImage, hasBrushCursor, setPageZoom } from "../support/cursor.ts";
 import {
@@ -11,6 +12,7 @@ import {
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
+import { brushSize } from "../support/editing.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
 describe("Fixed brush bitmap", function () {
@@ -96,9 +98,10 @@ describe("Fixed brush bitmap", function () {
           expect(state.native).toBe("none");
           expect(state.visible).toBe(true);
         }
-        // A new editor shows 4.5 em, at M.
+        // A new editor shows 4.5 em, at the default width.
         const expected =
-          ((states[0]?.surfaceWidth ?? 0) / 4.5) * (brushSizes[1]?.em ?? 0);
+          ((states[0]?.surfaceWidth ?? 0) / 4.5) *
+          (defaultBrushWidth / lineBox.pxPerEm);
         const image = await cursorImage();
         expect(image.width).toBe(image.height);
         expect(Math.abs(image.diameter - expected)).toBeLessThan(0.3);
@@ -157,20 +160,32 @@ describe("Fixed brush bitmap", function () {
     }
     await saveScreenshot("brush-cursor-margin");
   });
-  it("draws a circular footprint with a centred dot at every preset", async function () {
+  it("draws a circular footprint with a centred dot at every width", async function () {
     await surface().moveTo();
     const width = await browser.execute(() => {
       const canvas = document.querySelector(".inkline-surface");
       if (!(canvas instanceof HTMLCanvasElement)) throw new Error("no surface");
       return canvas.clientWidth;
     });
-    for (const [index, size] of brushSizes.entries()) {
-      await browser.keys(String(index + 1));
+    // Each width on the scale, chosen on the slider by the keyboard.
+    await browser.execute(() => {
+      const range = activeDocument.querySelector(
+        ".inkline-editor .inkline-size input[type=range]",
+      );
+      if (range?.instanceOf(HTMLElement) !== true) throw new Error("none");
+      range.focus();
+    });
+    await browser.keys(["Home"]);
+    for (const [index, brush] of brushWidths.entries()) {
+      if (index > 0) await browser.keys(["ArrowRight"]);
+      await browser.waitUntil(
+        async () => (await brushSize()) === String(brush),
+      );
       const image = await cursorImage();
       // A new editor shows 4.5 em.
-      expect(Math.abs(image.diameter - (width / 4.5) * size.em)).toBeLessThan(
-        0.3,
-      );
+      expect(
+        Math.abs(image.diameter - (width / 4.5) * (brush / lineBox.pxPerEm)),
+      ).toBeLessThan(0.3);
       expect(image.width).toBe(image.height);
       const centre = ((image.height / 2) * image.width + image.width / 2) * 4;
       expect(image.pixels[centre]).toBeLessThan(100);

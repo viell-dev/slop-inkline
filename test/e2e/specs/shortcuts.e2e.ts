@@ -88,12 +88,12 @@ describe("The editor's shortcuts", function () {
     expect(await pressed("ellipse")).toBe("false");
   });
 
-  it("chooses each brush size", async function () {
+  it("chooses the widths of S, M, L, and XL with 1 to 4", async function () {
     for (const [key, label] of [
-      ["1", "S"],
-      ["2", "M"],
-      ["3", "L"],
-      ["4", "XL"],
+      ["1", "6"],
+      ["2", "12"],
+      ["3", "18"],
+      ["4", "24"],
     ] as const) {
       await browser.keys(key);
       await browser.waitUntil(async () => (await brushSize()) === label, {

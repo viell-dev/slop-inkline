@@ -17,7 +17,7 @@ import {
 import { compareSemver } from "../../scripts/lib/version.ts";
 import { emptyDocument } from "../../src/ink/document.ts";
 import { controls, keyText } from "../../src/editor/buttons.ts";
-import { brushSizes, DrawingSession } from "../../src/editor/session.ts";
+import { DrawingSession } from "../../src/editor/session.ts";
 import { textLinks } from "../../src/notes/links.ts";
 import { defaultSettings, symbolScaleRange } from "../../src/settings.ts";
 import { isInkPath } from "../../src/format/ink-file.ts";
@@ -289,11 +289,13 @@ describe("the documentation", () => {
       expect(row, text).toBeDefined();
       expect(row?.[0], text).toBe(keys.join(", or "));
     }
-    // The brush sizes' buttons take the keys 1 to 4.
+    // The brush sizes' keys, 1 to 4, which choose four of the widths.
     const sizes = controls.filter(size);
-    expect(sizes).toHaveLength(brushSizes.length);
-    const sizeRow = rows.find((cells) => cells[1]?.startsWith("S, "));
-    expect(sizeRow?.[1]).toBe(sizes.map(({ text }) => text).join(", "));
+    expect(sizes).toHaveLength(4);
+    const sizeRow = rows.find((cells) => cells[1]?.startsWith("Widths "));
+    expect(sizeRow?.[1]).toBe(
+      `Widths ${sizes.map(({ text }) => text).join(", ")}`,
+    );
     expect(sizeRow?.[0]).toBe(
       sizes.flatMap(({ keys }) => keys.map(keyText)).join(", "),
     );
@@ -327,9 +329,11 @@ describe("the documentation", () => {
   it("gives the defaults the code has", () => {
     const settings = page("settings.md");
     const session = new DrawingSession(emptyDocument);
-    const brush = brushSizes[session.sizeIndex]?.label ?? "";
+    expect(session.width).toBe(defaultSettings.brushWidth);
     expect(settings).toContain(`| \`${defaultSettings.trigger}\``);
-    expect(settings).toMatch(new RegExp(`\\| ${brush}, `));
+    expect(settings).toContain(
+      `| ${String(defaultSettings.brushWidth)} drawing pixels `,
+    );
     expect(page("notes.md")).toContain(`\`${defaultSettings.trigger}\``);
     expect(page("start.md")).toContain(`\`${defaultSettings.trigger}\``);
     expect(source("README.md")).toContain(`\`${defaultSettings.trigger}`);

@@ -1,4 +1,5 @@
 import { browser, expect } from "@wdio/globals";
+import { brushWidths, defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import {
   buttonIcons,
   moveHint,
@@ -672,20 +673,24 @@ describe("The editor", function () {
 
   it("shows the size of the brush that the tool chosen draws with, in its list and on its slider", async function () {
     await insert();
-    /** The slider's value, as the size's index. */
+    /** The slider's value, as the width's position on the scale. */
     const slider = async (): Promise<string> =>
       browser.$(".inkline-editor .inkline-size input[type=range]").getValue();
     // Draw and the shapes that add ink share the pen's size; Erase and the
     // shapes that take it away share the eraser's.
-    await chooseBrushSize("XL");
-    expect(await slider()).toBe("3");
+    const start = brushWidths.indexOf(defaultBrushWidth);
+    const next = String(brushWidths[start + 1]);
+    await chooseBrushSize("24");
+    expect(await slider()).toBe("12");
     await chooseTool("erase");
-    expect(await brushSize()).toBe("M");
+    expect(await brushSize()).toBe(String(defaultBrushWidth));
     await chooseTool("ellipse");
-    expect(await brushSize()).toBe("XL");
+    expect(await brushSize()).toBe("24");
     await toggleErase();
-    await browser.waitUntil(async () => (await brushSize()) === "M");
-    expect(await slider()).toBe("1");
+    await browser.waitUntil(
+      async () => (await brushSize()) === String(defaultBrushWidth),
+    );
+    expect(await slider()).toBe(String(start));
     // The slider sets it too, by the keyboard, and the list follows it.
     await browser.execute(() => {
       const range = activeDocument.querySelector(
@@ -694,20 +699,22 @@ describe("The editor", function () {
       if (range?.instanceOf(HTMLElement) !== true) throw new Error("none");
       range.focus();
     });
+    // A step along the slider is a step along the scale, a drawing pixel here.
     await browser.keys(["ArrowRight"]);
-    await browser.waitUntil(async () => (await brushSize()) === "L");
+    await browser.waitUntil(async () => (await brushSize()) === next);
     expect(
       await browser
         .$(".inkline-editor .inkline-size input[type=range]")
         .getAttribute("aria-valuetext"),
-    ).toBe("L");
+    ).toBe(next);
     await chooseTool("erase");
-    expect(await brushSize()).toBe("L");
+    expect(await brushSize()).toBe(next);
     await chooseTool("draw");
-    expect(await brushSize()).toBe("XL");
-    // The keys set it as before.
+    expect(await brushSize()).toBe("24");
+    // The keys set it as before, to the widths of S, M, L, and XL. The focus
+    // is on the slider, which keeps only the arrow keys.
     await browser.keys(["1"]);
-    await browser.waitUntil(async () => (await brushSize()) === "S");
+    await browser.waitUntil(async () => (await brushSize()) === "6");
     // Move and Trace draw nothing, so have no size, and a size key says so.
     await chooseTool("trace");
     await browser.keys(["2"]);
@@ -715,7 +722,7 @@ describe("The editor", function () {
       "Brush sizes are for Draw, Erase, and the shapes; choose one first",
     );
     await chooseTool("draw");
-    expect(await brushSize()).toBe("S");
+    expect(await brushSize()).toBe("6");
   });
 
   it("shows Trace's rows: the picture's own, and Make ink's while it is open", async function () {

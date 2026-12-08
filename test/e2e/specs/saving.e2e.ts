@@ -1,9 +1,8 @@
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { obsidianPage } from "wdio-obsidian-service";
-import { brushSizes } from "../../../src/editor/session.ts";
+import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { unitsPerPixel } from "../../../src/format/record.ts";
-import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
 import {
   editFile,
@@ -66,13 +65,8 @@ describe("The editor", function () {
     );
     const record: unknown = JSON.parse(await recordOf("001.ink.png"));
     expect(record).toMatchObject({
-      // The default size, M.
-      strokes: [
-        {
-          tool: "pen",
-          size: (brushSizes[1]?.em ?? 0) * lineBox.pxPerEm * unitsPerPixel,
-        },
-      ],
+      // The default width, 11 drawing pixels.
+      strokes: [{ tool: "pen", size: defaultBrushWidth * unitsPerPixel }],
     });
   });
 

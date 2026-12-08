@@ -7,9 +7,9 @@ import {
   type Plugin,
   type SettingDefinitionItem,
 } from "obsidian";
+import { brushWidths } from "./editor/brushes.ts";
 import { buttonLabelNames } from "./editor/buttons.ts";
 import { gridCellRange, guideNames, type GuideName } from "./editor/guides.ts";
-import { brushSizes } from "./editor/session.ts";
 import {
   defaultSettings,
   guideSettings,
@@ -110,13 +110,13 @@ export class InklineSettingTab extends PluginSettingTab {
       },
       {
         name: "Brush size",
-        desc: "The starting size for both Pen and Eraser. Next keeps each tool's chosen size.",
+        desc: "The starting size for both Pen and Eraser, as the brush's width in drawing pixels. Next keeps each tool's chosen size.",
         control: {
           type: "dropdown",
-          key: "brushSize",
-          defaultValue: String(defaultSettings.brushSize),
+          key: "brushWidth",
+          defaultValue: String(defaultSettings.brushWidth),
           options: Object.fromEntries(
-            brushSizes.map((size, index) => [String(index), size.label]),
+            brushWidths.map((width) => [String(width), String(width)]),
           ),
         },
       },
@@ -175,7 +175,7 @@ export class InklineSettingTab extends PluginSettingTab {
     if (!isSettingKey(key)) return undefined;
     const value = this.#host.settings()[key];
     // The dropdown holds its choices as text.
-    return key === "brushSize" ? String(value) : value;
+    return key === "brushWidth" ? String(value) : value;
   }
 
   override async setControlValue(key: string, value: unknown): Promise<void> {

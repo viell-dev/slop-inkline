@@ -1,6 +1,6 @@
 // The editor's controls: Help in its header; the general controls above the
 // drawing; the tool column beside it; the settings row of the tool chosen,
-// with the brush size's list and slider, and Trace's file chooser; the row
+// with the brush size's field, list, and slider, and Trace's file chooser; the row
 // that makes ink of the picture; and the keys, made from the table of
 // controls in buttons.ts, so that a button and its keys run the same
 // command; and Help, the quick start. The controls call only the editor's
@@ -10,15 +10,18 @@
 import {
   addIcon,
   ButtonComponent,
-  DropdownComponent,
+  Menu,
   Modal,
   removeIcon,
   setIcon,
   SliderComponent,
+  TextComponent,
   type App,
   type Scope,
 } from "obsidian";
 import { thresholdRange } from "../ink/pixels.ts";
+import { MenuChoice } from "../notes/entries.ts";
+import { brushWidths, nearestBrushWidth, typedBrushWidth } from "./brushes.ts";
 import {
   buttonFace,
   controls,
@@ -34,7 +37,6 @@ import {
   type PictureKey,
 } from "./buttons.ts";
 import { keepsArrows, typing } from "./focus.ts";
-import { brushSizes } from "./session.ts";
 import type { StatusLine } from "./status.ts";
 
 /**
@@ -106,7 +108,7 @@ function generalGroups(labels: ButtonLabels): readonly ControlGroup[] {
 
 /**
  * The editor's buttons, in the places that {@link controls} puts them, with
- * the brush size's list and slider, the picture's file chooser, Make ink's
+ * the brush size's field, list, and slider, the picture's file chooser, Make ink's
  * threshold, and its keys. It holds its elements and nothing else: the
  * editor says what they show, with {@link show}. They go with the editor's
  * frame, and the keys with its scope, so there is nothing to dispose of.
@@ -118,8 +120,19 @@ export class EditorControls {
   readonly #buttons = new Map<string, ButtonComponent>();
   readonly #toolName: HTMLElement;
   readonly #size: HTMLElement;
-  readonly #sizeList: DropdownComponent;
+  readonly #sizeField: TextComponent;
+  readonly #sizeList: ButtonComponent;
   readonly #sizeSlider: SliderComponent;
+  /** The brush width that the size shows, or last showed, in drawing pixels. */
+  #width: number | undefined;
+  /**
+   * Whether the size field holds text typed since the width was last chosen,
+   * which it keeps until Enter or leaving the field chooses the width it
+   * comes to, or Esc puts the width back.
+   */
+  #sizeTyped = false;
+  /** Whether the list of widths is open, which then takes the keys. */
+  #sizesOpen = false;
   readonly #chooser: HTMLInputElement;
   readonly #convertBar: HTMLElement;
   readonly #threshold: HTMLInputElement;
@@ -161,36 +174,70 @@ export class EditorControls {
       cls: "inkline-tool-name",
       attr: { id: idFor("tool-name") },
     });
-    // The brush size, by its name in a list and on a slider, which both set
-    // it, as the keys 1 to 4 do.
+    // The brush size, as a width in drawing pixels: typed in its field,
+    // chosen from the list of the scale's widths beside it, or on a slider
+    // along the scale, which all set it, as the keys 1 to 4 do.
     const size = settings.createDiv({ cls: "inkline-size" });
-    const sizeName = `Brush size (1–${String(brushSizes.length)})`;
+    const sizeName = `Brush size in drawing pixels (${String(brushWidths[0])}–${String(brushWidths.at(-1))})`;
     size.createEl("label", {
       text: "Size",
       attr: { for: idFor("size") },
     });
-    const sizeList = new DropdownComponent(size);
-    brushSizes.forEach((brush, index) => {
-      sizeList.addOption(String(index), brush.label);
+    const sizeBox = size.createDiv({ cls: "inkline-size-box" });
+    const sizeField = new TextComponent(sizeBox);
+    const field = sizeField.inputEl;
+    field.id = idFor("size");
+    field.inputMode = "decimal";
+    field.autocomplete = "off";
+    field.spellcheck = false;
+    field.addClass("inkline-size-field");
+    field.setAttribute("aria-label", sizeName);
+    field.addEventListener("input", () => {
+      this.#sizeTyped = true;
     });
-    sizeList.selectEl.id = idFor("size");
-    sizeList.selectEl.setAttribute("aria-label", sizeName);
-    sizeList.onChange((value) => {
-      if (this.#showing) return;
-      line.act(() => {
-        editor.setSize(Number(value));
+    field.addEventListener("keydown", (event) => {
+      if (event.isComposing || this.#sizesOpen) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        this.#chooseTyped();
+      } else if (
+        event.key === "ArrowDown" &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey
+      ) {
+        // As in a list of choices that can be typed in.
+        event.preventDefault();
+        this.#openSizes();
+      }
+    });
+    // Leaving the field chooses what it holds; not as it goes with the
+    // editor, which is closing.
+    field.addEventListener("blur", () => {
+      if (field.isConnected) this.#chooseTyped();
+    });
+    const sizeList = new ButtonComponent(sizeBox)
+      .setIcon("chevron-down")
+      .setTooltip("Brush sizes")
+      .onClick(() => {
+        this.#openSizes();
       });
-    });
-    // Obsidian shows a slider's value beside it, which is the size's name
-    // here, as the list says it; styles.css hides it there.
+    sizeList.buttonEl.addClass("clickable-icon", "inkline-size-list");
+    sizeList.buttonEl.setAttribute("aria-haspopup", "menu");
+    sizeList.buttonEl.setAttribute("aria-expanded", "false");
+    // Obsidian shows a slider's value beside it, which the field already
+    // shows; styles.css hides it there. The slider goes along the scale a
+    // width at a time, however far apart they are.
     const sizeSlider = new SliderComponent(size)
-      .setLimits(0, brushSizes.length - 1, 1)
+      .setLimits(0, brushWidths.length - 1, 1)
       .setInstant(true)
-      .setDisplayFormat((value) => brushSizes[value]?.label ?? "")
+      .setDisplayFormat((value) => String(brushWidths[value] ?? ""))
       .onChange((value) => {
-        if (this.#showing) return;
+        const width = brushWidths[value];
+        if (this.#showing || width === undefined) return;
+        this.#sizeTyped = false;
         line.act(() => {
-          editor.setSize(value);
+          editor.setSize(width);
         });
       });
     sizeSlider.sliderEl.setAttribute("aria-label", sizeName);
@@ -270,12 +317,96 @@ export class EditorControls {
     }
     this.settingsRow = settings;
     this.#size = size;
+    this.#sizeField = sizeField;
     this.#sizeList = sizeList;
     this.#sizeSlider = sizeSlider;
     this.#chooser = chooser;
     this.#convertBar = convertBar;
     this.#threshold = threshold;
     this.#thresholdValue = thresholdValue;
+  }
+
+  /**
+   * Chooses the width that the size field's typed text comes to, the nearest
+   * on the scale, as {@link typedBrushWidth} says; text that is not a width,
+   * or comes to the width there is, puts that width back in the field.
+   */
+  #chooseTyped(): void {
+    if (!this.#sizeTyped) return;
+    const width = typedBrushWidth(this.#sizeField.getValue());
+    if (width === undefined || width === this.#width) {
+      this.#showWidth();
+      return;
+    }
+    this.#sizeTyped = false;
+    const { commands: editor, line } = this.#options;
+    line.act(() => {
+      editor.setSize(width);
+    });
+  }
+
+  /**
+   * Puts the width back in the size field, over text typed there, for Esc
+   * while it has the focus. Returns whether there was text to put back, which
+   * Esc then does instead of what it does elsewhere. Obsidian's scope takes
+   * Esc before the field's own listeners, so the editor asks here.
+   */
+  cancelTyping(): boolean {
+    if (
+      !this.#sizeTyped ||
+      activeDocument.activeElement !== this.#sizeField.inputEl
+    ) {
+      return false;
+    }
+    this.#showWidth();
+    return true;
+  }
+
+  /** Shows the width in the size field, over any text typed there. */
+  #showWidth(): void {
+    this.#sizeTyped = false;
+    this.#sizeField.setValue(
+      this.#width === undefined ? "" : String(this.#width),
+    );
+  }
+
+  /**
+   * Opens the list of the scale's widths below the size field, the width
+   * there is checked, to choose one with the pointer or the keyboard. The
+   * focus goes back where it was once the list closes.
+   */
+  #openSizes(): void {
+    const { commands: editor, line } = this.#options;
+    const button = this.#sizeList.buttonEl;
+    const returnTo = activeDocument.activeElement;
+    const menu = new Menu();
+    const choice = menu.addChild(new MenuChoice(menu));
+    for (const width of brushWidths) {
+      menu.addItem((item) =>
+        item
+          .setTitle(String(width))
+          .setChecked(width === this.#width)
+          .onClick(() => {
+            choice.chosen = true;
+            this.#sizeTyped = false;
+            line.act(() => {
+              editor.setSize(width);
+            });
+          }),
+      );
+    }
+    menu.onHide(() => {
+      this.#sizesOpen = false;
+      button.setAttribute("aria-expanded", "false");
+      if (returnTo?.instanceOf(HTMLElement) === true && returnTo.isConnected) {
+        returnTo.focus();
+      }
+    });
+    const box = this.#sizeField.inputEl.parentElement ?? button;
+    const { left, bottom, width } = box.getBoundingClientRect();
+    this.#sizesOpen = true;
+    button.setAttribute("aria-expanded", "true");
+    menu.showAtPosition({ x: left, y: bottom, width, overlap: true }, box.doc);
   }
 
   /** The controls of `row` that the editor offers, in their order. */
@@ -457,19 +588,20 @@ export class EditorControls {
     }
     this.#toolName.setText(`${toolName(states.tool)}:`);
     toggle(this.#size, own(states.shown, "size"));
-    const { sizeIndex } = states;
-    if (sizeIndex !== undefined) {
+    const { width } = states;
+    if (width !== undefined) {
+      this.#width = width;
+      // Text being typed stays until it is done with.
+      if (!this.#sizeTyped) this.#sizeField.setValue(String(width));
       this.#showing = true;
       try {
-        this.#sizeList.setValue(String(sizeIndex));
-        this.#sizeSlider.setValue(sizeIndex);
+        this.#sizeSlider.setValue(
+          brushWidths.indexOf(nearestBrushWidth(width)),
+        );
       } finally {
         this.#showing = false;
       }
-      this.#sizeSlider.sliderEl.setAttribute(
-        "aria-valuetext",
-        brushSizes[sizeIndex]?.label ?? String(sizeIndex),
-      );
+      this.#sizeSlider.sliderEl.setAttribute("aria-valuetext", String(width));
     }
     toggle(this.#convertBar, states.convertBar);
     if (states.threshold !== undefined) {

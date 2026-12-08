@@ -91,10 +91,13 @@ export interface EditorTools {
    * unfilled.
    */
   readonly shapes?: ShapeSettings;
-  /** The brush size that both the pen and the eraser start with. */
-  readonly sizeIndex: number;
-  /** Both tools' sizes when continuing with Next. */
-  readonly sizes?: Readonly<Record<Tool, number>>;
+  /**
+   * The brush width that both the pen and the eraser start with, in drawing
+   * pixels, on the scale that brushes.ts holds.
+   */
+  readonly width: number;
+  /** Both tools' widths when continuing with Next. */
+  readonly widths?: Readonly<Record<Tool, number>>;
   /** Whether the grid shows. */
   readonly grid: boolean;
   /**
@@ -302,15 +305,12 @@ export class InkEditor extends Component {
     this.#options = options;
     this.#session = new DrawingSession(options.document);
     if (options.tools !== undefined) {
-      const { sizeIndex, grid, guides } = options.tools;
+      const { width, grid, guides } = options.tools;
       this.#tool = options.tools.tool ?? "draw";
       this.#shapes = options.tools.shapes ?? startingShapes;
       Object.assign(
-        this.#session.sizes,
-        options.tools.sizes ?? {
-          pen: sizeIndex,
-          eraser: sizeIndex,
-        },
+        this.#session.widths,
+        options.tools.widths ?? { pen: width, eraser: width },
       );
       this.#gridShown = grid;
       this.#snapOn = options.tools.snap === true;
@@ -440,8 +440,8 @@ export class InkEditor extends Component {
       toggleFill: () => {
         this.#toggleFill();
       },
-      setSize: (index) => {
-        this.#setSize(index);
+      setSize: (width) => {
+        this.#setSize(width);
       },
       undo: () => {
         this.#undo();
@@ -757,8 +757,9 @@ export class InkEditor extends Component {
   }
 
   /**
-   * Esc, which the frame sends here. The drawing being dragged with Move goes
-   * back where the drag took hold of it. A polygon or a path being placed, or
+   * Esc, which the frame sends here. A width being typed in the brush's size
+   * field is put back. The drawing being dragged with Move goes back where the
+   * drag took hold of it. A polygon or a path being placed, or
    * a path waiting to be made ink, is dropped, and Undo brings it back;
    * otherwise Esc closes the editor, as {@link close} does. It does nothing
    * for an event already handled, and else prevents the default.
@@ -766,6 +767,7 @@ export class InkEditor extends Component {
   escape(event: KeyboardEvent): void {
     if (event.defaultPrevented) return;
     event.preventDefault();
+    if (this.#controls?.cancelTyping() === true) return;
     // Only a fresh press: a held Esc repeats, and would close the editor, or
     // ask to, right after dropping a shape that Undo could bring back.
     if (event.repeat) return;
@@ -1417,10 +1419,11 @@ export class InkEditor extends Component {
   }
 
   /**
-   * Sets the brush size of the tool chosen: the pen's or the eraser's, as
-   * {@link brushOf} says. Move and Trace draw nothing, so the key says so.
+   * Sets the brush width of the tool chosen, in drawing pixels: the pen's or
+   * the eraser's, as {@link brushOf} says. Move and Trace draw nothing, so the
+   * key says so.
    */
-  #setSize(index: number): void {
+  #setSize(width: number): void {
     const brush = brushOf(this.#tool, this.#shapes);
     if (brush === undefined) {
       this.#announce(
@@ -1428,7 +1431,7 @@ export class InkEditor extends Component {
       );
       return;
     }
-    this.#session.sizes[brush] = index;
+    this.#session.widths[brush] = width;
     this.#session.rebrush();
     this.#updateButtons();
     this.#render();
@@ -1496,7 +1499,7 @@ export class InkEditor extends Component {
       canEndFlat: this.#canEndFlat,
       flatEnds: this.#session.flatEnds,
       zoomed: this.#surface?.zoomed === true,
-      sizeIndex: brush === undefined ? undefined : this.#session.sizes[brush],
+      width: brush === undefined ? undefined : this.#session.widths[brush],
       canUndo: this.#session.canUndo,
       canRedo: this.#session.canRedo,
       placing: this.#session.placing,
@@ -1626,15 +1629,15 @@ export class InkEditor extends Component {
     const next = this.#options.next;
     if (next === undefined) return;
     void this.#keeping.saveAndNext(() => {
-      const { sizeIndex } = this.#session;
+      const { width } = this.#session;
       const picture = this.#tracing.handOver();
       const textShown = this.#textStrip?.isShown() === true;
       this.#finish();
       next({
         tool: this.#tool,
         shapes: this.#shapes,
-        sizeIndex,
-        sizes: { ...this.#session.sizes },
+        width,
+        widths: { ...this.#session.widths },
         grid: this.#gridShown,
         snap: this.#snapOn,
         flatEnds: this.#session.flatEnds,

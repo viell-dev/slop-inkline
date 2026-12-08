@@ -1,11 +1,12 @@
 import { browser, expect } from "@wdio/globals";
-import { brushSizes } from "../../../src/editor/session.ts";
+import { legacyBrushWidths } from "../../../src/editor/brushes.ts";
 import { loadModules } from "../support/browser.ts";
-import { save } from "../support/editing.ts";
+import { brushSize, save, typeBrushSize } from "../support/editing.ts";
 import {
   draw,
   editorGrid,
   openAtMarker,
+  recordOf,
   startOver,
   waitForEditor,
 } from "../support/editor.ts";
@@ -218,11 +219,13 @@ describe("Brush sizes beside text", function () {
     await startOver();
   });
 
-  it("draws M about as heavy as regular text, L near bold, S finer and XL heavier", async function () {
+  // The widths of the four sizes before the scale, which the keys 1 to 4
+  // choose: S, M, L, and XL, 6, 12, 18, and 24 drawing pixels.
+  it("draws 12 about as heavy as regular text, 18 near bold, 6 finer and 24 heavier", async function () {
     await openEditor();
     const fonts = await fontStems();
     // One upright stroke a size, with the mouse, so with no pressure.
-    for (const [index] of brushSizes.entries()) {
+    for (const [index] of legacyBrushWidths.entries()) {
       await browser.keys(String(index + 1));
       const x = 0.2 + index * 0.15;
       await draw([
@@ -236,24 +239,58 @@ describe("Brush sizes beside text", function () {
     const runs = await savedRuns("middle row");
     const widths = runs.map((run) => run.width);
     console.log("Brush widths", JSON.stringify({ widths, fonts }));
-    expect(widths).toHaveLength(brushSizes.length);
+    expect(widths).toHaveLength(legacyBrushWidths.length);
     // A stroke without pressure is as wide as its size, in document pixels.
-    brushSizes.forEach((size, index) => {
-      expect(Math.abs((widths[index] ?? 0) - size.em * 128)).toBeLessThan(0.5);
+    legacyBrushWidths.forEach((width, index) => {
+      expect(Math.abs((widths[index] ?? 0) - width)).toBeLessThan(0.5);
     });
     const [s = 0, m = 0, l = 0, xl = 0] = widths;
     // The editor's own font, and the others only where the host has them.
     for (const { regular, bold } of fonts.filter((font) => font.installed)) {
-      // S about half the weight of text, for fine detail.
+      // 6 about half the weight of text, for fine detail.
       expect(s).toBeLessThanOrEqual(regular * 0.6);
-      // M within 15% of regular text's stems.
+      // 12 within 15% of regular text's stems.
       expect(Math.abs(m - regular)).toBeLessThanOrEqual(regular * 0.15);
-      // L well above regular, and no more than a little above bold.
+      // 18 well above regular, and no more than a little above bold.
       expect(l).toBeGreaterThanOrEqual(regular * 1.3);
       expect(l).toBeLessThanOrEqual(bold * 1.1);
-      // XL at least about as heavy as bold.
+      // 24 at least about as heavy as bold.
       expect(xl).toBeGreaterThanOrEqual(bold * 0.95);
     }
+  });
+
+  it("draws each width typed in the size field as wide as its number", async function () {
+    await openEditor();
+    // Widths between the four sizes before the scale, and one typed off it,
+    // which goes to the nearest width on it.
+    const typed = ["8", "10", "13", "15", "20"];
+    const widths = [8, 10, 13, 15, 21];
+    for (const [index, text] of typed.entries()) {
+      await typeBrushSize(text, "Enter");
+      const width = String(widths[index]);
+      await browser.waitUntil(async () => (await brushSize()) === width, {
+        timeoutMsg: `${text} did not choose ${width}`,
+      });
+      const x = 0.15 + index * 0.15;
+      await draw([
+        [x, 0.3],
+        [x, 0.5],
+        [x, 0.7],
+      ]);
+    }
+    await saveScreenshot("pen-widths");
+    await save();
+    // The record holds each width, in sixteenths of a drawing pixel, and the
+    // saved picture shows it as wide.
+    const record: unknown = JSON.parse(await recordOf("001.ink.png"));
+    expect(record).toMatchObject({
+      strokes: widths.map((width) => ({ tool: "pen", size: width * 16 })),
+    });
+    const runs = await savedRuns("middle row");
+    expect(runs).toHaveLength(widths.length);
+    runs.forEach((run, index) => {
+      expect(Math.abs(run.width - (widths[index] ?? 0))).toBeLessThan(0.5);
+    });
   });
 
   it("shows M in a note about as heavy as the text beside it, in both themes", async function () {
@@ -262,7 +299,7 @@ describe("Brush sizes beside text", function () {
     // their mean covers every position a stroke can take against the screen's
     // pixels.
     const phases = 8;
-    const sizes = brushSizes.map((size) => size.em * 128 * 16);
+    const sizes = legacyBrushWidths.map((width) => width * 16);
     await browser.executeObsidian(
       async ({ app }, units, count) => {
         const strokes = units.flatMap((size, preset) =>

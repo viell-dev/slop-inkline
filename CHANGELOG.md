@@ -43,6 +43,26 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
+- The four brush sizes, S, M, L, and XL, are now a numbered scale of 13 widths
+  in the drawing's pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24,
+  a pixel apart from 8 to 16, where a stroke is about as thick as text
+  ([#555](https://github.com/viell-dev/slop-inkline/issues/555)). The settings
+  row's **Size** field takes a typed width, which goes to the nearest on the
+  scale, the larger of two as near, when you press Enter or leave the field;
+  text that is not a number, or Esc, puts the width back. The button beside it,
+  or the down arrow key in it, opens the list of widths, and the slider steps
+  along them. The keys 1 to 4 choose 6, 12, 18, and 24, the widths S, M, L, and
+  XL had. The starting width is 11, a little finer than 12, the old M. Inks and
+  drafts keep their strokes' widths, and every width is saved as before, so
+  older versions open new inks unchanged.
+- **Brush size** in the settings is now one of the same widths, stored as
+  `brushWidth`, and its default is 11. Updating starts it from the size stored
+  before: S, M, L, and XL become 6, 12, 18, and 24. Earlier versions store every
+  setting when any one changes, so their M stays 12 whether it was chosen or
+  left as the default; settings that were never saved start at 11. The size
+  stored before, `brushSize`, stays as it was, so going back to an earlier
+  version finds the size chosen there; an earlier version that then saves its
+  settings drops the width, and updating again starts from that size once more.
 - **Ink size** in the settings now runs from 50% to 400% in steps of 5%, up from
   200%, with the same 100% default and stored setting so existing preferences
   carry over unchanged
