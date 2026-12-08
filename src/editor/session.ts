@@ -111,6 +111,15 @@ export interface DragOffset {
   readonly dyUnits: number;
 }
 
+/**
+ * Where a straight segment that Shift draws starts, and how many values of
+ * the stroke's points lead up to there, the start included.
+ */
+interface StraightAnchor {
+  readonly point: InputPoint;
+  readonly length: number;
+}
+
 /** How Move's drag keeps to the grid and to one direction. */
 export interface DragRules {
   /** The grid's spacing, to move by whole cells, as Snap does. */
@@ -491,11 +500,8 @@ export class DrawingSession {
   #straightStart = false;
   /** The last input point of the stroke being drawn, before rounding. */
   #last: InputPoint | undefined;
-  /**
-   * Where a straight segment of the stroke being drawn starts, and how many
-   * values of its points lead up to there, the start included.
-   */
-  #anchor: { point: InputPoint; length: number } | undefined;
+  /** Where a straight segment of the stroke being drawn starts. */
+  #anchor: StraightAnchor | undefined;
   /** Where an ellipse being drawn started: one corner of its box. */
   #corner: InputPoint | undefined;
   /** Whether the ellipse being drawn is a circle, as Shift makes it. */
@@ -695,12 +701,34 @@ export class DrawingSession {
   }
 
   /**
-   * Turns snapping on or off. The drawing being dragged with Move goes by
-   * cells or not at once, as it does when Shift changes.
+   * Turns snapping on or off, and places again at once what the pointer is
+   * placing, from where it last was, so that what shows is what a release
+   * there would leave: the drawing being dragged with Move, an ellipse's
+   * corner, the end of a straight part, and a path's next point or what a
+   * press on it drags. Nothing is added: a freehand stroke's end goes to the
+   * grid only as it is let go, and a polygon's next corner and an eraser's
+   * sweep are worked out afresh each time they show.
    */
   set snap(snap: boolean) {
+    if (snap === this.#snap) return;
     this.#snap = snap;
-    if (this.#drag !== undefined) this.#placeDrag(this.#drag);
+    if (this.#drag !== undefined) {
+      this.#placeDrag(this.#drag);
+      return;
+    }
+    const active = this.#active;
+    if (active?.path !== undefined) {
+      if (this.#next !== undefined) {
+        active.path.move(this.#pathPointer(this.#next), this.#reach(active));
+      }
+      return;
+    }
+    const at = this.#at;
+    if (active === undefined || active.polygon || at === undefined) return;
+    if (this.#corner !== undefined) this.#drawEllipse(active, this.#corner, at);
+    else if (this.#anchor !== undefined) {
+      this.#drawSegment(active, this.#anchor, at);
+    }
   }
 
   /** Where `point` goes: on the grid while snapping, and else where it is. */
@@ -1175,21 +1203,10 @@ export class DrawingSession {
     }
     const corner = this.#corner;
     if (corner !== undefined) {
-      // An ellipse is drawn again across its box for its latest corner,
-      // which Snap puts on the grid. Shift makes it a circle, squared from
-      // there, so that with the grid's even rows its far corner is on the
-      // grid too.
       const latest = points.at(-1);
       if (latest === undefined) return;
       this.#circle = shift;
-      active.points.length = 0;
-      for (const point of ellipsePoints(
-        corner,
-        this.#snapped(latest),
-        this.#circle,
-      )) {
-        this.#record(active, point);
-      }
+      this.#drawEllipse(active, corner, latest);
       this.#last = latest;
       this.#at = latest;
       return;
@@ -1227,12 +1244,46 @@ export class DrawingSession {
         point: this.#last ?? point,
         length: active.points.length,
       });
-      // The segment is drawn again from its start for each new point.
-      active.points.length = anchor.length;
-      const end = this.#snapped(point);
-      this.#append(active, anchor.point, end);
-      this.#last = end;
+      this.#drawSegment(active, anchor, point);
     }
+  }
+
+  /**
+   * Draws the ellipse being drawn again across its box, from `corner` to
+   * `latest`, which Snap puts on the grid. While Shift makes it a circle, the
+   * circle is as wide as the box's longer side, from that corner, so its far
+   * corner need not be on the grid: the font's grid divides the space between
+   * two of its lines into cells of their own, so its rows are not always as
+   * far apart as its columns, nor as one another.
+   */
+  #drawEllipse(
+    active: ActiveStroke,
+    corner: InputPoint,
+    latest: InputPoint,
+  ): void {
+    active.points.length = 0;
+    for (const point of ellipsePoints(
+      corner,
+      this.#snapped(latest),
+      this.#circle,
+    )) {
+      this.#record(active, point);
+    }
+  }
+
+  /**
+   * Draws the straight segment that Shift is drawing again from its start
+   * to `point`, which Snap puts on the grid, as for each new point.
+   */
+  #drawSegment(
+    active: ActiveStroke,
+    anchor: StraightAnchor,
+    point: InputPoint,
+  ): void {
+    active.points.length = anchor.length;
+    const end = this.#snapped(point);
+    this.#append(active, anchor.point, end);
+    this.#last = end;
   }
 
   /**
@@ -1755,8 +1806,8 @@ export class DrawingSession {
       this.#at = { ...this.#at, x: this.#at.x + dxPixels };
     }
     if (this.#anchor !== undefined) {
-      const { point } = this.#anchor;
-      this.#anchor.point = { ...point, x: point.x + dxPixels };
+      const { point, length } = this.#anchor;
+      this.#anchor = { point: { ...point, x: point.x + dxPixels }, length };
     }
     if (this.#corner !== undefined) {
       this.#corner = { ...this.#corner, x: this.#corner.x + dxPixels };

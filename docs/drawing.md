@@ -123,7 +123,10 @@ With [Snap](#straight-lines-and-the-grid) on, both corners of the box go on the
 grid: the first as you press, and the second, which follows the dots as you
 drag, as you let go. An ellipse with both corners on the grid has the middle of
 its line on the grid's lines at its top, bottom, and sides. Shift still makes a
-circle, as wide as the longer side of the box between those corners.
+circle, as wide as the longer side of the box between those corners, so its
+other corner is on the grid only where the cells there are square. Cells between
+two lines of the font need not be: their rows divide the space between the lines
+evenly, so they can be a little taller or shorter than the columns are wide.
 
 For a half circle, draw the circle, then erase the half you don't want with
 Erase's strokes that end on the row across its middle: with the grid, **Snap**,
@@ -309,9 +312,12 @@ dot, for every tool:
 
 Snap is a switch, off in a new editor, and **Next** keeps it. It needs the grid:
 with the grid hidden, its button is unavailable and S says why, and hiding the
-grid pauses Snap until you show it again. Turned on or off while you draw a
-stroke, it changes where the end goes, and the editor shows that before you let
-go; the start stays where it is.
+grid pauses Snap until you show it again. Turned on or off while you place
+something, it changes where that goes, and what was placed before stays where it
+is. The editor shows the change at once for an ellipse's corner, the end of a
+straight part, a polygon's or a path's next point, a handle being dragged, an
+eraser's area, and a drawing dragged with Move. A freehand stroke's end goes to
+the grid as you let go.
 
 The grid is laid out on your note's font, so that a stroke can start and end on
 its lines. Its rows pass through the baseline and through each font line chosen

@@ -11,7 +11,7 @@ import {
   snapToGrid,
   type InputPoint,
 } from "../../../src/editor/session.ts";
-import { finerGrid, type Grid } from "../../../src/editor/guides.ts";
+import { finerGrid, fontGrid, type Grid } from "../../../src/editor/guides.ts";
 import { sweptStroke } from "../../../src/editor/sweep.ts";
 import type { BaseLayer, Stroke } from "../../../src/format/record.ts";
 import { emptyDocument } from "../../../src/ink/document.ts";
@@ -1280,6 +1280,83 @@ describe("DrawingSession while snapping", () => {
   });
 });
 
+describe("DrawingSession as Snap changes with the pointer still", () => {
+  /** A point between the plain grid's, whose nearest is (80, 80). */
+  const still = { x: 77, y: 83 };
+  /** The strokes being drawn as they show now, copied. */
+  const shown = (session: DrawingSession): Stroke[] =>
+    structuredClone([...session.activeStrokes]);
+
+  for (const [from, to] of [
+    [false, true],
+    [true, false],
+  ] as const) {
+    const turned = to ? "on" : "off";
+
+    it(`shows a straight part ending where letting go there would, with Snap turned ${turned}`, () => {
+      const session = new DrawingSession(emptyDocument);
+      session.snap = from;
+      session.begin({ x: 16, y: 16 });
+      session.extend([still], true);
+      session.snap = to;
+      const [line] = shown(session);
+      expect(line?.points.slice(-2)).toEqual(
+        to ? [80 * 16, 80 * 16] : [77 * 16, 83 * 16],
+      );
+      session.end(still);
+      expect(session.document.strokes).toEqual([line]);
+    });
+
+    it(`shows an ellipse and a circle as letting go there would, with Snap turned ${turned}`, () => {
+      for (const circle of [false, true]) {
+        const session = new DrawingSession(emptyDocument);
+        session.shape = "ellipse";
+        session.snap = from;
+        session.begin({ x: 16, y: 16 });
+        session.extend([still], circle);
+        session.snap = to;
+        const [ellipse] = shown(session);
+        session.end(still);
+        expect(session.document.strokes).toEqual([ellipse]);
+      }
+    });
+
+    it(`shows a path's next point, and a handle being dragged, as a click or a release there would, with Snap turned ${turned}`, () => {
+      const session = new DrawingSession(emptyDocument);
+      session.shape = "path";
+      session.snap = from;
+      session.begin({ x: 32, y: 32 });
+      session.end({ x: 32, y: 32 });
+      // The next point, following the pointer.
+      session.extend([still]);
+      session.snap = to;
+      const next = shown(session);
+      session.begin(still);
+      session.end(still);
+      expect(shown(session)).toEqual(next);
+      // A smooth point dragged out, its handle's end where the pointer is.
+      session.snap = from;
+      session.begin({ x: 48, y: 120 });
+      session.extend([{ x: 60, y: 100 }, still]);
+      session.snap = to;
+      const dragged = structuredClone(session.pathMarks?.nodes);
+      session.end(still);
+      expect(session.pathMarks?.nodes).toEqual(dragged);
+    });
+  }
+
+  it("leaves a freehand stroke as drawn, as its end goes to the grid only as it is let go", () => {
+    const session = new DrawingSession(emptyDocument);
+    session.begin({ x: 16, y: 16 });
+    session.extend([{ x: 40, y: 50 }, still]);
+    const before = shown(session);
+    session.snap = true;
+    expect(shown(session)).toEqual(before);
+    session.snap = false;
+    expect(shown(session)).toEqual(before);
+  });
+});
+
 describe("gridCuts", () => {
   it("measures the last end along the pointer's path, if it got anywhere", () => {
     // Steep up to where the pointer was let go, then a jump sideways.
@@ -2466,8 +2543,9 @@ describe("DrawingSession's ellipses", () => {
     expect(shape?.tool).toBe("eraser");
     expect(box(session, 0)).toEqual([0, 16, 48, 80]);
     expect(shape).not.toHaveProperty("cut");
-    // With Shift, a circle squared from the corner on the grid, whose far
-    // corner is on the grid too, as its rows are evenly spaced.
+    // With Shift, a circle squared from the corner on the grid. On this
+    // plain grid, whose rows are as far apart as its columns, its far corner
+    // is on the grid too; on a font's grid it need not be, as below.
     session.begin({ x: 7, y: 9 });
     session.extend([{ x: 70, y: 41 }], true);
     session.end({ x: 70, y: 41 });
@@ -2475,6 +2553,40 @@ describe("DrawingSession's ellipses", () => {
     session.begin({ x: 7, y: 9 });
     session.end({ x: 7, y: 9 });
     expect(session.document.strokes[2]?.points).toEqual([0, 256]);
+  });
+
+  it("sizes a circle on a font's grid by its box's longer side, though its far corner then misses the columns", () => {
+    // Two cells between the cap height and the x-height, 12.5 pixels each,
+    // and columns 12.75 apart, from 5 cells across an x-height of 64.
+    const grid = fontGrid(
+      [
+        { name: "cap height", y: 55 },
+        { name: "x-height", y: 80 },
+      ],
+      64,
+      5,
+    );
+    expect(grid.spacing).toBe(12.75);
+    expect(grid.rows).toEqual(expect.arrayContaining([55, 67.5, 80]));
+    const session = new DrawingSession(emptyDocument);
+    session.grid = grid;
+    session.shape = "ellipse";
+    session.snap = true;
+    session.begin({ x: 0, y: 55 });
+    session.extend([{ x: 12, y: 80 }], true);
+    session.end({ x: 12, y: 80 });
+    const points = session.document.strokes[0]?.points ?? [];
+    const xs = points.filter((_, index) => index % 2 === 0);
+    const ys = points.filter((_, index) => index % 2 === 1);
+    // Snap put the corners on (0, 55) and (12.75, 80); the circle is as
+    // wide as that box is tall, 25 pixels, which is no number of columns.
+    expect([Math.min(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([
+      0,
+      55 * 16,
+      80 * 16,
+    ]);
+    expect(Math.max(...xs)).toBe(25 * 16);
+    expect((25 / grid.spacing) % 1).not.toBe(0);
   });
 
   it("puts each of the box's corners on the grid as Snap is when it is placed", () => {
@@ -2826,7 +2938,6 @@ describe("DrawingSession's fill", () => {
 });
 
 describe("DrawingSession's polygons", () => {
-  /** Clicks at a point: a press and a release there, with Snap or not. */
   /**
    * A click at `x`, `y`, with Snap on for it as `snap` says, as Snap can be
    * switched between clicks.
@@ -3216,7 +3327,6 @@ describe("DrawingSession's polygons", () => {
 });
 
 describe("DrawingSession's paths", () => {
-  /** Clicks at a point: a press and a release there, with Snap or not. */
   /**
    * A click at `x`, `y`, with Snap on for it as `snap` says, as Snap can be
    * switched between clicks.

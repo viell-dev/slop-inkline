@@ -496,8 +496,11 @@ must keep released files readable and looking the same, as
   and **Next** keeps Snap
   ([next-symbol.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/next-symbol.e2e.ts)).
   Unit tests check where each tool places points with Snap on and off and with
-  Shift, a drag kept to one direction, and when Snap's button is on and
-  available
+  Shift; that a straight part, an ellipse or a circle, and a path's next point
+  or a handle being dragged show, as Snap is turned on or off with the pointer
+  still, what letting go there leaves; that a circle on a font's uneven grid is
+  as wide as its box's longer side; a drag kept to one direction; and when
+  Snap's button is on and available
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts),
   [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts)).
 - A view that adds each stroke to what it has drawn and measured shows what a
