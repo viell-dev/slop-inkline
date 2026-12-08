@@ -10,8 +10,10 @@ version menu at the top of every page leads to each of them:
   [`/next/`](https://viell-dev.github.io/slop-inkline/next/). It describes the
   repository's `main` branch: what the pre-releases are built from, and changes
   that are in no release yet.
-- **Earlier releases**, from 1.2 on, keep a guide under their series once a
-  later public release replaces them, as `/1.2/` for 1.2.
+- **Earlier releases**, from 1.0 on, keep a guide under their series once a
+  later public release replaces them, as `/1.0/` for 1.0. A pre-release has no
+  guide of its own: the development version's describes it while it is made, and
+  its public release's afterwards, as 1.2's does for 1.1.0 to 1.1.4.
 
 A banner at the top of the development version's pages and of an earlier
 release's says what they describe, and links to the latest release's guide.

@@ -2,7 +2,7 @@
 // The site's root has the guide to the newest public release, built from its
 // release series branch, such as release/1.2; next/ has main's; and each
 // earlier series from firstVersionedSeries on keeps its own guide under its
-// series, as 1.2/, built from its branch. Free of network access, so that
+// series, as 1.0/, built from its branch. Free of network access, so that
 // unit tests can run it on synthetic input; scripts/docs.ts reads GitHub.
 import {
   developmentPath,
@@ -63,10 +63,12 @@ export type SiteSource =
     };
 
 /**
- * The first public release series with a branch and a guide of its own. The
- * guides before it were built from main, and have no branch to build from.
+ * The first public release series with a branch and a guide of its own: 1.0,
+ * the first stable release. Every release before it was a pre-release, and
+ * the site keeps no guide for a pre-release: the development version's guide
+ * describes it while it is made, and its public release's guide afterwards.
  */
-export const firstVersionedSeries = "1.2";
+export const firstVersionedSeries = "1.0";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

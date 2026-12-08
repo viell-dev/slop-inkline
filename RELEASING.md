@@ -775,7 +775,7 @@ resulting screenshots as well as the assertions.
 The site has a guide for each version, as [docs/versions.md](docs/versions.md)
 describes: the latest public release's at the site's root, built from its
 release series branch, `main`'s under `/next/`, and each earlier series' from
-`1.2` on under its own path, as `/1.2/`. The Pages workflow chooses them from
+`1.0` on under its own path, as `/1.0/`. The Pages workflow chooses them from
 the published releases, so a pre-release changes nothing there: `/next/` already
 describes `main`, and deploys on every merge.
 
