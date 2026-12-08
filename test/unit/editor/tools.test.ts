@@ -123,11 +123,14 @@ describe("brush widths", () => {
     });
   });
 
-  it("shares the width of the tool last used when the size is shared", () => {
-    // Turned on, every tool takes the width in use, so it does not change.
+  it("starts an editor sharing the width of the tool last used", () => {
+    // Widths Next carries from an editor that kept its own, into one that
+    // shares them: every tool takes the width in use, so it does not change,
+    // which with Move or Trace chosen is that of the tool chosen before.
     expect(sharedWidths(own, "erase", true)).toEqual(sameWidths(24));
     expect(sharedWidths(own, "polygon", true)).toEqual(sameWidths(9));
-    // Off, each keeps its own, and those that shared one start from it.
+    // Into one that does not, each keeps its own, and widths an editor that
+    // shared them left start from that one.
     expect(sharedWidths(own, "erase", false)).toBe(own);
     expect(sharedWidths(sameWidths(14), "draw", false)).toEqual(sameWidths(14));
   });

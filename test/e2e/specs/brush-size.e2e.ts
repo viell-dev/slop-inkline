@@ -12,9 +12,12 @@ import {
 import {
   chooseTool,
   draw,
+  markEditor,
   recordOf,
   startOver,
+  symbolFiles,
   toggleErase,
+  waitForNext,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
@@ -207,19 +210,22 @@ async function drawStrokeAndEllipse(): Promise<void> {
 }
 
 /**
- * Checks that the saved symbol holds two strokes, the sizes `widths` give, in
- * sixteenths of a drawing pixel.
+ * Checks that the symbol saved at `path` holds strokes of the pen with the
+ * sizes `widths` give, in sixteenths of a drawing pixel.
  */
-async function expectSaved(widths: readonly [number, number]): Promise<void> {
-  const record: unknown = JSON.parse(await recordOf("001.ink.png"));
+async function expectSaved(
+  path: string,
+  widths: readonly number[],
+): Promise<void> {
+  const record: unknown = JSON.parse(await recordOf(path));
   expect(record).toMatchObject({
     strokes: widths.map((width) => ({ tool: "pen", size: width * 16 })),
   });
 }
 
 // Shared brush size (#605): on by default, every tool with a brush has one
-// width; off, each keeps its own. The editor asks the setting as a tool is
-// chosen or a width set, so a change applies to an open editor too.
+// width; off, each keeps its own. An editor reads the setting as it opens,
+// so a change applies from the next one, including the one Next opens.
 describe("Shared brush size", function () {
   before(async function () {
     await loadModules();
@@ -254,7 +260,7 @@ describe("Shared brush size", function () {
     }
     // What each tool draws is as wide as it shows.
     await drawStrokeAndEllipse();
-    await expectSaved([16, 16]);
+    await expectSaved("001.ink.png", [16, 16]);
   });
 
   it("keeps each tool's own width, from the one they shared, while off", async function () {
@@ -279,31 +285,83 @@ describe("Shared brush size", function () {
     expect(await widthOf("erase")).toBe("16");
     expect(await widthOf("ellipse")).toBe("18");
     await drawStrokeAndEllipse();
-    await expectSaved([13, 18]);
+    await expectSaved("001.ink.png", [13, 18]);
   });
 
-  it("applies a change of the setting to an open editor", async function () {
+  it("keeps the setting an editor opened with while it is open", async function () {
+    await setSetting("sharedBrushSize", false);
     await insert();
-    await chooseBrushSize("13");
-    // Turned off, each tool starts from the width they shared.
-    await setSetting("sharedBrushSize", false);
-    expect(await widthOf("erase")).toBe("13");
-    await chooseBrushSize("21");
-    expect(await widthOf("draw")).toBe("13");
-    expect(await widthOf("ellipse")).toBe("13");
-    await chooseBrushSize("8");
-    // Turned on again, every tool takes the width of the tool in use, which
-    // so keeps its own.
-    await setSetting("sharedBrushSize", true);
-    expect(await brushSize()).toBe("8");
-    expect(await widthOf("draw")).toBe("8");
-    expect(await widthOf("erase")).toBe("8");
-    // With Move chosen as it turns on, the width of the tool used last.
-    await setSetting("sharedBrushSize", false);
+    await chooseBrushSize("6");
+    expect(await widthOf("erase")).toBe(String(defaultBrushWidth));
     await chooseBrushSize("24");
-    await chooseTool("move");
+    // Turned on meanwhile, with Erase in use, and Erase drawn with: the tools
+    // still keep their own widths until the next editor.
     await setSetting("sharedBrushSize", true);
-    expect(await widthOf("path")).toBe("24");
-    expect(await widthOf("draw")).toBe("24");
+    await draw([
+      [0.3, 0.5],
+      [0.7, 0.5],
+    ]);
+    expect(await widthOf("draw")).toBe("6");
+    await setSetting("sharedBrushSize", false);
+    expect(await widthOf("erase")).toBe("24");
+    expect(await widthOf("draw")).toBe("6");
+  });
+
+  for (const between of ["move", "trace"]) {
+    it(`starts the next editor sharing the width of the tool used before ${between === "move" ? "Move" : "Trace"}`, async function () {
+      await setSetting("sharedBrushSize", false);
+      await insert();
+      await chooseBrushSize("6");
+      await draw([
+        [0.2, 0.3],
+        [0.8, 0.3],
+      ]);
+      await chooseTool("erase");
+      await chooseBrushSize("24");
+      await chooseTool(between);
+      // Turned on now, it applies from the next editor, which Next opens with
+      // this one's tool chosen and the width of Erase, the tool used last.
+      await setSetting("sharedBrushSize", true);
+      await markEditor();
+      await browser.keys(["Control", "Shift", "Enter"]);
+      await waitForNext(1);
+      expect(await pressed(between)).toBe("true");
+      for (const tool of ["draw", "erase", "polygon", "ellipse"]) {
+        expect(await widthOf(tool)).toBe("24");
+      }
+      await draw([
+        [0.3, 0.5],
+        [0.7, 0.8],
+      ]);
+      await save();
+      expect(await symbolFiles()).toHaveLength(2);
+      await expectSaved("001.ink.png", [6]);
+      const [next = ""] = (await symbolFiles()).filter(
+        (path) => path !== "001.ink.png",
+      );
+      await expectSaved(next, [24]);
+    });
+  }
+
+  it("starts each tool of the next editor from the width they shared", async function () {
+    await insert();
+    await chooseBrushSize("21");
+    await chooseTool("erase");
+    await chooseBrushSize("9");
+    await chooseTool("draw");
+    await draw([
+      [0.2, 0.3],
+      [0.8, 0.3],
+    ]);
+    // Turned off now, the next editor's tools each keep their own width,
+    // starting from 9, the width they shared.
+    await setSetting("sharedBrushSize", false);
+    await markEditor();
+    await browser.keys(["Control", "Shift", "Enter"]);
+    await waitForNext(1);
+    expect(await widthOf("erase")).toBe("9");
+    await chooseBrushSize("16");
+    expect(await widthOf("draw")).toBe("9");
+    expect(await widthOf("path")).toBe("9");
   });
 });

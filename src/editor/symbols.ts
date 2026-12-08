@@ -426,7 +426,7 @@ function newSymbol(
     tools: tools ?? startingTools(host.settings()),
     guideLines: () => shownGuides(host.settings()),
     gridCells: () => host.settings().gridCells,
-    sharedBrushSize: () => host.settings().sharedBrushSize,
+    sharedBrushSize: host.settings().sharedBrushSize,
     buttonLabels: host.settings().buttonLabels,
     // A new symbol starts with no text, even after Next, as what someone takes
     // one symbol to be says nothing of the next.
@@ -1035,7 +1035,7 @@ async function openEditor(
     tools: startingTools(host.settings()),
     guideLines: () => shownGuides(host.settings()),
     gridCells: () => host.settings().gridCells,
-    sharedBrushSize: () => host.settings().sharedBrushSize,
+    sharedBrushSize: host.settings().sharedBrushSize,
     buttonLabels: host.settings().buttonLabels,
     name: symbolStem(file.name) ?? file.basename,
     document: opened.document,
@@ -1220,7 +1220,7 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
     tools: startingTools(host.settings()),
     guideLines: () => shownGuides(host.settings()),
     gridCells: () => host.settings().gridCells,
-    sharedBrushSize: () => host.settings().sharedBrushSize,
+    sharedBrushSize: host.settings().sharedBrushSize,
     buttonLabels: host.settings().buttonLabels,
     drafts: {
       store: host.drafts,

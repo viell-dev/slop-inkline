@@ -398,8 +398,9 @@ must keep released files readable and looking the same, as
   holds the scale's widths with the current one checked, and works from the
   pointer and the keyboard, and the slider steps along the scale. With **Shared
   brush size** on, a width set in one tool is every tool's, and turned off, each
-  tool keeps its own, starting from the shared width; turned on again, every
-  tool takes the width of the tool used last
+  tool keeps its own. An open editor keeps the setting it opened with; turned
+  off, the next editor's tools start from the shared width, and turned on, the
+  width of the tool used last, also with Move or Trace chosen
   ([brush-size.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/brush-size.e2e.ts)).
   Unit tests pin the scale, the nearest width to any number, and that each width
   is recorded exactly, in sixteenths of a drawing pixel

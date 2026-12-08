@@ -30,9 +30,10 @@ even one a public release; earlier pre-releases carry a suffix such as
   Draw and the shapes that add ink shared one size, and Erase and the shapes
   that take ink away another. Turned off, each tool keeps a size of its own,
   starting from the shared one, and a shape keeps its one size whether it draws
-  or erases; turned back on, every tool takes the size of the tool used last.
-  The sizes last until the editor closes, through **Next**, and inks and drafts
-  do not record them. Earlier versions do not have the setting, and drop it when
+  or erases; turned back on, every tool takes the size of the tool used last. A
+  change applies from the next editor, including the one **Next** opens. The
+  sizes last until the editor closes, through **Next**, and inks and drafts do
+  not record them. Earlier versions do not have the setting, and drop it when
   they save their settings, so after going back to one and changing a setting
   there, it is on again.
 - With **Move** chosen, dragging on the drawing area moves the whole drawing

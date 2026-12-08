@@ -51,13 +51,14 @@ chosen there, as this version leaves it as it was.
 **Shared brush size**, on by default, keeps one brush size for Draw, Erase, and
 the shapes: a size chosen in one tool is the size in all of them. Turn it off
 for each tool to keep a size of its own, such as a thin Draw and a wide Erase. A
-shape keeps its one size whether it adds ink or takes it away. Turned off, each
-tool starts from the size they shared; turned back on, every tool takes the size
-of the tool you used last. A change applies to an open editor too. The sizes
-last until the editor closes, including through **Next**, and are not saved in
-inks or drafts. Versions before 1.4 kept one size for drawing and another for
-erasing, and do not have this setting: going back to one and changing a setting
-there drops it, so it is on again after updating.
+shape keeps its one size whether it adds ink or takes it away. An editor follows
+the setting as it was when the editor opened, so a change applies from the next
+editor, including the one **Next** opens. Turned off, each tool there starts
+from the size they shared; turned back on, every tool takes the size of the tool
+you used last. The sizes last until the editor closes, including through
+**Next**, and are not saved in inks or drafts. Versions before 1.4 kept one size
+for drawing and another for erasing, and do not have this setting: going back to
+one and changing a setting there drops it, so it is on again after updating.
 
 Under **Guides**, **Show in a new editor** applies when an editor opens, and
 **Next** keeps the current visibility; G still shows or hides the guides there.

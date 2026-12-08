@@ -107,13 +107,12 @@ export function sameWidths(width: number): BrushWidths {
 }
 
 /**
- * Which tools share a brush width, which this and {@link withWidth} alone
- * say, as the editor asks them. With the size shared, as the setting is by default, every tool takes the width `from`
- * draws with, the tool chosen last that has a brush, as it is the width in
- * use: so turning sharing on keeps the width just used, and gives it to every
- * tool, while Move or Trace chosen meanwhile changes nothing. Not shared,
- * each tool keeps its own, which start from the width they shared, as each
- * starts at Brush size in a new editor.
+ * The widths an editor starts with, from those the one before it left, as
+ * Next carries them: with the size shared, every tool takes the width of
+ * `from`, the tool with a brush chosen last, so that the width in use stays
+ * as it was; not shared, each keeps its own. An editor reads the setting as it
+ * opens and keeps it while open, so the widths an editor that shared them
+ * leaves are all one, which each tool of the next starts from.
  */
 export function sharedWidths(
   widths: BrushWidths,

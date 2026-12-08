@@ -103,6 +103,12 @@ export interface EditorTools {
   readonly width: number;
   /** Each tool's width when continuing with Next. */
   readonly widths?: BrushWidths;
+  /**
+   * The tool with a brush chosen last, whose width is the one in use, which
+   * Move and Trace leave as it was; Next keeps it, and otherwise it is the
+   * tool chosen, or Draw.
+   */
+  readonly brushTool?: BrushTool;
   /** Whether the grid shows. */
   readonly grid: boolean;
   /**
@@ -171,11 +177,10 @@ export interface EditorOptions extends KeepingOptions {
    */
   readonly gridCells?: () => number;
   /**
-   * Whether the tools share one brush width, asked as a tool is chosen or a
-   * width set, so that a change in the settings applies at once, as
-   * {@link sharedWidths} says; shared when undefined.
+   * Whether the tools share one brush width, as the settings say when the
+   * editor opens, which it keeps while it is open; shared when undefined.
    */
-  readonly sharedBrushSize?: () => boolean;
+  readonly sharedBrushSize?: boolean;
   /** What the buttons show, as the editor opens; icons only if undefined. */
   readonly buttonLabels?: ButtonLabels;
   /**
@@ -308,7 +313,9 @@ export class InkEditor extends Component {
   #tool: EditorTool = "draw";
   /** Each shape's own toggles, which the session draws with while chosen. */
   #shapes: ShapeSettings = startingShapes;
-  /** Each tool's brush width, as {@link sharedWidths} keeps them. */
+  /** Whether the tools share one brush width while this editor is open. */
+  readonly #shared: boolean;
+  /** Each tool's brush width, as {@link withWidth} sets them. */
   #widths: BrushWidths = sameWidths(defaultBrushWidth);
   /**
    * The tool with a brush chosen last, whose width the session draws with:
@@ -322,18 +329,24 @@ export class InkEditor extends Component {
     this.#frame = frame;
     this.#options = options;
     this.#session = new DrawingSession(options.document);
+    this.#shared = options.sharedBrushSize ?? true;
     if (options.tools !== undefined) {
       const { width, grid, guides } = options.tools;
       this.#tool = options.tools.tool ?? "draw";
       this.#shapes = options.tools.shapes ?? startingShapes;
       this.#widths = options.tools.widths ?? sameWidths(width);
-      if (isBrushTool(this.#tool)) this.#brushTool = this.#tool;
+      this.#brushTool = isBrushTool(this.#tool)
+        ? this.#tool
+        : (options.tools.brushTool ?? "draw");
       this.#gridShown = grid;
       this.#snapOn = options.tools.snap === true;
       this.#session.snap = grid && this.#snapOn;
       this.#session.flatEnds = options.tools.flatEnds === true;
       this.#guidesShown = guides;
     }
+    // The setting may have changed since the editor before this one opened.
+    this.#widths = sharedWidths(this.#widths, this.#brushTool, this.#shared);
+    this.#session.width = this.#widths[this.#brushTool];
     this.#drawWithTool();
     this.#tracing = new PictureTracing(this.#tracingHost());
     this.#keeping = new Keeping(options, {
@@ -1331,23 +1344,10 @@ export class InkEditor extends Component {
     this.#session.fill = drawing.fill;
   }
 
-  /**
-   * Gives the session `tool`'s brush width, once the widths are shared as
-   * the settings say now, from the tool whose width was in use.
-   */
+  /** Gives the session `tool`'s brush width, as the tool now in use. */
   #brushWith(tool: BrushTool): void {
-    this.#widths = sharedWidths(
-      this.#widths,
-      this.#brushTool,
-      this.#sharedBrushSize,
-    );
     this.#brushTool = tool;
     this.#session.width = this.#widths[tool];
-  }
-
-  /** Whether the tools share one brush width, as the settings say now. */
-  get #sharedBrushSize(): boolean {
-    return this.#options.sharedBrushSize?.() ?? true;
   }
 
   /**
@@ -1470,7 +1470,7 @@ export class InkEditor extends Component {
       );
       return;
     }
-    this.#widths = withWidth(this.#widths, tool, width, this.#sharedBrushSize);
+    this.#widths = withWidth(this.#widths, tool, width, this.#shared);
     this.#session.width = width;
     this.#session.rebrush();
     this.#updateButtons();
@@ -1678,6 +1678,7 @@ export class InkEditor extends Component {
         shapes: this.#shapes,
         width,
         widths: this.#widths,
+        brushTool: this.#brushTool,
         grid: this.#gridShown,
         snap: this.#snapOn,
         flatEnds: this.#session.flatEnds,
