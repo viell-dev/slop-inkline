@@ -21,7 +21,12 @@ import {
 } from "../support/editor.ts";
 import { pointAt, warmUpPointer } from "../support/hover.ts";
 import { menuItems } from "../support/menus.ts";
-import { boxOf } from "../support/pointer.ts";
+import {
+  type Box,
+  boxOf,
+  type Point,
+  reachablePlaceOf,
+} from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import {
   setStalledAfter,
@@ -532,6 +537,61 @@ async function tooltipsSeen(): Promise<string[]> {
   });
 }
 
+/**
+ * Keeps, until the next test's clean-up, where the mouse last moved to, what
+ * it landed on, and where the first of `selector` was then, for
+ * {@link pointerReport}.
+ */
+async function watchPointerOn(selector: string): Promise<void> {
+  await browser.execute((wanted) => {
+    const moved = ({ clientX, clientY, target }: MouseEvent): void => {
+      const box = document.querySelector(wanted)?.getBoundingClientRect();
+      Reflect.set(window, "inklinePointedOn", target);
+      Reflect.set(
+        window,
+        "inklinePointed",
+        `${String(clientX)}, ${String(clientY)}, with the button ${box === undefined ? "gone" : `at ${box.left.toFixed(1)} to ${box.right.toFixed(1)} across and ${box.top.toFixed(1)} to ${box.bottom.toFixed(1)} down`}`,
+      );
+    };
+    document.addEventListener("mousemove", moved, { capture: true });
+    Reflect.set(window, "inklineAtEnd-pointed", () => {
+      document.removeEventListener("mousemove", moved, { capture: true });
+      Reflect.deleteProperty(window, "inklinePointed");
+      Reflect.deleteProperty(window, "inklinePointedOn");
+    });
+  }, selector);
+}
+
+/**
+ * Where the button `selector` finds was when measured as `measured`, and when
+ * the mouse last moved, what that move landed on, and what is at `aimed`, the
+ * place the mouse was sent to, now (#616).
+ */
+async function pointerReport(
+  selector: string,
+  measured: Box,
+  aimed: Point,
+): Promise<string> {
+  return browser.execute(
+    (wanted, box, at) => {
+      const described = (found: unknown): string => {
+        if (!(found instanceof Element)) return "nothing";
+        const inside = found.closest(wanted) !== null;
+        return `${found.tagName.toLowerCase()}.${Array.from(found.classList).join(".")}, ${inside ? "inside" : "outside"} the button${found.isConnected ? "" : ", since taken from the page"}`;
+      };
+      const pointed: unknown = Reflect.get(window, "inklinePointed");
+      const moved =
+        typeof pointed === "string"
+          ? `the mouse last moved to ${pointed}, onto ${described(Reflect.get(window, "inklinePointedOn"))}`
+          : "the mouse was not seen to move";
+      return `the button was at ${box.left.toFixed(1)} to ${box.right.toFixed(1)} across and ${box.top.toFixed(1)} to ${box.bottom.toFixed(1)} down when measured; ${moved}; at ${String(at.x)}, ${String(at.y)} now is ${described(document.elementFromPoint(at.x, at.y))}`;
+    },
+    selector,
+    measured,
+    aimed,
+  );
+}
+
 describe("The library's rows", function () {
   before(async function () {
     await loadModules();
@@ -555,34 +615,18 @@ describe("The library's rows", function () {
     await waitForValues("b said.ink.png", "Reading: TA");
     // A tooltip that should show does, after Obsidian's delay, which says how
     // long to wait for one that should not.
-    const long = await boxOf(
-      `${rowOf(`${wanted}.ink.png`)} .inkline-library-insert`,
-    );
+    const button = `${rowOf(`${wanted}.ink.png`)} .inkline-library-insert`;
+    // The sidebar can still be sliding open, with the values already shown: a
+    // place read then misses the button (#616). A failure says where the
+    // button was, and what the pointer landed on, as a redraw can also take
+    // the button from under it.
+    const long = await reachablePlaceOf(button);
+    const measured = await boxOf(button);
     await warmUpPointer();
     await watchTooltips();
-    // A redraw takes the button from under the pointer, and Obsidian then
-    // shows no tooltip until the pointer moves (#616): a failure says whether
-    // the button the pointer moved onto is still there.
-    await browser.execute(() => {
-      Reflect.deleteProperty(window, "inklinePointed");
-      document.addEventListener(
-        "mousemove",
-        ({ target }) => {
-          Reflect.set(
-            window,
-            "inklinePointed",
-            target instanceof Element
-              ? target.closest(".inkline-library-insert")
-              : null,
-          );
-        },
-        { capture: true, once: true },
-      );
-    });
+    await watchPointerOn(button);
     const start = Date.now();
-    expect(
-      await pointAt((long.left + long.right) / 2, (long.top + long.bottom) / 2),
-    ).not.toBe("");
+    expect(await pointAt(long.x, long.y)).not.toBe("");
     try {
       await browser.waitUntil(async () =>
         browser.execute(
@@ -591,22 +635,9 @@ describe("The library's rows", function () {
         ),
       );
     } catch (error) {
-      const { focus, button } = await browser.execute(() => {
-        const pointed: unknown = Reflect.get(window, "inklinePointed");
-        return {
-          focus: document.hasFocus(),
-          button:
-            pointed === undefined
-              ? "no pointer move was seen"
-              : !(pointed instanceof Element)
-                ? "the pointer moved onto no ink's button"
-                : pointed.isConnected
-                  ? "the button the pointer moved onto is still there"
-                  : "the button the pointer moved onto has been redrawn",
-        };
-      });
+      const focus = await browser.execute(() => document.hasFocus());
       throw new Error(
-        `the tooltips were ${JSON.stringify(await tooltipsSeen())}, the window ${focus ? "had" : "lacked"} the focus, and ${button}`,
+        `the tooltips were ${JSON.stringify(await tooltipsSeen())}, the window ${focus ? "had" : "lacked"} the focus, and ${await pointerReport(button, measured, long)}`,
         { cause: error },
       );
     }

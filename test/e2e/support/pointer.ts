@@ -66,6 +66,29 @@ export async function placeOf(selector: string): Promise<Point> {
   return settled(() => middleOf(selector), selector);
 }
 
+/**
+ * The middle of the first element `selector` finds, once the pointer would
+ * land on that element there and it has held still. The right sidebar slides
+ * open the first time something shows in it, and carries the library's cards
+ * along, after they are drawn and while their text is already there: a place
+ * read then is beside the card by the time the pointer arrives (#616).
+ */
+export async function reachablePlaceOf(selector: string): Promise<Point> {
+  return settled(
+    () =>
+      browser.execute((wanted) => {
+        const found = document.querySelector(wanted);
+        if (found === null) return null;
+        const box = found.getBoundingClientRect();
+        const x = Math.round(box.x + box.width / 2);
+        const y = Math.round(box.y + box.height / 2);
+        const hit = document.elementFromPoint(x, y);
+        return hit !== null && found.contains(hit) ? { x, y } : null;
+      }, selector),
+    `the pointer's place on ${selector}`,
+  );
+}
+
 /** Presses the right button at `point`. */
 export async function rightClick(point: Point): Promise<void> {
   await browser
