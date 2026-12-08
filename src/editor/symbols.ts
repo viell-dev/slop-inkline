@@ -77,11 +77,12 @@ import {
 } from "../notes/symbol-writes.ts";
 import { parentPath, present, stillAlive, toBuffer } from "../notes/vault.ts";
 import { shownGuides, symbolScaleRange, type Settings } from "../settings.ts";
-import { symbolStem, type NameChoice } from "../notes/names.ts";
+import { sameInkName, symbolStem, type NameChoice } from "../notes/names.ts";
 import { makeFolder, newSymbolPath } from "../notes/symbol-folders.ts";
 import {
   chosen,
   claimName,
+  claimNameInVault,
   nameTaken,
   symbolPathIn,
 } from "../notes/symbol-paths.ts";
@@ -322,8 +323,10 @@ export function insertSymbol(host: EditorHost, view: MarkdownView): void {
  * as {@link insertSymbol} does, with `name` in its name field. `typed`, the
  * trigger and name just before the cursor of `view`'s note, stays there while
  * the editor is open, so that closing it without saving leaves the note as it
- * was; the first save puts the embed in its place, or, if the note changed so
- * that it is not there any more, where the cursor was, as any new symbol's.
+ * was; the first save puts the embed in its place, or, if the note changed
+ * meanwhile, beside it, as any new symbol's goes, as `placeEmbed` says.
+ * That save refuses `name` if an ink in any folder has it by then, as the
+ * offer was for a name no ink had.
  */
 export function insertOfferedSymbol(
   host: EditorHost,
@@ -519,6 +522,16 @@ function newSymbol(
       }
       stillAlive(host.unloaded);
       if (made === undefined) {
+        // Offered as a name no ink had, so one that an ink in another folder
+        // has by now is refused as well; a file a cut-short save of its own
+        // left at the claim's path is not another ink.
+        if (
+          offered !== undefined &&
+          name.kind === "name" &&
+          sameInkName(name.name, offered)
+        ) {
+          claimNameInVault(app.vault.getFiles(), name.name, claim?.path);
+        }
         const file = await makeNewSymbol(
           host,
           () =>

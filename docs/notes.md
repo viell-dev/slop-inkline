@@ -67,10 +67,11 @@ ink's embed in place of the trigger and the name, as choosing an ink you have
 does. Until then they stay in the note, so closing the editor without saving
 leaves them as you typed them, and the list stays closed for them, as after Esc.
 A name filled in and left as it is asks nothing as the editor closes; a drawing
-does. If the note changed there while you drew, so that the trigger and the name
-are no longer just before that place, they stay as they are, and the embed goes
-there as below. If an ink of that name turns up meanwhile, as by sync, the save
-says so and saves nothing, and you can change the name and save again.
+does. If the note changed anywhere while you drew, as by sync or another pane,
+the trigger and the name stay as they are, since they might then be a copy of
+what you typed, and the embed goes beside them as below. If an ink of that name
+turns up meanwhile in any folder, as by sync, the save says so and saves
+nothing, and you can change the name and save again.
 
 The embed goes where the cursor was when you ran the command:
 

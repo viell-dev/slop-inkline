@@ -5,6 +5,7 @@
 // file holds, and a file can change between the two at any time.
 
 import type { Editor, EditorPosition } from "obsidian";
+import { embedPlace } from "./links.ts";
 
 /** How much text on each side of the position identifies it. */
 const contextLength = 64;
@@ -115,6 +116,42 @@ function findPlain(text: string, point: InsertionPoint): number | undefined {
   const left = only(text, before);
   if (left !== undefined) return left + before.length;
   return only(text, after);
+}
+
+/**
+ * The insert trigger and name typed just before an insertion point, which the
+ * embed takes the place of, and the whole text of the note when they were.
+ */
+export interface Typed {
+  readonly text: string;
+  readonly note: string;
+}
+
+/**
+ * Where an embed goes for `point` in `text`, as {@link findPoint} finds it
+ * again: in place of `typed` while the note still reads as it did when they
+ * were typed, otherwise beside whatever is there now, as
+ * {@link embedPlace} says. Undefined when the point cannot be found.
+ *
+ * Replacing deletes text, so it needs proof that the trigger and name before
+ * the point found are the ones typed, and the same text around a point does
+ * not give it: in a note holding two copies of a passage, a change to the
+ * first while the editor was open can leave the second as the one place that
+ * text occurs, with its own trigger and name. An unchanged note gives it, as
+ * the point is then where it was. Following the place through each change,
+ * the alternative, needs a live editor's changes, which the note's file does
+ * not have, and only spares retyping the trigger and name after a change made
+ * elsewhere while the editor was open, as by another pane or sync.
+ */
+export function placeEmbed(
+  text: string,
+  point: InsertionPoint,
+  typed?: Typed,
+): { at: number; before: string; length: number } | undefined {
+  const found = findPoint(text, point);
+  if (found === undefined) return undefined;
+  const same = typed !== undefined && sameText(text, typed.note);
+  return embedPlace(text, found, same ? typed.text : undefined);
 }
 
 /**

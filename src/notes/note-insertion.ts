@@ -20,12 +20,13 @@ import {
   closeCell,
   findPoint,
   lineAtEnd,
+  placeEmbed,
   replacedBefore,
   sameText,
   writeAt,
   type InsertionPoint,
+  type Typed,
 } from "./insertion.ts";
-import { embedPlace } from "./links.ts";
 import { present, stillAlive } from "./vault.ts";
 
 /**
@@ -45,10 +46,10 @@ export interface Target {
   readonly point: InsertionPoint;
   /**
    * The insert trigger and name typed just before the point, which the embed
-   * takes the place of if they are still there when it goes in, as when the
+   * takes the place of if the note is unchanged when it goes in, as when the
    * ink was offered from the trigger's list.
    */
-  readonly typed?: string;
+  readonly typed?: Typed;
 }
 
 /**
@@ -163,9 +164,10 @@ async function processNote(
  * surrounding text: through a live editor of the note when there is one,
  * since it may hold changes not yet on disk, otherwise into the note's file,
  * whose line breaks stay as they are. The trigger and name typed there, if the
- * target has them and they are still just before the position, are replaced
- * by the embed, as choosing an ink from the trigger's list replaces them.
- * Otherwise a position inside a link or embed moves to just past it, so that
+ * target has them and the note is as it was when they were typed, are
+ * replaced by the embed, as choosing an ink from the trigger's list replaces
+ * them; {@link placeEmbed} says why only then. Otherwise they stay, and a
+ * position inside a link or embed moves to just past it, so that
  * the embed never splits one, with a space first after a bare web address,
  * which only a space ends. When the position cannot be found, the embed goes
  * at the end of the note, and a notice says so. As after a typed character,
@@ -197,10 +199,8 @@ export async function insertEmbed(
   if (view !== undefined) {
     const editor = view.editor;
     const text = editor.getValue();
-    const found = findPoint(text, point);
     // Never inside a link or embed, which the embed would split.
-    const place =
-      found === undefined ? undefined : embedPlace(text, found, typed);
+    const place = placeEmbed(text, point, typed);
     if (place !== undefined) {
       const inserted = place.before + embed;
       if (uncovered && editingCell(view)) closeCell(editor, place.at);
@@ -223,9 +223,7 @@ export async function insertEmbed(
     appended: false,
   };
   await processNote(app, file, (text) => {
-    const found = findPoint(text, point);
-    const place =
-      found === undefined ? undefined : embedPlace(text, found, typed);
+    const place = placeEmbed(text, point, typed);
     if (place !== undefined) {
       const { at, before, length } = place;
       const inserted =
@@ -416,14 +414,12 @@ export function targetOf(
 ): Target | undefined {
   const { file, editor } = view;
   if (file === null) return undefined;
+  const note = editor.getValue();
   return {
     view,
     file,
-    point: capturePoint(
-      editor.getValue(),
-      editor.posToOffset(editor.getCursor()),
-    ),
-    ...(typed === undefined ? {} : { typed }),
+    point: capturePoint(note, editor.posToOffset(editor.getCursor())),
+    ...(typed === undefined ? {} : { typed: { text: typed, note } }),
   };
 }
 

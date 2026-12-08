@@ -2,10 +2,11 @@
 // when no ink has that name (#543): the row, last in the list; the modal it
 // opens with the name filled in; the first save putting the ink in place of
 // the trigger and the name; closing without saving, which leaves them as
-// text; a name taken while the editor was open; a note changed meanwhile; a
-// table cell in Live Preview; a note's card on a canvas, which lists inks but
-// has nowhere for a new one's embed; and a canvas's text card, where the
-// trigger lists nothing.
+// text; a name taken while the editor was open, in any folder; a note changed
+// meanwhile, which keeps the trigger, even where the text around it leads to a
+// copy; a table cell in Live Preview; a note's card on a canvas, which lists
+// inks but has nowhere for a new one's embed; and a canvas's text card, where
+// the trigger lists nothing.
 
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
@@ -30,7 +31,7 @@ import {
 } from "../support/editor.ts";
 import { marked, next, type, waitForNote } from "../support/insertion.ts";
 import { choose, menuItems } from "../support/menus.ts";
-import { click, rightClick } from "../support/pointer.ts";
+import { doubleClick, rightClick } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { intoCell, waitForLastRow } from "../support/table-cell.ts";
 
@@ -90,6 +91,29 @@ async function selectedRow(): Promise<string> {
 async function typeTrigger(name: string): Promise<void> {
   await openAtMarker("Editor.md", "HERE");
   await type(`;;${name}`);
+}
+
+/**
+ * Changes the first `from` in the active note's editor to `to`, as another
+ * pane or sync would while the editor is open over it.
+ */
+async function changeNote(from: string, to: string): Promise<void> {
+  await browser.executeObsidian(
+    ({ app, obsidian }, was, now) => {
+      const view = app.workspace.getActiveViewOfType(obsidian.MarkdownView);
+      if (view === null) throw new Error("no Markdown view");
+      const { editor } = view;
+      const at = editor.getValue().indexOf(was);
+      if (at === -1) throw new Error(`no ${was}`);
+      editor.replaceRange(
+        now,
+        editor.offsetToPos(at),
+        editor.offsetToPos(at + was.length),
+      );
+    },
+    from,
+    to,
+  );
 }
 
 const offerMoon = "offer: Draw moon as a new ink";
@@ -236,36 +260,41 @@ describe("Drawing a new ink from the insert trigger", function () {
     await waitForNote(noteWith("![[moon 2.ink.png]]"));
   });
 
-  it("finds the trigger again after the note changed, or inserts at its place once it has gone", async function () {
-    /** Changes the note's text in its editor, as another pane would. */
-    const change = async (from: string, to: string): Promise<void> => {
-      await browser.executeObsidian(
-        ({ app, obsidian }, was, now) => {
-          const view = app.workspace.getActiveViewOfType(obsidian.MarkdownView);
-          if (view === null) throw new Error("no Markdown view");
-          const { editor } = view;
-          const at = editor.getValue().indexOf(was);
-          if (at === -1) throw new Error(`no ${was}`);
-          editor.replaceRange(
-            now,
-            editor.offsetToPos(at),
-            editor.offsetToPos(at + was.length),
-          );
-        },
-        from,
-        to,
-      );
-    };
+  it("refuses the name if an ink in another folder takes it meanwhile", async function () {
     await typeTrigger("moon");
     await waitForRows([offerMoon]);
     await browser.keys(["Enter"]);
     await waitForEditor();
-    await change("The door", "Now the north door");
+    await draw(zigzag);
+    // New inks go to the top folder, which this one does not reach.
+    await createSymbol("Glyphs/moon.ink.png");
+    await browser.keys(["Control", "s"]);
+    await waitForStatus("Not saved: Glyphs already has an ink named moon");
+    expect(await noteText()).toBe(noteWith(";;moon"));
+    expect(await symbolFiles()).toEqual([
+      "Glyphs/gate.ink.png",
+      "Glyphs/moon.ink.png",
+      "tower.ink.png",
+    ]);
+    await nameSymbol("moon 2");
+    await browser.keys(["Control", "Enter"]);
+    await waitClosed();
+    await waitForNote(noteWith("![[moon 2.ink.png]]"));
+  });
+
+  it("replaces the trigger only in a note unchanged since, and otherwise inserts beside it", async function () {
+    await typeTrigger("moon");
+    await waitForRows([offerMoon]);
+    await browser.keys(["Enter"]);
+    await waitForEditor();
+    // Changed elsewhere, the note might hold a copy of the trigger where it
+    // was, so the trigger stays, and the ink goes just after it.
+    await changeNote("The door", "Now the north door");
     await draw(zigzag);
     await browser.keys(["Control", "Enter"]);
     await waitClosed();
     await waitForNote(
-      "Now the north door is marked with ![[moon.ink.png]] which means return.\n",
+      "Now the north door is marked with ;;moon![[moon.ink.png]] which means return.\n",
     );
     // Typed over meanwhile, the text stays, and the ink goes where the
     // cursor was.
@@ -277,11 +306,49 @@ describe("Drawing a new ink from the insert trigger", function () {
     await waitForRows(["offer: Draw sun as a new ink"]);
     await browser.keys(["Enter"]);
     await waitForEditor();
-    await change(";;sun", ";;Sun");
+    await changeNote(";;sun", ";;Sun");
     await draw(zigzag);
     await browser.keys(["Control", "Enter"]);
     await waitClosed();
     await waitForNote(noteWith(";;Sun![[sun.ink.png]]"));
+    // Taken back meanwhile, the ink goes where it was.
+    await browser.executeObsidian(async ({ app }, text) => {
+      await app.vault.create("Third.md", text);
+    }, noteWith("HERE"));
+    await openAtMarker("Third.md", "HERE");
+    await type(";;star");
+    await waitForRows(["offer: Draw star as a new ink"]);
+    await browser.keys(["Enter"]);
+    await waitForEditor();
+    await changeNote(";;star", "");
+    await draw(zigzag);
+    await browser.keys(["Control", "Enter"]);
+    await waitClosed();
+    await waitForNote(noteWith("![[star.ink.png]]"));
+  });
+
+  it("never deletes a copy of the trigger that the text around it leads to", async function () {
+    // Two copies of a passage, which read the same for longer than the text
+    // that finds a place again: typed over in the first meanwhile, the text
+    // around the place leads to the second copy, whose trigger stays.
+    const passage = (middle: string): string =>
+      `${"The north door is marked in red. ".repeat(3)}${middle} ${"which means the way back home. ".repeat(3)}\n\n`;
+    await browser.executeObsidian(
+      async ({ app }, text) => {
+        await app.vault.create("Copies.md", text);
+      },
+      passage("HERE") + passage(";;moon"),
+    );
+    await openAtMarker("Copies.md", "HERE");
+    await type(";;moon");
+    await waitForRows([offerMoon]);
+    await browser.keys(["Enter"]);
+    await waitForEditor();
+    await changeNote(";;moon", ";;sun");
+    await draw(zigzag);
+    await browser.keys(["Control", "Enter"]);
+    await waitClosed();
+    await waitForNote(passage(";;sun") + passage(";;moon![[moon.ink.png]]"));
   });
 
   it("goes on with Next after the ink, with no name for the next", async function () {
@@ -342,22 +409,30 @@ describe("Drawing a new ink from the insert trigger", function () {
       await leaf.openFile(found);
       app.workspace.setActiveLeaf(leaf, { focus: true });
     });
-    // A click selects the card, and a second puts it into editing.
-    const words = await placeInCard("words here", "p");
-    await click(words);
-    await click(words);
+    // A double-click puts the card into editing, which ends a moment later
+    // with the cursor where the click was: a cursor put anywhere before then
+    // moves there, and keys typed meanwhile go there or nowhere. The note's
+    // editor names the card's note sooner, so the card's own state is what
+    // says that editing has begun.
+    await doubleClick(await placeInCard("words here", "p"));
+    await browser.$(".canvas-node.is-editing").waitForExist();
     await browser.waitUntil(async () =>
       browser.executeObsidian(
-        ({ app }) => app.workspace.activeEditor?.file?.path === "Card.md",
+        ({ app }) =>
+          app.workspace.activeEditor?.file?.path === "Card.md" &&
+          app.workspace.activeEditor.editor?.hasFocus() === true,
       ),
     );
-    await browser.executeObsidian(({ app }) => {
-      const editor = app.workspace.activeEditor?.editor;
-      if (editor === undefined) throw new Error("no editor in the card");
-      editor.focus();
-      editor.setCursor(editor.offsetToPos(editor.getValue().indexOf(" words")));
-    });
+    await cursorInCard(" words");
     await type(";;tow");
+    // The keys reached the card's note, where the cursor was put.
+    await browser.waitUntil(async () =>
+      browser.executeObsidian(
+        ({ app }) =>
+          app.workspace.activeEditor?.editor?.getValue() ===
+          "Card;;tow words here.\n",
+      ),
+    );
     await waitForRows(["tower"]);
     await browser.keys(["Escape"]);
   });

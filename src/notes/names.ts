@@ -180,11 +180,25 @@ export function offeredName(
   if (/\s/u.test(name)) return undefined;
   const choice = chooseName(name);
   if (choice.kind !== "name" || choice.name !== name) return undefined;
-  const folded = name.toLowerCase();
+  const key = inkNameKey(name);
   for (const other of names) {
-    if (other.normalize("NFC").toLowerCase() === folded) return undefined;
+    if (inkNameKey(other) === key) return undefined;
   }
   return name;
+}
+
+/**
+ * Whether `a` and `b` name the same ink for the insert trigger's offer: equal
+ * once composed as Obsidian stores a file's name, in any letter case, as
+ * Windows and macOS read names.
+ */
+export function sameInkName(a: string, b: string): boolean {
+  return inkNameKey(a) === inkNameKey(b);
+}
+
+/** `name` as {@link sameInkName} compares it: composed, in lower case. */
+function inkNameKey(name: string): string {
+  return name.normalize("NFC").toLowerCase();
 }
 
 /** What follows the last `/` of a path, or all of it. */
