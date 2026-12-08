@@ -282,6 +282,50 @@ describe("Drawing a new ink from the insert trigger", function () {
     await waitForNote(noteWith("![[moon 2.ink.png]]"));
   });
 
+  it("refuses the name if an ink in another folder arrives while the save finds its place", async function () {
+    await typeTrigger("moon");
+    await waitForRows([offerMoon]);
+    await browser.keys(["Enter"]);
+    await waitForEditor();
+    await draw(zigzag);
+    // As by sync, while the save waits for Obsidian to say where the ink
+    // goes, after the name was checked and before the file is made.
+    await browser.executeObsidian(({ app }) => {
+      const manager = app.fileManager;
+      const lookup = manager.getAvailablePathForAttachment.bind(manager);
+      manager.getAvailablePathForAttachment = async (
+        name: string,
+        source?: string,
+      ): Promise<string> => {
+        Reflect.deleteProperty(manager, "getAvailablePathForAttachment");
+        const tower = app.vault.getFileByPath("tower.ink.png");
+        if (tower === null) throw new Error("no tower.ink.png");
+        await app.vault.createBinary(
+          "Glyphs/moon.ink.png",
+          await app.vault.readBinary(tower),
+        );
+        return lookup(name, source);
+      };
+    });
+    try {
+      await browser.keys(["Control", "s"]);
+      await waitForStatus("Not saved: Glyphs already has an ink named moon");
+    } finally {
+      await browser.executeObsidian(({ app }) => {
+        Reflect.deleteProperty(
+          app.fileManager,
+          "getAvailablePathForAttachment",
+        );
+      });
+    }
+    expect(await noteText()).toBe(noteWith(";;moon"));
+    expect(await symbolFiles()).toEqual([
+      "Glyphs/gate.ink.png",
+      "Glyphs/moon.ink.png",
+      "tower.ink.png",
+    ]);
+  });
+
   it("replaces the trigger only in a note unchanged since, and otherwise inserts beside it", async function () {
     await typeTrigger("moon");
     await waitForRows([offerMoon]);
