@@ -6,6 +6,7 @@ import {
   type ButtonLabels,
 } from "../../../src/editor/buttons.ts";
 import { loadModules } from "../support/browser.ts";
+import { setPageZoom } from "../support/cursor.ts";
 import { brushSize, chooseBrushSize, insert } from "../support/editing.ts";
 import {
   chooseTool,
@@ -881,6 +882,112 @@ describe("The editor", function () {
     // Many frames later, still.
     for (let frame = 0; frame < 10; frame++) await framesDrawn();
     expect(await widths()).toEqual(scrolled);
+  });
+
+  it("fills the room beside the tool column, to a device pixel, and settles", async function () {
+    await insert();
+    try {
+      for (const zoom of [1, 1.25, 1.5]) {
+        await setPageZoom(zoom);
+        // The editor's own width, and widths between CSS pixels, which put
+        // the room between device pixels.
+        for (const width of [undefined, 721.5, 480.25]) {
+          await browser.execute((value) => {
+            const editor = activeDocument.querySelector(".inkline-editor");
+            if (editor?.instanceOf(HTMLElement) !== true)
+              throw new Error("none");
+            editor.style.width = value === null ? "" : `${String(value)}px`;
+          }, width ?? null);
+          await framesDrawn();
+          await settledSurface();
+          const where = `zoom ${String(zoom)}, width ${String(width)}`;
+          const layout = await browser.execute(async () => {
+            const find = (selector: string): HTMLElement => {
+              const found = activeDocument.querySelector(
+                `.inkline-editor ${selector}`,
+              );
+              if (found?.instanceOf(HTMLElement) !== true) {
+                throw new Error(`no ${selector}`);
+              }
+              return found;
+            };
+            const workspace = find(".inkline-workspace");
+            const tools = find(".inkline-tools");
+            const drawing = find(".inkline-drawing");
+            const canvas = find(".inkline-surface");
+            if (!canvas.instanceOf(HTMLCanvasElement)) throw new Error("none");
+            const ratio = devicePixelRatio;
+            const box = (element: HTMLElement) =>
+              element.getBoundingClientRect();
+            const style = getComputedStyle(canvas);
+            const sides = (start: string, end: string) =>
+              Number.parseFloat(style.getPropertyValue(start)) +
+              Number.parseFloat(style.getPropertyValue(end));
+            const frameWidth =
+              sides("border-left-width", "border-right-width") +
+              sides("padding-left", "padding-right");
+            const frameHeight =
+              sides("border-top-width", "border-bottom-width") +
+              sides("padding-top", "padding-bottom");
+            const room = box(drawing).width - frameWidth;
+            const content = box(canvas).width - frameWidth;
+            // What the view writes to the surface each time it resizes it.
+            let resized = 0;
+            const watch = new MutationObserver(() => resized++);
+            watch.observe(canvas, { attributes: true });
+            for (let frame = 0; frame < 10; frame++) {
+              await new Promise((done) => requestAnimationFrame(done));
+            }
+            watch.disconnect();
+            return {
+              // Where the drawing column starts, after the tool column and
+              // the grid's gap, and where it ends, at the workspace's end.
+              start:
+                box(drawing).left -
+                box(tools).right -
+                Number.parseFloat(getComputedStyle(workspace).columnGap),
+              end:
+                box(workspace).right -
+                Number.parseFloat(getComputedStyle(workspace).paddingRight) -
+                box(drawing).right,
+              // How much narrower the content box is than its room, in device
+              // pixels.
+              short: (room - content) * ratio,
+              columns: canvas.width - content * ratio,
+              rows: canvas.height - (box(canvas).height - frameHeight) * ratio,
+              resized,
+            };
+          });
+          expect({ where, start: Math.abs(layout.start) < 0.02 }).toEqual({
+            where,
+            start: true,
+          });
+          expect({ where, end: Math.abs(layout.end) < 0.02 }).toEqual({
+            where,
+            end: true,
+          });
+          // Up to a sixty-fourth over, as Chromium lays boxes out in 64ths.
+          expect({
+            where,
+            short: layout.short > -0.05 && layout.short < 1,
+          }).toEqual({ where, short: true });
+          expect({ where, columns: Math.abs(layout.columns) < 0.05 }).toEqual({
+            where,
+            columns: true,
+          });
+          expect({ where, rows: Math.abs(layout.rows) < 0.05 }).toEqual({
+            where,
+            rows: true,
+          });
+          expect({ where, resized: layout.resized }).toEqual({
+            where,
+            resized: 0,
+          });
+        }
+      }
+    } finally {
+      await setPageZoom(1);
+    }
   });
 });
 
