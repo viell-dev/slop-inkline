@@ -25,7 +25,7 @@ export interface PathNode {
    * images. A corner has none.
    */
   readonly handle?: Point;
-  /** Whether Shift put the point on the grid, with the grid on. */
+  /** Whether Snap put the point on the grid. */
   readonly onGrid: boolean;
 }
 
@@ -184,10 +184,10 @@ export interface PathPointer {
   readonly at: Point;
   /**
    * Where it places a point or a handle's end: the grid point nearest it
-   * with Shift held and the grid on, or else where it is.
+   * while Snap is on, or else where it is.
    */
   readonly placed: Point;
-  /** Whether Shift is held with the grid on, so that `placed` is on the grid. */
+  /** Whether Snap is on, so that `placed` is on the grid. */
   readonly onGrid: boolean;
 }
 
@@ -280,10 +280,10 @@ export interface PathMarks {
  *
  * Each point placed, each drag, and the ending or closing of the path are
  * steps that {@link undo} takes back.
- * Shift, with the grid on, puts what the pointer places on the grid, as
- * {@link PathPointer} says, and a press with Shift held takes hold of a point
- * that Shift put on the grid only where it snaps to it. How near a press must
- * be is as {@link PathReach} says.
+ * Snap puts what the pointer places on the grid, as {@link PathPointer}
+ * says, and while it is on, a press takes hold of a point that Snap put on
+ * the grid only where it snaps to it. How near a press must be is as
+ * {@link PathReach} says.
  */
 export class PathPlacer {
   #nodes: readonly PathNode[];
@@ -559,9 +559,8 @@ export class PathPlacer {
    * first point comes first, then the last, then the others, then the
    * handles' ends, so that a click on the first or last point closes or ends
    * the path wherever another point lies, as when a path comes back to a
-   * grid point. A point that Shift put on the grid, with Shift held and the
-   * grid on, is reached where the pointer snaps to it, as a polygon's corner
-   * is.
+   * grid point. A point that Snap put on the grid, while Snap is on, is
+   * reached where the pointer snaps to it, as a polygon's corner is.
    */
   #target(pointer: PathPointer): PathTarget | undefined {
     let best: { target: PathTarget; distance: number } | undefined;
@@ -607,8 +606,8 @@ export class PathPlacer {
 
   /**
    * How far `pointer` is from `node`, or undefined if it cannot reach it:
-   * with Shift held and the grid on, a point on the grid is reached only
-   * where the pointer snaps, in whole units, to it.
+   * while Snap is on, a point on the grid is reached only where the pointer
+   * snaps, in whole units, to it.
    */
   #pointAway(node: PathNode, pointer: PathPointer): number | undefined {
     if (pointer.onGrid && node.onGrid) {

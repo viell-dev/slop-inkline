@@ -156,6 +156,7 @@ describe("The editor", function () {
             return { document: drawing.document, base: undefined };
           },
           guidesShown: () => true,
+          gridShown: () => false,
           released: () => undefined,
           pathWaits: () => undefined,
           drop: () => undefined,

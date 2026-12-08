@@ -105,12 +105,13 @@ describe("controls", () => {
     expect(group("view")).toEqual([
       "guides",
       "grid",
+      "snap",
       "flat-ends",
       "zoom",
       "fit",
     ]);
     expect(group("save")).toEqual(["save", "next"]);
-    expect(row("general")).toHaveLength(11);
+    expect(row("general")).toHaveLength(12);
     // One tool in the column, in the column's order.
     expect(row("tools")).toEqual(editorTools);
     expect(row("convert")).toEqual(["light", "apply", "cancel"]);
@@ -248,6 +249,7 @@ describe("controls", () => {
       moveDrawing: record("moveDrawing"),
       toggleGuides: record("toggleGuides"),
       toggleGrid: record("toggleGrid"),
+      toggleSnap: record("toggleSnap"),
       toggleFlatEnds: record("toggleFlatEnds"),
       copy: record("copy"),
       fit: record("fit"),
@@ -290,6 +292,7 @@ describe("controls", () => {
       copy: ["copy"],
       guides: ["toggleGuides"],
       grid: ["toggleGrid"],
+      snap: ["toggleSnap"],
       "flat-ends": ["toggleFlatEnds"],
       zoom: ["toggleZoom"],
       fit: ["fit"],
@@ -340,6 +343,7 @@ describe("buttonStates", () => {
     applying: false,
     guides: true,
     grid: false,
+    snap: false,
     canEndFlat: false,
     flatEnds: false,
     zoomed: false,
@@ -374,6 +378,7 @@ describe("buttonStates", () => {
         light: false,
         guides: true,
         grid: false,
+        snap: false,
         "flat-ends": false,
         zoom: false,
       },
@@ -385,6 +390,7 @@ describe("buttonStates", () => {
         remove: true,
         ink: true,
         apply: false,
+        snap: true,
         "flat-ends": true,
         undo: true,
         redo: true,
@@ -464,6 +470,20 @@ describe("buttonStates", () => {
         fill: false,
       });
     }
+  });
+
+  it("offers Snap with the grid, and shows it on only then", () => {
+    expect(states({ snap: true })).toMatchObject({
+      pressed: { snap: false },
+      disabled: { snap: true },
+    });
+    expect(states({ grid: true })).toMatchObject({
+      pressed: { snap: false },
+      disabled: { snap: false },
+    });
+    expect(states({ grid: true, snap: true }).pressed).toMatchObject({
+      snap: true,
+    });
   });
 
   it("offers Flat ends where strokes can end flat, and shows it on only then", () => {
