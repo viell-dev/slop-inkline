@@ -368,7 +368,7 @@ describe("writeInkFile", () => {
 
   it("refuses an image that is not a symbol's height", async () => {
     await expect(writeInkFile(encodePng(blank(8, 12)), record)).rejects.toThrow(
-      "a symbol's image cannot be 8×12",
+      "an ink's image cannot be 8×12",
     );
   });
 

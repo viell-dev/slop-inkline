@@ -2,11 +2,11 @@
 
 ![The editor tracing a sign from a synthetic inscription, with font guides, the tool column, and Make ink in Trace's row.](./screenshots/tracing.png)
 
-The editor opens over the note for a new symbol, from **Inkline: Insert
-symbol**, or for one you have, from **Edit symbol** or a
+The editor opens over the note for a new ink, from **Inkline: Create and insert
+ink**, or for one you have, from **Edit ink** or a
 [double-click on it](./notes.md#edit-a-symbol). Its parts, from the top:
 
-- the **name field**, which holds the symbol's name, and, beside it, its
+- the **Ink name** field, which holds the ink's name, and, beside it, its
   [readings and translations](#readings-and-translations) and **Help**;
 - the **general controls**: Undo, Redo, Clear, and Copy from; Guides, Grid, Flat
   ends, Zoom, and Fit; and Save and Next at the end. The editor's buttons show
@@ -20,7 +20,7 @@ symbol**, or for one you have, from **Edit symbol** or a
   Ellipse, Polygon, Path, and Trace, one chosen at a time;
 - the **drawing area**, one line of text tall, with its guides;
 - a **line of text** that shows the symbol beside text as you draw, at its real
-  size at any **Symbol size** in the [settings](./settings.md);
+  size at any **Ink size** in the [settings](./settings.md);
 - a **status line**, which says what the editor did last, such as "Saved".
   Whatever you do next replaces it, so it is empty after something with nothing
   to say, such as a tool's button, rather than keep an earlier message. Through
@@ -62,12 +62,12 @@ regular text, for fine detail. Fonts differ, so the match is close rather than
 exact.
 
 A symbol shows in a note far smaller than in the drawing area: in 16-pixel text
-at Symbol size 100%, a pixel of the screen is 8 of the drawing's. The brushes
-are 6, 12, 18, and 24 of the drawing's pixels wide, so S shows three quarters of
-a pixel wide, as a grey line rather than one as dark as the text. Two strokes
-show apart there only with about 4 to 8 of the drawing's pixels between them,
-half a pixel of the screen to a pixel; closer, they run together into one band.
-A larger **Symbol size** in the [settings](./settings.md) shows finer detail: at
+at Ink size 100%, a pixel of the screen is 8 of the drawing's. The brushes are
+6, 12, 18, and 24 of the drawing's pixels wide, so S shows three quarters of a
+pixel wide, as a grey line rather than one as dark as the text. Two strokes show
+apart there only with about 4 to 8 of the drawing's pixels between them, half a
+pixel of the screen to a pixel; closer, they run together into one band. A
+larger **Ink size** in the [settings](./settings.md) shows finer detail: at
 200%, S shows mostly as dark as the text, and strokes 4 apart stay apart. The
 line of text under the drawing area shows the symbol at the size notes show it,
 so look there for strokes that run together.
@@ -212,9 +212,9 @@ Erase would, at that brush's size, with round ends.
   handles' ends as while you placed it, a closed path's too. A click places
   nothing and ends nothing, and a press away from every point and handle's end
   draws nothing, so nothing else is drawn until the path is ink.
-- **Finish path** (Enter) makes the path ink. Press Enter again, or the button,
-  once the path has ended or closed. The button also makes a path ink while you
-  still place it, with the points it has, leaving it open.
+- **Finish path** (Enter) applies the path to the drawing. Press Enter again, or
+  the button, once the path has ended or closed. The button also makes a path
+  ink while you still place it, with the points it has, leaving it open.
 - Undo (Mod+Z) takes back the last point placed or the last drag, then the
   ending or closing, back to placing the path, and the path with its first
   point. Esc drops the path, before it is ink, and Undo brings it back as it
@@ -365,13 +365,13 @@ where it was, and one Undo takes back a whole drag. A pen or a finger drags as
 the mouse does. Dragging moves the ink, not the view: in Zoom, the wheel, the
 left and right arrow keys, and the scroll bar still move along the drawing.
 
-Only up and down change the saved symbol, while some of its ink shows in the
-drawing area. It is saved cropped to that ink, wherever it is across, so a
-drawing dragged only left or right then saves just as it was. With none of its
-ink in the area, as when all of it is moved above or below, there is nothing to
-crop to: the image is empty, and its strokes are saved where they are across.
-The grid's columns go across with the drawing, so what Shift put on them stays
-on them; its rows stay with the guides.
+While some of the drawing shows in the drawing area, only up and down change the
+saved ink. A save crops to what shows there, wherever it is across, so a drawing
+dragged only left or right then saves just as it was. With nothing in the area,
+as when all of it is moved above or below, there is nothing to crop to: the
+image is empty, and the strokes are saved where they are across. The grid's
+columns go across with the drawing, so what Shift put on them stays on them; its
+rows stay with the guides.
 
 **Up** (ArrowUp) and **Down** (ArrowDown), in the settings row of **Move**, move
 the whole drawing up or down by a pixel of the drawing, or by a grid cell's
@@ -471,15 +471,14 @@ of text.
 That space is 8 of the drawing's pixels on each side, or more for ink under 32
 pixels wide, as an image is at least 48 wide. So two symbols with nothing typed
 between them stand 16 of the drawing's pixels apart: 2 pixels of the screen in
-16-pixel text at Symbol size 100%. The dashed lines show that space as you draw.
-It grows with Symbol size, but not with the size you draw a symbol at. Keep the
-parts of one symbol closer together than that, about 8 apart or less, or a row
-of such symbols does not show which part belongs to which; drawing a symbol
-larger widens the gaps between its parts. Where the script has a space between
-symbols, type one in the note: it is typed, not drawn, and adds about 4 pixels
-of the screen in 16-pixel text, whatever the Symbol size. Nothing changes the
-space beside a symbol, as [Known limits](./limits.md#symbols-in-a-line-of-text)
-says.
+16-pixel text at Ink size 100%. The dashed lines show that space as you draw. It
+grows with Ink size, but not with the size you draw a symbol at. Keep the parts
+of one symbol closer together than that, about 8 apart or less, or a row of such
+symbols does not show which part belongs to which; drawing a symbol larger
+widens the gaps between its parts. Where the script has a space between symbols,
+type one in the note: it is typed, not drawn, and adds about 4 pixels of the
+screen in 16-pixel text, whatever the Ink size. Nothing changes the space beside
+a symbol, as [Known limits](./limits.md#symbols-in-a-line-of-text) says.
 
 ## Trace over a picture
 
@@ -522,19 +521,19 @@ screenshot.
 
 ## Make ink of a picture
 
-**Make ink** (I) turns the picture into the symbol's ink, so that a symbol you
-can see needs no drawing at all. I chooses Trace if another tool is chosen, and
-choosing another tool while Make ink is open closes it, making no ink. A slider
-sets the threshold between ink and ground, and the drawing area previews the
-result; **Light ink** takes a light symbol on a dark or transparent ground.
-**Apply** makes the ink, and **Cancel** makes none. Pressed while you draw, Make
-ink opens or closes once you let go, as Zoom does, as its row above the drawing
-area would move the drawing under the pointer. Its button shows what it will be
-meanwhile, and a save meanwhile makes ink only if it stays open. If a question
-opens before you let go, such as Esc's about unsaved changes, Make ink does not
-open behind it. While you hold the pointer down on the drawing area, its row
-also stays when Make ink closes for another reason, as when a picture pasted
-then replaces the one it was open for, and goes once you let go.
+**Make ink** (I) converts the picture's marks into editable ink, so that a
+symbol you can see needs no drawing at all. I chooses Trace if another tool is
+chosen, and choosing another tool while Make ink is open closes it, making no
+ink. A slider sets the threshold between ink and ground, and the drawing area
+previews the result; **Light ink** takes a light symbol on a dark or transparent
+ground. **Apply** makes the ink, and **Cancel** makes none. Pressed while you
+draw, Make ink opens or closes once you let go, as Zoom does, as its row above
+the drawing area would move the drawing under the pointer. Its button shows what
+it will be meanwhile, and a save meanwhile makes ink only if it stays open. If a
+question opens before you let go, such as Esc's about unsaved changes, Make ink
+does not open behind it. While you hold the pointer down on the drawing area,
+its row also stays when Make ink closes for another reason, as when a picture
+pasted then replaces the one it was open for, and goes once you let go.
 
 Only what the drawing area shows becomes ink, across and within the line's
 height, so that the other symbols of a screenshot stay out: move and scale the

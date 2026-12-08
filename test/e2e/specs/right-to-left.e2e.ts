@@ -43,7 +43,7 @@ const lists: readonly List[] = [
     },
   },
   {
-    name: "Insert existing symbol",
+    name: "Insert existing ink",
     rows: ".prompt .suggestion-item",
     open: async () => {
       await openAtMarker(note, "HERE");
@@ -527,7 +527,7 @@ for (const language of ["en", "he"] as const) {
       await browser.$('[data-inkline-button="help"]').click();
       await browser.$(".inkline-help").waitForDisplayed();
       await saveScreenshot(`${language}-help`);
-      await expectInOrder(".inkline-help", "shows its size beside text.");
+      await expectInOrder(".inkline-help", "its size beside text.");
       await expectInOrder(".inkline-help", "the font's upper extent.");
       // A paragraph's lines start at its start: the right, in a mirrored
       // layout, though each runs left to right.
@@ -550,7 +550,7 @@ for (const language of ["en", "he"] as const) {
       const filter = browser.$(".inkline-library-search");
       await filter.waitForDisplayed();
       await filter.setValue("nothing is called this");
-      const empty = "No symbol matches.";
+      const empty = "No inks match.";
       await browser.$(`div=${empty}`).waitForDisplayed();
       await saveScreenshot(`${language}-library-empty`);
       await expectInOrder(".inkline-library", empty);
@@ -562,14 +562,14 @@ for (const language of ["en", "he"] as const) {
     // before any is checked, so that a failure reports them all.
     it("keeps the English of Inkline's notices and tooltips in order, and changes no one else's", async function () {
       const measured: Record<string, { ordered: boolean; boxes: string }> = {};
-      // A notice of Inkline's, from Insert existing symbol with no symbols.
+      // A notice of Inkline's, from Insert existing ink with no symbols.
       await browser.executeObsidian(async ({ app }) => {
         for (const file of app.vault.getFiles()) {
           if (file.path.endsWith(".ink.png")) await app.vault.delete(file);
         }
       });
       await openAtMarker(note, "HERE");
-      const empty = "There are no symbols to insert yet.";
+      const empty = "There are no inks to insert yet.";
       await browser.executeObsidianCommand("inkline:insert-existing-symbol");
       // Measured at once, as it goes after a few seconds. Its words are
       // exactly Inkline's, with nothing added to keep their order.
@@ -647,12 +647,9 @@ for (const language of ["en", "he"] as const) {
         await saveScreenshot(`${language}-settings`);
         await expectInOrder(
           ".vertical-tab-content",
-          "they keep their stored grey pixels.",
+          "show their stored gray pixels.",
         );
-        await expectInOrder(
-          ".vertical-tab-content",
-          "list the symbols to insert.",
-        );
+        await expectInOrder(".vertical-tab-content", "find inks to insert.");
       } finally {
         await closeSettings(main);
       }

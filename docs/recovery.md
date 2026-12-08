@@ -15,7 +15,7 @@ not part of it, and stay unsaved.
 ## Closing with unsaved changes
 
 Closing the editor with changes that are not saved, by Esc, the close button, or
-a click outside it, asks **Save this symbol?**:
+a click outside it, asks **Save this ink?**:
 
 - **Save** saves and closes, or, if the save fails, keeps the editor open and
   says why;
@@ -25,9 +25,9 @@ a click outside it, asks **Save this symbol?**:
 A changed name is a change, and so is ink that Make ink is previewing, a polygon
 or a path still being placed, or a path waiting for **Finish path**. The close
 button and a click outside leave such a shape as it is and ask, saying that
-saving makes it ink as it is; **Keep drawing** goes back to it, and the status
-line says how to finish it or drop it. Esc drops it instead, and Undo brings it
-back.
+saving applies the shape as it is; **Keep drawing** goes back to it, and the
+status line says how to finish it or drop it. Esc drops it instead, and Undo
+brings it back.
 
 For a symbol your notes use more than once, whose drawing changed, closing asks
 **Save the changes to** the symbol instead, with **Replace**, **Discard**, and
@@ -121,12 +121,12 @@ are no unsaved drawings to recover." and stays open until you close it.
   **Restore the unsaved drawing?** about that draft, as opening it yourself
   does. For a symbol with more than one draft, it asks about the one you chose.
 - **A new symbol whose note is still there:** choosing it asks **Open the
-  unsaved drawing as a new symbol?**. The drawing opens as a new symbol, saved
-  where new symbols go and inserted in no note, as the draft does not record
-  where in the note the symbol was to go. Once it is saved, put the cursor where
-  you want it and run **Inkline: Insert existing symbol**, or type the insert
-  trigger and its name. To have it inserted as you save instead, put the cursor
-  there and start a new symbol in that note, which offers its newest draft.
+  unsaved drawing as a new ink?**. The drawing opens as a new ink, saved where
+  new symbols go and inserted in no note, as the draft does not record where in
+  the note the symbol was to go. Once it is saved, put the cursor where you want
+  it and run **Inkline: Insert existing ink**, or type the insert trigger and
+  its name. To have it inserted as you save instead, put the cursor there and
+  start a new symbol in that note, which offers its newest draft.
 - **A symbol whose file is gone or does not open, or a new symbol whose note is
   gone:** choosing it asks the same question, as
   [the section below](#drafts-whose-symbol-is-gone-or-does-not-open) describes.
@@ -146,7 +146,7 @@ The editor follows its symbol's file while it is open, so that a change made
 elsewhere, by sync, another app, or another editor, is not lost to a save:
 
 - With nothing unsaved, the editor takes in the change and says "Reloaded".
-- With something unsaved, it asks whether **The symbol changed on disk**:
+- With something unsaved, the editor asks **The ink changed on disk**.
   **Reload** takes in the change, and Undo brings your drawing back while the
   editor is open; **Keep mine** keeps your drawing, and saving it replaces the
   change.
@@ -227,9 +227,9 @@ a draft of it is kept.
 Inkline offers such a draft itself, as a new symbol:
 
 - Opening a symbol that does not open, when a draft of it is kept, asks **Open
-  the unsaved drawing as a new symbol?** in place of the notice, saying why the
-  file did not open and when the draft was kept. **Open as new symbol** opens
-  the editor on the draft, **Discard** drops it, and **Not now** keeps it. If
+  the unsaved drawing as a new ink?** in place of the notice, saying why the
+  file did not open and when the draft was kept. **Open as new ink** opens the
+  editor on the draft, **Discard** drops it, and **Not now** keeps it. If
   another window opened while the symbol was read, the notice comes instead, and
   says to run **Inkline: Recover drafts**.
 - **Inkline: Recover drafts** lists such drafts with every other, as
@@ -281,7 +281,7 @@ it into no note either:
   for any file that does not open, and saving it makes another beside that file,
   or says that the name you typed is taken. If anything changed that file since,
   saving leaves it as it is and makes another beside it.
-- Otherwise it is saved where new symbols go: in the symbol folder that
+- Otherwise it is saved where new symbols go: in the **Ink folder** that
   Inkline's [settings](./settings.md) name, or else where Obsidian puts a new
   attachment for a note at the note's path. Obsidian takes the place of an
   attachment from the note itself, and for a note that is gone it answers as if
@@ -301,7 +301,7 @@ any picture they keep, so that the newer version can offer them again once you
 update. Inkline 1.0.0 and earlier drop them instead, as soon as a symbol opens
 or a file is renamed.
 
-- Opening their symbol, or a new symbol in the same note, says **This symbol has
+- Opening their symbol, or a new symbol in the same note, says **This ink has
   unsaved changes from a newer version of Inkline**, if the earlier version can
   tell which symbol they are for. A newer version may keep its drafts where the
   earlier one cannot see them at all, and then the earlier one says nothing of

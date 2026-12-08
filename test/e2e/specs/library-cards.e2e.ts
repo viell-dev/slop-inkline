@@ -1,7 +1,7 @@
 // The library's cards (#582), in real Obsidian: a card for each symbol, its
 // symbol's button sized as the symbol is in a note and at least square, its
 // name and folder on one line each, and Uses over Details beside them, or
-// under them from Symbol size's largest on, across the range of sizes
+// under them from Ink size's largest on, across the range of sizes
 // proposed in #574, in the stored colour, and beside a picture that will not
 // load; the filters pinned while the cards scroll under them; a folder's path
 // shortened to fit, and the top folder in a style of its own; a name in a
@@ -25,7 +25,7 @@ import {
 } from "../support/windows.ts";
 
 /**
- * The largest Symbol size the cards are checked at, as a scale: the most that
+ * The largest Ink size the cards are checked at, as a scale: the most that
  * #574 proposes. The setting itself stops at its `symbolScaleRange` until the
  * owner decides there, so the tests set the scale as the setting does, on the
  * window's root.
@@ -33,7 +33,7 @@ import {
 const largestScale = 4;
 
 /**
- * Symbol size's bounds and step, as settings.ts gives them, in percent: the
+ * Ink size's bounds and step, as settings.ts gives them, in percent: the
  * cards switch to two columns at its largest.
  */
 async function sizeRange(): Promise<{
@@ -149,7 +149,7 @@ async function useTheme(theme: "moonstone" | "obsidian"): Promise<void> {
 }
 
 /**
- * Shows symbols at `scale` in `text`-pixel text, as the Symbol size and Font
+ * Shows symbols at `scale` in `text`-pixel text, as the Ink size and Font
  * size settings do, on the window's root and body.
  */
 async function useSizes(scale: number, text: number): Promise<void> {
@@ -465,7 +465,7 @@ async function pictureOfLibrary(name: string, bottom?: number): Promise<void> {
 }
 
 /**
- * Moves the Symbol size slider in Inkline's settings with `keys`, and waits
+ * Moves the Ink size slider in Inkline's settings with `keys`, and waits
  * for Inkline to store `percent`. Obsidian opens its settings in a window of
  * their own in some versions, which closes again after.
  */
@@ -492,7 +492,7 @@ async function setSymbolSize(
     await tab.waitForDisplayed();
     await tab.click();
     const slider = browser.$(
-      `//div[contains(concat(' ', normalize-space(@class), ' '), ' setting-item ')][.//div[contains(@class, 'setting-item-name')][normalize-space(.)="Symbol size"]]//input`,
+      `//div[contains(concat(' ', normalize-space(@class), ' '), ' setting-item ')][.//div[contains(@class, 'setting-item-name')][normalize-space(.)="Ink size"]]//input`,
     );
     await slider.waitForDisplayed();
     await slider.click();
@@ -507,7 +507,7 @@ async function setSymbolSize(
             Reflect.get(stored, "symbolScale") === wanted
           );
         }, percent),
-      { timeoutMsg: `Symbol size was not stored as ${String(percent)}%` },
+      { timeoutMsg: `Ink size was not stored as ${String(percent)}%` },
     );
   } finally {
     const settings = await browser.getWindowHandle();
@@ -560,7 +560,7 @@ describe("The library's cards", function () {
     ["moonstone", "light"],
     ["obsidian", "dark"],
   ] as const) {
-    it(`shows each symbol as a card from Symbol size 50% to ${String(largestScale * 100)}%, in the ${name} theme`, async function () {
+    it(`shows each symbol as a card from Ink size 50% to ${String(largestScale * 100)}%, in the ${name} theme`, async function () {
       await useTheme(theme);
       await showLibrary(symbols.length);
       // A card stands out from the sidebar: a box with a border, in another
@@ -705,7 +705,7 @@ describe("The library's cards", function () {
     await saveScreenshot("library-cards-stored-broken");
   });
 
-  it("switches every card to two columns as the Symbol size setting reaches its largest", async function () {
+  it("switches every card to two columns as the Ink size setting reaches its largest", async function () {
     await showLibrary(symbols.length);
     const { min, max, step } = await sizeRange();
     // The slider's own keys: End for its largest, and a step back from there,

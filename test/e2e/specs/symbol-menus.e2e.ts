@@ -70,9 +70,9 @@ async function menuAt(point: Point): Promise<string[]> {
   return menuItems();
 }
 
-/** How many times the menu holds Edit symbol. */
+/** How many times the menu holds Edit ink. */
 function editItems(items: readonly string[]): number {
-  return items.filter((item) => item === "Edit symbol").length;
+  return items.filter((item) => item === "Edit ink").length;
 }
 
 /**
@@ -93,9 +93,9 @@ async function closeMenu(): Promise<void> {
   }
 }
 
-/** Chooses Edit symbol in the open menu, and closes the editor it opens. */
+/** Chooses Edit ink in the open menu, and closes the editor it opens. */
 async function editsSymbol(name: string): Promise<void> {
-  await choose("Edit symbol");
+  await choose("Edit ink");
   expect(await editorName()).toBe(name);
   await closeEditor();
 }
@@ -166,7 +166,7 @@ async function paletteOffers(query: string): Promise<string[]> {
   );
 }
 
-describe("Edit symbol in Obsidian's own menus", function () {
+describe("Edit ink in Obsidian's own menus", function () {
   // A menu, editor, or image viewer a test leaves open would take the next
   // one's clicks.
   afterEach(async function () {
@@ -349,7 +349,7 @@ describe("Edit symbol in Obsidian's own menus", function () {
       await browser.$(`${callout} img.inkline-symbol`).waitForExist();
     }
 
-    it("adds Edit symbol to the callout's menu on the symbol", async function () {
+    it("adds Edit ink to the callout's menu on the symbol", async function () {
       await openCallout();
       const items = await menuAt(
         await placeOf(`${callout} img.inkline-symbol`),
@@ -440,7 +440,7 @@ describe("Edit symbol in Obsidian's own menus", function () {
       });
     }
 
-    it("adds Edit symbol to the table's menu on the symbol", async function () {
+    it("adds Edit ink to the table's menu on the symbol", async function () {
       await openTable();
       const items = await menuAt(
         await placeOf(`${rows}:nth-child(2) img.inkline-symbol`),
@@ -502,7 +502,7 @@ describe("Edit symbol in Obsidian's own menus", function () {
     const symbolOne = 'img.inkline-symbol[alt="One.ink.png"]';
     const symbolTwo = 'img.inkline-symbol[alt="Two.ink.png"]';
 
-    it("adds Edit symbol to the menu of a card that is not focused", async function () {
+    it("adds Edit ink to the menu of a card that is not focused", async function () {
       await openCanvas("Board.canvas");
       const items = await menuAt(await placeInCard(textCard, symbolTwo));
       await saveScreenshot("menu-card");
@@ -559,7 +559,7 @@ describe("Edit symbol in Obsidian's own menus", function () {
       await browser.$(".canvas-node.is-editing").waitForExist();
     });
 
-    it("adds Edit symbol to the menu of a note on the canvas", async function () {
+    it("adds Edit ink to the menu of a note on the canvas", async function () {
       await openCanvas("Board.canvas");
       const items = await menuAt(await placeInCard(noteCard, symbolTwo));
       expect(items).toContain("Swap file...");
@@ -571,7 +571,7 @@ describe("Edit symbol in Obsidian's own menus", function () {
       expect(editItems(beside)).toBe(0);
     });
 
-    it("adds Edit symbol on a callout or a table in a card", async function () {
+    it("adds Edit ink on a callout or a table in a card", async function () {
       await openCanvas("Blocks.canvas");
       const inCallout = await menuAt(
         await placeInCard(textCard, ".callout img.inkline-symbol"),
@@ -598,7 +598,7 @@ describe("Edit symbol in Obsidian's own menus", function () {
       await editsSymbol("One");
     });
 
-    it("adds Edit symbol to the menu of several selected cards", async function () {
+    it("adds Edit ink to the menu of several selected cards", async function () {
       await openCanvas("Board.canvas");
       await browser.keys(["Control", "a"]);
       await browser
@@ -655,7 +655,7 @@ describe("Edit symbol in Obsidian's own menus", function () {
       }
     });
 
-    it("adds Edit symbol to a card's menu in a popout window", async function () {
+    it("adds Edit ink to a card's menu in a popout window", async function () {
       const main = await browser.getWindowHandle();
       const before = await browser.getWindowHandles();
       await browser.executeObsidian(async ({ app }) => {
@@ -689,13 +689,13 @@ describe("Edit symbol in Obsidian's own menus", function () {
   });
 
   describe("in a canvas card's own editor", function () {
-    /** The palette's entries for Edit symbol, then closes it. */
+    /** The palette's entries for Edit ink, then closes it. */
     const offered = async (): Promise<string[]> => {
-      const commands = await paletteOffers("Inkline: Edit symbol");
+      const commands = await paletteOffers("Inkline: Edit ink");
       await browser.keys(["Escape"]);
       await browser.$(".prompt").waitForExist({ reverse: true });
       // Obsidian draws the colon after the plugin's name itself.
-      return commands.filter((command) => command.endsWith("Edit symbol"));
+      return commands.filter((command) => command.endsWith("Edit ink"));
     };
 
     it("offers the command on an embed, and only there", async function () {
@@ -719,7 +719,7 @@ describe("Edit symbol in Obsidian's own menus", function () {
     it("runs the command from the palette", async function () {
       await openCanvas("Board.canvas");
       await editCard("One.ink.png");
-      await paletteOffers("Inkline: Edit symbol");
+      await paletteOffers("Inkline: Edit ink");
       await browser.keys(["Enter"]);
       expect(await editorName()).toBe("One");
       await closeEditor();
@@ -734,7 +734,7 @@ describe("Edit symbol in Obsidian's own menus", function () {
       await closeEditor();
     });
 
-    it("offers Edit symbol in the image's menu there", async function () {
+    it("offers Edit ink in the image's menu there", async function () {
       await openCanvas("Board.canvas");
       await editCard("Plain words");
       const items = await menuAt(
@@ -745,7 +745,7 @@ describe("Edit symbol in Obsidian's own menus", function () {
       await editsSymbol("Two");
     });
 
-    it("adds Edit symbol to a callout's and a table's menus there", async function () {
+    it("adds Edit ink to a callout's and a table's menus there", async function () {
       await openCanvas("Blocks.canvas");
       await menuAt(await placeInCard("Plain words", "p"));
       await choose("Edit");

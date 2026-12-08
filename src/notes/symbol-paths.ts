@@ -68,7 +68,7 @@ export function claimName(
 ): void {
   if (nameTaken(places, folder, name, own)) {
     const where = folder === "" ? "the vault's top folder" : folder;
-    throw new Error(`${where} already has a symbol named ${name}`);
+    throw new Error(`${where} already has an ink named ${name}`);
   }
 }
 

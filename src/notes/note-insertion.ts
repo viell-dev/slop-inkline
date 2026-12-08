@@ -94,7 +94,7 @@ function takeFocus(view: MarkdownView): void {
 function appendedNotice(file: TFile): void {
   markNotice(
     new Notice(
-      `The note changed where the symbol was going, so it was added at the end of ${file.basename}.`,
+      `The note changed where the ink was going, so it was added at the end of ${file.basename}.`,
     ),
   );
 }
@@ -348,7 +348,7 @@ export async function followRename(
     if (Date.now() >= until) {
       markNotice(
         new Notice(
-          `Check the symbol's embed in ${file.basename}: it may still have the old name.`,
+          `Check the ink's embed in ${file.basename}: it may still have the old name.`,
         ),
       );
       return moved;

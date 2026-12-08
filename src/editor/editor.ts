@@ -119,7 +119,7 @@ const nudge = 1;
 
 /** What the status line says of a file opened from its pixels, and why. */
 const noStrokes =
-  "Opened as a picture to draw over, as this file holds no strokes: symbols saved before Inkline 0.9.2 open this way";
+  "Opened as a picture to draw over, as this file holds no strokes: inks saved before Inkline 0.9.2 open this way";
 
 export interface EditorOptions extends KeepingOptions {
   readonly base?: DrawableBase;
@@ -796,16 +796,14 @@ export class InkEditor extends Component {
     const unsaved =
       shape === undefined
         ? "The drawing has changes that are not saved."
-        : `The drawing has changes that are not saved, and the ${shape} you are placing is not ink yet: saving makes it ink as it is.`;
+        : `The drawing has changes that are not saved, and saving will apply the ${shape} you are placing as it is.`;
     this.#ask({
       title:
-        uses === undefined
-          ? "Save this symbol?"
-          : `Save the changes to ${name}?`,
+        uses === undefined ? "Save this ink?" : `Save the changes to ${name}?`,
       content:
         uses === undefined
           ? unsaved
-          : `${unsaved} ${usedText(name, uses)} Replace changes it in all of them. For a variant that leaves them as they are, start a new symbol with Copy from instead.`,
+          : `${unsaved} ${usedText(name, uses)} Replace changes it in all of them. For a variant that leaves them as they are, start a new ink with Copy from instead.`,
       answers: [
         {
           text: uses === undefined ? "Save" : "Replace",
@@ -836,8 +834,8 @@ export class InkEditor extends Component {
           placed === "polygon"
             ? "Polygon kept: Enter ends it, and Esc drops it"
             : this.#session.adjustingPath
-              ? "Path kept: Enter or Finish path makes it ink, and Esc drops it"
-              : "Path kept: Enter ends it, Finish path makes it ink, and Esc drops it",
+              ? "Path kept: Enter or Finish path applies it, and Esc drops it"
+              : "Path kept: Enter ends it, Finish path applies it, and Esc drops it",
         );
       },
       // Keep drawing goes back to drawing, with its keys, wherever the focus
@@ -924,7 +922,7 @@ export class InkEditor extends Component {
       type: "text",
       value: this.#keeping.savedName,
       attr: {
-        "aria-label": "Symbol name",
+        "aria-label": "Ink name",
         placeholder:
           this.#keeping.savedName === ""
             ? this.#unnamedPlaceholder
@@ -1368,7 +1366,7 @@ export class InkEditor extends Component {
     const state = this.#session.pathState;
     if (state === undefined || state === "placing") return;
     this.#announce(
-      `Path ${state}: adjust its points and handles; Enter or Finish path makes it ink`,
+      `Path ${state}: adjust its points and handles; Enter or Finish path applies it`,
       () => this.#session.adjustingPath,
     );
     this.#updateButtons();

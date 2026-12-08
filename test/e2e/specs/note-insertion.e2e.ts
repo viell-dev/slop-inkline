@@ -240,7 +240,7 @@ describe("The editor", function () {
     await browser.$('[data-inkline-button="next"]').click();
     await waitClosed();
     await waitForNotice(
-      "No next symbol was started, as the note it was for, Editor, was deleted.",
+      "No next ink was started, as the note it was for, Editor, was deleted.",
     );
     await browser.pause(500);
     expect(await editorOpen()).toBe(false);

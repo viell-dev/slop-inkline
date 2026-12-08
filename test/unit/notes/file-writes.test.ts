@@ -1119,7 +1119,7 @@ describe("a save and the disk's line", () => {
 });
 
 describe("withoutPaths", () => {
-  const said = "as the symbol was put at Signs/gate.ink.png";
+  const said = "as the ink was put at Signs/gate.ink.png";
 
   it("says the file a person knows in place of the paths Node.js names", () => {
     const failed = Object.assign(
@@ -1131,7 +1131,7 @@ describe("withoutPaths", () => {
     const plain = withoutPaths(failed, said);
     expect(plain).toBeInstanceOf(Error);
     expect(String(plain)).toBe(
-      "Error: ENOENT: no such file or directory, as the symbol was put at Signs/gate.ink.png",
+      "Error: ENOENT: no such file or directory, as the ink was put at Signs/gate.ink.png",
     );
     expect(plain instanceof Error && Reflect.get(plain, "code")).toBe("ENOENT");
   });

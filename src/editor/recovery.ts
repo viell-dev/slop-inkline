@@ -187,7 +187,7 @@ export function listedName({ draft, path }: Listed): string {
   const name =
     draft.name ??
     (made === undefined ? undefined : symbolStem(fileName(made.path)));
-  return name === undefined || name.trim() === "" ? "New symbol" : name;
+  return name === undefined || name.trim() === "" ? "New ink" : name;
 }
 
 /**
@@ -233,17 +233,17 @@ export function listedDetail(listed: Listed, keptAt: string): string {
   if (listed.opens === "symbol") {
     return listed.newer
       ? `${kept} Its file is from a newer version of Inkline: update Inkline, then open it to restore its unsaved changes.`
-      : `${kept} Opens the symbol, to restore its unsaved changes.`;
+      : `${kept} Opens the ink to restore its unsaved changes.`;
   }
   const { draft, unopened } = listed;
   if (draft.target.kind === "new") {
     return unopened === undefined
-      ? `${kept} Opens the unsaved drawing as a new symbol, inserted in no note.`
-      : `${kept} Its note was deleted or moved: opens the unsaved drawing as a new symbol, inserted in no note.`;
+      ? `${kept} Opens the unsaved drawing as a new ink, inserted in no note.`
+      : `${kept} Its note was deleted or moved: opens the unsaved drawing as a new ink, inserted in no note.`;
   }
   return unopened?.kind === "unreadable"
-    ? `${kept} ${sentence(`Its file does not open: ${unopened.reason}`)} Opens its unsaved changes as a new symbol.`
-    : `${kept} Its file was deleted or moved: opens its unsaved changes as a new symbol.`;
+    ? `${kept} ${sentence(`Its file does not open: ${unopened.reason}`)} Opens its unsaved changes as a new ink.`
+    : `${kept} Its file was deleted or moved: opens its unsaved changes as a new ink.`;
 }
 
 /** A folder as a question names it. */
@@ -267,21 +267,21 @@ export function recoveryQuestion(
       : draft.base.kind === "lost"
         ? " Its base layer cannot be read, so only its strokes would come back."
         : "";
-  const title = "Open the unsaved drawing as a new symbol?";
+  const title = "Open the unsaved drawing as a new ink?";
   if (draft.target.kind === "new") {
     const note = fileName(path).replace(/\.md$/i, "");
     const made = createdFile(draft);
     const what =
       unopened === undefined
-        ? `Inkline kept the unsaved drawing of a new symbol started in ${note}, from ${keptAt}.`
-        : `${note}, the note a new symbol was started in, is no longer in the vault, but Inkline kept the symbol's unsaved drawing from ${keptAt}.`;
+        ? `Inkline kept the unsaved drawing of a new ink started in ${note}, from ${keptAt}.`
+        : `${note}, the note a new ink was started in, is no longer in the vault, but Inkline kept its unsaved drawing from ${keptAt}.`;
     const where =
       made === undefined
-        ? "It can open in a new symbol, saved where new symbols go, and inserted in no note."
-        : `It can open in a new symbol, saved in ${folderText(folderOf(made.path))} and inserted in no note. Its first save made ${fileName(made.path)}: saving writes over that file if nothing changed it since, and otherwise makes another beside it.`;
+        ? "It can open as a new ink, saved where new inks go, and inserted in no note."
+        : `It can open as a new ink, saved in ${folderText(folderOf(made.path))} and inserted in no note. Its first save made ${fileName(made.path)}: saving writes over that file if nothing changed it since, and otherwise makes another beside it.`;
     return {
       title,
-      content: `${what} ${where} Once it is saved, run Inkline: Insert existing symbol with the cursor where you want it.${base}`,
+      content: `${what} ${where} Once it is saved, run Inkline: Insert existing ink with the cursor where you want it.${base}`,
     };
   }
   const name = fileName(path);
@@ -293,6 +293,6 @@ export function recoveryQuestion(
     unopened?.kind === "unreadable" ? `, and ${name} stays as it is` : "";
   return {
     title,
-    content: `${what} They can open in a new symbol, saved in ${folderText(folderOf(path))}${leaves}.${base}`,
+    content: `${what} They can open as a new ink, saved in ${folderText(folderOf(path))}${leaves}.${base}`,
   };
 }

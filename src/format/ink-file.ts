@@ -241,7 +241,7 @@ export async function writeInkFile(
   const { width, height } = imageHeader(chunks);
   if (height !== imageHeight || width > limits.width) {
     throw new RecordError(
-      `a symbol's image cannot be ${String(width)}×${String(height)}`,
+      `an ink's image cannot be ${String(width)}×${String(height)}`,
     );
   }
   const existing = await readInk(chunks);
