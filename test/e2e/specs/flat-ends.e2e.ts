@@ -34,7 +34,7 @@ interface Spill {
 }
 
 /**
- * Opens the editor for a new symbol with the XL brush, the grid and Snap on,
+ * Opens the editor for a new symbol with the brush at 24, the grid and Snap on,
  * and Flat ends too, unless `flat` is false.
  */
 async function openOnGrid(flat = true): Promise<void> {
@@ -273,8 +273,8 @@ async function stillChanges(
 }
 
 /**
- * Draws a filled ellipse of the pen's XL ink under where the eraser goes,
- * and chooses the XL eraser, drawing freehand, with the grid and Snap on and
+ * Draws a filled ellipse of the pen's ink, 24 wide, under where the eraser goes,
+ * and chooses the eraser at 24, drawing freehand, with the grid and Snap on and
  * Flat ends off, so that it erases the area its brush sweeps. Gives grid points
  * for its drag: down, across, and up to a row above where it started.
  */
@@ -521,7 +521,7 @@ describe("Flat ends on the grid", function () {
       JSON.stringify({ cuts: strokes.map(({ cut }) => cut), shown }),
     );
     for (const stroke of strokes) expect(stroke).not.toHaveProperty("cut");
-    // Round ends of the XL brush, 24 pixels wide, reach past both ends, and
+    // Round ends of the brush, 24 pixels wide, reach past both ends, and
     // the half of the line below its middle is all there.
     for (const { start, end, below } of shown) {
       expect(start).toBeGreaterThan(100);
@@ -557,7 +557,7 @@ describe("Flat ends on the grid", function () {
     const left = await gridPoint([0.3, 0.5]);
     const right = await gridPoint([0.7, 0.5]);
     await drawHoldingShift([fractions(left), [0.5, 0.52], fractions(right)]);
-    // A dot, then the XL eraser, which keeps a size of its own, down into
+    // A dot, then the eraser at 24, which keeps a size of its own, down into
     // the stroke, ending on its row.
     await clickEach([0.5, 0.25]);
     await browser.keys("e");

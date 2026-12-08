@@ -222,10 +222,10 @@ must keep released files readable and looking the same, as
   and no others: Up and Down for Move, the brush size for Draw, Erase, and the
   shapes, each shape's own Toggle erase and Toggle fill, Finish path for Path,
   and Trace's picture buttons, with Make ink's row below while it is open. The
-  brush size's list and slider show the size of the brush the tool chosen draws
-  with. The status line and the hint below the drawing area take turns, and the
-  hint is not announced. Under each of Icons only, Icons and text, and Text
-  only, every button keeps its name and tooltip, shows its icon or name as
+  brush size's field and slider show the width of the brush the tool chosen
+  draws with. The status line and the hint below the drawing area take turns,
+  and the hint is not announced. Under each of Icons only, Icons and text, and
+  Text only, every button keeps its name and tooltip, shows its icon or name as
   chosen, and stays inside an editor 420 pixels wide, its rows wrapping
   ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts)).
   Which tool draws what, with which brush, is pinned in
@@ -391,13 +391,33 @@ must keep released files readable and looking the same, as
   the edges are mixed, and pictures with transparency starting by their opaque
   pixels, not the edges
   ([pixels.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/pixels.test.ts)).
-- Each brush size, drawn with a mouse and measured in the saved symbol, is as
-  wide as its size. M is within 15% of the stems of regular text, L lies between
-  1.3 times regular and 1.1 times bold, and XL is at least about as heavy as
-  bold, for the editor's text font and, where the host has them, DejaVu Sans and
-  Noto Serif. In a note in reading view, in light and dark themes, an inline
-  symbol's M strokes show within 20% of the text's stems on the screen. Five M
-  strokes a grid spacing apart stay separate
+- A width typed in the brush's size field goes to the nearest on the scale, the
+  larger of two as near, and one beyond the scale to its end; text that is not a
+  number, and Esc, put the width back without closing the editor, and the
+  editor's keys type in the field while it has the focus. The list beside it
+  holds the scale's widths with the current one checked, and works from the
+  pointer and the keyboard, and the slider steps along the scale. Draw and Erase
+  keep their own widths
+  ([brush-size.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/brush-size.e2e.ts)).
+  Unit tests pin the scale, the nearest width to any number, and that each width
+  is recorded exactly, in sixteenths of a drawing pixel
+  ([brushes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/brushes.test.ts)).
+  A starting width stored by an earlier version as S, M, L, or XL starts the
+  brush at 6, 12, 18, or 24, and stays as it was for going back to it; settings
+  that store no size start at the default, 11
+  ([settings.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/settings.e2e.ts)).
+  The settings file 1.2.0 or 1.3.0 writes when only another setting changes,
+  with M saved untouched, keeps 12, and settings either never saved start at 11
+  ([settings.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/settings.test.ts)).
+- Each brush width, drawn with a mouse and measured in the saved symbol, is as
+  wide as its number: 6, 12, 18, and 24, which the keys 1 to 4 choose, and 8,
+  10, 13, 15, and 21, typed in the size field. 12 is within 15% of the stems of
+  regular text, 18 lies between 1.3 times regular and 1.1 times bold, and 24 is
+  at least about as heavy as bold, for the editor's text font and, where the
+  host has them, DejaVu Sans and Noto Serif. In a note in reading view, in light
+  and dark themes, an inline symbol's strokes of 12 show within 20% of the
+  text's stems on the screen. Five strokes of 12 a grid spacing apart stay
+  separate
   ([pen-weights.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/pen-weights.e2e.ts)).
 - A filled polygon, and a filled ellipse, read back from the drawing area's
   pixels, have exactly the outer edge of the same shape unfilled across the same
@@ -410,11 +430,12 @@ must keep released files readable and looking the same, as
   unfilled as one step, and that a reopened drawing's grid goes by the shape as
   if unfilled
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
-- A polygon's corner, at nine turns from 25° to 165° and with each brush from S
-  to XL, drawn as saving draws it and as the editor shows it enlarged, has every
-  pixel that lies wholly inside its shape fully inked: no seam shows where the
-  parts its line is drawn in meet, beside where its sides' inner edges cross
-  excepted ([#422](https://github.com/viell-dev/slop-inkline/issues/422))
+- A polygon's corner, at nine turns from 25° to 165° and with each brush width
+  that the keys 1 to 4 choose, drawn as saving draws it and as the editor shows
+  it enlarged, has every pixel that lies wholly inside its shape fully inked: no
+  seam shows where the parts its line is drawn in meet, beside where its sides'
+  inner edges cross excepted
+  ([#422](https://github.com/viell-dev/slop-inkline/issues/422))
   ([polygon.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/polygon.e2e.ts)).
   Unit tests pin that the outlines the renderer fills wind round every point as
   often as the pieces the format defines cover it, share no edge, and add no
@@ -1011,14 +1032,17 @@ must keep released files readable and looking the same, as
   other beside them, or from 200% side by side under the folder, as the real
   setting switches them at 200%, keeps them through 400%, and switches back at
   195%. So it is in the stored colour, and beside a picture that will not load.
-  The filters stay put while the cards scroll under them, with a shadow once
-  they do. A card stays where it is as Uses and Details open and close, by mouse
-  and keyboard. A deep folder's path shortens in stages to fit as the card
-  narrows, never more than it must, the top folder shows as _Top folder_ in its
-  own style, and a long name, in a right-to-left script as well, is cut off at
-  its end. From a card a symbol inserts, the filter finds it, Uses opens a note,
-  Details edits its readings and translations and renames it, and the card goes
-  with its deleted file
+  Below 200%, a sidebar too narrow for one line puts Uses and Details side by
+  side in a row of their own under the name and folder, and the default sidebar
+  keeps one line from the first frame the library shows, and as the library
+  redraws behind another tab. The filters stay put while the cards scroll under
+  them, with a shadow once they do. A card stays where it is as Uses and Details
+  open and close, by mouse and keyboard. A deep folder's path shortens in stages
+  to fit as the card narrows, never more than it must, the top folder shows as
+  _Top folder_ in its own style, and a long name, in a right-to-left script as
+  well, is cut off at its end. From a card a symbol inserts, the filter finds
+  it, Uses opens a note, Details edits its readings and translations and renames
+  it, and the card goes with its deleted file
   ([library-cards.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-cards.e2e.ts)).
 - Renaming on a library card: links follow, PNG bytes stay identical, names in
   other scripts work, errors keep the entered name for retry, a deleted and

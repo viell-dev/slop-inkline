@@ -6,6 +6,7 @@
 // and what it opens to are as they would be.
 
 import { describe, expect, it, vi } from "vitest";
+import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import {
   DraftStore,
   type CreatedFile,
@@ -704,7 +705,8 @@ describe("Keeping", () => {
     keeping.keepDraft();
     const polygon = {
       tool: "pen",
-      size: 192,
+      // The default width, in sixteenths of a drawing pixel.
+      size: defaultBrushWidth * 16,
       points: [20 * 16, 40 * 16, 60 * 16, 40 * 16],
       kind: "polygon",
     };

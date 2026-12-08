@@ -406,10 +406,11 @@ Each symbol is copied twice, at two sizes within the line:
 Keep the symbol's proportions at both: a `line` copy is the `letter` copy
 enlarged, gaps and all. That takes a thicker brush at `line`: choose the brush
 for each size from the table's `Brush weight` line, and change it with its key
-(`1` to `4` for S to XL). Copy half the symbols at `letter` first and half at
-`line` first, so that practice does not favour one size. Three symbols at
-`letter`, then all six at `line`, then the other three at `letter` does that
-with two changes of brush.
+(`1` to `4` for S to XL, which are 6, 12, 18, and 24 drawing pixels in a release
+with the numbered scale, whose Size field also takes any width on it). Copy half
+the symbols at `letter` first and half at `line` first, so that practice does
+not favour one size. Three symbols at `letter`, then all six at `line`, then the
+other three at `letter` does that with two changes of brush.
 
 The rules of every command, in short; the rest of this step says how and why:
 

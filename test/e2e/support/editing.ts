@@ -127,33 +127,64 @@ export async function turnOnGrid(snap = true): Promise<void> {
 }
 
 /**
- * The brush size that the size list in the settings row shows, by its name:
- * S, M, L, or XL. The list keeps the last size it showed while a tool that
- * draws nothing hides it.
+ * The brush width that the size field in the settings row shows, in drawing
+ * pixels, as its text. The field keeps the last width it showed while a tool
+ * that draws nothing hides it.
  */
 export async function brushSize(): Promise<string> {
   return browser.execute(() => {
-    const list = activeDocument.querySelector(
-      ".inkline-editor .inkline-size select:not([aria-hidden])",
+    const field = activeDocument.querySelector(
+      ".inkline-editor .inkline-size .inkline-size-field",
     );
-    if (list?.instanceOf(HTMLSelectElement) !== true) {
-      throw new Error("no size list");
+    if (field?.instanceOf(HTMLInputElement) !== true) {
+      throw new Error("no size field");
     }
-    return list.selectedOptions[0]?.text ?? "";
+    return field.value;
   });
 }
 
 /**
- * Chooses the brush size `label`, S, M, L, or XL, in the settings row's size
- * list, as a person does with the pointer.
+ * Chooses the brush width `width` from the list beside the settings row's
+ * size field, as a person does with the pointer.
  */
-export async function chooseBrushSize(label: string): Promise<void> {
+export async function chooseBrushSize(width: string): Promise<void> {
+  await browser.$(".inkline-editor .inkline-size-list").click();
   await browser
-    .$(".inkline-editor .inkline-size select:not([aria-hidden])")
-    .selectByVisibleText(label);
-  await browser.waitUntil(async () => (await brushSize()) === label, {
-    timeoutMsg: `the size list did not show ${label}`,
+    .$(
+      `//div[contains(@class, "menu-item-title")][normalize-space(.)="${width}"]`,
+    )
+    .click();
+  await browser.waitUntil(async () => (await brushSize()) === width, {
+    timeoutMsg: `the size field did not show ${width}`,
   });
+}
+
+/**
+ * Types `text` in place of what the settings row's size field holds, as a
+ * person does after clicking in it: selects it all and deletes it, checking
+ * that the field is empty, types `text`, checking that the field holds just
+ * that, and then presses `end`: Enter, Tab to leave the field, or Escape.
+ * Returns once `end` is sent; the field's width is for the caller to wait
+ * for.
+ */
+export async function typeBrushSize(
+  text: string,
+  end: "Enter" | "Tab" | "Escape",
+): Promise<void> {
+  await browser.$(".inkline-editor .inkline-size-field").click();
+  // Backspace is the editor's Clear, which waits while the field is typed in.
+  await browser.keys(["Control", "a"]);
+  await browser.keys(["Backspace"]);
+  await browser.waitUntil(async () => (await brushSize()) === "", {
+    timeoutMsg: "the size field was not emptied",
+  });
+  if (text !== "") {
+    await browser.keys(text.split(""));
+    await browser.waitUntil(async () => (await brushSize()) === text, {
+      timeoutMsg: `the size field did not hold ${JSON.stringify(text)}`,
+    });
+  }
+  await browser.keys([end]);
 }
 
 /** Chooses a symbol in the open choice of symbols, by typing its name. */

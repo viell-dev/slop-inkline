@@ -251,7 +251,7 @@ describe("Updating the actual previous release", function () {
       if (keepsStrokes) expect(await status()).not.toContain(noStrokes);
       else await waitForStatus(noStrokes);
       expect(await inkShown()).toBeGreaterThan(0);
-      expect(await brushSize()).toBe("XL");
+      expect(await brushSize()).toBe("24");
       await browser.keys("e");
       await browser.waitUntil(
         async () =>
@@ -259,7 +259,7 @@ describe("Updating the actual previous release", function () {
             .$('[data-inkline-button="erase"]')
             .getAttribute("aria-pressed")) === "true",
       );
-      expect(await brushSize()).toBe("XL");
+      expect(await brushSize()).toBe("24");
       await saveScreenshot(`release-${stage}`);
       // Closing with nothing done asks nothing and writes nothing.
       await browser.keys("Escape");

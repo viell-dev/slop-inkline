@@ -53,31 +53,44 @@ for a picture to trace over. The settings row above the drawing area starts with
 the name of the tool chosen and holds its own settings. A press on the drawing
 area with Move or Trace chosen draws nothing.
 
-The four **brush sizes**, S, M, L, and XL (keys 1 to 4), are in the settings
-row's Size list, and on the slider beside it. They scale with the text. Draw,
-and each shape that adds ink, share one size, and Erase, and each shape that
-takes ink away, share another. M draws about as thick as the letters of regular
-text, L near bold text, and XL heavier still; S is about half as thick as
-regular text, for fine detail. Fonts differ, so the match is close rather than
-exact.
+The **brush size** is the brush's width in the drawing's pixels, which scale
+with the text: the drawing has 128 of them to the font size, an em. It is in the
+settings row's **Size** field, which takes one of 13 widths: 6, 8, 9, 10, 11,
+12, 13, 14, 15, 16, 18, 21, and 24. Type a width in the field and press Enter,
+or leave the field, and the brush takes the nearest width, the larger of two as
+near, so 17 gives 18; text that is not a number, or Esc, puts the width back.
+The button beside the field, or the down arrow key in it, opens the list of
+widths, and the slider beside them steps along them one at a time. The keys 1 to
+4 choose 6, 12, 18, and 24, the widths of the four sizes S, M, L, and XL before
+the numbered scale. While the field has the focus, the editor's keys type in it
+instead. Draw, and each shape that adds ink, share one size, and Erase, and each
+shape that takes ink away, share another.
+
+The widths are one pixel apart from 8 to 16, where a stroke is about as thick as
+the letters of regular text, so that a stroke can be a little thinner or thicker
+than they are. 11, the starting width, and 12, the old M, draw about as thick as
+regular text, 18 near bold text, and 24 heavier still; 6 is about half as thick
+as regular text, for fine detail. Fonts and themes differ, so the match is close
+rather than exact: in the light theme, a stroke looks a little heavier beside
+text than in the dark theme.
 
 A symbol shows in a note far smaller than in the drawing area: in 16-pixel text
-at Ink size 100%, a pixel of the screen is 8 of the drawing's. The brushes are
-6, 12, 18, and 24 of the drawing's pixels wide, so S shows three quarters of a
-pixel wide, as a grey line rather than one as dark as the text. Two strokes show
-apart there only with about 4 to 8 of the drawing's pixels between them, half a
-pixel of the screen to a pixel; closer, they run together into one band. A
-larger **Ink size** in the [settings](./settings.md) shows finer detail: at
-200%, S shows mostly as dark as the text, and strokes 4 apart stay apart. The
-line of text under the drawing area shows the symbol at the size notes show it,
-so look there for strokes that run together.
+at Ink size 100%, a pixel of the screen is 8 of the drawing's. So 12 shows a
+pixel and a half wide, and 6 three quarters of a pixel, as a grey line rather
+than one as dark as the text. Two strokes show apart there only with about 4 to
+8 of the drawing's pixels between them, half a pixel of the screen to a pixel;
+closer, they run together into one band. A larger **Ink size** in the
+[settings](./settings.md) shows finer detail: at 200%, 6 shows mostly as dark as
+the text, and strokes 4 apart stay apart. The line of text under the drawing
+area shows the symbol at the size notes show it, so look there for strokes that
+run together.
 
 A brush's width is fixed in the drawing's pixels, so it is a heavier part of a
 small symbol than of a tall one. In a symbol as tall as a capital letter, from
-the baseline to the cap height, S is about a fifteenth of its height, M an
-eighth, L a fifth, and XL a quarter; in one that fills the line, from the
+the baseline to the cap height, 6 is about a fifteenth of its height, 12 an
+eighth, 18 a fifth, and 24 a quarter; in one that fills the line, from the
 descender to the ascender, each is about half that. For a script of fine lines,
-draw the symbols large, and show them large. For parts broader than XL, draw a
+draw the symbols large, and show them large. For parts broader than 24, draw a
 [filled shape](#filled-shapes), which can be any width. Drawing a symbol larger
 widens the gaps between its parts too, which can then
 [read as separate symbols](#guides-view-and-width).
@@ -259,7 +272,7 @@ inside the line filled too, so a filled and an unfilled shape drawn across the
 same corners, or the same box, have the same outer edge. A filled triangle drawn
 on the grid reaches half the brush's width past the line its base lies on, as an
 unfilled one does, and **Up** and **Down** can sit it on the line. To keep a
-filled shape close to the grid's lines, choose S before you draw it: it then
+filled shape close to the grid's lines, choose 6 before you draw it: it then
 reaches 3 of the drawing's pixels past its sides, under half a pixel of the
 screen in a note at the default size. While you drag an ellipse, or point at a
 polygon's first corner, the editor shows the shape exactly as letting go, or the

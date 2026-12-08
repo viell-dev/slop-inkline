@@ -38,7 +38,6 @@ import { symbolFiles, type SymbolFiles } from "./notes/symbol-files.ts";
 import { sweepStaged } from "./notes/symbol-writes.ts";
 import { SymbolTextIndex } from "./notes/text-index.ts";
 import { SymbolRenderer } from "./render/symbols.ts";
-import { brushSizes } from "./editor/session.ts";
 import { InklineSettingTab } from "./settings-tab.ts";
 import {
   defaultSettings,
@@ -153,7 +152,7 @@ export default class InklinePlugin extends Plugin {
 
   override async onload(): Promise<void> {
     try {
-      this.#settings = readSettings(await this.loadData(), brushSizes.length);
+      this.#settings = readSettings(await this.loadData());
     } catch {
       markNotice(
         new Notice(
@@ -567,7 +566,7 @@ export default class InklinePlugin extends Plugin {
 
   /** Sets and stores one setting; false if it cannot hold `value`. */
   async #change(key: SettingKey, value: unknown): Promise<boolean> {
-    const changed = withSetting(this.#settings, key, value, brushSizes.length);
+    const changed = withSetting(this.#settings, key, value);
     if (changed === undefined) return false;
     this.#settings = changed;
     this.#renderer.configure(changed.symbolScale / 100, changed.textColor);

@@ -6,7 +6,7 @@
 // stretches them into the element's box: so this measures a screenshot.
 
 import { browser, expect } from "@wdio/globals";
-import { brushSizes } from "../../../src/editor/session.ts";
+import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { visibleWidth } from "../../../src/editor/view.ts";
 import { toUnits } from "../../../src/ink/document.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
@@ -368,10 +368,10 @@ async function checkBrushOnPadding(): Promise<void> {
     );
   });
   expect(off).toBeLessThanOrEqual(0.51);
-  // A new editor's pen is M, drawn at the scale of the line box's height.
+  // A new editor's pen has the default width, drawn at the scale of the line
+  // box's height.
   const { diameter } = await cursorImage();
-  const drawn =
-    (brushSizes[1]?.em ?? 0) * lineBox.pxPerEm * (height / lineBox.height);
+  const drawn = defaultBrushWidth * (height / lineBox.height);
   expect(Math.abs(diameter - drawn)).toBeLessThan(0.3);
 }
 

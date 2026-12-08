@@ -283,12 +283,17 @@ async function keptDrafts(): Promise<number> {
 }
 
 /**
- * The brush size the editor shows: in its size list, or, in a release from
- * before the list, by its pressed size button. This checks published
- * releases, which may have either.
+ * The brush width the editor shows: in its size field, or, in a release from
+ * before the scale, as the width of the size in its size list or pressed
+ * size button, S, M, L, or XL. This checks published releases, which may
+ * have any of them.
  */
 async function shownSize(): Promise<string> {
-  return browser.execute(() => {
+  const shown = await browser.execute(() => {
+    const field = activeDocument.querySelector(
+      ".inkline-editor .inkline-size-field",
+    );
+    if (field?.instanceOf(HTMLInputElement) === true) return field.value;
     const list = activeDocument.querySelector(
       ".inkline-editor .inkline-size select:not([aria-hidden])",
     );
@@ -300,6 +305,13 @@ async function shownSize(): Promise<string> {
     );
     return pressed?.textContent.trim() ?? "";
   });
+  const legacy: Readonly<Record<string, string>> = {
+    S: "6",
+    M: "12",
+    L: "18",
+    XL: "24",
+  };
+  return legacy[shown] ?? shown;
 }
 
 /**
@@ -321,7 +333,7 @@ async function expectKept(kept: Kept, stage: string): Promise<void> {
   } else {
     await waitForStatus(noStrokes);
   }
-  expect(await shownSize()).toBe("XL");
+  expect(await shownSize()).toBe("24");
   await saveScreenshot(`brat-${stage}`);
   await browser.keys("Escape");
   await browser.$(".inkline-editor").waitForExist({ reverse: true });
