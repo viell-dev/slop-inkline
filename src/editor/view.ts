@@ -385,8 +385,13 @@ export class InkView {
    * device pixel (#602). So the content box is made as many device pixels
    * across and down as the bitmap, which the browser then paints one pixel to
    * a device pixel wherever the layout puts it, and the pointer is mapped
-   * from the corner where it paints ({@link contentBox}). Where the layout
-   * already put the box on whole device pixels, nothing moves.
+   * from the corner where it paints ({@link contentBox}).
+   *
+   * That changes where new points are recorded, by the corner's rounding and
+   * by the scale, which went by `offsetWidth`, a whole number of CSS pixels,
+   * before. The two give the same points only where that width and the
+   * corner as laid out equal these, as on whole CSS pixels at 100%. Strokes
+   * already recorded never change.
    */
   resize(room: number, devicePixelRatio: number): void {
     // Chromium lays boxes out in 64ths of a pixel, and a width read back from

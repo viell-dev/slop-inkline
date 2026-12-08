@@ -431,6 +431,18 @@ describe("Drawing under the pointer", function () {
         await prepare(false);
         const placed = await place(placement);
         console.log(`placed at ${String(zoom)}:`, placed);
+        // The area is where it was asked to be, or the case would no longer
+        // test what it is for. The layout goes in 64ths of a pixel.
+        for (const side of ["top", "left", "room"] as const) {
+          const fraction = placed[side] - Math.floor(placed[side]);
+          const want = placement[side] % 1;
+          const off = Math.abs(fraction - want);
+          expect({
+            side,
+            fraction,
+            near: Math.min(off, 1 - off) <= 1 / 32,
+          }).toEqual({ side, fraction, near: true });
+        }
         await checkEdges(
           `pointer-alignment-${String(zoom * 100)}-between-${String(placement.top)}-${String(placement.left)}-${String(placement.room)}`,
         );
@@ -438,10 +450,12 @@ describe("Drawing under the pointer", function () {
     }
   }
 
-  // Where the layout puts the drawing area on whole pixels, as it often does
-  // at 100% with no padding, the pointer is mapped as it was before the
-  // content box was made whole device pixels: from the box's corner, at the
-  // scale of its width. So strokes are recorded exactly where they were.
+  // At 100%, on a drawing area whose corner and width are whole CSS pixels,
+  // the pointer is mapped as it was before the content box was made whole
+  // device pixels: from the box's corner, at the scale of its width, which
+  // offsetWidth then gave exactly. This proves that case only. Elsewhere, as
+  // at another page zoom, the old width was rounded to a whole CSS pixel and
+  // the corner was not rounded, so new strokes can be recorded differently.
   it("records strokes where it did, on a drawing area on whole pixels", async function () {
     await insert();
     await prepare(false);

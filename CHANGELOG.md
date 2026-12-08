@@ -22,8 +22,11 @@ even one a public release; earlier pre-releases carry a suffix such as
   make them, the browser moved and stretched the drawing to fit, and ink could
   show up to about a pixel from the pointer near the area's edges, more at a
   page zoom such as 125% or 150%. The drawing area is now a whole number of the
-  screen's pixels across and down, up to one narrower than the room it has, and
-  where it already was, strokes are recorded exactly as before
+  screen's pixels across and down, up to one narrower than the room it has.
+  Symbols and drafts already saved do not change. A new stroke's points follow
+  where its ink shows, so they can be recorded a little differently from before,
+  by up to about a pixel and a half at the far side, and a point snapped to the
+  grid can then land on the next grid point
   ([#602](https://github.com/viell-dev/slop-inkline/issues/602)).
 
 ## 1.3.0 - 2026-12-08
