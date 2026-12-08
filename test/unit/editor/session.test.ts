@@ -3486,7 +3486,9 @@ describe("DrawingSession's paths", () => {
 
   it("saves a stroke for each part between two corners, which their round ends join as the brush would", () => {
     // A V, an L, a gentle turn, and an N, each of corners clicked, at the
-    // thinnest brush, at 12, and at the thickest.
+    // thinnest brush, at 12, and at the thickest. The check is against each
+    // stroke's outline taken as straight edges; the renderer draws curves
+    // through their midpoints, which path.e2e.ts checks in saved pixels.
     const shapes: (readonly (readonly [number, number])[])[] = [
       [
         [20, 150],
