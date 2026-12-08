@@ -16,6 +16,7 @@ import {
   markEditor,
   openAtMarker,
   recordOf,
+  savedAlpha,
   settledSurface,
   startOver,
   surface,
@@ -319,43 +320,6 @@ async function waitForMarks(
     { timeoutMsg: "the controls did not show where they are" },
   );
   return shown;
-}
-
-/**
- * The saved symbol's alpha at each point, in its pixels, and how many of its
- * pixels differ by more than one level from a redraw of its record.
- */
-async function savedAlpha(
-  points: readonly { x: number; y: number }[],
-): Promise<{ alpha: number[]; redrawn: number }> {
-  return browser.executeObsidian(async ({ app }, points) => {
-    const file = app.vault.getFileByPath("001.ink.png");
-    if (file === null) throw new Error("no saved ink");
-    const bytes = new Uint8Array(await app.vault.readBinary(file));
-    const { canvas, render } = window.inklineTest;
-    const opened = await canvas.openInk(bytes);
-    if (opened.kind !== "editable") throw new Error("not editable");
-    const bitmap = await canvas.decodePng(bytes);
-    const saved = canvas.readPixels(bitmap);
-    bitmap.close();
-    const { width, height } = saved;
-    const surface = new OffscreenCanvas(width, height);
-    const context = surface.getContext("2d");
-    if (context === null) throw new Error("no context");
-    render.drawInk(context, opened.document.strokes, undefined);
-    const again = context.getImageData(0, 0, width, height).data;
-    let redrawn = 0;
-    for (let at = 3; at < again.length; at += 4) {
-      if (Math.abs((again[at] ?? 0) - (saved.data[at] ?? 0)) > 1) redrawn++;
-    }
-    return {
-      alpha: points.map(
-        ({ x, y }) =>
-          saved.data[(Math.floor(y) * width + Math.floor(x)) * 4 + 3] ?? 0,
-      ),
-      redrawn,
-    };
-  }, points);
 }
 
 /**

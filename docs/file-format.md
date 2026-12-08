@@ -758,6 +758,15 @@ ellipse is: a stroke of kind `"fill"` through the points of the whole path comes
 first, and then the parts. Inkline 1.3.1 and earlier saved a path as one stroke,
 turning at its corners.
 
+A stroke drawn freehand in which Shift drew straight parts is saved in the same
+way, as a stroke without a kind for each part between two places where a
+straight part starts or ends, each part from the point the one before it ends
+on. Flat ends cuts the two ends of the whole stroke as it cuts a stroke without
+straight parts, and never the places between its parts. An eraser stroke that
+takes away exactly what the brush sweeps stays one stroke of kind `"fill"`, as
+it already goes round each turn as the brush does. Inkline 1.3.1 and earlier
+saved such a stroke as one stroke, turning where its straight parts met.
+
 Inkline fills a polygon's shape in one path, though not as its pieces: it fills
 the outlines around them, which go round the wedge on the outer side of each
 turn and through the corner point on the inner side. They cover what the pieces

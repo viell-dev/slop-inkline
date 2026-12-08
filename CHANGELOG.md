@@ -57,6 +57,17 @@ even one a public release; earlier pre-releases carry a suffix such as
   same in earlier versions. A path already saved keeps its bends: draw it again
   to remove them ([#643](https://github.com/viell-dev/slop-inkline/issues/643)).
 
+- A sharp turn between two straight parts that Shift draws in one stroke no
+  longer bends the ink, in the same way as a path's corners. Such a stroke is
+  now saved as a stroke for each part, meeting where a straight part starts or
+  ends, so a corner is round outside and sharp inside. One Undo still takes back
+  the whole stroke, **Flat ends** still cuts only its two ends, a turn drawn
+  freehand stays as it was drawn, and Erase's strokes that take away exactly
+  what the brush passes over are unchanged. An ink with such strokes still opens
+  and looks the same in earlier versions. A stroke already saved keeps its
+  bends: draw it again to remove them
+  ([#647](https://github.com/viell-dev/slop-inkline/issues/647)).
+
 ## 1.3.1 - 2026-12-08
 
 This is the second alpha of 1.4.0, the next public release. The drawing editor

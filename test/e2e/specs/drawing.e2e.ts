@@ -6,6 +6,7 @@ import type {
   SurfaceHost,
   SurfacePicture,
 } from "../../../src/editor/surface.ts";
+import type { Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
 import {
   editFile,
@@ -18,8 +19,10 @@ import {
 } from "../support/editing.ts";
 import {
   draw,
+  drawShifted,
   openAtMarker,
   recordOf,
+  savedAlpha,
   settledSurface,
   storedDrafts,
   undoStubs,
@@ -29,6 +32,7 @@ import {
   clickTop,
   waitForStatus,
 } from "../support/editor.ts";
+import { saveScreenshot } from "../support/screenshots.ts";
 
 /**
  * Where the surface's drawing starts on the screen, inside its border, and
@@ -472,6 +476,75 @@ describe("The editor", function () {
         Math.abs((x1 - x0) * (y0 - y) - (x0 - x) * (y1 - y0)) / length;
       expect(off).toBeLessThan(16);
     }
+  });
+
+  it("saves a stroke drawn in straight parts with Shift as a stroke for each part, which meet round outside a corner and sharp inside it", async function () {
+    await insert();
+    await settledSurface();
+    await browser.keys("4");
+    // In one press: down with Shift, on a little freehand along the line
+    // across, and across with Shift. An L, its corner turning a right angle.
+    await drawShifted([
+      { at: [0.3, 0.2], shift: false },
+      { at: [0.3, 0.75], shift: true },
+      { at: [0.33, 0.75], shift: false },
+      { at: [0.75, 0.75], shift: true },
+    ]);
+    const drafted = async (): Promise<number> =>
+      (await storedDrafts()).at(0)?.strokes.length ?? 0;
+    await browser.waitUntil(async () => (await drafted()) === 3, {
+      timeoutMsg: "the draft never held a stroke for each part",
+    });
+    await saveScreenshot(
+      "drawing-straight-parts",
+      browser.$(".inkline-editor"),
+    );
+    // One Undo takes back the whole stroke, and Redo brings it back.
+    await browser.keys(["Control", "z"]);
+    await browser.waitUntil(async () => (await drafted()) === 0, {
+      timeoutMsg: "one Undo left part of the stroke",
+    });
+    await browser.keys(["Control", "Shift", "z"]);
+    await browser.waitUntil(async () => (await drafted()) === 3, {
+      timeoutMsg: "Redo did not bring the whole stroke back",
+    });
+    await browser.keys(["Control", "Enter"]);
+    await waitClosed();
+    const record = JSON.parse(await recordOf("001.ink.png")) as {
+      strokes: Stroke[];
+    };
+    const [down, along, across, ...rest] = record.strokes;
+    expect(rest).toEqual([]);
+    for (const part of [down, along, across]) {
+      expect(part).toMatchObject({ tool: "pen", size: 384 });
+      expect(part).not.toHaveProperty("kind");
+      expect(part).not.toHaveProperty("cut");
+    }
+    // Each part starts where the one before it ends.
+    expect(down?.points.slice(-2)).toEqual(along?.points.slice(0, 2));
+    expect(along?.points.slice(-2)).toEqual(across?.points.slice(0, 2));
+    const [cx = 0, cy = 0] = (down?.points.slice(-2) ?? []).map(
+      (value) => value / 16,
+    );
+    expect(across?.points.at(-1)).toBe(cy * 16);
+    const at = (dx: number, dy: number) => ({ x: cx + dx, y: cy + dy });
+    // The brush is 24 wide. Within the right angle, 8 pixels above the
+    // line across, where one stroke turning there left a fillet, as
+    // session.test.ts measures; and past the sharp inner corner, 15 from
+    // both lines. Outside, within the round end, 10 from the corner; and 16
+    // from it, past the round end, which a square corner would reach.
+    const ink = await savedAlpha([
+      at(15, -8),
+      at(15, -15),
+      at(-7, 7),
+      at(-11, 11),
+    ]);
+    console.log("Corner", JSON.stringify({ corner: at(0, 0), ink }));
+    expect(ink.alpha[0]).toBeGreaterThan(250);
+    expect(ink.alpha[1]).toBe(0);
+    expect(ink.alpha[2]).toBeGreaterThan(250);
+    expect(ink.alpha[3]).toBe(0);
+    expect(ink.redrawn).toBe(0);
   });
 
   // Clearing with Delete and Backspace is shortcuts.e2e.ts's, and Fit while
