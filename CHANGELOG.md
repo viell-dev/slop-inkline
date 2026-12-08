@@ -11,6 +11,16 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
+- The editor's header and size field are tidier
+  ([#641](https://github.com/viell-dev/slop-inkline/issues/641)). **Help** and
+  the close button are square buttons with only their icons, under every
+  **Editor buttons** choice, and **Readings and translations** is the size of
+  the other buttons. The brush's **Size** field is two digits wide, with its
+  number in the middle. The editor's margin at its right is the same as at its
+  other sides, where it was wider by the room kept for a scroll bar. In the
+  library, **Filter inks** and the folder menu take a line each at the same
+  width at which the cards move **Uses** and **Details** to a row of their own.
+
 - The guide's **What's new** section has one page per public minor version. The
   1.1 pre-releases are covered by 1.2's page, which they led to
   ([#630](https://github.com/viell-dev/slop-inkline/issues/630)).

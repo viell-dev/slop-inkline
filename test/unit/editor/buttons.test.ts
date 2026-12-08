@@ -41,6 +41,15 @@ describe("buttonFace", () => {
       }
     }
   });
+
+  it("shows only Help's icon under every choice, beside the close button", () => {
+    for (const labels of ["both", "icons", "text"] as const) {
+      expect(buttonFace("help", labels)).toEqual({
+        icon: "circle-help",
+        text: false,
+      });
+    }
+  });
 });
 
 describe("buttonIcons", () => {

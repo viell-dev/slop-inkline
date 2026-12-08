@@ -226,7 +226,13 @@ must keep released files readable and looking the same, as
   draws with. The status line and the hint below the drawing area take turns,
   and the hint is not announced. Under each of Icons only, Icons and text, and
   Text only, every button keeps its name and tooltip, shows its icon or name as
-  chosen, and stays inside an editor 420 pixels wide, its rows wrapping
+  chosen, and stays inside an editor 420 pixels wide, its rows wrapping. Under
+  each, in both themes, **Help** and the close button are squares of a button's
+  height, alike in look and on hover, in line with the header, the close button
+  at the content's end; **Readings and translations** has the other buttons'
+  height and text size; the editor's margin is the same at its end as at its
+  start and top; and the size field has room for the widest width's two digits
+  and no more, in its middle
   ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts)).
   Which tool draws what, with which brush, is pinned in
   [tools.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/tools.test.ts).
@@ -1045,16 +1051,18 @@ must keep released files readable and looking the same, as
   setting switches them at 200%, keeps them through 400%, and switches back at
   195%. So it is in the stored colour, and beside a picture that will not load.
   Below 200%, a sidebar too narrow for one line puts Uses and Details side by
-  side in a row of their own under the name and folder, and the default sidebar
-  keeps one line from the first frame the library shows, and as the library
-  redraws behind another tab. The filters stay put while the cards scroll under
-  them, with a shadow once they do. A card stays where it is as Uses and Details
-  open and close, by mouse and keyboard. A deep folder's path shortens in stages
-  to fit as the card narrows, never more than it must, the top folder shows as
-  _Top folder_ in its own style, and a long name, in a right-to-left script as
-  well, is cut off at its end. From a card a symbol inserts, the filter finds
-  it, Uses opens a note, Details edits its readings and translations and renames
-  it, and the card goes with its deleted file
+  side in a row of their own under the name and folder. The filter and the
+  folder menu then take a line each, and share one while the cards keep one
+  line, from a sidebar of 300 pixels to one of 200 and in a 160-pixel pane. The
+  default sidebar keeps one line from the first frame the library shows, and as
+  the library redraws behind another tab. The filters stay put while the cards
+  scroll under them, with a shadow once they do. A card stays where it is as
+  Uses and Details open and close, by mouse and keyboard. A deep folder's path
+  shortens in stages to fit as the card narrows, never more than it must, the
+  top folder shows as _Top folder_ in its own style, and a long name, in a
+  right-to-left script as well, is cut off at its end. From a card a symbol
+  inserts, the filter finds it, Uses opens a note, Details edits its readings
+  and translations and renames it, and the card goes with its deleted file
   ([library-cards.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-cards.e2e.ts)).
 - Renaming on a library card: links follow, PNG bytes stay identical, names in
   other scripts work, errors keep the entered name for retry, a deleted and

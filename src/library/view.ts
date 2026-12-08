@@ -255,6 +255,8 @@ export class SymbolLibraryView extends ItemView {
   readonly #expanded = new Set<string>();
   #folderField: HTMLSelectElement | undefined;
   #searchField: HTMLInputElement | undefined;
+  /** The filter and the folder field, which the cards' layout lays out too. */
+  #filters: HTMLElement | undefined;
   /**
    * The field being typed in, in the one row being edited, which keeps what is
    * typed and the caret intact while vault updates arrive.
@@ -358,6 +360,7 @@ export class SymbolLibraryView extends ItemView {
     });
     this.#folderField = folders;
     this.#searchField = search;
+    this.#filters = controls;
     this.#status = pinned.createDiv({
       cls: "inkline-library-status",
       text: "Still reading inks, so more may match.",
@@ -686,16 +689,22 @@ export class SymbolLibraryView extends ItemView {
    * A list with no width, as in a sidebar's tab not shown yet, leaves Uses and
    * Details where they are until its observer reports one: measured with
    * none, no card has room, and they would show in a row of their own for a
-   * frame as the tab opens (#631).
+   * frame as the tab opens (#631). The filters take the same classes, so that
+   * below two columns they share a line as long as the cards' first line
+   * holds Uses and Details, and take a line each from the same width on
+   * (#641).
    */
   #fitCards(list: HTMLElement): void {
+    const laidOut = [list, this.#filters];
     const twoColumns = symbolScale(list) >= twoColumnsFrom;
-    list.toggleClass("inkline-library-two-columns", twoColumns);
+    for (const each of laidOut) {
+      each?.toggleClass("inkline-library-two-columns", twoColumns);
+    }
     if (!twoColumns && list.clientWidth === 0) return;
-    list.toggleClass(
-      "inkline-library-narrow",
-      !twoColumns && !firstLineFits(list),
-    );
+    const narrow = !twoColumns && !firstLineFits(list);
+    for (const each of laidOut) {
+      each?.toggleClass("inkline-library-narrow", narrow);
+    }
   }
 
   /**
