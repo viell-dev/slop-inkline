@@ -1,21 +1,21 @@
 // The library's cards (#582), in real Obsidian: a card for each symbol, its
 // symbol's button sized as the symbol is in a note and at least square, its
 // name and folder on one line each, and Uses over Details beside them, or
-// under them from Ink size's largest on, across the range of sizes
-// proposed in #574, in the stored colour, and beside a picture that will not
-// load; the filters pinned while the cards scroll under them; a folder's path
-// shortened to fit, and the top folder in a style of its own; a name in a
-// right-to-left script; a card that stays where it is as Uses and Details open
-// and close; and what a card does: inserting, filtering, opening a note,
-// editing readings and translations, and renaming, and a card going with its
-// deleted file. Positions are read back from Obsidian. Every symbol and note
-// is synthetic.
+// under them from Ink size 200% on, across Ink size's range, in the stored
+// colour, and beside a picture that will not load; the filters pinned while
+// the cards scroll under them; a folder's path shortened to fit, and the top
+// folder in a style of its own; a name in a right-to-left script; a card that
+// stays where it is as Uses and Details open and close; and what a card does:
+// inserting, filtering, opening a note, editing readings and translations,
+// and renaming, and a card going with its deleted file. Positions are read
+// back from Obsidian. Every symbol and note is synthetic.
 
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { loadModules } from "../support/browser.ts";
 import { createSymbol, openAtMarker, startOver } from "../support/editor.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
+import { setSymbolScale } from "../support/settings.ts";
 import { fieldsOf, symbolWith } from "../support/symbol-text.ts";
 import { framesDrawn } from "../support/waits.ts";
 import {
@@ -25,17 +25,12 @@ import {
 } from "../support/windows.ts";
 
 /**
- * The largest Ink size the cards are checked at, as a scale: the most that
- * #574 proposes. The setting itself stops at its `symbolScaleRange` until the
- * owner decides there, so the tests set the scale as the setting does, on the
- * window's root.
+ * The Ink size, in percent, from which every card puts Uses and Details
+ * under its folder rather than beside its name (twoColumnsFrom in view.ts).
  */
-const largestScale = 4;
+const twoColumnsPercent = 200;
 
-/**
- * Ink size's bounds and step, as settings.ts gives them, in percent: the
- * cards switch to two columns at its largest.
- */
+/** Ink size's bounds and step, as settings.ts gives them, in percent. */
 async function sizeRange(): Promise<{
   min: number;
   max: number;
@@ -149,18 +144,14 @@ async function useTheme(theme: "moonstone" | "obsidian"): Promise<void> {
 }
 
 /**
- * Shows symbols at `scale` in `text`-pixel text, as the Ink size and Font
- * size settings do, on the window's root and body.
+ * Sets Ink size through Inkline's settings to `scale` (as a factor, such as
+ * 4 for 400%), and sets note text size to `text` pixels on the body.
  */
 async function useSizes(scale: number, text: number): Promise<void> {
-  await browser.execute(
-    (size, px) => {
-      document.documentElement.setCssProps({ "--inkline-scale": String(size) });
-      document.body.style.setProperty("--font-text-size", `${String(px)}px`);
-    },
-    scale,
-    text,
-  );
+  await setSymbolScale(Math.round(scale * 100));
+  await browser.execute((px) => {
+    document.body.style.setProperty("--font-text-size", `${String(px)}px`);
+  }, text);
 }
 
 /** Opens the library, and waits for every card's picture to load. */
@@ -560,7 +551,7 @@ describe("The library's cards", function () {
     ["moonstone", "light"],
     ["obsidian", "dark"],
   ] as const) {
-    it(`shows each symbol as a card from Ink size 50% to ${String(largestScale * 100)}%, in the ${name} theme`, async function () {
+    it(`shows each symbol as a card across Ink size's range, in the ${name} theme`, async function () {
       await useTheme(theme);
       await showLibrary(symbols.length);
       // A card stands out from the sidebar: a box with a border, in another
@@ -582,20 +573,20 @@ describe("The library's cards", function () {
       expect(look.border).toBeGreaterThan(0);
       expect(look.borderStyle).toBe("solid");
       const range = await sizeRange();
-      const switchAt = range.max / 100;
+      const switchAt = twoColumnsPercent / 100;
       for (const scale of [
         range.min / 100,
         1,
         1.5,
-        (range.max - range.step) / 100,
+        (twoColumnsPercent - range.step) / 100,
         switchAt,
         3,
-        largestScale,
+        range.max / 100,
       ]) {
         await useSizes(scale, defaultText);
         const height = 1.5 * defaultText * scale;
         const shown = await measureAt(height);
-        // Two columns from the setting's largest on, and every card alike.
+        // Two columns from 200% on, and every card alike.
         expect(shown.twoColumns).toBe(scale >= switchAt);
         expect(shown.cards).toHaveLength(symbols.length);
         for (const each of shown.cards) {
@@ -612,7 +603,7 @@ describe("The library's cards", function () {
           dot.insert.right - dot.insert.left + 10,
         );
         await saveScreenshot(`library-cards-${name}-${String(scale * 100)}`);
-        if (theme === "obsidian" && [1, 2].includes(scale)) {
+        if (theme === "obsidian" && [1, 2, 4].includes(scale)) {
           await pictureOfLibrary(`library-cards-${String(scale * 100)}`);
         }
       }
@@ -622,8 +613,9 @@ describe("The library's cards", function () {
   it("keeps the cards inside a narrow sidebar in larger text, at the largest size", async function () {
     await showLibrary(symbols.length);
     await setSidebar(narrowestSidebar);
-    const switchAt = (await sizeRange()).max / 100;
-    for (const scale of [1, switchAt, largestScale]) {
+    const range = await sizeRange();
+    const switchAt = twoColumnsPercent / 100;
+    for (const scale of [1, switchAt, range.max / 100]) {
       await useSizes(scale, largerText);
       const height = 1.5 * largerText * scale;
       const shown = await measureAt(height);
@@ -705,23 +697,28 @@ describe("The library's cards", function () {
     await saveScreenshot("library-cards-stored-broken");
   });
 
-  it("switches every card to two columns as the Ink size setting reaches its largest", async function () {
+  it("switches every card to two columns at Ink size 200% and keeps them through its largest", async function () {
     await showLibrary(symbols.length);
     const { min, max, step } = await sizeRange();
-    // The slider's own keys: End for its largest, and a step back from there,
-    // and Home for its smallest and on to 100%.
-    const toDefault = (100 - min) / step;
+    // The slider's own keys: End for its largest, Home then steps to 200%, a
+    // step below 200%, and back to 100%.
+    const stepsTo = (percent: number) =>
+      Array<string>((percent - min) / step).fill("ArrowRight");
     for (const [keys, percent] of [
       [["End"], max],
-      [["End", "ArrowLeft"], max - step],
-      [["Home", ...Array<string>(toDefault).fill("ArrowRight")], 100],
+      [["Home", ...stepsTo(twoColumnsPercent)], twoColumnsPercent],
+      [
+        ["Home", ...stepsTo(twoColumnsPercent - step)],
+        twoColumnsPercent - step,
+      ],
+      [["Home", ...stepsTo(100)], 100],
     ] as const) {
       await setSymbolSize(keys, percent);
       const height = 1.5 * defaultText * (percent / 100);
       const shown = await measureAt(height);
-      expect(shown.twoColumns).toBe(percent >= max);
+      expect(shown.twoColumns).toBe(percent >= twoColumnsPercent);
       for (const each of shown.cards) {
-        expectCard(each, height, percent >= max);
+        expectCard(each, height, percent >= twoColumnsPercent);
       }
     }
   });

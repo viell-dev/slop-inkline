@@ -4,7 +4,7 @@ Open **Settings → Inkline** to change these choices:
 
 | Setting        | Default                     | What it changes                                                                            |
 | -------------- | --------------------------- | ------------------------------------------------------------------------------------------ |
-| Ink size       | 100%                        | Height relative to the usual line height, from 50% to 200%, in steps of 5%.                |
+| Ink size       | 100%                        | Height relative to the usual line height, from 50% to 400%, in steps of 5%.                |
 | Text color     | On                          | Symbols take the surrounding text color. Turn this off to show their stored gray pixels.   |
 | Insert trigger | `;;`                        | These characters and a few letters of a name, reading, or translation list inks to insert. |
 | Ink folder     | Empty                       | The folder in the vault for new inks. Empty puts them where new attachments go.            |

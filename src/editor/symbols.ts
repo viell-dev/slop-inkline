@@ -18,7 +18,7 @@ import {
   type FuzzyMatch,
 } from "obsidian";
 import { drawingOf, fingerprintOf, isInkPath } from "../format/ink-file.ts";
-import { toBase64 } from "../format/record.ts";
+import { imageHeight, toBase64 } from "../format/record.ts";
 import { readFileText, type SymbolText } from "../format/text.ts";
 import {
   decodePng,
@@ -1296,14 +1296,17 @@ async function fileStateAt(app: App, path: string): Promise<FileState> {
 
 /**
  * The most pixels a picture in the list of drafts has down: three times its
- * height in a row at the largest Symbol size in 16-pixel text, 1.5 × 16 pixels
+ * height in a row at the largest Ink size in 16-pixel text, 1.5 × 16 pixels
  * times that size, as styles.css sizes every list's pictures, for screens of up
- * to three device pixels to each. Across, it has at most four times that, so
- * that each one stays a few kilobytes, however large the drawing or its base
- * layer: a drawing wider than four times its height shows a little softer
- * there at the largest sizes.
+ * to three device pixels to each, capped at a symbol's own height (192 pixels).
+ * Across, it has at most four times that, so that each one stays a few
+ * kilobytes, however large the drawing or its base layer: a drawing wider than
+ * four times its height shows a little softer there at the largest sizes.
  */
-const previewHeight = (3 * 1.5 * 16 * symbolScaleRange.max) / 100;
+const previewHeight = Math.min(
+  imageHeight,
+  (3 * 1.5 * 16 * symbolScaleRange.max) / 100,
+);
 const previewSize = { width: 4 * previewHeight, height: previewHeight };
 
 /**
