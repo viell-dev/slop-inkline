@@ -18,7 +18,11 @@ import {
 import { finerGrid, fontGrid, type Grid } from "../../../src/editor/guides.ts";
 import { sweptStroke } from "../../../src/editor/sweep.ts";
 import type { BaseLayer, Stroke } from "../../../src/format/record.ts";
-import { emptyDocument, type InkDocument } from "../../../src/ink/document.ts";
+import {
+  emptyDocument,
+  toUnits,
+  type InkDocument,
+} from "../../../src/ink/document.ts";
 import { smoothShape } from "../../../src/ink/outline.ts";
 
 /**
@@ -854,6 +858,25 @@ describe("DrawingSession's moveDrawing", () => {
     expect(session.document).toBe(again);
   });
 
+  it("steps a pixel, or a grid cell's width while snapping, finer in Zoom", () => {
+    const session = withStroke();
+    expect(session.moveStep).toBe(16);
+    session.snap = true;
+    const { spacing } = session.grid;
+    expect(spacing).not.toBe(1);
+    expect(session.moveStep).toBe(toUnits(spacing));
+    // As far down as Move's drag goes for one cell.
+    expect(session.moveStep).toBe(dragOffset(0, spacing, spacing).dyUnits);
+    session.moveDrawing(session.moveStep);
+    expect(session.document.strokes[0]?.points[1]).toBe(
+      20 * 16 + toUnits(spacing),
+    );
+    session.grid = finerGrid(plainGrid);
+    expect(session.moveStep).toBe(toUnits(plainGrid.spacing / 2));
+    session.snap = false;
+    expect(session.moveStep).toBe(16);
+  });
+
   it("keeps the grid where it was", () => {
     const session = withStroke();
     session.snap = true;
@@ -882,39 +905,19 @@ describe("dragOffset", () => {
 
   it("moves by the nearest whole number of cells with one", () => {
     // Cells of 12.5 pixels: two across is 25 pixels, and one down 200 units.
-    expect(dragOffset(30, 10, { cell: 12.5 })).toEqual({
+    expect(dragOffset(30, 10, 12.5)).toEqual({
       dxPixels: 25,
       dyUnits: 200,
     });
-    expect(dragOffset(-6, -6.5, { cell: 12.5 })).toEqual({
+    expect(dragOffset(-6, -6.5, 12.5)).toEqual({
       dxPixels: 0,
       dyUnits: -200,
     });
     // Three cells of 10.3 pixels across are the nearest whole pixel, 31; down,
     // three times what Up and Down move for a cell, 165 units.
-    expect(dragOffset(31, 31, { cell: 10.3 })).toEqual({
+    expect(dragOffset(31, 31, 10.3)).toEqual({
       dxPixels: 31,
       dyUnits: 495,
-    });
-  });
-
-  it("keeps to the way the pointer went farther on one axis, across for a tie", () => {
-    expect(dragOffset(10.4, -3.6, { oneAxis: true })).toEqual({
-      dxPixels: 10,
-      dyUnits: 0,
-    });
-    expect(dragOffset(-3.6, 10.4, { oneAxis: true })).toEqual({
-      dxPixels: 0,
-      dyUnits: 160,
-    });
-    expect(dragOffset(-5, 5, { oneAxis: true })).toEqual({
-      dxPixels: -5,
-      dyUnits: 0,
-    });
-    // By cells too: the other way stays put, even past half a cell.
-    expect(dragOffset(30, 10, { cell: 12.5, oneAxis: true })).toEqual({
-      dxPixels: 25,
-      dyUnits: 0,
     });
   });
 });
@@ -994,22 +997,25 @@ describe("DrawingSession's drag", () => {
     ]);
   });
 
-  it("keeps to one direction while Shift is down, at the pointer or with it still", () => {
+  it("goes both ways whatever Shift does, with Snap off or on", () => {
     const session = withStroke();
+    session.holdShift(true);
     session.startDrag({ x: 0, y: 0 });
-    session.dragTo({ x: 7, y: 3 }, true);
-    expect(firstPoint(session)).toEqual([17 * 16, 20 * 16]);
-    session.dragTo({ x: 2, y: -9 }, true);
-    expect(firstPoint(session)).toEqual([10 * 16, 11 * 16]);
-    // Shift let go with the pointer still: both ways, as the pointer went.
-    expect(session.holdShift(false)).toBe(true);
-    expect(firstPoint(session)).toEqual([12 * 16, 11 * 16]);
-    expect(session.holdShift(false)).toBe(false);
-    expect(session.holdShift(true)).toBe(true);
+    session.dragTo({ x: 7, y: 3 });
+    expect(firstPoint(session)).toEqual([17 * 16, 23 * 16]);
+    // Let go and pressed again with the pointer still: nothing moves.
+    const shown = session.document;
+    session.holdShift(false);
+    session.holdShift(true);
+    expect(session.document).toBe(shown);
+    const { spacing } = session.grid;
+    session.snap = true;
+    session.dragTo({ x: spacing * 2.2, y: spacing * 0.8 });
     session.endDrag();
-    expect(firstPoint(session)).toEqual([10 * 16, 11 * 16]);
-    // Shift with the pointer still changes nothing else.
-    expect(session.holdShift(false)).toBe(false);
+    expect(firstPoint(session)).toEqual([
+      (10 + Math.round(spacing * 2)) * 16,
+      20 * 16 + toUnits(spacing),
+    ]);
   });
 
   it("goes by the finer grid's cells in Zoom", () => {
@@ -2002,7 +2008,7 @@ describe("DrawingSession's cuts", () => {
       };
       const next = drag();
       const shown = next.activeStrokes;
-      expect(next.holdShift(true), shape).toBe(false);
+      next.holdShift(true);
       next.end();
       const released = drag();
       released.end(last);
@@ -2144,9 +2150,10 @@ describe("DrawingSession's cuts", () => {
     const snapOff = (session: DrawingSession): void => {
       session.snap = false;
     };
-    expect(tap(true, (session) => session.holdShift(true))).toEqual(
-      circle(32, 32),
-    );
+    const shiftDown = (session: DrawingSession): void => {
+      session.holdShift(true);
+    };
+    expect(tap(true, shiftDown)).toEqual(circle(32, 32));
     expect(tap(true, snapOff)).toEqual(circle(32, 32));
     expect(tap(false, snapOn)).toEqual(circle(39, 39));
     // The final check of #381: a report at the press's own place, as a
@@ -2342,7 +2349,7 @@ describe("DrawingSession's cuts", () => {
       const shown = shownAfter(
         () => drawn(last, false),
         (session) => {
-          expect(session.holdShift(true)).toBe(false);
+          session.holdShift(true);
         },
         last,
       );
@@ -2356,7 +2363,7 @@ describe("DrawingSession's cuts", () => {
       const shown = shownAfter(
         () => drawn(last, true),
         (session) => {
-          expect(session.holdShift(false)).toBe(false);
+          session.holdShift(false);
         },
         last,
       );

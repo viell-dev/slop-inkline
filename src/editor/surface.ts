@@ -197,10 +197,10 @@ export class EditorSurface {
   };
   /**
    * Shift pressed or let go, as any key's event says, with the pointer
-   * still: the drawing being dragged keeps to one direction or not.
+   * still: a move the pointer does not report takes it.
    */
   readonly #shiftKey = (event: KeyboardEvent): void => {
-    if (this.#options.session.holdShift(event.shiftKey)) this.render();
+    this.#options.session.holdShift(event.shiftKey);
   };
 
   /** Adds the drawing area and the line of text below it to `parent`. */
@@ -374,7 +374,7 @@ export class EditorSurface {
         // where it showed; a release takes it to where the pointer is.
         if (event.type === "pointercancel") session.cancelDrag();
         else if (event.type !== "lostpointercapture") {
-          session.dragTo(point(event), event.shiftKey);
+          session.dragTo(point(event));
         }
         session.endDrag();
         canvas.removeClass("is-dragging");
@@ -443,7 +443,7 @@ export class EditorSurface {
           // Held until the release, even with no drawing to move, so that
           // the press does nothing else.
           this.#draggingDrawing = true;
-          session.startDrag(point(event), event.shiftKey);
+          session.startDrag(point(event));
           canvas.addClass("is-dragging");
           return;
         }
@@ -476,7 +476,7 @@ export class EditorSurface {
         return;
       }
       if (this.#draggingDrawing) {
-        if (session.dragTo(point(event), event.shiftKey)) this.render();
+        if (session.dragTo(point(event))) this.render();
         return;
       }
       const events =
