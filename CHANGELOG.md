@@ -30,6 +30,12 @@ even one a public release; earlier pre-releases carry a suffix such as
   its ink is in the drawing area, only moving it up or down changes the saved
   ink: a drawing dragged only across saves as it was. The grid's columns go
   across with it.
+- The [user guide](https://viell-dev.github.io/slop-inkline/) keeps a version
+  for 1.0 as well, under `/1.0/`: the guide to 1.0.2, the last 1.0 release
+  ([#621](https://github.com/viell-dev/slop-inkline/issues/621)). The version
+  menu leads to it from every version. The pre-releases from 1.1.0 to 1.1.4 have
+  no version of their own, as no pre-release has: 1.2's guide describes what
+  they led to.
 
 ### Changed
 
