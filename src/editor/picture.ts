@@ -1,7 +1,7 @@
 // The picture to trace over, pasted, dropped, or chosen, and Make ink, which
 // turns it into the drawing's base layer at a threshold. It decodes pictures,
 // reads their pixels, and makes ink with the browser's canvas, but holds no
-// element: the modal shows the picture, routes the pointer, the wheel, pastes,
+// element: the editor shows the picture, routes the pointer, the wheel, pastes,
 // and drops to it, and makes the ink part of the drawing.
 
 import { baseFromInk, previewInk, readPixels } from "../ink/canvas.ts";

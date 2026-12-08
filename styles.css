@@ -559,59 +559,6 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 }
 
 /*
- * A symbol in a list of them: its picture in a column of its own, then its
- * name, so that names line up whatever each symbol's width. The image's box is
- * the column, and the picture starts at its left. A symbol wider than the box
- * shrinks to fit, whole and in proportion, rather than being cut or pushing
- * its name along. The mask of a symbol in the text colour and the image of one
- * in its stored colour both fit the box rather than fill it.
- *
- * Every list, the insert trigger's, Insert existing symbol's, Copy from's, and
- * the list of drafts, shows a symbol as tall as a note's text does: a line of
- * it, 1.5 times Font size, which Obsidian keeps in --font-text-size, times
- * Symbol size (#573), as the library's cards do below. The column is one and a
- * half times as wide as that, so that a symbol up to that wide shows at its
- * size in notes.
- */
-.inkline-suggestion {
-  display: flex;
-  align-items: center;
-  gap: var(--size-4-3);
-}
-
-.inkline-suggestion img.inkline-suggestion-picture {
-  flex: none;
-  width: calc(2.25 * var(--font-text-size, 16px) * var(--inkline-scale, 1));
-  height: calc(1.5 * var(--font-text-size, 16px) * var(--inkline-scale, 1));
-  object-fit: contain;
-  mask-size: contain;
-  mask-position: 0 50%;
-}
-
-.inkline-stored-color .inkline-suggestion img.inkline-suggestion-picture {
-  object-position: 0 50%;
-}
-
-/*
- * In a right-to-left interface, where Obsidian sets `mod-rtl` and mirrors its
- * layout, a row's column is at the right of the name, and the picture starts
- * at the column's right (#256). The library's cards centre theirs. The mask
- * and the image are placed by position, which has no value for the start
- * side. A symbol in a note needs no such rule: one shrunk to its space fills
- * its box's width.
- */
-.mod-rtl .inkline-suggestion img.inkline-suggestion-picture {
-  mask-position: 100% 50%;
-}
-
-.inkline-stored-color
-  .mod-rtl
-  .inkline-suggestion
-  img.inkline-suggestion-picture {
-  object-position: 100% 50%;
-}
-
-/*
  * Inkline's own words are English, which a right-to-left interface would lay
  * out from the right, moving the full stop or ellipsis at the end of a
  * sentence to its start (#256). In Inkline's screens, each text runs in the
@@ -639,15 +586,164 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   text-align: right;
 }
 
-/* A name with no spaces breaks too, rather than widen the list. */
-.inkline-suggestion-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
+/*
+ * The lists that insert a symbol, the insert trigger's and Insert existing
+ * symbol's, Copy from, and the list of drafts (#583). Each row is a symbol's
+ * picture in a column of its own, then its text, after a faint line in the
+ * theme's border colour: its name, its folder, and the value it was found by,
+ * on one line each.
+ *
+ * The picture is as tall as the symbol in a note's text: a line of it, 1.5
+ * times Font size, which Obsidian keeps in --font-text-size, times Symbol size
+ * (#573). It is as wide as the symbol at that height, and centred across the
+ * column, which is at least as wide as it is tall and as wide as its widest
+ * picture, so that no symbol shrinks to fit it. Only a symbol too wide for the
+ * row, beside the least the text keeps, 10rem or half the row, shrinks evenly
+ * to fit, whole, as one wider than its space does in a note (#241).
+ *
+ * Each row lays itself out in those two columns, its picture's as wide as its
+ * own symbol. A row with no picture, as a draft's can be, keeps its text in
+ * the second.
+ */
+.inkline-suggestion,
+:is(.prompt-results, .suggestion):has(> .inkline-suggestion) {
+  --inkline-list-symbol: calc(
+    1.5 * var(--font-text-size, 16px) * var(--inkline-scale, 1)
+  );
+  display: grid;
+  grid-template-columns:
+    minmax(var(--inkline-list-symbol), auto)
+    minmax(min(10rem, 50%), 1fr);
+  column-gap: var(--size-4-3);
 }
 
-.inkline-suggestion-folder {
+.inkline-suggestion {
+  align-items: center;
+}
+
+/*
+ * The rows of a list line up: the element that holds them, Obsidian's, lays
+ * them out in the two columns, and each row takes them as a subgrid. The first
+ * column is then as wide as the widest picture listed, and every row's line
+ * falls on the same pixel, with no script measuring the pictures. It moves as
+ * a wider symbol comes into the list or leaves it.
+ *
+ * That element and its classes are not part of Obsidian's API. Should they
+ * change, the rule no longer matches, and each row lays itself out alone, as
+ * above. :has() keeps it to the elements that hold Inkline's rows, so that no
+ * other list changes; it is the structure Obsidian builds, as with the
+ * symbols' embeds above, and a few dozen rows at most restyle with it.
+ */
+:is(.prompt-results, .suggestion):has(> .inkline-suggestion) {
+  align-content: start;
+}
+
+:is(.prompt-results, .suggestion):has(> .inkline-suggestion) > * {
+  grid-column: 1 / -1;
+}
+
+:is(.prompt-results, .suggestion):has(> .inkline-suggestion)
+  > .inkline-suggestion {
+  grid-template-columns: subgrid;
+}
+
+/*
+ * The picture, as tall as the line and as wide as the symbol, but no wider
+ * than its column. The mask of a symbol in the text colour and the image of
+ * one in its stored colour fit its box, centred, which matters only for one
+ * that shrank.
+ */
+.inkline-suggestion img.inkline-suggestion-picture {
+  grid-column: 1;
+  justify-self: center;
+  width: auto;
+  max-width: 100%;
+  height: var(--inkline-list-symbol);
+  object-fit: contain;
+  mask-size: contain;
+  mask-position: 50% 50%;
+}
+
+.inkline-stored-color .inkline-suggestion img.inkline-suggestion-picture {
+  object-position: 50% 50%;
+}
+
+/*
+ * The text, in the second column whether or not there is a picture, after the
+ * line, which runs down the row's height. Its lines are centred down it, as
+ * the picture is.
+ */
+.inkline-suggestion-text {
+  display: flex;
+  grid-column: 2;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  min-width: 0;
+  padding-inline-start: var(--size-4-3);
+  border-inline-start: var(--border-width, 1px) solid
+    var(--background-modifier-border);
+}
+
+.inkline-suggestion-folder,
+.inkline-suggestion-place,
+.inkline-suggestion-detail {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
+}
+
+/*
+ * The name, the folder, and where a new symbol's draft was started each take
+ * one line, cut off at the end with an ellipsis. Each runs in the direction of
+ * what it holds, so that a name in a right-to-left script is cut off at its
+ * end too, and stays at the side the interface starts from.
+ */
+.inkline-suggestion-name,
+.inkline-suggestion-place,
+.inkline-suggestion-folder::before {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: plaintext;
+}
+
+.mod-rtl .inkline-suggestion-name,
+.mod-rtl .inkline-suggestion-place,
+.mod-rtl .inkline-suggestion-folder::before {
+  text-align: right;
+}
+
+/*
+ * A folder line, in the lists and the library's cards, shows the path
+ * folder-line.ts fits to it, which screen readers skip, as its alternative
+ * text is empty. They read the whole path instead, which takes no height, so
+ * that it never shows, and still asks the list for its whole width: a list
+ * sized to its text, as the insert trigger's is, then grows for a long folder
+ * as for a long name, rather than for what fitted it before. The vault's top
+ * folder is fainter, and in italics, so that it does not read as a folder of
+ * that name.
+ */
+.inkline-folder-line::before {
+  display: block;
+  content: attr(data-inkline-shown) / "";
+}
+
+.inkline-folder-line .inkline-folder-full {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.inkline-folder-line.inkline-folder-top {
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+/* The list of drafts' sentence wraps, and a path in it breaks if it must. */
+.inkline-suggestion-detail {
+  overflow-wrap: anywhere;
 }
 
 /*
@@ -799,42 +895,35 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 }
 
 /*
- * One line each. The name is cut off with an ellipsis; view.ts shortens the
- * folder's path to fit first, and the ellipsis is only a fallback there. The
- * symbol's button has the whole of both in its tooltip. A name runs in the
- * direction of its own script, as its element says, so that a name cut off
- * loses its end, and starts at the left, where an English interface's text
- * does; a right-to-left interface's rule below puts it at the right.
+ * One line each. The name is cut off with an ellipsis; folder-line.ts
+ * shortens the folder's path to fit first, and the ellipsis is only a
+ * fallback there. The symbol's button has the whole of both in its tooltip. A
+ * name runs in the direction of its own script, as its element says, so that a
+ * name cut off loses its end, and starts at the left, where an English
+ * interface's text does; in a right-to-left interface, the rule for Inkline's
+ * screens above puts it at the right, and the folder's rule below.
  */
 .inkline-library-name,
-.inkline-library-folder-name {
+.inkline-library-folder-name::before {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: left;
 }
 
+/* A folder's path runs in the direction of what it holds, as a name does. */
+.inkline-library-folder-name::before {
+  unicode-bidi: plaintext;
+}
+
+.mod-rtl .inkline-library-folder-name::before {
+  text-align: right;
+}
+
+/* The top folder's own style is the lists' folder line's, above. */
 .inkline-library-folder-name {
-  position: relative;
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
-}
-
-/* Where view.ts measures a folder's text, as the line would lay it out. */
-.inkline-library-measure {
-  position: absolute;
-  inset-inline-start: 0;
-  visibility: hidden;
-  white-space: pre;
-}
-
-/*
- * The vault's top folder, which is not a folder's name: in italics and a
- * fainter colour than a path.
- */
-.inkline-library-folder-name.inkline-library-top-folder {
-  color: var(--text-faint);
-  font-style: italic;
 }
 
 /* Uses on top of Details, as wide as each other. */
@@ -1018,13 +1107,13 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 
 /*
  * The picture's row above the drawing area, and the lines below it, keep
- * their height while the pointer is pressed on it, as modal.ts sets it, so
+ * their height while the pointer is pressed on it, as surface.ts sets it, so
  * that a message that grows or empties there does not move the drawing under
  * the pointer in the editor, which Obsidian keeps in the middle of the window
  * (#427). After the rules above, which it overrides.
  */
 .inkline-editor .inkline-held {
-  /* The height modal.ts takes is the border box's, whatever a theme pads. */
+  /* The height surface.ts takes is the border box's, whatever a theme pads. */
   box-sizing: border-box;
   height: var(--inkline-held-height);
   min-height: 0;

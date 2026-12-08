@@ -57,6 +57,13 @@ export const defaultSettings: Settings = {
   textColor: true,
 };
 
+/**
+ * What Symbol size may be, as a percentage of the usual line height: the
+ * slider's range and step, the values read back from stored data, and the
+ * largest size the lists of symbols are made for.
+ */
+export const symbolScaleRange = { min: 50, max: 200, step: 5 } as const;
+
 /** The most characters a trigger may have. */
 const maxTrigger = 8;
 
@@ -159,9 +166,9 @@ export function withSetting(
     case "symbolScale":
       return typeof value === "number" &&
         Number.isInteger(value) &&
-        value >= 50 &&
-        value <= 200 &&
-        value % 5 === 0
+        value >= symbolScaleRange.min &&
+        value <= symbolScaleRange.max &&
+        value % symbolScaleRange.step === 0
         ? { ...settings, symbolScale: value }
         : undefined;
     case "guides":

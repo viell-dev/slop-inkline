@@ -1,9 +1,9 @@
 // The library's cards (#582), in real Obsidian: a card for each symbol, its
 // symbol's button sized as the symbol is in a note and at least square, its
 // name and folder on one line each, and Uses over Details beside them, or
-// under them from Symbol size 200% on, across the range of sizes proposed in
-// #574, in the stored colour, and beside a picture that will not load; the
-// filters pinned while the cards scroll under them; a folder's path
+// under them from Symbol size's largest on, across the range of sizes
+// proposed in #574, in the stored colour, and beside a picture that will not
+// load; the filters pinned while the cards scroll under them; a folder's path
 // shortened to fit, and the top folder in a style of its own; a name in a
 // right-to-left script; a card that stays where it is as Uses and Details open
 // and close; and what a card does: inserting, filtering, opening a note,
@@ -21,10 +21,25 @@ import { framesDrawn } from "../support/waits.ts";
 
 /**
  * The largest Symbol size the cards are checked at, as a scale: the most that
- * #574 proposes. The setting itself stops at 200% until the owner decides
- * there, so the tests set the scale as the setting does, on the window's root.
+ * #574 proposes. The setting itself stops at its `symbolScaleRange` until the
+ * owner decides there, so the tests set the scale as the setting does, on the
+ * window's root.
  */
 const largestScale = 4;
+
+/**
+ * Symbol size's bounds and step, as settings.ts gives them, in percent: the
+ * cards switch to two columns at its largest.
+ */
+async function sizeRange(): Promise<{
+  min: number;
+  max: number;
+  step: number;
+}> {
+  return browser.execute(() => ({
+    ...window.inklineTest.settings.symbolScaleRange,
+  }));
+}
 
 /** Obsidian's default note text, in pixels, and a larger one. */
 const defaultText = 16;
@@ -79,7 +94,9 @@ interface Card {
   readonly ratio: number;
   readonly name: Edges;
   readonly folder: Edges;
+  /** What the folder line shows, and the whole path screen readers read. */
   readonly folderText: string;
+  readonly folderFull: string;
   readonly uses: Edges;
   readonly edit: Edges;
   /** Whether a line of text is cut off or wraps. */
@@ -182,6 +199,19 @@ async function measure(): Promise<Shown> {
     const cut = (element: Element) =>
       element.scrollWidth > element.clientWidth ||
       element.scrollHeight > element.clientHeight;
+    // A folder line shows its text as generated content: whether that is cut
+    // off is how wide the text lays out in the line's font, against the line.
+    const folderCut = (line: Element, text: string) => {
+      const probe = document.createElement("span");
+      probe.style.position = "absolute";
+      probe.style.visibility = "hidden";
+      probe.style.whiteSpace = "nowrap";
+      probe.textContent = text;
+      line.append(probe);
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
+      return width > line.getBoundingClientRect().width + 0.5;
+    };
     return {
       pinned: edges(part(document, ".inkline-library-pinned")),
       list: edges(list),
@@ -214,11 +244,16 @@ async function measure(): Promise<Shown> {
             ratio: picture.naturalWidth / picture.naturalHeight,
             name: edges(name),
             folder: edges(folder),
-            folderText: folder.textContent,
+            folderText: folder.getAttribute("data-inkline-shown") ?? "",
+            folderFull:
+              folder.querySelector(".inkline-folder-full")?.textContent ?? "",
             uses: edges(part(card, ".inkline-library-uses")),
             edit: edges(part(card, ".inkline-library-edit")),
             nameCut: cut(name),
-            folderCut: cut(folder),
+            folderCut: folderCut(
+              folder,
+              folder.getAttribute("data-inkline-shown") ?? "",
+            ),
             nameLine: Number.parseFloat(getComputedStyle(name).lineHeight),
             folderLine: Number.parseFloat(getComputedStyle(folder).lineHeight),
           };
@@ -334,8 +369,8 @@ function stageOf(text: string): number {
 }
 
 /**
- * Whether the folder line of `path`'s card would be cut off, or wrap, if it
- * said `text`. It is put back at once, in the same task, before any frame.
+ * Whether the folder line of `path`'s card would cut `text` off, measured in
+ * the line's own font, apart from the code that fits it.
  */
 async function wouldOverflow(path: string, text: string): Promise<boolean> {
   return browser.execute(
@@ -346,11 +381,15 @@ async function wouldOverflow(path: string, text: string): Promise<boolean> {
         .find((card) => card.getAttribute("data-inkline-path") === wanted)
         ?.querySelector(".inkline-library-folder-name");
       if (line === null || line === undefined) throw new Error("no line");
-      const was = line.textContent;
-      line.textContent = said;
-      const over = line.scrollWidth > line.clientWidth;
-      line.textContent = was;
-      return over;
+      const probe = document.createElement("span");
+      probe.style.position = "absolute";
+      probe.style.visibility = "hidden";
+      probe.style.whiteSpace = "nowrap";
+      probe.textContent = said;
+      line.append(probe);
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
+      return width > line.getBoundingClientRect().width - 0.5;
     },
     path,
     text,
@@ -515,12 +554,22 @@ describe("The library's cards", function () {
       expect(look.card).not.toBe(look.sidebar);
       expect(look.border).toBeGreaterThan(0);
       expect(look.borderStyle).toBe("solid");
-      for (const scale of [0.5, 1, 1.5, 1.95, 2, 3, largestScale]) {
+      const range = await sizeRange();
+      const switchAt = range.max / 100;
+      for (const scale of [
+        range.min / 100,
+        1,
+        1.5,
+        (range.max - range.step) / 100,
+        switchAt,
+        3,
+        largestScale,
+      ]) {
         await useSizes(scale, defaultText);
         const height = 1.5 * defaultText * scale;
         const shown = await measureAt(height);
-        // Two columns from 200% on, and every card alike.
-        expect(shown.twoColumns).toBe(scale >= 2);
+        // Two columns from the setting's largest on, and every card alike.
+        expect(shown.twoColumns).toBe(scale >= switchAt);
         expect(shown.cards).toHaveLength(symbols.length);
         for (const each of shown.cards) {
           expectCard(each, height, shown.twoColumns);
@@ -546,11 +595,12 @@ describe("The library's cards", function () {
   it("keeps the cards inside a narrow sidebar in larger text, at the largest size", async function () {
     await showLibrary(symbols.length);
     await setSidebar(narrowestSidebar);
-    for (const scale of [1, 2, largestScale]) {
+    const switchAt = (await sizeRange()).max / 100;
+    for (const scale of [1, switchAt, largestScale]) {
       await useSizes(scale, largerText);
       const height = 1.5 * largerText * scale;
       const shown = await measureAt(height);
-      expect(shown.twoColumns).toBe(scale >= 2);
+      expect(shown.twoColumns).toBe(scale >= switchAt);
       for (const each of shown.cards) {
         expectCard(each, height, shown.twoColumns);
       }
@@ -628,21 +678,23 @@ describe("The library's cards", function () {
     await saveScreenshot("library-cards-stored-broken");
   });
 
-  it("switches every card to two columns as the Symbol size setting reaches 200%", async function () {
+  it("switches every card to two columns as the Symbol size setting reaches its largest", async function () {
     await showLibrary(symbols.length);
-    // The slider's own keys: End for its 200%, and a step back from there to
-    // 195%, and Home for 50% and ten steps on to 100%.
+    const { min, max, step } = await sizeRange();
+    // The slider's own keys: End for its largest, and a step back from there,
+    // and Home for its smallest and on to 100%.
+    const toDefault = (100 - min) / step;
     for (const [keys, percent] of [
-      [["End"], 200],
-      [["End", "ArrowLeft"], 195],
-      [["Home", ...Array<string>(10).fill("ArrowRight")], 100],
+      [["End"], max],
+      [["End", "ArrowLeft"], max - step],
+      [["Home", ...Array<string>(toDefault).fill("ArrowRight")], 100],
     ] as const) {
       await setSymbolSize(keys, percent);
       const height = 1.5 * defaultText * (percent / 100);
       const shown = await measureAt(height);
-      expect(shown.twoColumns).toBe(percent >= 200);
+      expect(shown.twoColumns).toBe(percent >= max);
       for (const each of shown.cards) {
-        expectCard(each, height, percent >= 200);
+        expectCard(each, height, percent >= max);
       }
     }
   });
@@ -826,7 +878,7 @@ describe("The library's cards", function () {
         (line) => {
           const style = getComputedStyle(line);
           return {
-            text: line.textContent,
+            text: line.getAttribute("data-inkline-shown") ?? "",
             italic: style.fontStyle === "italic",
             color: style.color,
           };
@@ -835,6 +887,8 @@ describe("The library's cards", function () {
     );
     const top = styles.find(({ text }) => text === "Top folder");
     const path = styles.find(({ text }) => text.startsWith("Glyphs"));
+    // A screen reader reads the whole path, as the symbol's button says it.
+    expect(cardOf(await measure(), deepPath).folderFull).toBe(deepFolder);
     if (top === undefined || path === undefined) throw new Error("no lines");
     expect(top.italic).toBe(true);
     expect(path.italic).toBe(false);

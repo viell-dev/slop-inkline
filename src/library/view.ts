@@ -31,7 +31,8 @@ import { symbolStem } from "../notes/names.ts";
 import type { SymbolTexts } from "../notes/suggest.ts";
 import type { SymbolFiles } from "../notes/symbol-files.ts";
 import { checkRename, renameChecked, type Renaming } from "../notes/renames.ts";
-import { shortenFolderPath, topFolderLabel } from "../notes/folder-path.ts";
+import { topFolderLabel } from "../notes/folder-path.ts";
+import { showFolderLine } from "../notes/folder-line.ts";
 import {
   isBlank,
   noText,
@@ -59,6 +60,7 @@ import {
   type Work,
 } from "./quick-edit.ts";
 import { markNotice } from "../notices.ts";
+import { symbolScaleRange } from "../settings.ts";
 import { ownWindow } from "../windows.ts";
 
 /** The library's view type, as Obsidian registers and restores it. */
@@ -73,14 +75,16 @@ const rowsAtOnce = 100;
 
 /**
  * The Symbol size, as a scale, from which every card puts Uses and Details
- * under its folder rather than beside its name (#582). At the default fonts,
- * the symbol's button is then about as tall as the name, the folder, and a
- * row of those buttons stacked, so that the third line makes no card taller
- * than its symbol needs. It is a setting's value rather than a measure of the
- * fonts, so that every card switches at one step of the setting whatever the
- * theme's fonts are, and every larger size keeps the switch.
+ * under its folder rather than beside its name (#582): the setting's largest.
+ * At the default fonts, the symbol's button is then about as tall as the name,
+ * the folder, and a row of those buttons stacked, so that the third line makes
+ * no card taller than its symbol needs. It is a setting's value rather than a
+ * measure of the fonts, so that every card switches at one step of the
+ * setting whatever the theme's fonts are. A larger maximum (#574) would need
+ * this to stay near 200%, where the fonts put it, for every larger size to
+ * keep two columns.
  */
-const twoColumnsFrom = 2;
+const twoColumnsFrom = symbolScaleRange.max / 100;
 
 /**
  * Whether a modal is open where `element` is, or where Obsidian opens one now.
@@ -230,12 +234,12 @@ export class SymbolLibraryView extends ItemView {
   #folders: readonly string[] = [];
   #list: HTMLElement | undefined;
   /**
-   * Follows the cards' sizes, which the sidebar's width and Symbol size set,
-   * to fit their folder lines and their layout to them, from the window the
-   * list is in, as another window's reports only as that one draws (#498).
+   * Follows the sizes of the cards' symbols, which Symbol size sets, to lay
+   * the cards out for it, from the window the list is in, as another window's
+   * reports only as that one draws (#498).
    */
   #resize: ResizeObserver | undefined;
-  /** Whether a fit of the cards waits for the next frame. */
+  /** Whether laying out the cards waits for the next frame. */
   #fitting = false;
   /** Says that a filter may be missing symbols the index has not read yet. */
   #status: HTMLElement | undefined;
@@ -384,10 +388,6 @@ export class SymbolLibraryView extends ItemView {
     this.registerEvent(metadataCache.on("resolved", () => this.#refresh()));
     this.#render();
     return Promise.resolve();
-  }
-
-  override onResize(): void {
-    this.#fitSoon();
   }
 
   override onClose(): Promise<void> {
@@ -610,25 +610,22 @@ export class SymbolLibraryView extends ItemView {
 
   /**
    * Observes the cards `list` shows now, and no others: each symbol's button,
-   * which Symbol size sizes, and each folder line, whose room the sidebar's
-   * width and the button leave. A card's first line can keep its size as its
+   * which Symbol size sizes. A card's first line can keep its size as its
    * symbol grows, beside buttons taller than it.
    */
   #observeCards(list: HTMLElement): void {
     const observer = this.#resize;
     if (observer === undefined) return;
     observer.disconnect();
-    for (const part of list.querySelectorAll(
-      ".inkline-library-insert, .inkline-library-folder-name",
-    )) {
+    for (const part of list.querySelectorAll(".inkline-library-insert")) {
       observer.observe(part);
     }
   }
 
   /**
-   * Fits the cards again in the next frame, once for every change before it,
-   * as observing their sizes reports in the frame they are laid out in, and a
-   * change of layout made there would be reported only in the next.
+   * Lays the cards out again in the next frame, once for every change before
+   * it, as observing their sizes reports in the frame they are laid out in,
+   * and a change of layout made there would be reported only in the next.
    */
   #fitSoon(): void {
     const list = this.#list;
@@ -640,43 +637,12 @@ export class SymbolLibraryView extends ItemView {
     });
   }
 
-  /**
-   * Lays the cards out for the Symbol size, every one alike, and shortens each
-   * folder line to fit on one line of its card, as folder-path.ts says: the
-   * folders between the first and the last go first, and the deepest is cut
-   * off last. Every width is read before any line changes. Text is measured
-   * as the line lays it out, in a hidden span of its own, with its font,
-   * kerning, and the fonts it falls back on for other scripts, which a canvas
-   * can measure apart from it.
-   */
+  /** Lays the cards out for the Symbol size, every one alike. */
   #fitCards(list: HTMLElement): void {
     list.toggleClass(
       "inkline-library-two-columns",
       symbolScale(list) >= twoColumnsFrom,
     );
-    const lines = Array.from(
-      list.querySelectorAll<HTMLElement>(".inkline-library-folder-name"),
-    ).map((line) => ({ line, width: line.getBoundingClientRect().width }));
-    /** What each folder shows at a width, for folders that cards share. */
-    const fitted = new Map<string, string>();
-    for (const { line, width } of lines) {
-      const folder = line.getAttribute("data-inkline-folder") ?? "";
-      const top = line.hasClass("inkline-library-top-folder");
-      const key = `${String(top)} ${String(width)} ${folder}`;
-      let text = fitted.get(key);
-      if (text === undefined) {
-        const probe = line.createSpan({ cls: "inkline-library-measure" });
-        text = shortenFolderPath(folder, width, (shown) => {
-          probe.setText(shown);
-          return probe.getBoundingClientRect().width;
-        }).text;
-        probe.remove();
-        fitted.set(key, text);
-      }
-      if (line.firstChild?.textContent !== text || line.childNodes.length > 1) {
-        line.setText(text);
-      }
-    }
   }
 
   /**
@@ -830,8 +796,8 @@ export class SymbolLibraryView extends ItemView {
    * Names a card's symbol: beside its button, with its folder, and in the
    * tooltips of that button and of Details, which say the whole of a name or
    * folder that the card shortens. The name runs in the direction of its own
-   * script, so that one cut off loses its end, and the folder line is fitted
-   * to the card by {@link #fitCards}.
+   * script, so that one cut off loses its end, and folder-line.ts fits the
+   * folder line to the card.
    */
   #title(row: HTMLElement, name: string, folder: string): void {
     const insert = row.querySelector<HTMLElement>(
@@ -846,16 +812,7 @@ export class SymbolLibraryView extends ItemView {
       text: name,
       attr: { dir: "auto" },
     });
-    // The top folder in a style of its own, so that it does not read as a
-    // folder of that name.
-    text.createDiv({
-      cls:
-        folder === ""
-          ? ["inkline-library-folder-name", "inkline-library-top-folder"]
-          : "inkline-library-folder-name",
-      text: folderLabel(folder),
-      attr: { "data-inkline-folder": folder },
-    });
+    showFolderLine(text, folder, "inkline-library-folder-name");
     setTooltip(insert, folder === "" ? name : `${folder}/${name}`);
     if (edit !== null) {
       setTooltip(
@@ -863,7 +820,6 @@ export class SymbolLibraryView extends ItemView {
         `Details: edit the name, readings, and translations of ${name}`,
       );
     }
-    this.#fitSoon();
   }
 
   /**

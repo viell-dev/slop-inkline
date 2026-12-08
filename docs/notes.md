@@ -174,16 +174,30 @@ not find `ば` or `ぱ`, nor `и` find `й`, nor `क` find `कि`, and the vo
 of Arabic and Hebrew have to be typed to find a value that has them. Korean goes
 by its spelling, so `가` finds `각`, which starts with it.
 
-These lists, [Copy from](./drawing.md#start-from-a-copy), and the library give
-each picture a column of its own, so that names line up whatever each symbol's
-width. A symbol wider than the column shows whole, at a smaller size. In a
-right-to-left interface, which Obsidian mirrors, the column is at the right of
-the name, and each picture starts at the column's right.
+Each list of symbols, the list of drafts too, shows a symbol as tall as a note
+does: a line of the note's text, 1.5 times Obsidian's **Font size**, times
+**Symbol size**, so 24 pixels at the defaults.
 
-Each list, the list of drafts too, shows a symbol as tall as a note does: a line
-of the note's text, 1.5 times Obsidian's **Font size**, times **Symbol size**,
-so 24 pixels at the defaults. The column is one and a half times as wide as the
-symbol is tall, so a symbol up to that wide shows at its size in notes.
+These lists, [Copy from](./drawing.md#start-from-a-copy), and the
+[list of drafts](./recovery.md#recover-drafts) show each symbol in a column of
+its own, centred across it, then a faint line, then its text. The column is at
+least as wide as a line is tall, and as wide as the widest symbol in the list,
+so the line falls in the same place on every row, and moves when a wider symbol
+comes into the list or leaves it. A symbol shows at its size in notes, however
+wide; only one too wide to leave room for a few words of text beside it shrinks
+to fit. In a right-to-left interface, which Obsidian mirrors, the column is at
+the right of the text.
+
+The name, the folder, and the value a row was found by take one line each, cut
+off with an ellipsis where they do not fit. A name in a right-to-left script is
+cut off at its end, its left. A folder that does not fit shortens in steps:
+first the folders between the first and the last go, as in `Scripts/…/Motion`,
+then the first too, as in `…/Motion`, and only then is the last cut off, as in
+`…/Mot…`. A symbol in the vault's top folder shows _Top folder_, in italics and
+a fainter colour, so that it does not read as a folder of that name.
+
+The library shows each symbol on a card of its own, at the same size, as
+[Find where a symbol is used](#find-where-a-symbol-is-used) describes.
 
 ## Edit a symbol
 

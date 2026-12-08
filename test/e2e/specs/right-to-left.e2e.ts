@@ -1,8 +1,7 @@
 // Inkline's screens in a right-to-left interface, with Obsidian's interface in
 // Hebrew, and the same checks in English, whose layout must stay as it was.
-// A symbol is painted through a CSS mask, so where its ink shows in a list is
-// read from a screenshot of its picture; where text falls is read from the
-// boxes of its characters.
+// Where a list puts a picture and text is read from their boxes, and from the
+// boxes of the text's characters.
 
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
@@ -60,16 +59,20 @@ const lists: readonly List[] = [
   },
 ];
 
-/** Where a list's row puts the picture of `narrow`, and its ink in it. */
+/** Where a list's row puts the picture of `narrow`. */
 interface Placed {
   /** The picture's box and the name's, in the window's pixels. */
   pictureLeft: number;
   pictureRight: number;
   nameLeft: number;
   nameRight: number;
-  /** Where the ink shows across the picture, from 0 at its left to 1. */
-  inkLeft: number;
-  inkRight: number;
+  /**
+   * The space the picture's column gives it across, and the widths of the
+   * line before the text, on its left and its right.
+   */
+  column: { start: number; end: number };
+  lineLeft: number;
+  lineRight: number;
 }
 
 /**
@@ -116,63 +119,49 @@ async function waitForRows(selector: string): Promise<void> {
   );
 }
 
-/** Where the row of `narrow` in `rows` puts its picture and its ink. */
+/** Where the row of `narrow` in `rows` puts its picture. */
 async function placed(rows: string): Promise<Placed> {
-  let picture: WebdriverIO.Element | undefined;
-  for (const row of await browser.$$(rows).getElements()) {
-    const label = row.$(".inkline-suggestion-name");
-    if ((await label.getText()) === narrow) {
-      picture = await row.$("img").getElement();
-    }
-  }
-  if (picture === undefined) throw new Error(`no ${narrow} in ${rows}`);
-  await picture.scrollIntoView({ block: "nearest" });
-  const boxes = await browser.execute(
+  return browser.execute(
     (selector, name) => {
       for (const row of Array.from(document.querySelectorAll(selector))) {
         const label = row.querySelector(".inkline-suggestion-name");
         const image = row.querySelector("img");
-        if (label?.textContent !== name || image === null) continue;
+        const text = row.querySelector(".inkline-suggestion-text");
+        if (label?.textContent !== name || image === null || text === null) {
+          continue;
+        }
+        image.scrollIntoView({ block: "nearest" });
         const shown = image.getBoundingClientRect();
         const named = label.getBoundingClientRect();
+        const style = getComputedStyle(row);
+        const gap = Number.parseFloat(style.columnGap);
+        const outer = row.getBoundingClientRect();
+        const inner = text.getBoundingClientRect();
+        const lines = getComputedStyle(text);
         return {
           pictureLeft: shown.left,
           pictureRight: shown.right,
           nameLeft: named.left,
           nameRight: named.right,
+          column:
+            style.direction === "rtl"
+              ? {
+                  start: inner.right + gap,
+                  end: outer.right - Number.parseFloat(style.paddingRight),
+                }
+              : {
+                  start: outer.left + Number.parseFloat(style.paddingLeft),
+                  end: inner.left - gap,
+                },
+          lineLeft: Number.parseFloat(lines.borderLeftWidth),
+          lineRight: Number.parseFloat(lines.borderRightWidth),
         };
       }
-      throw new Error(`no ${name}`);
+      throw new Error(`no ${name} in ${selector}`);
     },
     rows,
     narrow,
   );
-  const shot = await browser.takeElementScreenshot(picture.elementId);
-  const ink = await browser.execute(async (png) => {
-    const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes]));
-    const { data, width, height } =
-      window.inklineTest.canvas.readPixels(bitmap);
-    bitmap.close();
-    // Each corner shows the row: the symbol's side bearings keep ink off
-    // both, and it is narrower than the column.
-    const background = [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0];
-    let left = width;
-    let right = 0;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const at = (y * width + x) * 4;
-        const inked = background.some(
-          (level, channel) => Math.abs((data[at + channel] ?? 0) - level) > 40,
-        );
-        if (!inked) continue;
-        left = Math.min(left, x);
-        right = Math.max(right, x + 1);
-      }
-    }
-    return { left: left / width, right: right / width };
-  }, shot);
-  return { ...boxes, inkLeft: ink.left, inkRight: ink.right };
 }
 
 /**
@@ -403,7 +392,7 @@ for (const language of ["en", "he"] as const) {
     });
 
     for (const list of lists) {
-      it(`starts a picture at its column's start in ${list.name}, in the text colour and its stored colour`, async function () {
+      it(`centres a picture in its column, before a line, in ${list.name}, in the text colour and its stored colour`, async function () {
         await list.open();
         await waitForRows(list.rows);
         // The stored colour is a class on the window's root, which only the
@@ -413,7 +402,7 @@ for (const language of ["en", "he"] as const) {
             await browser.execute(() => {
               document.documentElement.addClass("inkline-stored-color");
             });
-            // Drawn so, for the screenshot of the picture.
+            // Drawn so, for the screenshot.
             await framesDrawn();
           }
           const row = await placed(list.rows);
@@ -421,15 +410,17 @@ for (const language of ["en", "he"] as const) {
             `${language}-${list.name.replace(/\W+/g, "-")}-${stored ? "stored" : "text"}`,
           );
           // The column is before the name, which is the right in a mirrored
-          // row, and the picture starts at the column's start: its ink lies
-          // in the start's half of the column.
-          if (rtl) {
-            expect(row.pictureLeft).toBeGreaterThan(row.nameRight);
-            expect(row.inkLeft).toBeGreaterThan(0.5);
-          } else {
-            expect(row.pictureRight).toBeLessThan(row.nameLeft);
-            expect(row.inkRight).toBeLessThan(0.5);
-          }
+          // row.
+          if (rtl) expect(row.pictureLeft).toBeGreaterThan(row.nameRight);
+          else expect(row.pictureRight).toBeLessThan(row.nameLeft);
+          // The picture is centred across the column, and the line is at the
+          // text's start: its right in a mirrored row.
+          const middle = (row.pictureLeft + row.pictureRight) / 2;
+          expect(
+            Math.abs(middle - (row.column.start + row.column.end) / 2),
+          ).toBeLessThan(1);
+          expect(rtl ? row.lineRight : row.lineLeft).toBeGreaterThan(0);
+          expect(rtl ? row.lineLeft : row.lineRight).toBe(0);
         }
       });
     }
