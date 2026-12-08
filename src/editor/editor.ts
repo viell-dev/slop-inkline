@@ -16,7 +16,6 @@ import {
   type Scope,
   type TAbstractFile,
 } from "obsidian";
-import type { Tool } from "../format/record.ts";
 import type { SymbolText } from "../format/text.ts";
 import {
   drawableBase,
@@ -33,6 +32,7 @@ import {
   TextFields,
   textFields,
 } from "../notes/text-fields.ts";
+import { defaultBrushWidth } from "./brushes.ts";
 import {
   buttonStates,
   type ButtonLabels,
@@ -61,11 +61,16 @@ import {
 import { isPicturePath, openLinkPath } from "./reference.ts";
 import { EditorSurface, type SurfaceHost, type ViewWaits } from "./surface.ts";
 import {
-  brushOf,
   drawingOf,
+  isBrushTool,
   isShapeTool,
+  sameWidths,
+  sharedWidths,
   startingShapes,
   withToggles,
+  withWidth,
+  type BrushTool,
+  type BrushWidths,
   type EditorTool,
   type ShapeSettings,
 } from "./tools.ts";
@@ -92,12 +97,12 @@ export interface EditorTools {
    */
   readonly shapes?: ShapeSettings;
   /**
-   * The brush width that both the pen and the eraser start with, in drawing
-   * pixels, on the scale that brushes.ts holds.
+   * The brush width that every tool starts with, in drawing pixels, on the
+   * scale that brushes.ts holds.
    */
   readonly width: number;
-  /** Both tools' widths when continuing with Next. */
-  readonly widths?: Readonly<Record<Tool, number>>;
+  /** Each tool's width when continuing with Next. */
+  readonly widths?: BrushWidths;
   /** Whether the grid shows. */
   readonly grid: boolean;
   /**
@@ -165,6 +170,12 @@ export interface EditorOptions extends KeepingOptions {
    * out; {@link defaultGridCells} when undefined.
    */
   readonly gridCells?: () => number;
+  /**
+   * Whether the tools share one brush width, asked as a tool is chosen or a
+   * width set, so that a change in the settings applies at once, as
+   * {@link sharedWidths} says; shared when undefined.
+   */
+  readonly sharedBrushSize?: () => boolean;
   /** What the buttons show, as the editor opens; icons only if undefined. */
   readonly buttonLabels?: ButtonLabels;
   /**
@@ -297,6 +308,13 @@ export class InkEditor extends Component {
   #tool: EditorTool = "draw";
   /** Each shape's own toggles, which the session draws with while chosen. */
   #shapes: ShapeSettings = startingShapes;
+  /** Each tool's brush width, as {@link sharedWidths} keeps them. */
+  #widths: BrushWidths = sameWidths(defaultBrushWidth);
+  /**
+   * The tool with a brush chosen last, whose width the session draws with:
+   * the tool chosen, unless that is Move or Trace.
+   */
+  #brushTool: BrushTool = "draw";
 
   constructor(app: App, frame: EditorFrame, options: EditorOptions) {
     super();
@@ -308,10 +326,8 @@ export class InkEditor extends Component {
       const { width, grid, guides } = options.tools;
       this.#tool = options.tools.tool ?? "draw";
       this.#shapes = options.tools.shapes ?? startingShapes;
-      Object.assign(
-        this.#session.widths,
-        options.tools.widths ?? { pen: width, eraser: width },
-      );
+      this.#widths = options.tools.widths ?? sameWidths(width);
+      if (isBrushTool(this.#tool)) this.#brushTool = this.#tool;
       this.#gridShown = grid;
       this.#snapOn = options.tools.snap === true;
       this.#session.snap = grid && this.#snapOn;
@@ -1302,16 +1318,36 @@ export class InkEditor extends Component {
   }
 
   /**
-   * Gives the session what the tool chosen draws with, if it draws: the pen
-   * or the eraser, the shape, and its fill. Move and Trace leave it as it
-   * was, as nothing draws while they are chosen.
+   * Gives the session what the tool chosen draws with, if it draws: its brush
+   * width, the pen or the eraser, the shape, and its fill. Move and Trace
+   * leave it as it was, as nothing draws while they are chosen.
    */
   #drawWithTool(): void {
+    if (isBrushTool(this.#tool)) this.#brushWith(this.#tool);
     const drawing = drawingOf(this.#tool, this.#shapes);
     if (drawing === undefined) return;
     this.#session.tool = drawing.tool;
     this.#session.shape = drawing.shape;
     this.#session.fill = drawing.fill;
+  }
+
+  /**
+   * Gives the session `tool`'s brush width, once the widths are shared as
+   * the settings say now, from the tool whose width was in use.
+   */
+  #brushWith(tool: BrushTool): void {
+    this.#widths = sharedWidths(
+      this.#widths,
+      this.#brushTool,
+      this.#sharedBrushSize,
+    );
+    this.#brushTool = tool;
+    this.#session.width = this.#widths[tool];
+  }
+
+  /** Whether the tools share one brush width, as the settings say now. */
+  get #sharedBrushSize(): boolean {
+    return this.#options.sharedBrushSize?.() ?? true;
   }
 
   /**
@@ -1336,6 +1372,9 @@ export class InkEditor extends Component {
     if (placed === undefined || this.#tool === placed) return;
     if (this.#tool === "trace") this.#leaveTrace();
     this.#tool = placed;
+    // The shape being placed keeps the size it had; the session takes the
+    // tool's for a change made to it now.
+    this.#brushWith(placed);
   }
 
   /**
@@ -1419,19 +1458,20 @@ export class InkEditor extends Component {
   }
 
   /**
-   * Sets the brush width of the tool chosen, in drawing pixels: the pen's or
-   * the eraser's, as {@link brushOf} says. Move and Trace draw nothing, so the
-   * key says so.
+   * Sets the brush width of the tool chosen, in drawing pixels, and of every
+   * tool while they share one, as {@link withWidth} says. Move and Trace draw
+   * nothing, so the key says so.
    */
   #setSize(width: number): void {
-    const brush = brushOf(this.#tool, this.#shapes);
-    if (brush === undefined) {
+    const tool = this.#tool;
+    if (!isBrushTool(tool)) {
       this.#announce(
         "Brush sizes are for Draw, Erase, and the shapes; choose one first",
       );
       return;
     }
-    this.#session.widths[brush] = width;
+    this.#widths = withWidth(this.#widths, tool, width, this.#sharedBrushSize);
+    this.#session.width = width;
     this.#session.rebrush();
     this.#updateButtons();
     this.#render();
@@ -1484,7 +1524,7 @@ export class InkEditor extends Component {
   #updateButtons(): void {
     const tracing = this.#tracing;
     const { strokes, base } = this.#session.document;
-    const brush = brushOf(this.#tool, this.#shapes);
+    const tool = this.#tool;
     const states = buttonStates({
       tool: this.#tool,
       shapes: this.#shapes,
@@ -1499,7 +1539,7 @@ export class InkEditor extends Component {
       canEndFlat: this.#canEndFlat,
       flatEnds: this.#session.flatEnds,
       zoomed: this.#surface?.zoomed === true,
-      width: brush === undefined ? undefined : this.#session.widths[brush],
+      width: isBrushTool(tool) ? this.#widths[tool] : undefined,
       canUndo: this.#session.canUndo,
       canRedo: this.#session.canRedo,
       placing: this.#session.placing,
@@ -1637,7 +1677,7 @@ export class InkEditor extends Component {
         tool: this.#tool,
         shapes: this.#shapes,
         width,
-        widths: { ...this.#session.widths },
+        widths: this.#widths,
         grid: this.#gridShown,
         snap: this.#snapOn,
         flatEnds: this.#session.flatEnds,

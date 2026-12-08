@@ -63,8 +63,10 @@ The button beside the field, or the down arrow key in it, opens the list of
 widths, and the slider beside them steps along them one at a time. The keys 1 to
 4 choose 6, 12, 18, and 24, the widths of the four sizes S, M, L, and XL before
 the numbered scale. While the field has the focus, the editor's keys type in it
-instead. Draw, and each shape that adds ink, share one size, and Erase, and each
-shape that takes ink away, share another.
+instead. Draw, Erase, and the shapes share one size, so a size chosen in one
+tool is the size in all of them. With **Shared brush size** off in the
+[settings](./settings.md), each tool keeps its own size, and a shape keeps its
+one size whether it adds ink or takes it away.
 
 The widths are one pixel apart from 8 to 16, where a stroke is about as thick as
 the letters of regular text, so that a stroke can be a little thinner or thicker
@@ -95,9 +97,9 @@ draw the symbols large, and show them large. For parts broader than 24, draw a
 widens the gaps between its parts too, which can then
 [read as separate symbols](#guides-view-and-width).
 
-A circle shows the brush's diameter, scaled with the drawing area. The two sizes
-stay separate while the editor is open and through **Next**. A separately opened
-editor starts both at the configured default size.
+A circle shows the brush's diameter, scaled with the drawing area. The sizes
+stay as chosen while the editor is open and through **Next**. A separately
+opened editor starts every tool at the **Brush size** of the settings.
 
 Erase takes away exactly what its circle passes over, and what it has taken
 stays taken as you go on, so the edge it leaves along a curve stays where it is,

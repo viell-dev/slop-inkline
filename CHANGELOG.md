@@ -24,6 +24,17 @@ even one a public release; earlier pre-releases carry a suffix such as
   without saving leaves them as typed. With no ink matching, the row is the
   list's only one, so a list now opens where none did; it is offered only for a
   name without a space or characters a file's name cannot hold.
+- **Shared brush size** in the settings, on by default: Draw, Erase, and the
+  shapes use one brush size, so a size chosen in one tool is the size in all of
+  them ([#605](https://github.com/viell-dev/slop-inkline/issues/605)). Before,
+  Draw and the shapes that add ink shared one size, and Erase and the shapes
+  that take ink away another. Turned off, each tool keeps a size of its own,
+  starting from the shared one, and a shape keeps its one size whether it draws
+  or erases; turned back on, every tool takes the size of the tool used last.
+  The sizes last until the editor closes, through **Next**, and inks and drafts
+  do not record them. Earlier versions do not have the setting, and drop it when
+  they save their settings, so after going back to one and changing a setting
+  there, it is on again.
 - With **Move** chosen, dragging on the drawing area moves the whole drawing
   with the pointer, both ways, where it used to do nothing
   ([#590](https://github.com/viell-dev/slop-inkline/issues/590)). It moves by

@@ -57,6 +57,9 @@ above it.
   size keeps its width, even if you never changed it: S, M, L, and XL become 6,
   12, 18, and 24, so M stays 12. Only settings that were never saved start
   at 11. See [Draw and erase](./drawing.md#draw-and-erase).
+- **Keep one brush size for every tool.** Draw, Erase, and the shapes now share
+  one size, so changing it in one tool changes it in all. Turn off **Shared
+  brush size** in the [settings](./settings.md) for each tool to keep its own.
 
 ## Find and reuse inks
 

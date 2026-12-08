@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  brushOf,
   drawingOf,
   editorTools,
+  isBrushTool,
   isShapeTool,
+  sameWidths,
+  sharedWidths,
   startingShapes,
   withToggles,
+  withWidth,
+  type BrushWidths,
 } from "../../../src/editor/tools.ts";
 
 describe("editorTools", () => {
@@ -69,18 +73,65 @@ describe("drawingOf", () => {
   });
 });
 
-describe("brushOf", () => {
-  it("shares the pen's size among what draws, and the eraser's among what erases", () => {
-    const erasing = withToggles(startingShapes, "path", { erase: true });
-    expect(editorTools.map((tool) => [tool, brushOf(tool, erasing)])).toEqual([
-      ["move", undefined],
-      ["draw", "pen"],
-      ["erase", "eraser"],
-      ["ellipse", "pen"],
-      ["polygon", "pen"],
-      ["path", "eraser"],
-      ["trace", undefined],
+describe("isBrushTool", () => {
+  it("gives a brush to every tool but Move and Trace", () => {
+    expect(editorTools.filter(isBrushTool)).toEqual([
+      "draw",
+      "erase",
+      "ellipse",
+      "polygon",
+      "path",
     ]);
+  });
+});
+
+describe("brush widths", () => {
+  /** Widths that each tool chose for itself, with the size not shared. */
+  const own: BrushWidths = {
+    draw: 6,
+    erase: 24,
+    ellipse: 12,
+    polygon: 9,
+    path: 16,
+  };
+
+  it("starts every tool at one width", () => {
+    expect(sameWidths(11)).toEqual({
+      draw: 11,
+      erase: 11,
+      ellipse: 11,
+      polygon: 11,
+      path: 11,
+    });
+  });
+
+  it("sets every tool's width while the size is shared", () => {
+    expect(withWidth(sameWidths(11), "erase", 24, true)).toEqual(
+      sameWidths(24),
+    );
+    // Widths that differ, kept while it was off, all take the one set.
+    expect(withWidth(own, "polygon", 13, true)).toEqual(sameWidths(13));
+  });
+
+  it("sets only the tool's own width while it is not", () => {
+    const set = withWidth(sameWidths(11), "erase", 24, false);
+    expect(set).toEqual({ ...sameWidths(11), erase: 24 });
+    // A shape has one width, whether it draws or erases.
+    expect(withWidth(set, "path", 6, false)).toEqual({
+      ...set,
+      path: 6,
+    });
+  });
+
+  it("shares the width of the tool last used when the size is shared", () => {
+    // Turned on, every tool takes the width in use, so it does not change.
+    expect(sharedWidths(own, "erase", true)).toEqual(sameWidths(24));
+    expect(sharedWidths(own, "polygon", true)).toEqual(sameWidths(9));
+    // Off, each keeps its own, and those that shared one start from it.
+    expect(sharedWidths(own, "erase", false)).toBe(own);
+    expect(sharedWidths(sameWidths(14), "draw", false)).toEqual(
+      sameWidths(14),
+    );
   });
 });
 

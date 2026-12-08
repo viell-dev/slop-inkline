@@ -2,16 +2,17 @@
 
 Open **Settings → Inkline** to change these choices:
 
-| Setting        | Default                | What it changes                                                                            |
-| -------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
-| Ink size       | 100%                   | Height relative to the usual line height, from 50% to 400%, in steps of 5%.                |
-| Text color     | On                     | Symbols take the surrounding text color. Turn this off to show their stored gray pixels.   |
-| Insert trigger | `;;`                   | These characters and a few letters of a name, reading, or translation list inks to insert. |
-| Ink folder     | Empty                  | The folder in the vault for new inks. Empty puts them where new attachments go.            |
-| Brush size     | 11 drawing pixels      | The starting width of both brushes, Draw's and Erase's.                                    |
-| Grid size      | 5 cells                | How many of the grid's cells span the font's x-height, from 2 to 10.                       |
-| Editor buttons | Icons only             | What the editor's buttons show: icons and text, icons only, or text only.                  |
-| Guides         | Shown, with every line | Whether an editor starts with the guides shown, and which font lines they show.            |
+| Setting           | Default                | What it changes                                                                            |
+| ----------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| Ink size          | 100%                   | Height relative to the usual line height, from 50% to 400%, in steps of 5%.                |
+| Text color        | On                     | Symbols take the surrounding text color. Turn this off to show their stored gray pixels.   |
+| Insert trigger    | `;;`                   | These characters and a few letters of a name, reading, or translation list inks to insert. |
+| Ink folder        | Empty                  | The folder in the vault for new inks. Empty puts them where new attachments go.            |
+| Brush size        | 11 drawing pixels      | The width every tool's brush starts with in a new editor.                                  |
+| Shared brush size | On                     | Draw, Erase, and the shapes share one brush size. Off, each tool keeps its own.            |
+| Grid size         | 5 cells                | How many of the grid's cells span the font's x-height, from 2 to 10.                       |
+| Editor buttons    | Icons only             | What the editor's buttons show: icons and text, icons only, or text only.                  |
+| Guides            | Shown, with every line | Whether an editor starts with the guides shown, and which font lines they show.            |
 
 Size and colour apply at once to existing symbols in open notes, including
 Reading view, Live Preview, and popout windows. At 100%, symbols are 1.5 times
@@ -37,19 +38,30 @@ The trigger changes at once. It has one to eight characters, no whitespace or
 `[`, `]`, or `|`, and at least one character that is not a letter or digit. An
 invalid trigger is refused, keeping the last valid one.
 
-Brush size sets both brushes when an editor opens: Draw's, which the shapes that
-add ink share, and Erase's, which the shapes that take ink away share. It is a
-width in the drawing's pixels, from the same 13 widths as the editor's Size
-field. Each brush then keeps its own chosen size, including through **Next**.
-Versions before the numbered scale chose one of four sizes, S, M, L, and XL, and
-M was the default. Updating from one that saved its settings starts the brush at
-that size's width, 6, 12, 18, or 24, so M stays 12; those versions save every
-setting when any one changes, so an M that was never chosen stays 12 too.
-Updating from one that never saved them starts at 11. Going back to an earlier
-version finds the size chosen there, as this version leaves it as it was. Under
-**Guides**, **Show in a new editor** applies when an editor opens, and **Next**
-keeps the current visibility; G still shows or hides the guides there. One
-toggle for each font line, ascender, cap height, x-height, baseline and
+Brush size sets every tool's brush when an editor opens: Draw's, Erase's, and
+the shapes'. It is a width in the drawing's pixels, from the same 13 widths as
+the editor's Size field. **Next** keeps the sizes chosen. Versions before the
+numbered scale chose one of four sizes, S, M, L, and XL, and M was the default.
+Updating from one that saved its settings starts the brush at that size's width,
+6, 12, 18, or 24, so M stays 12; those versions save every setting when any one
+changes, so an M that was never chosen stays 12 too. Updating from one that
+never saved them starts at 11. Going back to an earlier version finds the size
+chosen there, as this version leaves it as it was.
+
+**Shared brush size**, on by default, keeps one brush size for Draw, Erase, and
+the shapes: a size chosen in one tool is the size in all of them. Turn it off
+for each tool to keep a size of its own, such as a thin Draw and a wide Erase. A
+shape keeps its one size whether it adds ink or takes it away. Turned off, each
+tool starts from the size they shared; turned back on, every tool takes the size
+of the tool you used last. A change applies to an open editor too. The sizes
+last until the editor closes, including through **Next**, and are not saved in
+inks or drafts. Versions before 1.4 kept one size for drawing and another for
+erasing, and do not have this setting: going back to one and changing a setting
+there drops it, so it is on again after updating.
+
+Under **Guides**, **Show in a new editor** applies when an editor opens, and
+**Next** keeps the current visibility; G still shows or hides the guides there.
+One toggle for each font line, ascender, cap height, x-height, baseline and
 descender, chooses whether the guides include it, and applies the next time the
 drawing area redraws.
 
