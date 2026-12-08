@@ -683,10 +683,15 @@ export class SymbolLibraryView extends ItemView {
    * Lays the cards out for the Symbol size and the list's width, every one
    * alike: in two columns from `twoColumnsFrom`, and below it with Uses and
    * Details in a row of their own where the first line has too little room.
+   * A list with no width, as in a sidebar's tab not shown yet, leaves Uses and
+   * Details where they are until its observer reports one: measured with
+   * none, no card has room, and they would show in a row of their own for a
+   * frame as the tab opens (#631).
    */
   #fitCards(list: HTMLElement): void {
     const twoColumns = symbolScale(list) >= twoColumnsFrom;
     list.toggleClass("inkline-library-two-columns", twoColumns);
+    if (!twoColumns && list.clientWidth === 0) return;
     list.toggleClass(
       "inkline-library-narrow",
       !twoColumns && !firstLineFits(list),
