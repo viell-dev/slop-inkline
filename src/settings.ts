@@ -62,7 +62,7 @@ export const defaultSettings: Settings = {
  * slider's range and step, the values read back from stored data, and the
  * largest size the lists of symbols are made for.
  */
-export const symbolScaleRange = { min: 50, max: 200, step: 5 } as const;
+export const symbolScaleRange = { min: 50, max: 400, step: 5 } as const;
 
 /** The most characters a trigger may have. */
 const maxTrigger = 8;

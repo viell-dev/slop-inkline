@@ -176,12 +176,12 @@ must keep released files readable and looking the same, as
   shows, which Chromium 150 applies and a copy would not. The first two print
   their whole ink in the text's colour, measured in the page, as the copy's does
   (the same file).
-- A symbol 4,000 pixels wide at the largest Symbol size, wider than its space,
-  keeps the proportions it was drawn in, within 5%, its baseline on the text's,
-  and its colour, in Reading view, Live Preview, table cells in both, an
-  embedded note, and a hover preview, in the text colour in light and dark
-  themes, and in its stored colour in the light theme, as nothing Inkline does
-  in the stored colour depends on the theme, measured from screenshots
+- A symbol 4,000 pixels wide at Symbol size 200%, wider than its space, keeps
+  the proportions it was drawn in, within 5%, its baseline on the text's, and
+  its colour, in Reading view, Live Preview, table cells in both, an embedded
+  note, and a hover preview, in the text colour in light and dark themes, and in
+  its stored colour in the light theme, as nothing Inkline does in the stored
+  colour depends on the theme, measured from screenshots
   ([wide.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/wide.e2e.ts)),
   and in a native PDF, in a heading where it is wider than the page, measured in
   the rasterized page (pdf.e2e.ts). So does the same symbol with an explicit
@@ -968,22 +968,21 @@ must keep released files readable and looking the same, as
   it at the end (the same file).
 - In the library, in both themes, each symbol has a card that stays inside the
   sidebar, never scrolling it sideways, at Symbol size 50%, 100%, 150%, 195%,
-  200%, 300%, and 400%, the range
-  [#574](https://github.com/viell-dev/slop-inkline/issues/574) proposes, and in
-  the narrowest sidebar in 20-pixel text. The symbol is as tall as in a note, in
-  the middle of a button at least as wide as it is tall, which a wide symbol
-  widens and only a card too narrow for it shrinks; the name and folder take a
-  line each, and Uses and Details stand one over the other beside them, or from
-  200% side by side under the folder, as the real setting switches them at 200%
-  and back at 195%. So it is in the stored colour, and beside a picture that
-  will not load. The filters stay put while the cards scroll under them, with a
-  shadow once they do. A card stays where it is as Uses and Details open and
-  close, by mouse and keyboard. A deep folder's path shortens in stages to fit
-  as the card narrows, never more than it must, the top folder shows as _Top
-  folder_ in its own style, and a long name, in a right-to-left script as well,
-  is cut off at its end. From a card a symbol inserts, the filter finds it, Uses
-  opens a note, Details edits its readings and translations and renames it, and
-  the card goes with its deleted file
+  200%, 300%, and 400%, and in the narrowest sidebar in 20-pixel text. The
+  symbol is as tall as in a note, in the middle of a button at least as wide as
+  it is tall, which a wide symbol widens and only a card too narrow for it
+  shrinks; the name and folder take a line each, and Uses and Details stand one
+  over the other beside them, or from 200% side by side under the folder, as the
+  real setting switches them at 200%, keeps them through 400%, and switches back
+  at 195%. So it is in the stored colour, and beside a picture that will not
+  load. The filters stay put while the cards scroll under them, with a shadow
+  once they do. A card stays where it is as Uses and Details open and close, by
+  mouse and keyboard. A deep folder's path shortens in stages to fit as the card
+  narrows, never more than it must, the top folder shows as _Top folder_ in its
+  own style, and a long name, in a right-to-left script as well, is cut off at
+  its end. From a card a symbol inserts, the filter finds it, Uses opens a note,
+  Details edits its readings and translations and renames it, and the card goes
+  with its deleted file
   ([library-cards.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-cards.e2e.ts)).
 - Renaming on a library card: links follow, PNG bytes stay identical, names in
   other scripts work, errors keep the entered name for retry, a deleted and
@@ -1062,9 +1061,10 @@ must keep released files readable and looking the same, as
 
 - Validated defaults and saved values, including invalid data
   ([settings.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/settings.test.ts)).
-- The real settings tab, immediate trigger changes, drawing defaults after
-  reload, stored-grey pixels and explicit sizes, new and existing popouts,
-  ordered writes, write failures followed by recovery, and malformed settings
+- The real settings tab, Symbol size up to 400% in a note, the lists, and the
+  library, immediate trigger changes, drawing defaults after reload, stored-grey
+  pixels and explicit sizes, new and existing popouts, ordered writes, write
+  failures followed by recovery, and malformed settings
   ([settings.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/settings.e2e.ts)).
 - New symbols follow Obsidian's place for attachments, in the vault's top
   folder, the note's own folder, and a folder of its own, with no symbol folder

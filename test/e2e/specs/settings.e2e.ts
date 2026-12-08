@@ -1,6 +1,6 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
-import { defaultSettings } from "../../../src/settings.ts";
+import { defaultSettings, symbolScaleRange } from "../../../src/settings.ts";
 import { loadModules } from "../support/browser.ts";
 import { brushSize } from "../support/editing.ts";
 import {
@@ -16,6 +16,7 @@ import {
   waitForStatus,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { framesDrawn } from "../support/waits.ts";
 
 let mainWindow = "";
 
@@ -375,7 +376,10 @@ describe("Inkline settings", function () {
     await settingItem("Symbol size").$("input").click();
     await browser.keys(["End"]);
     await clickSettingToggle("Text colour");
-    await waitForStored({ symbolScale: 200, textColor: false });
+    await waitForStored({
+      symbolScale: symbolScaleRange.max,
+      textColor: false,
+    });
     await closeSettings();
     await browser.executeObsidian(async ({ app }) => {
       const note = await app.vault.create(
@@ -404,7 +408,7 @@ describe("Inkline settings", function () {
       });
     await browser.waitUntil(async () => (await popoutState()).mask === "none");
     expect(await popoutState()).toEqual({
-      scale: "2",
+      scale: String(symbolScaleRange.max / 100),
       stored: true,
       mask: "none",
     });
@@ -548,5 +552,291 @@ describe("Inkline settings", function () {
     expect(await settingItem("Symbol folder").$("input").getValue()).toBe("");
     expect(await settingItem("Symbol size").$("input").getValue()).toBe("100");
     await closeSettings();
+  });
+
+  it("sets Symbol size to 400% and shows a note, the lists, and the library at that size", async function () {
+    await createSymbol("dot.ink.png", [400]);
+    await createSymbol("Glyphs/wide.ink.png", [400, 3000]);
+    await browser.executeObsidian(async ({ app }) => {
+      const { drafts } = window.inklineTest;
+      const store = new drafts.DraftStore(app);
+      const kept = store.put({
+        id: "size-400",
+        target: { kind: "new", note: "Editor.md" },
+        name: "drafted",
+        strokes: [{ tool: "pen", size: 256, points: [400, 800, 800, 2000] }],
+        base: { kind: "none" },
+        savedAt: Date.now(),
+      });
+      if (!kept) throw new Error("draft was not kept");
+      await app.vault.create(
+        "Large.md",
+        "Plain ![[Glyphs/wide.ink.png]] and sized ![[Glyphs/wide.ink.png|24]].\n\nHERE\n",
+      );
+    });
+    const expectedHeight = 1.5 * 16 * (symbolScaleRange.max / 100);
+    const readNoteSymbols = async () => {
+      await browser.waitUntil(
+        async () =>
+          browser.execute(() => {
+            const images = Array.from(
+              document.querySelectorAll<HTMLImageElement>(
+                ".markdown-reading-view img.inkline-symbol",
+              ),
+            );
+            return (
+              images.length === 2 &&
+              images.every((img) => img.complete && img.naturalWidth > 0)
+            );
+          }),
+        { timeoutMsg: "the note's symbols did not load" },
+      );
+      return browser.execute(() =>
+        Array.from(
+          document.querySelectorAll<HTMLImageElement>(
+            ".markdown-reading-view img.inkline-symbol",
+          ),
+        ).map((img) => ({
+          width: img.getBoundingClientRect().width,
+          height: img.getBoundingClientRect().height,
+          sized: img.hasAttribute("width") || img.hasAttribute("height"),
+        })),
+      );
+    };
+    try {
+      // Open the note at the default 100% first to measure the explicit size.
+      await browser.executeObsidian(async ({ app }) => {
+        const note = app.vault.getFileByPath("Large.md");
+        if (note === null) throw new Error("no Large.md");
+        await app.workspace
+          .getLeaf(false)
+          .openFile(note, { state: { mode: "preview" } });
+      });
+      const before = await readNoteSymbols();
+      const autoBefore = before.find((item) => !item.sized);
+      const explicitBefore = before.find((item) => item.sized);
+      expect(autoBefore?.height).toBeCloseTo(1.5 * 16, 0);
+      expect(explicitBefore?.width).toBeCloseTo(24, 0);
+
+      await openSettings();
+      const slider = settingItem("Symbol size").$("input");
+      expect(await slider.getAttribute("min")).toBe(
+        String(symbolScaleRange.min),
+      );
+      expect(await slider.getAttribute("max")).toBe(
+        String(symbolScaleRange.max),
+      );
+      expect(await slider.getAttribute("step")).toBe(
+        String(symbolScaleRange.step),
+      );
+      await slider.click();
+      await browser.keys(["End"]);
+      expect(await slider.getValue()).toBe(String(symbolScaleRange.max));
+      await waitForStored({ symbolScale: symbolScaleRange.max });
+      await saveScreenshot("settings-symbol-size-400");
+      await closeSettings();
+      expect(
+        await browser.execute(() =>
+          document.documentElement.style.getPropertyValue("--inkline-scale"),
+        ),
+      ).toBe(String(symbolScaleRange.max / 100));
+
+      // The open note in Reading view: auto-sized grows to 96 px, explicit kept.
+      await framesDrawn();
+      const inNote = await readNoteSymbols();
+      const auto = inNote.find((item) => !item.sized);
+      const explicit = inNote.find((item) => item.sized);
+      expect(auto?.height).toBeCloseTo(expectedHeight, 0);
+      expect(explicit?.width).toBeCloseTo(explicitBefore?.width ?? 0, 0);
+      expect(explicit?.height).toBeCloseTo(explicitBefore?.height ?? 0, 0);
+      await saveScreenshot("settings-400-note");
+
+      const checkList = async (
+        rowsSelector: string,
+        holderSelector: string,
+        count: number,
+        shot: string,
+      ) => {
+        await browser.waitUntil(
+          async () =>
+            browser.execute(
+              (rows, wanted) => {
+                const found = activeDocument.querySelectorAll(rows);
+                const pictures = Array.from(
+                  activeDocument.querySelectorAll<HTMLImageElement>(
+                    `${rows} img`,
+                  ),
+                );
+                return (
+                  found.length === wanted &&
+                  pictures.length === wanted &&
+                  pictures.every((img) => img.complete && img.naturalWidth > 0)
+                );
+              },
+              rowsSelector,
+              count,
+            ),
+          { timeoutMsg: `no ${String(count)} rows in ${rowsSelector}` },
+        );
+        await framesDrawn();
+        const measured = await browser.execute(
+          (rows, holder) => {
+            const box = activeDocument.querySelector(holder);
+            if (box === null) throw new Error(`no ${holder}`);
+            const items = Array.from(activeDocument.querySelectorAll(rows)).map(
+              (row) => {
+                const img = row.querySelector("img");
+                const text = row.querySelector(".inkline-suggestion-text");
+                if (img === null || text === null) throw new Error("no row");
+                return {
+                  height: img.getBoundingClientRect().height,
+                  naturalHeight: img.naturalHeight,
+                  line: text.getBoundingClientRect().left,
+                };
+              },
+            );
+            return {
+              client: box.clientWidth,
+              scroll: box.scrollWidth,
+              items,
+            };
+          },
+          rowsSelector,
+          holderSelector,
+        );
+        expect(measured.scroll).toBeLessThanOrEqual(measured.client);
+        const lines = measured.items.map((item) => item.line);
+        expect(Math.max(...lines) - Math.min(...lines)).toBeLessThan(1);
+        for (const item of measured.items) {
+          expect(Math.abs(item.height - expectedHeight)).toBeLessThan(0.5);
+        }
+        await saveScreenshot(shot);
+        return measured.items;
+      };
+
+      // The ;; insert trigger list (switch Large.md back from Reading view).
+      await browser.executeObsidian(async ({ app }) => {
+        const note = app.vault.getFileByPath("Large.md");
+        if (note === null) throw new Error("no Large.md");
+        await app.workspace
+          .getLeaf(false)
+          .openFile(note, { state: { mode: "source" } });
+      });
+      await openAtMarker("Large.md", "HERE");
+      await browser.keys([";", ";"]);
+      await checkList(
+        ".suggestion-container .suggestion-item",
+        ".suggestion-container .suggestion",
+        2,
+        "settings-400-trigger-list",
+      );
+      await browser.keys(["Escape"]);
+      await browser.$(".suggestion-container").waitForExist({ reverse: true });
+
+      // Insert existing symbol.
+      await browser.executeObsidianCommand("inkline:insert-existing-symbol");
+      await checkList(
+        ".prompt .suggestion-item",
+        ".prompt-results",
+        2,
+        "settings-400-insert-existing",
+      );
+      await browser.keys(["Escape"]);
+      await browser.$(".prompt").waitForExist({ reverse: true });
+
+      // Copy from in the editor.
+      await browser.executeObsidianCommand("inkline:insert-symbol");
+      await waitForEditor();
+      await browser.keys(["v"]);
+      await checkList(
+        ".prompt .suggestion-item",
+        ".prompt-results",
+        2,
+        "settings-400-copy-from",
+      );
+      await browser.keys(["Escape"]);
+      await browser.$(".prompt").waitForExist({ reverse: true });
+      await browser.keys(["Escape"]);
+      await browser.$(".inkline-editor").waitForExist({ reverse: true });
+
+      // The list of drafts, keeping the drawing's native 192-pixel height.
+      await browser.executeObsidianCommand("inkline:recover-drafts");
+      const draftItems = await checkList(
+        ".prompt .suggestion-item",
+        ".prompt-results",
+        1,
+        "settings-400-drafts",
+      );
+      const nativeHeight = await browser.execute(
+        () => window.inklineTest.record.imageHeight,
+      );
+      expect(draftItems[0]?.naturalHeight).toBe(nativeHeight);
+      await browser.keys(["Escape"]);
+      await browser.$(".prompt").waitForExist({ reverse: true });
+
+      // The library: two-column cards and 96-pixel symbols, no sideways scroll.
+      await browser.executeObsidianCommand("inkline:show-library");
+      await browser.waitUntil(
+        async () =>
+          browser.execute((wanted) => {
+            const list = document.querySelector(".inkline-library-list");
+            const pictures = Array.from(
+              document.querySelectorAll<HTMLImageElement>(
+                ".inkline-library-symbol img",
+              ),
+            );
+            return (
+              list?.classList.contains("inkline-library-two-columns") ===
+                true &&
+              pictures.length === 2 &&
+              pictures.every(
+                (img) =>
+                  img.complete &&
+                  img.naturalWidth > 0 &&
+                  Math.abs(img.getBoundingClientRect().height - wanted) < 0.5,
+              )
+            );
+          }, expectedHeight),
+        { timeoutMsg: "the library did not show two-column 400% cards" },
+      );
+      await framesDrawn();
+      const library = await browser.execute(() => {
+        const list = document.querySelector(".inkline-library-list");
+        if (list === null) throw new Error("no library list");
+        const cards = Array.from(
+          list.querySelectorAll(".inkline-library-symbol"),
+        ).map((card) => {
+          const img = card.querySelector("img");
+          const folder = card.querySelector(".inkline-library-folder-name");
+          const uses = card.querySelector(".inkline-library-uses");
+          if (img === null || folder === null || uses === null) {
+            throw new Error("incomplete card");
+          }
+          return {
+            height: img.getBoundingClientRect().height,
+            folderBottom: folder.getBoundingClientRect().bottom,
+            usesTop: uses.getBoundingClientRect().top,
+          };
+        });
+        return {
+          twoColumns: list.classList.contains("inkline-library-two-columns"),
+          client: list.clientWidth,
+          scroll: list.scrollWidth,
+          cards,
+        };
+      });
+      expect(library.twoColumns).toBe(true);
+      expect(library.scroll).toBeLessThanOrEqual(library.client);
+      expect(library.cards).toHaveLength(2);
+      for (const each of library.cards) {
+        expect(Math.abs(each.height - expectedHeight)).toBeLessThan(0.5);
+        expect(each.usesTop).toBeGreaterThanOrEqual(each.folderBottom - 0.5);
+      }
+      await saveScreenshot("settings-400-library");
+    } finally {
+      await browser.executeObsidian(({ app }) => {
+        app.workspace.detachLeavesOfType("inkline-library");
+      });
+    }
   });
 });

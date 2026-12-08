@@ -4,7 +4,7 @@ Open **Settings → Inkline** to change these choices:
 
 | Setting        | Default                     | What it changes                                                                               |
 | -------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
-| Symbol size    | 100%                        | Height relative to the usual line height, from 50% to 200%, in steps of 5%.                   |
+| Symbol size    | 100%                        | Height relative to the usual line height, from 50% to 400%, in steps of 5%.                   |
 | Text colour    | On                          | Symbols take the colour of the surrounding text. Off, they show their stored grey pixels.     |
 | Insert trigger | `;;`                        | These characters and a few letters of a name, reading, or translation list symbols to insert. |
 | Symbol folder  | Empty                       | The folder in the vault for new symbols. Empty puts them where new attachments go.            |

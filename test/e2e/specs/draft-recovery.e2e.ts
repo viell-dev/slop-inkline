@@ -596,17 +596,18 @@ describe("Draft recovery", function () {
     // tall as a note's line of Obsidian's default 16-pixel text and as wide
     // as the drawing at that height, as every list shows a symbol, and no
     // taller than a row needs at the largest Symbol size on a screen of up to
-    // three device pixels to each, nor more than four times as wide.
-    const largest = await browser.execute(
-      () => window.inklineTest.settings.symbolScaleRange.max,
-    );
-    const tallest = (3 * 1.5 * 16 * largest) / 100;
+    // three device pixels to each (capped at a symbol's own 192-pixel height),
+    // nor more than four times as wide.
+    const { largest, nativeHeight } = await browser.execute(() => ({
+      largest: window.inklineTest.settings.symbolScaleRange.max,
+      nativeHeight: window.inklineTest.record.imageHeight,
+    }));
+    const tallest = Math.min(nativeHeight, (3 * 1.5 * 16 * largest) / 100);
     const picture = rows[0];
     if (picture === undefined) throw new Error("no draft listed");
     expect(picture.picture).toBeGreaterThan(0);
     expect(picture.picture).toBeLessThanOrEqual(4 * tallest);
-    expect(picture.height).toBeGreaterThan(0);
-    expect(picture.height).toBeLessThanOrEqual(tallest);
+    expect(picture.height).toBe(tallest);
     expect(Math.abs(picture.box.height - 24)).toBeLessThan(0.5);
     expect(
       Math.abs(picture.box.width - (24 * picture.picture) / picture.height),

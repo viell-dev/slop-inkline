@@ -7,6 +7,7 @@
 // boxes Obsidian lays out; the screenshots are for review.
 
 import { browser, expect } from "@wdio/globals";
+import { symbolScaleRange } from "../../../src/settings.ts";
 import { loadModules } from "../support/browser.ts";
 import {
   createSymbol,
@@ -16,6 +17,7 @@ import {
 } from "../support/editor.ts";
 import { type Box } from "../support/pointer.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
+import { setSymbolScale } from "../support/settings.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 /** A symbol: its path, and the x of each of its strokes, in file units. */
@@ -48,9 +50,9 @@ const hebrewShort = "אות";
 const longReading =
   "tri tri tra, a reading that goes on long after the list has run out of room";
 
-/** Symbol size at its ends, the default, and #574's proposed maximum. */
-const scales = [0.5, 1, 2] as const;
-const largest = 4;
+/** Symbol size across its range: smallest, default, 200%, and largest. */
+const scales = [symbolScaleRange.min / 100, 1, 2] as const;
+const largest = symbolScaleRange.max / 100;
 
 const themes = ["moonstone", "obsidian"] as const;
 
@@ -127,11 +129,9 @@ async function useTheme(theme: string): Promise<void> {
   }, theme);
 }
 
-/** Sets Symbol size as the renderer does, `scale` times the line's height. */
+/** Sets Symbol size through Inkline's settings to `scale` times the line's height. */
 async function useScale(scale: number): Promise<void> {
-  await browser.execute((size) => {
-    document.documentElement.setCssProps({ "--inkline-scale": String(size) });
-  }, scale);
+  await setSymbolScale(Math.round(scale * 100));
   await framesDrawn();
 }
 
@@ -513,10 +513,9 @@ describe("The rows of the lists that insert a symbol", function () {
     await browser.keys(["Escape"]);
     await useTheme("moonstone");
     await usePromptWidth(undefined);
+    await useScale(1);
     await browser.execute(() => {
-      const root = document.documentElement;
-      root.removeClass("inkline-stored-color");
-      root.setCssProps({ "--inkline-scale": "1" });
+      document.documentElement.removeClass("inkline-stored-color");
     });
   });
 

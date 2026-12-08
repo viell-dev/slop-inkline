@@ -19,7 +19,7 @@ import { emptyDocument } from "../../src/ink/document.ts";
 import { controls, keyText } from "../../src/editor/buttons.ts";
 import { brushSizes, DrawingSession } from "../../src/editor/session.ts";
 import { textLinks } from "../../src/notes/links.ts";
-import { defaultSettings } from "../../src/settings.ts";
+import { defaultSettings, symbolScaleRange } from "../../src/settings.ts";
 import { isInkPath } from "../../src/format/ink-file.ts";
 import { bratVersionProblems } from "../support/updates.ts";
 
@@ -324,6 +324,9 @@ describe("the documentation", () => {
     expect(page("start.md")).toContain(`\`${defaultSettings.trigger}\``);
     expect(source("README.md")).toContain(`\`${defaultSettings.trigger}`);
     expect(settings).toContain(`${String(defaultSettings.symbolScale)}%`);
+    expect(settings).toContain(
+      `from ${String(symbolScaleRange.min)}% to ${String(symbolScaleRange.max)}%, in steps of ${String(symbolScaleRange.step)}%`,
+    );
   });
 
   it("names the guide's own minimum Obsidian version, and the public release's, on desktop only", () => {

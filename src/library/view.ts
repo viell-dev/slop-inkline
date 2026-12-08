@@ -60,7 +60,6 @@ import {
   type Work,
 } from "./quick-edit.ts";
 import { markNotice } from "../notices.ts";
-import { symbolScaleRange } from "../settings.ts";
 import { ownWindow } from "../windows.ts";
 
 /** The library's view type, as Obsidian registers and restores it. */
@@ -75,16 +74,15 @@ const rowsAtOnce = 100;
 
 /**
  * The Symbol size, as a scale, from which every card puts Uses and Details
- * under its folder rather than beside its name (#582): the setting's largest.
- * At the default fonts, the symbol's button is then about as tall as the name,
- * the folder, and a row of those buttons stacked, so that the third line makes
- * no card taller than its symbol needs. It is a setting's value rather than a
- * measure of the fonts, so that every card switches at one step of the
- * setting whatever the theme's fonts are. A larger maximum (#574) would need
- * this to stay near 200%, where the fonts put it, for every larger size to
- * keep two columns.
+ * under its folder rather than beside its name (#582): 200%. At the default
+ * fonts, the symbol's button is then about as tall as the name, the folder,
+ * and a row of those buttons stacked, so that the third line makes no card
+ * taller than its symbol needs. It is a setting's value rather than a measure
+ * of the fonts, so that every card switches at one step of the setting
+ * whatever the theme's fonts are, and every larger size up to 400% (#574)
+ * keeps two columns.
  */
-const twoColumnsFrom = symbolScaleRange.max / 100;
+const twoColumnsFrom = 2;
 
 /**
  * Whether a modal is open where `element` is, or where Obsidian opens one now.
