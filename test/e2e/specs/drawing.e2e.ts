@@ -529,10 +529,10 @@ describe("The editor", function () {
     expect(across?.points.at(-1)).toBe(cy * 16);
     const at = (dx: number, dy: number) => ({ x: cx + dx, y: cy + dy });
     // The brush is 24 wide. Within the right angle, 8 pixels above the
-    // line across, which one stroke turning there left without ink; and
-    // past the sharp inner corner, 15 from both lines. Outside, within the
-    // round end, 10 from the corner; and 16 from it, past the round end,
-    // which a square corner would reach.
+    // line across, where one stroke turning there left a fillet, as
+    // session.test.ts measures; and past the sharp inner corner, 15 from
+    // both lines. Outside, within the round end, 10 from the corner; and 16
+    // from it, past the round end, which a square corner would reach.
     const ink = await savedAlpha([
       at(15, -8),
       at(15, -15),

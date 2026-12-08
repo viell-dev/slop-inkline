@@ -1381,13 +1381,14 @@ export class DrawingSession {
   }
   /**
    * Commits the stroke being drawn, a filled shape's two, or the parts of a
-   * stroke with straight parts, as one undoable step, ending it at `release`, where the pointer was let go, when that is
-   * known. A polygon being placed takes a release as a corner, and commits
-   * only when that closes or ends it; without a release, it commits with the
-   * corners it has, as when saving. A path takes a release as its point, its
-   * move, or its ending or closing, as {@link PathPlacer} says, and so never
-   * commits at a release; without one, it commits with the points it has,
-   * open, or closed if it closed, whether it is being placed or adjusted.
+   * stroke with straight parts, as one undoable step, ending it at `release`,
+   * where the pointer was let go, when that is known. A polygon being placed
+   * takes a release as a corner, and commits only when that closes or ends
+   * it; without a release, it commits with the corners it has, as when
+   * saving. A path takes a release as its point, its move, or its ending or
+   * closing, as {@link PathPlacer} says, and so never commits at a release;
+   * without one, it commits with the points it has, open, or closed if it
+   * closed, whether it is being placed or adjusted.
    *
    * Snap puts what the release places on the grid while it is on, whatever
    * Shift does, so the order in which Shift and the button are let go does
