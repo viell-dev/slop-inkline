@@ -180,7 +180,8 @@ describe("Inkline settings", function () {
     await openSettings();
     // The settings for the whole plugin first, without a heading, then one
     // heading for each part, in the order the guide's settings page gives.
-    const text = await browser.$(".vertical-tab-content").getText();
+    // Each name on a line of its own, the first one included.
+    const text = `\n${await browser.$(".vertical-tab-content").getText()}\n`;
     const order = [
       "Insert trigger",
       "Ink folder",
@@ -197,15 +198,11 @@ describe("Inkline settings", function () {
       "Ascender line",
       "Descender line",
     ];
-    const positions = order.map((name) =>
-      text.indexOf(`
-${name}
-`),
-    );
+    const positions = order.map((name) => text.indexOf(`\n${name}\n`));
     expect(positions).not.toContain(-1);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expect(await settingItem("Ink size").getText()).toContain("100%");
-    expect(await settingItem("Grid size").getText()).toContain("5 cells");
+    expect(await settingItem("Grid size").getText()).toMatch(/\b5\s+cells\b/u);
     expect(
       await settingItem("Brush size").$(dropdown).$("option:checked").getText(),
     ).toBe(`${String(defaultBrushWidth)} drawing pixels`);
@@ -214,6 +211,10 @@ ${name}
     expect(await link.getText()).toBe("how the grid works");
     expect(await link.getAttribute("href")).toBe(gridSizeGuide);
     await saveScreenshot("settings-arrangement");
+    await settingItem("Editor buttons").scrollIntoView();
+    await saveScreenshot("settings-arrangement-editor");
+    await settingItem("Grid size").scrollIntoView();
+    await saveScreenshot("settings-arrangement-grid");
     await closeSettings();
   });
 

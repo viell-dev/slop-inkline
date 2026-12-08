@@ -192,7 +192,9 @@ export class InklineSettingTab extends PluginSettingTab {
               min: gridCellRange.min,
               max: gridCellRange.max,
               step: 1,
-              displayFormat: (value) => `${String(value)} cells`,
+              // A no-break space, as the value's label is narrow enough for
+              // the unit to wrap under the number.
+              displayFormat: (value) => `${String(value)}\u00a0cells`,
             },
           },
           {

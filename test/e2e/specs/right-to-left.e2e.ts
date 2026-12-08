@@ -655,7 +655,7 @@ for (const language of ["en", "he"] as const) {
           ".vertical-tab-content",
           "show their stored gray pixels.",
         );
-        await expectInOrder(".vertical-tab-content", "find inks to insert.");
+        await expectInOrder(".vertical-tab-content", "for something else.");
       } finally {
         await closeSettings(main);
       }
