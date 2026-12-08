@@ -237,6 +237,8 @@ export class InkView {
    */
   #center: number;
   #ratio = 1;
+  /** What {@link resize} last sized the surface by, as `resize` keys it. */
+  #size: string | undefined;
   /** The document and base layer that `#committed` shows. */
   #shown: Drawn | undefined;
   #committed = new OffscreenCanvas(1, 1);
@@ -419,6 +421,20 @@ export class InkView {
     this.#ratio = devicePixelRatio;
     const lineBoxHeight = lineBox.height * this.#scale;
     const rows = Math.max(1, Math.round(lineBoxHeight * devicePixelRatio));
+    // Everything written below follows from these. The resize observer
+    // reports any change to the box the surface is in, its height too, and
+    // each resize clears the bitmaps, so a resize that would write what the
+    // surface already has leaves it alone (#618).
+    const size = [
+      columns,
+      rows,
+      devicePixelRatio,
+      this.#scale,
+      frame.width,
+      frame.height,
+    ].join(" ");
+    if (size === this.#size) return;
+    this.#size = size;
     const { style } = this.canvas;
     const pixels = (value: number): string => `${String(value)}px`;
     // The line box's height, which the content box's is within half a device

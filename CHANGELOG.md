@@ -141,6 +141,11 @@ even one a public release; earlier pre-releases carry a suffix such as
   by up to about a pixel and a half at the far side, and a point snapped to the
   grid can then land on the next grid point
   ([#602](https://github.com/viell-dev/slop-inkline/issues/602)).
+- When the editor changed size, the drawing area showed blank, without its ink
+  or guides, for two frames before it was drawn again, as it was sized again a
+  frame later to the size it already had. It is now sized once, and shows blank
+  for one frame at most
+  ([#618](https://github.com/viell-dev/slop-inkline/issues/618)).
 
 ## 1.3.0 - 2026-12-08
 
