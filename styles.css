@@ -1,7 +1,15 @@
 /* Inkline's styles. Released with main.js and manifest.json. */
 
+/*
+ * The scroll bar the modal shows when the editor is taller than the window
+ * allows keeps a place of its own. Taking its width from the drawing area made
+ * the drawing area shorter, which could put the editor back within the window,
+ * which took the scroll bar away again: in a narrow band of window heights,
+ * the drawing area never settled at the width it was drawn for.
+ */
 .inkline-editor {
   width: min(960px, 92vw);
+  scrollbar-gutter: stable;
 }
 
 /* Obsidian's close control sits over the header's end. */

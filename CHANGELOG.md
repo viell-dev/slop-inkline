@@ -57,6 +57,13 @@ even one a public release; earlier pre-releases carry a suffix such as
     tool chosen, and a switch that is on, show a tint of the accent colour with
     an outline. **Guides** shows a dotted line, **Grid** a grid of dots, and
     **Toggle fill** a paint bucket.
+  - The drawing area is a little narrower, beside the tool column, and the
+    controls take less height, so **Zoom** grows larger in a shorter window: in
+    a window 976 pixels tall about 1.8 times as large, where it was about 1.7.
+  - The editor keeps a place for its scroll bar when it is taller than the
+    window allows. In a narrow band of window heights, the scroll bar coming and
+    going used to change the drawing area's width over and over, so that the
+    drawing did not match it.
 - **Editor buttons** in the settings now starts at **Icons only**, which leaves
   the most room to draw. Inkline stores every setting whenever one is changed,
   so a vault where any setting was ever changed keeps **Icons and text**, the

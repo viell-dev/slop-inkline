@@ -11,6 +11,7 @@ import {
   chooseTool,
   draw,
   openAtMarker,
+  settledSurface,
   startOver,
   surface,
   toggleErase,
@@ -19,6 +20,7 @@ import {
 } from "../support/editor.ts";
 import { warmUpPointer } from "../support/hover.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { framesDrawn } from "../support/waits.ts";
 import {
   pastePicture,
   pictureHint,
@@ -830,6 +832,55 @@ describe("The editor", function () {
     expect(await browser.$(".inkline-editor .inkline-status").getText()).toBe(
       "",
     );
+  });
+
+  // The modal scrolls when the editor is taller than the window allows. Its
+  // scroll bar took the drawing area's width, which made it shorter, which
+  // could take the scroll bar away again: in a band of window heights, the
+  // drawing area flipped between two widths, never drawn for the one it had.
+  it("keeps the drawing area's width when the editor scrolls", async function () {
+    await insert();
+    await settledSurface();
+    const widths = async () =>
+      browser.execute(() => {
+        const editor = activeDocument.querySelector(".inkline-editor");
+        const canvas = activeDocument.querySelector(
+          ".inkline-editor .inkline-surface",
+        );
+        if (
+          editor?.instanceOf(HTMLElement) !== true ||
+          canvas?.instanceOf(HTMLCanvasElement) !== true
+        ) {
+          throw new Error("no editor");
+        }
+        return {
+          width: canvas.clientWidth,
+          // How far the bitmap is from the width it shows at.
+          drawnOff: Math.abs(
+            canvas.width - canvas.clientWidth * devicePixelRatio,
+          ),
+          scrolls: editor.scrollHeight > editor.clientHeight,
+        };
+      });
+    const before = await widths();
+    expect(before.scrolls).toBe(false);
+    // Just shorter than the editor, within the band, as a window can be.
+    await browser.execute(() => {
+      const editor = activeDocument.querySelector(".inkline-editor");
+      if (editor?.instanceOf(HTMLElement) !== true) throw new Error("none");
+      editor.setCssProps({
+        "max-height": `${String(editor.offsetHeight - 3)}px`,
+      });
+    });
+    await framesDrawn();
+    await settledSurface();
+    const scrolled = await widths();
+    expect(scrolled.width).toBe(before.width);
+    expect(scrolled.drawnOff).toBeLessThanOrEqual(1);
+    expect(scrolled.scrolls).toBe(true);
+    // Many frames later, still.
+    for (let frame = 0; frame < 10; frame++) await framesDrawn();
+    expect(await widths()).toEqual(scrolled);
   });
 });
 
