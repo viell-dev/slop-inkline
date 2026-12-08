@@ -124,8 +124,8 @@ grid: the first as you press, and the second, which follows the dots as you
 drag, as you let go. An ellipse with both corners on the grid has the middle of
 its line on the grid's lines at its top, bottom, and sides. Shift still makes a
 circle, as wide as the longer side of the box between those corners, so its
-other corner can miss the dots where the cells aren't square. Cells between
-two lines of the font need not be: their rows divide the space between the lines
+other corner can miss the dots where the cells aren't square. Cells between two
+lines of the font need not be: their rows divide the space between the lines
 evenly, so they can be a little taller or shorter than the columns are wide.
 
 For a half circle, draw the circle, then erase the half you don't want with
