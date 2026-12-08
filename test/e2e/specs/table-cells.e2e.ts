@@ -225,6 +225,32 @@ describe("Symbols in a table cell in Live Preview", function () {
     });
   });
 
+  // Obsidian hands an edit inside the cell being edited to the cell's own
+  // editor on a timer, and drops it if that editor closes first, as it does
+  // when another cell opens (#616). The hold stands for a busy machine, on
+  // which a click back into the note could come first.
+  it("keeps a symbol from the library through a click on another cell straight after", async function () {
+    await createSymbol("gate.ink.png");
+    await intoCell("Table.md");
+    await browser.executeObsidianCommand("inkline:show-library");
+    const gate = browser.$(
+      `//div[contains(@class, "inkline-library-symbol")][.//div[contains(@class, "inkline-library-name")][text()="gate"]]`,
+    );
+    await gate.waitForExist();
+    await holdInklineTimers();
+    await gate.$(".inkline-library-picture").click();
+    await browser
+      .$(
+        '.workspace-leaf-content[data-type="markdown"] .cm-table-widget tbody tr:first-child td:first-child',
+      )
+      .click();
+    await letInklineTimersGo();
+    await waitForLastRow("| same![[gate.ink.png]] | same |");
+    await browser.executeObsidian(({ app }) => {
+      app.workspace.detachLeavesOfType("inkline-library");
+    });
+  });
+
   it("types on after a disk edit took the cell's editor away", async function () {
     await intoCell("Table.md");
     await browser.executeObsidianCommand("inkline:insert-symbol");
