@@ -431,7 +431,7 @@ must keep released files readable and looking the same, as
   ([#528](https://github.com/viell-dev/slop-inkline/issues/528))
   ([polygon.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/polygon.e2e.ts)).
 - A path placed with the mouse and the keys, of corners clicked and smooth
-  points dragged out, on the grid with Shift and off it, is saved as one stroke
+  points dragged out, on the grid with Snap and off it, is saved as one stroke
   without a kind through points along its curve no more than a pixel apart, from
   its first point to its last exactly, and its saved pixels show ink along the
   curve and none on the straight line between its ends, matching a redraw of its
@@ -458,7 +458,7 @@ must keep released files readable and looking the same, as
   makes it ink and saves. Enter again, **Finish path**, another shape, Mod+S,
   and **Next** make it ink, **Next** keeping Path on and a closed path saved
   closed. Afterwards one Undo takes back all of it. The eraser's path takes away
-  the ink along its curve, Flat ends cuts an end Shift put on a row, and the
+  the ink along its curve, Flat ends cuts an end Snap put on a row, and the
   symbol reopened holds the same strokes, with nothing left to place
   ([path.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/path.e2e.ts)).
   **Zoom** pressed while a path's handle is dragged waits for its release, and
@@ -468,7 +468,7 @@ must keep released files readable and looking the same, as
   saved stroke's outline keep to a quarter circle at every brush size, and each
   step of placing, from a press and a drag to a click on a point, what the
   pointer shows after a drag, which point a press takes where points lie on one
-  another, how near a press must be, Shift on the grid, ending and closing, what
+  another, how near a press must be, Snap on the grid, ending and closing, what
   a press, a click, and a drag do once it has, Undo, what makes it ink, a save
   moving the drawing, the ink a draft keeps of it and of a polygon being placed,
   which is what ending it commits, what Undo brings back after Esc and after
@@ -478,6 +478,31 @@ must keep released files readable and looking the same, as
   [session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)),
   and that the draft kept as it waits is restored as that ink
   ([keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts)).
+- **Shift** keeps a drag straight or regular, and **Snap** puts what is placed
+  on the grid, with the grid shown and hidden. Drawn with Snap on, a freehand
+  stroke starts and ends on grid points and keeps its way between; Shift draws a
+  straight line, from grid point to grid point with Snap on and between any
+  points with it off; and the end goes where Snap says whether Shift goes up or
+  down just before the button. A polygon's corners go on the grid as Snap is at
+  each click, its next side follows Snap turned on or off with the pointer
+  still, and Shift changes neither. An ellipse's corners go on the grid with
+  Snap, and Shift makes a circle with Snap on and off. With the grid hidden,
+  Snap's button is unavailable and S says why; hiding the grid pauses Snap, and
+  showing it again brings it back
+  ([snap.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/snap.e2e.ts)).
+  With **Move**, a drag goes by whole grid cells with Snap on, and only across
+  or only up and down with Shift held, with Snap off or on
+  ([move-drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/move-drawing.e2e.ts)),
+  and **Next** keeps Snap
+  ([next-symbol.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/next-symbol.e2e.ts)).
+  Unit tests check where each tool places points with Snap on and off and with
+  Shift; that a straight part, an ellipse or a circle, and a path's next point
+  or a handle being dragged show, as Snap is turned on or off with the pointer
+  still, what letting go there leaves; that a circle on a font's uneven grid is
+  as wide as its box's longer side; a drag kept to one direction; and when
+  Snap's button is on and available
+  ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts),
+  [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts)).
 - A view that adds each stroke to what it has drawn and measured shows what a
   new view does, pixel for pixel on the surface and in the preview, at full size
   and at 16 px, and the image's ends are exactly those of a full measurement,
@@ -511,17 +536,17 @@ must keep released files readable and looking the same, as
   ([sweep.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/sweep.test.ts)).
   Others check that a seeded run of strokes keeps whole units; that an eraser
   stroke drawn freehand is a fill from its first point on, never cut, unless it
-  starts with Flat ends and the grid both on, when it is shown and saved as the
+  starts with Flat ends and Snap both on, when it is shown and saved as the
   pen's stroke through the same drag, as 1.0.1's eraser's was; and that a
   drawing saved by 1.0.0 opens on the grid 1.0.1 guesses for it
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
   The eraser's area shown is the one that letting go, or **Next**, or a lost
   capture saves, whatever the release says of Shift, as of a key the editor
-  missed: in seeded drags whose Shift and grid change between moves, in a test
-  for each of Shift, the grid, a grid laid out anew, and Flat ends changing with
-  the pointer still (the same file), and in Obsidian for Shift pressed and the
-  grid turned on with the pointer still, where the release changes no pixel by
-  more than 2 of 255
+  missed: in seeded drags whose Shift and Snap change between moves, in a test
+  for each of Shift, Snap, a grid laid out anew, and Flat ends changing with the
+  pointer still (the same file), and in Obsidian for Snap turned on and the grid
+  shown with the pointer still, where the release changes no pixel by more than
+  2 of 255
   ([flat-ends.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/flat-ends.e2e.ts)).
 
 ### Drawing is never lost

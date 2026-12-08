@@ -502,7 +502,7 @@ describe("PathPlacer", () => {
     expect(back.release(at(10, 10))).toBe("closed");
   });
 
-  it("reaches a point that Shift put on the grid where Shift snaps to it", () => {
+  it("reaches a point that Snap put on the grid where Snap puts the pointer on it", () => {
     const placer = new PathPlacer(snapped(9, 11, 8, 8), reach);
     placer.release(snapped(9, 11, 8, 8));
     expect(placer.nodes).toEqual([{ x: 8, y: 8, onGrid: true }]);
@@ -518,7 +518,7 @@ describe("PathPlacer", () => {
     expect(placer.release(snapped(15, 14, 8, 8))).toBe("closed");
   });
 
-  it("puts what Shift places on the grid: a point, a handle's end, and a point moved", () => {
+  it("puts what Snap places on the grid: a point, a handle's end, and a point moved", () => {
     const placer = new PathPlacer(snapped(9, 9, 8, 8), reach);
     placer.move(snapped(30, 12, 32, 8));
     placer.release(snapped(30, 12, 32, 8));

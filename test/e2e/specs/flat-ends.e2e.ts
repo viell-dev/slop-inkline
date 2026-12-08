@@ -3,16 +3,15 @@ import { Key } from "webdriverio";
 import { type Stroke, unitsPerPixel } from "../../../src/format/record.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
-import { pressed, save } from "../support/editing.ts";
+import { pressed, save, turnOnGrid } from "../support/editing.ts";
 import {
+  clickEach,
   draw,
   drawHoldingShift,
-  drawShifted,
   editorGrid,
   openAtMarker,
   recordOf,
   settledSurface,
-  shiftClick,
   startOver,
   surface,
   waitForEditor,
@@ -35,8 +34,8 @@ interface Spill {
 }
 
 /**
- * Opens the editor for a new symbol with the XL brush and the grid on, and
- * Flat ends too, unless `flat` is false.
+ * Opens the editor for a new symbol with the XL brush, the grid and Snap on,
+ * and Flat ends too, unless `flat` is false.
  */
 async function openOnGrid(flat = true): Promise<void> {
   await openAtMarker("Editor.md", "HERE");
@@ -44,8 +43,7 @@ async function openOnGrid(flat = true): Promise<void> {
   await waitForEditor();
   await settledSurface();
   await browser.keys("4");
-  await browser.keys(["Shift", "g"]);
-  await browser.waitUntil(async () => (await pressed("grid")) === "true");
+  await turnOnGrid();
   if (!flat) return;
   await browser.keys("t");
   await browser.waitUntil(async () => (await pressed("flat-ends")) === "true");
@@ -155,7 +153,7 @@ function fractions({ x, y }: Place): readonly [number, number] {
 
 /**
  * The grid point nearest a place given as fractions of a new symbol's
- * surface, in document pixels, as Shift puts a point there.
+ * surface, in document pixels, as Snap puts a point there.
  */
 async function gridPoint([fx, fy]: readonly [number, number]): Promise<Place> {
   const { spacing, rows } = await editorGrid();
@@ -181,7 +179,7 @@ interface StillProbe {
 
 /**
  * Starts reading the surface's alpha in every animation frame, keeping the
- * last two, and the one before each Shift or G key pressed and before the
+ * last two, and the one before each S or G key pressed and before the
  * release; {@link stopWatching} ends it.
  */
 async function watchFrames(): Promise<void> {
@@ -213,7 +211,7 @@ async function watchFrames(): Promise<void> {
     // what came before it, so the older of the last two is taken.
     const key = (event: KeyboardEvent): void => {
       const name = event.key.toLowerCase();
-      if (name !== "shift" && name !== "g") return;
+      if (name !== "s" && name !== "g") return;
       const [older] = probe.recent;
       if (older !== undefined && !(name in probe.before)) {
         probe.before[name] = older;
@@ -276,8 +274,8 @@ async function stillChanges(
 
 /**
  * Draws a filled ellipse of the pen's XL ink under where the eraser goes,
- * and chooses the XL eraser, drawing freehand, with the grid on and Flat
- * ends off, so that it erases the area its brush sweeps. Gives grid points
+ * and chooses the XL eraser, drawing freehand, with the grid and Snap on and
+ * Flat ends off, so that it erases the area its brush sweeps. Gives grid points
  * for its drag: down, across, and up to a row above where it started.
  */
 async function eraserOverInk(): Promise<[Place, Place, Place, Place]> {
@@ -342,7 +340,7 @@ async function offsets(): Promise<
  * redraw of the pen strokes alone, and in a redraw with a round-ended eraser
  * along the same line instead; and the pixels whose alpha differs between the
  * saved image and a redraw. The line runs straight down from the row
- * `rows.start` to the row `rows.end`, in document pixels, where Shift put the
+ * `rows.start` to the row `rows.end`, in document pixels, where Snap put the
  * drag's ends, below the area's last point; `marker` is that point's row.
  */
 async function eraserEnd(
@@ -508,10 +506,11 @@ describe("Flat ends on the grid", function () {
       [0.3, 0.75],
       [0.7, 0.75],
     ]);
-    // The same along another row, with its ends placed on the grid by Shift.
-    await drawShifted([
-      { at: [0.3, 0.45], shift: true },
-      { at: [0.7, 0.45], shift: true },
+    // The same along another row, a straight line drawn with Shift.
+    await drawHoldingShift([
+      [0.3, 0.45],
+      [0.5, 0.47],
+      [0.7, 0.45],
     ]);
     await saveScreenshot("flat-ends-baseline", browser.$(".inkline-editor"));
     await save();
@@ -533,15 +532,12 @@ describe("Flat ends on the grid", function () {
 
   it("stops a steep stroke flush with the rows it starts and ends on", async function () {
     await openOnGrid();
-    // Freehand between two ends that Shift places.
-    await drawShifted(
-      [
-        { at: [0.5, 0.25], shift: true },
-        { at: [0.52, 0.5], shift: false },
-        { at: [0.55, 0.75], shift: false },
-      ],
-      true,
-    );
+    // Freehand between two ends that Snap places.
+    await draw([
+      [0.5, 0.25],
+      [0.52, 0.5],
+      [0.55, 0.75],
+    ]);
     await saveScreenshot("flat-ends-steep", browser.$(".inkline-editor"));
     await save();
     const [stroke] = await savedStrokes();
@@ -563,7 +559,7 @@ describe("Flat ends on the grid", function () {
     await drawHoldingShift([fractions(left), [0.5, 0.52], fractions(right)]);
     // A dot, then the XL eraser, which keeps a size of its own, down into
     // the stroke, ending on its row.
-    await shiftClick([0.5, 0.25]);
+    await clickEach([0.5, 0.25]);
     await browser.keys("e");
     await browser.keys("4");
     const from = await gridPoint([0.6, 0.3]);
@@ -664,11 +660,13 @@ describe("Flat ends on the grid", function () {
     for (const value of shown.uncut[1] ?? []) expect(value).toBeGreaterThan(0);
   });
 
-  it("shows the eraser's end as letting go saves it, when Shift is pressed with the pointer still", async function () {
-    // The third review of #381: the pointer stops beside a grid point, and
-    // Shift pressed there puts the end on it. The editor shows that before
+  it("shows the eraser's end as letting go saves it, when Snap is turned on with the pointer still", async function () {
+    // As in the third review of #381: the pointer stops beside a grid point,
+    // and S pressed there puts the end on it. The editor shows that before
     // the release.
     const [a, b, c, d] = await eraserOverInk();
+    await browser.keys("s");
+    await browser.waitUntil(async () => (await pressed("snap")) === "false");
     const off = { x: d.x + 3.3, y: d.y + 2.6 };
     await watchFrames();
     const to = await offsets();
@@ -680,12 +678,13 @@ describe("Flat ends on the grid", function () {
     for (const at of [b, c, off]) pointer.move({ ...to(at), duration: 100 });
     pointer.pause(300);
     for (let tick = 0; tick < 6; tick++) keys.pause(10);
-    keys.down(Key.Shift).pause(400).pause(10).up(Key.Shift);
-    pointer.pause(10).pause(400).up().pause(300);
+    keys.down("s").up("s").pause(400);
+    pointer.pause(10).pause(10).pause(400).up().pause(300);
     await browser.actions([keys, pointer]);
     await framesDrawn();
-    const shown = await stillChanges("shift");
-    console.log("Shift with the pointer still", JSON.stringify(shown));
+    expect(await pressed("snap")).toBe("true");
+    const shown = await stillChanges("s");
+    console.log("Snap on with the pointer still", JSON.stringify(shown));
     // The key changed what is shown, and the release nothing more: without
     // the editor drawing again for the key, the release would change it.
     expect(shown.byKey).toBeGreaterThan(0);
@@ -701,9 +700,9 @@ describe("Flat ends on the grid", function () {
   });
 
   it("shows the eraser's end as letting go saves it, when the grid is turned on with the pointer still", async function () {
-    // The third review of #381: Shift draws the last move with the grid
-    // off, and Shift+G then turns it on, which puts the end on the grid. The
-    // editor shows that before the release.
+    // As in the third review of #381: the last move is drawn with the grid
+    // hidden, which pauses Snap, and Shift+G then shows it, which puts the
+    // end on the grid. The editor shows that before the release.
     const [a, b, c, d] = await eraserOverInk();
     await browser.keys(["Shift", "g"]);
     await browser.waitUntil(async () => (await pressed("grid")) === "false");
@@ -716,14 +715,10 @@ describe("Flat ends on the grid", function () {
     });
     pointer.move(to(a)).down();
     for (const at of [b, c]) pointer.move({ ...to(at), duration: 100 });
-    pointer
-      .pause(10)
-      .move({ ...to(off), duration: 100 })
-      .pause(300);
-    for (let tick = 0; tick < 4; tick++) keys.pause(10);
-    keys.down(Key.Shift).pause(10).pause(300).down("g").up("g").pause(400);
-    pointer.pause(10).pause(10).pause(400).up().pause(300);
-    keys.pause(10).up(Key.Shift);
+    pointer.move({ ...to(off), duration: 100 }).pause(300);
+    for (let tick = 0; tick < 6; tick++) keys.pause(10);
+    keys.down(Key.Shift).down("g").up("g").up(Key.Shift).pause(400);
+    pointer.pause(10).pause(10).pause(10).pause(10).pause(400).up().pause(300);
     await browser.actions([keys, pointer]);
     await framesDrawn();
     expect(await pressed("grid")).toBe("true");

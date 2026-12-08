@@ -9,8 +9,8 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   run on Linux; Windows and macOS should work but are not tested.
 - **Mouse or trackpad.** A drawing tablet's pen or a touchscreen draws as a
   mouse does: pen pressure and a pen's eraser end are not supported.
-- **With Flat ends and the grid both on, Erase's edge can shift along a curve.**
-  A stroke of Erase that starts while both are on is drawn as in 1.0.1, so that
+- **With Flat ends and Snap both on, Erase's edge can shift along a curve.** A
+  stroke of Erase that starts while both are on is drawn as in 1.0.1, so that
   Flat ends can stop its ends flush with a row. Behind a large brush moving
   along a curve, most of all slowly, the edge it leaves in the ink then shifts
   while you erase, and a little ink can come back beside the way it went, a few
@@ -101,8 +101,8 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   within the brush's circle of the last corner ends the shape there, and of the
   first closes it, so with a thick brush a short side ends the shape instead
   ([#542](https://github.com/viell-dev/slop-inkline/issues/542)). Choose a
-  thinner brush, or place both corners of a short side on the grid with Shift,
-  as [Polygons](./drawing.md#polygons) says.
+  thinner brush, or place both corners of a short side on the grid with Snap, as
+  [Polygons](./drawing.md#polygons) says.
 
 ## Symbols in a line of text
 
@@ -310,7 +310,7 @@ the mark before renaming what it links to.
   included. That is minutes of unbroken drawing with the fastest mice. Saving
   past it fails with a message, and the draft stops at the last stroke within
   it, so undo what took the drawing over. A stroke of Erase drawn without Flat
-  ends and the grid both on keeps the outline of the area it took away. In the
+  ends and Snap both on keeps the outline of the area it took away. In the
   strokes measured, that was about three times the points of a stroke of Draw as
   long, and up to nearly seven times for a slow curve with XL. With XL, a tap
   holds a few dozen points, where Draw's holds one. One drawn with both on holds

@@ -8,9 +8,9 @@ ink**, or for one you have, from **Edit ink** or a
 
 - the **Ink name** field, which holds the ink's name, and, beside it, its
   [readings and translations](#readings-and-translations) and **Help**;
-- the **general controls**: Undo, Redo, Clear, and Copy from; Guides, Grid, Flat
-  ends, Zoom, and Fit; and Save and Next at the end. The editor's buttons show
-  an icon, a name, or both, as **Editor buttons** in the
+- the **general controls**: Undo, Redo, Clear, and Copy from; Guides, Grid,
+  Snap, Flat ends, Zoom, and Fit; and Save and Next at the end. The editor's
+  buttons show an icon, a name, or both, as **Editor buttons** in the
   [settings](./settings.md) chooses, with each one's name and shortcut in its
   tooltip;
 - the **settings row** of the tool chosen, which starts with the tool's name and
@@ -88,7 +88,7 @@ editor starts both at the configured default size.
 
 Erase takes away exactly what its circle passes over, and what it has taken
 stays taken as you go on, so the edge it leaves along a curve stays where it is,
-except in a stroke that starts with **Flat ends** and the grid both on, as
+except in a stroke that starts with **Flat ends** and **Snap** both on, as
 [Known limits](./limits.md#in-general) says. A straight part that Shift draws
 follows the pointer until you let go of Shift, as with Draw.
 
@@ -112,24 +112,26 @@ brings back both: the drawing, and the polygon or path as it was.
 
 **Ellipse** (O) makes dragging draw an ellipse instead of following the pointer:
 drag from one corner of the box it fills to the other, and it is drawn as you
-go. With the grid off, hold Shift for a circle, as wide as the box's longer
-side. It adds ink at Draw's brush size, or, with **Toggle erase** on in its
-settings row, takes ink away at Erase's, as a ring. A shape that takes ink away
-is tinted red until it is done, as it would show nothing where there is no ink
-to take away. Choose **Draw** or **Erase** to draw freehand. **Next** keeps
-Ellipse chosen; an editor opened afresh starts with Draw.
+go. Hold Shift for a circle, as wide as the box's longer side. It adds ink at
+Draw's brush size, or, with **Toggle erase** on in its settings row, takes ink
+away at Erase's, as a ring. A shape that takes ink away is tinted red until it
+is done, as it would show nothing where there is no ink to take away. Choose
+**Draw** or **Erase** to draw freehand. **Next** keeps Ellipse chosen; an editor
+opened afresh starts with Draw.
 
-With the grid on, nothing goes on it unless Shift is held, so each corner of the
-box is on the grid only if Shift is held as you place it: the first as you
-press, the second as you let go. Shift does this instead of making a circle, and
-no circle is drawn. The second corner follows the pointer, and goes back to it
-if you let go of Shift while dragging. An ellipse with both corners on the grid
-has the middle of its line on the grid's lines at its top, bottom, and sides.
+With [Snap](#straight-lines-and-the-grid) on, both corners of the box go on the
+grid: the first as you press, and the second, which follows the dots as you
+drag, as you let go. An ellipse with both corners on the grid has the middle of
+its line on the grid's lines at its top, bottom, and sides. Shift still makes a
+circle, as wide as the longer side of the box between those corners, so its
+other corner can miss the dots where the cells aren't square. Cells between two
+lines of the font need not be: their rows divide the space between the lines
+evenly, so they can be a little taller or shorter than the columns are wide.
 
 For a half circle, draw the circle, then erase the half you don't want with
-Erase's strokes that end on the row across its middle: with the grid and **Flat
-ends** on, bring them up or down to that row and hold Shift as they end, and
-their ends stop flush with it.
+Erase's strokes that end on the row across its middle: with the grid, **Snap**,
+and **Flat ends** on, bring them up or down to that row, and their ends stop
+flush with it.
 
 An unfilled ellipse whose box is no more than one and a half times the brush's
 width across has no hole, as the brush covers it all; up to about twice the
@@ -164,20 +166,21 @@ corner, or stop short of its point: draw such a corner as one polygon through
 it. Two straight strokes of Draw meet without notches at any angle, but round
 the corner off.
 
-With the grid on, a corner goes on it only if Shift is held as you click it, so
-one shape can have some corners on the grid and some off it. The next side shows
+With **Snap** on, each corner goes on the grid as you click it. Turning Snap on
+or off while you place a shape decides for the corners still to come, so one
+shape can have some corners on the grid and some off it. The next side shows
 where a click would put the corner. A shape's ends aren't cut flat on the grid:
 an open shape keeps its square ends, past the line they lie on, and **Up** and
 **Down** can then sit it on the line.
 
 A click within the brush's circle of the first or last corner counts as that
-corner, or within 4 of the drawing's pixels for a smaller brush, with the grid
-on or off. So does a click with Shift held that snaps to such a corner, if Shift
-put it on the grid. No side can therefore be as short as half the brush's width,
-or 4 of the drawing's pixels with S, unless Shift puts both its corners on the
-grid: a click with Shift then counts as such a corner only where it snaps to it,
-so a side can be one grid cell long. For a shape with short sides, choose a
-thinner brush, or place its corners on the grid with Shift.
+corner, or within 4 of the drawing's pixels for a smaller brush, with Snap on or
+off. So does a click that Snap puts on such a corner, if Snap put it on the
+grid. No side can therefore be as short as half the brush's width, or 4 of the
+drawing's pixels with S, unless Snap puts both its corners on the grid: a click
+with Snap on then counts as such a corner only where it snaps to it, so a side
+can be one grid cell long. For a shape with short sides, choose a thinner brush,
+or place its corners on the grid with Snap.
 
 ## Paths
 
@@ -238,13 +241,11 @@ saved as an ordinary stroke along the curve, so a symbol with paths opens and
 looks the same in earlier versions of Inkline. Choose **Draw** or **Erase** to
 draw freehand; **Next** keeps Path chosen.
 
-With the grid on, a point or a handle's end goes on the grid only if Shift is
-held as you place it: a point as you press, a handle's end, or a point you move,
-as you let go. Letting go of Shift just before the button counts as holding it,
-unless the pointer has moved since. With **Flat ends** on, the path's ends that
-Shift put on a row stop flush with it, as a freehand stroke's do, and a closed
-path has no ends to cut. With **Toggle fill** on, a path closed on its first
-point is filled, as a closed polygon is.
+With **Snap** on, a point or a handle's end goes on the grid as you place it: a
+point as you press, a handle's end, or a point you move, as you let go. With
+**Flat ends** on, the path's ends that Snap put on a row stop flush with it, as
+a freehand stroke's do, and a closed path has no ends to cut. With **Toggle
+fill** on, a path closed on its first point is filled, as a closed polygon is.
 
 ## Filled shapes
 
@@ -277,31 +278,46 @@ look.
 
 ## Straight lines and the grid
 
-Hold Shift while drawing to make the stroke straight, from where it was when
-Shift went down. **Grid** (Shift+G) shows a grid of dots, for scripts built from
-straight strokes and dots.
+Shift keeps what you drag to a straight line or a regular shape, with the grid
+on or off:
 
-The grid is a guide, and nothing snaps to it unless Shift is held, for every
-tool. You can keep it on to judge distances and still draw freely: a click
-between its dots stays where you clicked, and a stroke starts and ends where you
-pressed and let go. With the grid on, holding Shift puts what you place at that
-moment on the nearest dot:
+- With Draw and Erase, it makes the stroke straight, from where it was when
+  Shift went down. Pressed part way, it makes the stroke straight from where it
+  has got to, and what you drew before stays where it is; let go part way, it
+  leaves the straight part as it is, and the stroke follows the pointer again
+  from there. Held all the way through, it draws a straight line from where you
+  pressed to where you let go.
+- With Ellipse, it makes a circle.
+- With Move, it keeps the drag to one direction, only across or only up and
+  down, whichever way the pointer has gone further.
+- With Polygon and Path, whose sides are straight or follow their handles, it
+  does nothing.
 
-- Held as you press, it puts the stroke's start on the grid. A tap stays a dot
-  there. A tap of Erase that takes away the area its circle covers stays that
-  circle where you pressed, whatever Shift or the grid do before the pointer
-  moves.
-- Pressed part way, it makes the stroke straight from where it has got to, and
-  the end of that straight part follows the dots. What you drew before stays
-  where it is, including the stroke's start.
-- Let go part way, it leaves the straight part as it is, ending on its dot, and
-  the stroke follows the pointer again from there.
-- Held as you let go of the mouse button, it puts the stroke's end on the grid.
-  Letting go of Shift just before the button counts as holding it, unless the
-  pointer has moved since; if it has, the stroke ends where the pointer does.
+With the arrow keys, Shift moves by a grid cell instead of a pixel, as **Up**
+and **Down** and **Move picture** say.
 
-Held all the way through a stroke, Shift draws a straight line from one dot to
-another. With the grid off, it only makes the stroke straight, as above.
+**Grid** (Shift+G) shows a grid of dots, for scripts built from straight strokes
+and dots. The grid is a guide: you can keep it on to judge distances and still
+draw freely. **Snap** (S), beside it, puts each point you place on the nearest
+dot, for every tool:
+
+- a stroke's start as you press, and its end as you let go. A tap stays a dot
+  there, and a tap of Erase that takes away the area its circle covers leaves
+  that circle there;
+- the end of a straight part that Shift draws, which follows the dots, so that
+  Shift and Snap together draw a straight line from one dot to another;
+- an ellipse's corners, a polygon's corners, and a path's points and handles'
+  ends;
+- a drag with Move, which goes by whole grid cells.
+
+Snap is a switch, off in a new editor, and **Next** keeps it. It needs the grid:
+with the grid hidden, its button is unavailable and S says why, and hiding the
+grid pauses Snap until you show it again. Turned on or off while you place
+something, it changes where that goes, and what was placed before stays where it
+is. The editor shows the change at once for an ellipse's corner, the end of a
+straight part, a polygon's or a path's next point, a handle being dragged, an
+eraser's area, and a drawing dragged with Move. A freehand stroke's end goes to
+the grid as you let go.
 
 The grid is laid out on your note's font, so that a stroke can start and end on
 its lines. Its rows pass through the baseline and through each font line chosen
@@ -322,10 +338,10 @@ too, through the baseline, and through the x-height if it stays on. The guides
 then show only the lines left on.
 
 **Flat ends** (T) stops a stroke's ends flush with a row of the grid, instead of
-rounding past it, but only the ends that Shift put on the grid, and only along a
+rounding past it, but only the ends that Snap put on the grid, and only along a
 row. It is a switch, off in a new editor, and **Next** keeps it. The button is
-available with the grid on, with Draw, Erase, and Path, whose ends it cuts the
-same way.
+available with the grid and Snap on, with Draw, Erase, and Path, whose ends it
+cuts the same way.
 
 An end that comes in at 45° or steeper stops flush with the row through it, as
 the legs of an A come down to the baseline, judged over the last grid cell or
@@ -334,22 +350,23 @@ jumps to the grid points. So a stroke drawn down to the baseline sits on it,
 with nothing below to erase. One running more along the row than across it is
 not cut, so a line drawn along the baseline stays whole with round ends.
 
-A freehand end is not on a grid line, and stays round. So does a dot, and a
-stroke that ends on the grid point it started on, as a closed loop has no ends
-to cut. Erase's ends are cut the same way in a stroke that starts with Flat ends
-and the grid both on, so erasing up to a row leaves a straight edge there. One
-that starts otherwise takes away exactly what its circle passes over, and its
-ends stay round, whatever you turn on during the stroke. Shapes are never cut:
-an ellipse has no ends, and a polygon keeps its square ones.
+An end that Snap did not place, as when you turn it off during a stroke, is not
+on a grid line, and stays round. So does a dot, and a stroke that ends on the
+grid point it started on, as a closed loop has no ends to cut. Erase's ends are
+cut the same way in a stroke that starts with Flat ends and Snap both on, so
+erasing up to a row leaves a straight edge there. One that starts otherwise
+takes away exactly what its circle passes over, and its ends stay round,
+whatever you turn on during the stroke. Shapes are never cut: an ellipse has no
+ends, and a polygon keeps its square ones.
 
 The grid keeps its place through saves. A symbol keeps its strokes exactly but
-not its grid, so what you placed with Shift never moves; what can change is
-where your next Shift lands. On a symbol you open again, the grid lines up with
-the ends you put on it with Shift, if the grid has the same rows as when you
-drew them. The rare freehand end that lies exactly on a row counts as one of
-them, so with very few placed ends it can pull the columns away from those. A
-symbol with none lines up with the ends that share a place within a cell, and
-else with the start of the first stroke.
+not its grid, so what you placed with Snap never moves; what can change is where
+Snap puts your next point. On a symbol you open again, the grid lines up with
+the ends Snap put on it, if the grid has the same rows as when you drew them.
+The rare freehand end that lies exactly on a row counts as one of them, so with
+very few placed ends it can pull the columns away from those. A symbol with none
+lines up with the ends that share a place within a cell, and else with the start
+of the first stroke.
 
 While **Move picture** is on, Shift with an arrow key moves a picture to trace
 over by one column of the grid.
@@ -359,18 +376,21 @@ over by one column of the grid.
 With **Move** chosen, drag anywhere on the drawing area to move the whole
 drawing with the pointer, every stroke and any ink made from a picture, in any
 direction; the pointer shows a hand. It moves by whole pixels of the drawing, or
-with Shift held by whole grid cells each way, in Zoom the finer grid's, as Up
-and Down move it with Shift. Press Esc before you let go to put the drawing back
-where it was, and one Undo takes back a whole drag. A pen or a finger drags as
-the mouse does. Dragging moves the ink, not the view: in Zoom, the wheel, the
-left and right arrow keys, and the scroll bar still move along the drawing.
+with **Snap** on by whole grid cells each way, in Zoom the finer grid's, as Up
+and Down move it with Shift. Hold Shift to move it only across or only up and
+down, whichever way the pointer has gone further; pressing or letting go of
+Shift during the drag moves the drawing to match. Press Esc before you let go to
+put the drawing back where it was, and one Undo takes back a whole drag. A pen
+or a finger drags as the mouse does. Dragging moves the ink, not the view: in
+Zoom, the wheel, the left and right arrow keys, and the scroll bar still move
+along the drawing.
 
 While some of the drawing shows in the drawing area, only up and down change the
 saved ink. A save crops to what shows there, wherever it is across, so a drawing
 dragged only left or right then saves just as it was. With nothing in the area,
 as when all of it is moved above or below, there is nothing to crop to: the
 image is empty, and the strokes are saved where they are across. The grid's
-columns go across with the drawing, so what Shift put on them stays on them; its
+columns go across with the drawing, so what Snap put on them stays on them; its
 rows stay with the guides.
 
 **Up** (ArrowUp) and **Down** (ArrowDown), in the settings row of **Move**, move
@@ -442,9 +462,9 @@ was, however much you drew while zoomed. A polygon being placed keeps the grid
 it started on until it ends, and a path until it is ink, and Shift with an arrow
 key moves a picture by a column of the grid shown. **Grid size** keeps its range
 of 2 to 10, and saved symbols are not affected. On a symbol you open again, the
-usual grid follows the ends you placed with Shift, so after placing them mostly
-on points of the finer grid alone it can lie half a cell from where it was; the
-finer grid passes through them either way.
+usual grid follows the ends Snap placed, so after placing them mostly on points
+of the finer grid alone it can lie half a cell from where it was; the finer grid
+passes through them either way.
 
 **Help** opens a built-in quick start with an explanation of each guide, the
 grid, drawing, tracing, and saving. Close Help or press Esc to return to the
