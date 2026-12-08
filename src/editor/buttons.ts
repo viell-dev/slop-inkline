@@ -7,7 +7,11 @@
 // module, so that unit tests can check it; controls.ts makes the buttons and
 // keys from it, and editor.ts implements the commands.
 
-import { brushSizes } from "./session.ts";
+import {
+  brushWidths,
+  legacyBrushWidths,
+  nearestBrushWidth,
+} from "./brushes.ts";
 import { isShapeTool, type EditorTool, type ShapeSettings } from "./tools.ts";
 
 /** What the editor's buttons show: an icon and text, an icon, or text. */
@@ -37,7 +41,8 @@ export interface EditorCommands {
   /** Makes a path being placed or adjusted ink, with the points it has. */
   finishPath(): void;
   toggleFill(): void;
-  setSize(index: number): void;
+  /** Sets the brush width of the tool chosen, in drawing pixels. */
+  setSize(width: number): void;
   undo(): void;
   redo(): void;
   clear(): void;
@@ -124,7 +129,7 @@ export function keyText({ modifiers, key }: Chord): string {
  * tool column beside the drawing; in the settings row of the tool chosen,
  * which starts with its name; or in Make ink's row, while Make ink is open.
  * The brush sizes' keys have no button of their own, as the settings row's
- * size list and slider choose the size.
+ * size field, its list, and its slider choose the size.
  */
 export type ControlRow =
   "header" | "general" | "tools" | "settings" | "convert" | "keys";
@@ -173,6 +178,15 @@ export interface Control {
 
 /** The shapes, whose settings rows hold the size and their own toggles. */
 const shapes: readonly EditorTool[] = ["ellipse", "polygon", "path"];
+
+/**
+ * The widths that the keys 1 to 4 choose: those of the four sizes before the
+ * scale, S, M, L, and XL, as the keys chose them, until #554 reviews the
+ * editor's keys.
+ */
+const keyWidths: readonly number[] = legacyBrushWidths.map((width) =>
+  nearestBrushWidth(width),
+);
 
 /**
  * The editor's buttons, in their order in each row, with their keys. A button
@@ -563,14 +577,14 @@ export const controls: readonly Control[] = [
       editor.cancelInk();
     },
   },
-  ...brushSizes.map((size, index): Control => ({
+  ...keyWidths.map((width, index): Control => ({
     id: `size-${String(index)}`,
     row: "keys",
-    text: size.label,
-    label: `Brush size ${size.label}`,
+    text: String(width),
+    label: `Brush size ${String(width)}`,
     keys: [chord(String(index + 1))],
     run: (editor) => {
-      editor.setSize(index);
+      editor.setSize(width);
     },
   })),
 ];
@@ -679,10 +693,10 @@ export interface ButtonInputs {
   /** Whether the view is magnified, or will be once the pointer is let go. */
   readonly zoomed: boolean;
   /**
-   * The brush size of the tool chosen, as an index into {@link brushSizes},
-   * or undefined for one that draws nothing.
+   * The brush width of the tool chosen, in drawing pixels, or undefined for
+   * one that draws nothing.
    */
-  readonly sizeIndex: number | undefined;
+  readonly width: number | undefined;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
   /** Whether a polygon or a path is being placed, or a path adjusted. */
@@ -707,8 +721,8 @@ export interface ButtonStates {
   readonly shown: Readonly<Record<string, boolean>>;
   /** The tool chosen, whose name starts the settings row. */
   readonly tool: EditorTool;
-  /** What the brush size shows while it shows. */
-  readonly sizeIndex: number | undefined;
+  /** The brush width that the size shows while it shows. */
+  readonly width: number | undefined;
   /** Whether the row that makes ink of the picture shows. */
   readonly convertBar: boolean;
   /** What its threshold reads while it shows. */
@@ -744,7 +758,7 @@ export function buttonStates(state: ButtonInputs): ButtonStates {
     zoom: state.zoomed,
   };
   const shown: Record<string, boolean> = {
-    size: state.sizeIndex !== undefined,
+    size: state.width !== undefined,
   };
   for (const control of controls) {
     if (control.row === "tools") pressed[control.id] = control.id === tool;
@@ -775,7 +789,7 @@ export function buttonStates(state: ButtonInputs): ButtonStates {
     },
     shown,
     tool,
-    sizeIndex: state.sizeIndex,
+    width: state.width,
     convertBar: making,
     threshold: converting?.threshold,
     hint: making
@@ -800,7 +814,7 @@ export const quickStart = {
     "Draw a symbol once, save it as an ink, and reuse that ink in your notes. The preview below the drawing shows the symbol at its size beside text.",
   steps: [
     "Choose a tool in the column beside the drawing: the row above the drawing starts with its name and holds its settings. Draw (P) adds ink, and Erase (E) takes it away, freehand.",
-    "Sizes S–XL (1–4), in the Size list or by the slider beside it, are remembered separately for the pen and the eraser until you close the editor, including through Next: Draw, and each shape that draws, use the pen's; Erase, and each shape that erases, use the eraser's. The circle shows the brush's diameter.",
+    `Size is the brush's width in drawing pixels, from ${String(brushWidths[0])} to ${String(brushWidths.at(-1))}: type it, choose it from the list, or move the slider beside it, and the keys 1 to 4 choose ${keyWidths.slice(0, -1).join(", ")}, and ${String(keyWidths.at(-1))}. A typed width goes to the nearest size, the larger of two as near. Sizes are remembered separately for the pen and the eraser until you close the editor, including through Next: Draw, and each shape that draws, use the pen's; Erase, and each shape that erases, use the eraser's. The circle shows the brush's diameter.`,
     "Ellipse (O) draws an ellipse: drag across the box it fills, and hold Shift for a circle. Each shape has its own Toggle erase, which makes it take ink away rather than add it, and its own Toggle fill. A shape that erases is tinted until it is done.",
     "Polygon (Y) draws a shape with straight sides and sharp corners: click each corner, then click the first corner again to close it, or the last corner, or press Enter, to leave it open. Undo takes back a corner, and Esc drops the shape, which Undo then brings back. Choosing another tool ends it where it is.",
     "Path (A) places a curve by its points, as a stroke would follow it: click for a corner, or press and drag for a smooth point, whose handle follows the pointer and sets the curve's direction there. Drag any point or handle's end to move it; a handle dragged back onto its point leaves a corner. Click the first point to close the path, or the last point, or press Enter, to leave it open. It then waits for you to adjust its points and handles, with no curve following the pointer and nothing else drawn, until you apply it to the drawing with Finish path or by pressing Enter again. Finish path also works while you place it. Undo takes back the last point, move, or ending, and Esc drops the path, which Undo then brings back. An unfinished path counts as unsaved work. Closing the editor asks about it, and the draft records how it would affect the drawing. Once applied, it is like any other stroke.",

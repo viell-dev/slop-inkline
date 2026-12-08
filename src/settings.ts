@@ -2,6 +2,11 @@
 // stored for them is read back. A plain module, so that unit tests can check
 // it; settings-tab.ts shows them.
 
+import {
+  defaultBrushWidth,
+  legacyBrushWidths,
+  nearestBrushWidth,
+} from "./editor/brushes.ts";
 import { isButtonLabels, type ButtonLabels } from "./editor/buttons.ts";
 import {
   defaultGridCells,
@@ -20,7 +25,17 @@ export interface Settings {
    * Obsidian puts a note's new attachments.
    */
   readonly symbolFolder: string;
-  /** The brush a new editor starts with, by its index among the sizes. */
+  /**
+   * The brush width a new editor starts with, in drawing pixels, on the
+   * scale in brushes.ts.
+   */
+  readonly brushWidth: number;
+  /**
+   * The brush a new editor starts with as versions before the scale store
+   * it, by its position among the four sizes S, M, L, and XL. This version
+   * reads it only when `brushWidth` is not stored, and never changes it, so
+   * that going back to such a version finds the size chosen there.
+   */
   readonly brushSize: number;
   /** How many grid cells span the font's x-height in the editor. */
   readonly gridCells: number;
@@ -44,6 +59,7 @@ export interface Settings {
 export const defaultSettings: Settings = {
   trigger: ";;",
   symbolFolder: "",
+  brushWidth: defaultBrushWidth,
   brushSize: 1,
   gridCells: defaultGridCells,
   buttonLabels: "icons",
@@ -103,6 +119,7 @@ export type SettingKey = keyof Settings;
 export const settingKeys: readonly SettingKey[] = [
   "trigger",
   "symbolFolder",
+  "brushWidth",
   "brushSize",
   "gridCells",
   "buttonLabels",
@@ -119,14 +136,14 @@ export const settingKeys: readonly SettingKey[] = [
 /**
  * `settings` with `key` set to `value`, or undefined if `value` is not one
  * that `key` can hold: a trigger as {@link triggerProblem} allows, a folder as
- * `chooseFolder` writes it, a brush among `sizes`, a count of grid cells, a
+ * `chooseFolder` writes it, a brush width, which comes to the nearest on the
+ * scale, a position among the four sizes before it, a count of grid cells, a
  * choice of what buttons show, a size, or a boolean.
  */
 export function withSetting(
   settings: Settings,
   key: SettingKey,
   value: unknown,
-  sizes: number,
 ): Settings | undefined {
   switch (key) {
     case "trigger":
@@ -140,15 +157,18 @@ export function withSetting(
         ? { ...settings, symbolFolder: chosen.folder }
         : undefined;
     }
+    case "brushWidth": {
+      // The settings tab's list holds its choices as text.
+      const width = wholeNumber(value);
+      return width !== undefined && width > 0
+        ? { ...settings, brushWidth: nearestBrushWidth(width) }
+        : undefined;
+    }
     case "brushSize": {
-      const index =
-        typeof value === "string" && /^\d+$/.test(value)
-          ? Number(value)
-          : value;
-      return typeof index === "number" &&
-        Number.isInteger(index) &&
+      const index = wholeNumber(value);
+      return index !== undefined &&
         index >= 0 &&
-        index < sizes
+        index < legacyBrushWidths.length
         ? { ...settings, brushSize: index }
         : undefined;
     }
@@ -184,20 +204,40 @@ export function withSetting(
   }
 }
 
+/** `value` as a whole number, from a number or its digits, if it is one. */
+function wholeNumber(value: unknown): number | undefined {
+  const number =
+    typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value;
+  return typeof number === "number" && Number.isInteger(number)
+    ? number
+    : undefined;
+}
+
 /**
  * The settings `data` holds, as `loadData` gives what was stored: each one
  * it holds and can hold, and the default for any other, so that data from
  * another version, or edited by hand, never stops Inkline from loading.
+ * Without a brush width it can hold, as from a version before the scale,
+ * the brush width is that of the size a stored `brushSize` names, so that 0,
+ * 1, 2, and 3, S, M, L, and XL, become 6, 12, 18, and 24; with neither, it is
+ * the default.
  */
-export function readSettings(data: unknown, sizes: number): Settings {
+export function readSettings(data: unknown): Settings {
   let settings = defaultSettings;
   if (typeof data !== "object" || data === null) return settings;
+  const read = new Set<SettingKey>();
   for (const key of settingKeys) {
     if (!Object.hasOwn(data, key)) continue;
-    const read = withSetting(settings, key, Reflect.get(data, key), sizes);
-    if (read !== undefined) settings = read;
+    const next = withSetting(settings, key, Reflect.get(data, key));
+    if (next === undefined) continue;
+    settings = next;
+    read.add(key);
   }
-  return settings;
+  if (read.has("brushWidth") || !read.has("brushSize")) return settings;
+  const legacy = legacyBrushWidths[settings.brushSize];
+  return legacy === undefined
+    ? settings
+    : { ...settings, brushWidth: nearestBrushWidth(legacy) };
 }
 
 /** The setting that shows each of the font's lines among the guides. */

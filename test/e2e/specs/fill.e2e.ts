@@ -356,7 +356,7 @@ describe("Fill", function () {
     // Ellipse keeps its own fill, which is still off: the polygon's is its
     // own.
     expect(await pressed("fill")).toBe("false");
-    // The eraser's XL brush, which an erasing shape takes.
+    // The eraser at 24, which an erasing shape takes.
     await toggleErase();
     await browser.keys("4");
     // The same ellipse unfilled first, to compare the hole with.

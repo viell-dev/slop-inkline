@@ -222,11 +222,27 @@
 }
 
 /*
- * The size's slider shows the name that the list beside it already shows, as
- * Obsidian shows every slider's value from 1.13.
+ * The size's slider shows the width that the field beside it already shows,
+ * as Obsidian shows every slider's value from 1.13.
  */
 .inkline-size .slider-value {
   display: none;
+}
+
+/* The size field and the button that opens its list, as one control. */
+.inkline-size-box {
+  display: flex;
+  align-items: center;
+}
+
+.inkline-size-box .inkline-size-field {
+  width: calc(4ch + 2 * var(--size-4-2));
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.inkline-size-box .inkline-size-list {
+  padding: var(--size-2-2);
 }
 
 .inkline-threshold-value {
@@ -1058,6 +1074,27 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 }
 
 .inkline-library-two-columns .inkline-library-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+/*
+ * Below that size, where the first line would leave the name less than 6em
+ * (nameAtLeast in view.ts), every card keeps the name and folder beside the
+ * symbol and puts Uses and Details side by side in a row of their own under
+ * both (#620). Where even 6em of name has no room beside the symbol, the name
+ * and folder go under it, as beside a very wide symbol.
+ */
+.inkline-library-narrow .inkline-library-body {
+  display: contents;
+}
+
+.inkline-library-narrow .inkline-library-text {
+  flex: 1 1 6em;
+}
+
+.inkline-library-narrow .inkline-library-actions {
+  flex: 1 1 100%;
   flex-direction: row;
   flex-wrap: wrap;
 }

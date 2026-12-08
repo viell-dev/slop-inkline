@@ -11,6 +11,10 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Added
 
+- The user guide has a **What's new** section with highlights and update
+  guidance for each release series
+  ([#622](https://github.com/viell-dev/slop-inkline/issues/622)).
+
 - The insert trigger's list offers to draw a new ink when no ink has the name
   typed after the trigger
   ([#543](https://github.com/viell-dev/slop-inkline/issues/543)). Its last row,
@@ -30,9 +34,35 @@ even one a public release; earlier pre-releases carry a suffix such as
   its ink is in the drawing area, only moving it up or down changes the saved
   ink: a drawing dragged only across saves as it was. The grid's columns go
   across with it.
+- The [user guide](https://viell-dev.github.io/slop-inkline/) keeps a version
+  for 1.0 as well, under `/1.0/`: the guide to 1.0.2, the last 1.0 release
+  ([#621](https://github.com/viell-dev/slop-inkline/issues/621)). The version
+  menu leads to it from every version. The pre-releases from 1.1.0 to 1.1.4 have
+  no version of their own, as no pre-release has: 1.2's guide describes what
+  they led to.
 
 ### Changed
 
+- The four brush sizes, S, M, L, and XL, are now a numbered scale of 13 widths
+  in the drawing's pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24,
+  a pixel apart from 8 to 16, where a stroke is about as thick as text
+  ([#555](https://github.com/viell-dev/slop-inkline/issues/555)). The settings
+  row's **Size** field takes a typed width, which goes to the nearest on the
+  scale, the larger of two as near, when you press Enter or leave the field;
+  text that is not a number, or Esc, puts the width back. The button beside it,
+  or the down arrow key in it, opens the list of widths, and the slider steps
+  along them. The keys 1 to 4 choose 6, 12, 18, and 24, the widths S, M, L, and
+  XL had. The starting width is 11, a little finer than 12, the old M. Inks and
+  drafts keep their strokes' widths, and every width is saved as before, so
+  older versions open new inks unchanged.
+- **Brush size** in the settings is now one of the same widths, stored as
+  `brushWidth`, and its default is 11. Updating starts it from the size stored
+  before: S, M, L, and XL become 6, 12, 18, and 24. Earlier versions store every
+  setting when any one changes, so their M stays 12 whether it was chosen or
+  left as the default; settings that were never saved start at 11. The size
+  stored before, `brushSize`, stays as it was, so going back to an earlier
+  version finds the size chosen there; an earlier version that then saves its
+  settings drops the width, and updating again starts from that size once more.
 - **Ink size** in the settings now runs from 50% to 400% in steps of 5%, up from
   200%, with the same 100% default and stored setting so existing preferences
   carry over unchanged
@@ -40,6 +70,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   still switch to two columns from 200%. A build older than this reads a stored
   value above 200% as the default 100%, and can overwrite it if it saves
   settings.
+- In a narrow sidebar, a library card keeps the name and folder beside the ink's
+  button, and puts **Uses** and **Details** side by side in a row of their own
+  under both, where the name used to drop under the button
+  ([#620](https://github.com/viell-dev/slop-inkline/issues/620)). A card
+  switches when its first line would leave the name less than about a dozen
+  letters of room, and every card switches together. Only a pane narrower still,
+  or a very wide symbol, puts the name under the button.
 - Inkline calls a saved item an **ink** and the character it depicts a
   **symbol** ([#587](https://github.com/viell-dev/slop-inkline/issues/587)). In
   the command palette, **Insert symbol** is now **Create and insert ink**,

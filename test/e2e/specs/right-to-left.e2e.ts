@@ -103,7 +103,10 @@ async function useLanguage(language: "en" | "he"): Promise<void> {
   expect(rtl).toBe(language === "he");
 }
 
-/** Waits until the rows of `selector` show every symbol's picture. */
+/**
+ * Waits until the rows of `selector` show every symbol's picture: loaded, and
+ * laid out with a width, which a sidebar's tab not shown yet gives none.
+ */
 async function waitForRows(selector: string): Promise<void> {
   await browser.waitUntil(
     async () =>
@@ -115,7 +118,9 @@ async function waitForRows(selector: string): Promise<void> {
           pictures.length === 2 &&
           pictures.every(
             (picture) =>
-              picture.complete && picture.classList.contains("inkline-symbol"),
+              picture.complete &&
+              picture.classList.contains("inkline-symbol") &&
+              picture.getBoundingClientRect().width > 0,
           )
         );
       }, selector),

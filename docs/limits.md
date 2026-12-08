@@ -312,9 +312,9 @@ the mark before renaming what it links to.
   it, so undo what took the drawing over. A stroke of Erase drawn without Flat
   ends and Snap both on keeps the outline of the area it took away. In the
   strokes measured, that was about three times the points of a stroke of Draw as
-  long, and up to nearly seven times for a slow curve with XL. With XL, a tap
-  holds a few dozen points, where Draw's holds one. One drawn with both on holds
-  as many as a stroke of Draw, as before.
+  long, and up to nearly seven times for a slow curve with the widest brush, 24.
+  With it, a tap holds a few dozen points, where Draw's holds one. One drawn
+  with both on holds as many as a stroke of Draw, as before.
 - Saving a symbol with a large base layer from the editor takes two or three
   seconds near the limit, and Obsidian keeps answering all through it. A symbol
   drawn by hand takes milliseconds. What remains is a pause of up to about a

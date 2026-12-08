@@ -24,9 +24,19 @@ const head = (commit: string, manifestVersion: string): SeriesHead => ({
   commit: commit.repeat(40),
   manifestVersion,
 });
+/** The release series branches on GitHub: 1.0's at 1.0.2, and `entries`. */
 const branches = (
   entries: Record<string, SeriesHead>,
-): ReadonlyMap<string, SeriesHead> => new Map(Object.entries(entries));
+): ReadonlyMap<string, SeriesHead> =>
+  new Map(Object.entries({ "release/1.0": head("e", "1.0.2"), ...entries }));
+const earlier = {
+  name: "1.0",
+  path: "1.0/",
+  branch: "release/1.0",
+  commit: "e".repeat(40),
+  version: "1.0.2",
+  text: "1.0.2",
+};
 
 /** Newest first, as GitHub publishes them: 1.2.0 is the latest public. */
 const published = ["1.2.0", "1.1.4", "1.0.2", "1.0.0", "0.9.5"].map(release);
@@ -39,14 +49,25 @@ const request = {
 } satisfies SiteRequest;
 
 describe("guidedSeries", () => {
-  it("keeps each public series from 1.2 on, newest first", () => {
+  it("keeps each public series from 1.0 on, newest first", () => {
     expect(
       guidedSeries(
-        ["1.4.0", "1.3.1", "1.2.1", "1.2.0", "1.0.2", "0.9.5"].map(release),
+        [
+          "1.4.0",
+          "1.3.1",
+          "1.2.1",
+          "1.2.0",
+          "1.1.4",
+          "1.0.2",
+          "1.0.0",
+          "0.9.5",
+          "0.8.0",
+        ].map(release),
       ),
     ).toEqual([
       { series: "1.4", first: "1.4.0", newest: "1.4.0" },
       { series: "1.2", first: "1.2.0", newest: "1.2.1" },
+      { series: "1.0", first: "1.0.0", newest: "1.0.2" },
     ]);
   });
 
@@ -60,7 +81,7 @@ describe("guidedSeries", () => {
 });
 
 describe("siteSource", () => {
-  it("puts 1.2's branch at the root and main at next/", () => {
+  it("puts 1.2's branch at the root, main at next/, and 1.0's under 1.0/", () => {
     expect(siteSource(request)).toEqual({
       deploy: true,
       guides: [
@@ -80,6 +101,7 @@ describe("siteSource", () => {
           version: "",
           text: "Development",
         },
+        earlier,
       ],
     });
   });
@@ -94,6 +116,7 @@ describe("siteSource", () => {
     expect(source.deploy && source.guides.map(({ path }) => path)).toEqual([
       "",
       "next/",
+      "1.0/",
     ]);
   });
 
@@ -120,6 +143,7 @@ describe("siteSource", () => {
           version: "1.2.0",
           text: "1.2.0",
         },
+        { path: "1.0/", branch: "release/1.0", version: "1.0.2" },
       ],
     });
   });
@@ -132,7 +156,11 @@ describe("siteSource", () => {
     });
     expect(source).toMatchObject({
       deploy: true,
-      guides: [{ version: "1.2.1", text: "1.2.1 (latest)" }, { path: "next/" }],
+      guides: [
+        { version: "1.2.1", text: "1.2.1 (latest)" },
+        { path: "next/" },
+        { path: "1.0/" },
+      ],
     });
   });
 
@@ -175,9 +203,9 @@ describe("siteSource", () => {
     expect(
       siteSource({
         ...request,
-        branches: new Map([
-          ["release/1.2", { commit: "b".repeat(40), manifestVersion: version }],
-        ]),
+        branches: branches({
+          "release/1.2": { commit: "b".repeat(40), manifestVersion: version },
+        }),
       }),
     ).toMatchObject({ deploy: false, error: true });
   });
@@ -216,9 +244,20 @@ describe("siteSource", () => {
     );
   });
 
-  it("refuses when no public release from 1.2.0 on is published", () => {
+  it("refuses while an earlier series has no branch", () => {
+    const source = siteSource({
+      ...request,
+      branches: new Map([["release/1.2", head("b", "1.2.0")]]),
+    });
+    expect(source).toMatchObject({ deploy: false, error: true });
+    expect(source.deploy ? "" : source.reason).toContain(
+      "release/1.0 does not exist. Make it from the 1.0.0 tag",
+    );
+  });
+
+  it("refuses when no public release from 1.0.0 on is published", () => {
     expect(
-      siteSource({ ...request, releases: published.slice(2) }),
+      siteSource({ ...request, releases: ["0.9.5", "0.8.0"].map(release) }),
     ).toMatchObject({ deploy: false, error: true });
   });
 
@@ -233,7 +272,10 @@ describe("siteSource", () => {
           ...published,
         ],
       }),
-    ).toMatchObject({ deploy: true, guides: [{ version: "1.2.0" }, {}] });
+    ).toMatchObject({
+      deploy: true,
+      guides: [{ version: "1.2.0" }, {}, { version: "1.0.2" }],
+    });
   });
 
   // A correction, such as a replaced picture, merges to the branch a guide is
@@ -312,6 +354,7 @@ describe("the list of versions", () => {
     expect(parseGuideList(JSON.parse(JSON.stringify(list)))).toEqual([
       { path: "", text: "1.2.0 (latest)" },
       { path: "next/", text: "Development" },
+      { path: "1.0/", text: "1.0.2" },
     ]);
   });
 

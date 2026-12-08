@@ -1,0 +1,99 @@
+# What's new in 1.4
+
+The drawing tools have a new layout, and you can draw a missing symbol without
+leaving your note. The library uses cards so you can see an ink's details and
+where you use it.
+
+::: info In development
+
+This page follows the development version, including work from the 1.3.x
+previews and changes still ahead of the next preview. See
+[Versions of this site](./versions.md) for the guide to the public release.
+
+:::
+
+## Draw as you write
+
+Type the insert trigger and an ink name in your note. Pick a match to reuse it,
+or choose **Draw moon as a new ink**, for example, to open the editor over the
+note with `moon` filled in. The first save inserts the ink at the trigger. If
+you close without saving, the trigger and name stay in your note. You can also
+open the editor over the note with **Inkline: Create and insert ink**. See
+[inserting from a note](./notes.md#insert-a-new-symbol).
+
+A **symbol** is the character you draw or trace. An **ink** is the saved item
+you reuse, including its drawing, readings, and translations. Look for **Insert
+existing ink**, **Edit ink**, and **Show ink library** in the command palette.
+Existing hotkeys still work.
+
+## Use the redesigned drawing tools
+
+Choose a tool beside the drawing area. Its settings sit just above the drawing,
+with shared controls such as **Undo**, **Grid**, **Zoom**, and **Save** in the
+row above. Choose **Draw** or **Erase** for freehand strokes, or pick a shape
+and use its own **Toggle erase** and **Toggle fill**. Choose **Trace** to work
+with a reference picture. See [Drawing in the editor](./drawing.md).
+
+![The editor with a reference picture and Trace selected.][editor-image]
+
+The tool column is to the left of the drawing. Trace's controls are in the row
+above it.
+
+- **Use Shift for straight or regular shapes.** Hold it to draw or erase a
+  straight line, make a circle with **Ellipse**, or keep a **Move** drag
+  horizontal or vertical.
+- **Use Snap to line up with the grid.** Show **Grid** and turn on **Snap** (S)
+  to put points on grid dots. **Flat ends** uses snapped ends. See
+  [Straight lines and the grid](./drawing.md#straight-lines-and-the-grid).
+- **Drag with Move to reposition the whole drawing.** Turn on **Snap** to move
+  by grid cells. Undo takes back the drag. Up and down change where the symbol
+  sits relative to the text baseline. A sideways drag repositions the drawing in
+  the editor. See [Move the drawing](./drawing.md#move-the-drawing).
+- **Choose a numbered brush width.** The four sizes are now 13 widths in drawing
+  pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24. Type one in
+  **Size**, choose it from the list beside it, or move the slider; the keys 1 to
+  4 still choose 6, 12, 18, and 24. The default is **11**, one drawing pixel
+  thinner than **12**, the old **M**. If you ever saved a setting, your brush
+  size keeps its width, even if you never changed it: S, M, L, and XL become 6,
+  12, 18, and 24, so M stays 12. Only settings that were never saved start
+  at 11. See [Draw and erase](./drawing.md#draw-and-erase).
+
+## Find and reuse inks
+
+In **Inks**, the name and folder sit beside the symbol on each card. Click the
+symbol to insert the ink, **Uses** to find notes that link to it, and
+**Details** to change its name, readings, or translations. The filters stay at
+the top as you scroll. See
+[using the library](./notes.md#find-where-a-symbol-is-used).
+
+![Filters and five invented inks in the sidebar.][cards-image]
+
+The gate card shows its readings, translations, and the two notes that use it.
+
+The insert, copy, and draft lists align names beside a shared symbol column, so
+you can scan the names even when symbols have different widths. When you insert
+from the library into a Markdown table in Live Preview, the ink stays in the
+intended cell even if you immediately click another cell.
+
+Use **Ink size** in settings to make inks in notes and previews larger. Its
+range is now 50–400%, with the same 100% default. See [Settings](./settings.md).
+
+## Planned for 1.4
+
+- **Two ways to work.** The quick editor opens over your note so you can draw
+  and insert as you write or edit an ink in place. Drawing from the trigger
+  already uses this flow. The planned full editor opens in its own tab so you
+  can draw and edit inks on their own, then insert them from the library when
+  you need them.
+
+## Updating
+
+Existing inks and drafts carry over. Ink size preferences and command hotkeys
+carry over too. If you update by ZIP, keep `data.json` to retain your settings.
+See [how to update](./install.md#update).
+
+See the [full changelog][changelog] for every change.
+
+[changelog]: https://github.com/viell-dev/slop-inkline/blob/main/CHANGELOG.md
+[editor-image]: ./screenshots/tracing.png
+[cards-image]: ./screenshots/library-cards-light.png
