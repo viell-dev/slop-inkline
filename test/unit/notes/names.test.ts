@@ -9,6 +9,7 @@ import {
   linkedNames,
   linkFinds,
   nextNumberName,
+  offeredName,
   symbolStem,
 } from "../../../src/notes/names.ts";
 
@@ -346,6 +347,59 @@ describe("chooseFolder", () => {
       "x".repeat(256),
     ]) {
       expect(chooseFolder(typed)).toHaveProperty("reason");
+    }
+  });
+});
+
+describe("offeredName", () => {
+  it("offers the name typed when no ink has it", () => {
+    expect(offeredName("moon", ["tower", "gate"])).toBe("moon");
+    expect(offeredName("𐎠", [])).toBe("𐎠");
+    expect(offeredName("שער", ["tower"])).toBe("שער");
+    expect(offeredName("007", ["001"])).toBe("007");
+    expect(offeredName("tower-2", ["tower"])).toBe("tower-2");
+  });
+
+  it("offers nothing for a name an ink has, in any letter case", () => {
+    expect(offeredName("moon", ["moon"])).toBeUndefined();
+    expect(offeredName("Moon", ["moon"])).toBeUndefined();
+    expect(offeredName("moon", ["MOON"])).toBeUndefined();
+    expect(offeredName("Éa", ["éa"])).toBeUndefined();
+    // Composed as Obsidian stores names, either way it was typed.
+    expect(offeredName("e\u0301a", ["\u00e9a"])).toBeUndefined();
+    expect(offeredName("\u00e9a", ["e\u0301a"])).toBeUndefined();
+  });
+
+  it("offers the composed form of a name typed decomposed", () => {
+    expect(offeredName("e\u0301a", [])).toBe("\u00e9a");
+  });
+
+  it("offers nothing for no name, or one with a space", () => {
+    expect(offeredName("", [])).toBeUndefined();
+    expect(offeredName("tower two", [])).toBeUndefined();
+    expect(offeredName("moon ", [])).toBeUndefined();
+    expect(offeredName(" moon", [])).toBeUndefined();
+    expect(offeredName("a\u00a0b", [])).toBeUndefined();
+    expect(offeredName("a\tb", [])).toBeUndefined();
+  });
+
+  it("offers nothing for text that is not a name as it stands", () => {
+    // A name would drop these characters, or the dots, or refuse it, so
+    // that the ink would not have the name the offer says.
+    for (const typed of [
+      "a:b",
+      "a*",
+      "a#b",
+      "a|b",
+      ".hidden",
+      "moon.",
+      "a\u200bb",
+      "con",
+      "LPT1",
+      "\u200d",
+      "x".repeat(250),
+    ]) {
+      expect(offeredName(typed, []), typed).toBeUndefined();
     }
   });
 });

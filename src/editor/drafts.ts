@@ -685,8 +685,8 @@ export function offerQuestion(
   const moved =
     changed && !textOnly
       ? draft.base.kind === "file"
-        ? " The symbol was saved again since then, so its strokes may not line up."
-        : " The symbol was saved again since then, so restoring puts this drawing in place of the saved one."
+        ? " The ink was saved again since then, so its strokes may not line up."
+        : " The ink was saved again since then, so restoring puts this drawing in place of the saved one."
       : "";
   const retyped =
     textOnly && Object.keys(draft.text ?? {}).length > 0
@@ -697,7 +697,7 @@ export function offerQuestion(
     : " Its base layer cannot be read, so only its strokes would come back.";
   return {
     title: "Restore the unsaved drawing?",
-    content: `This symbol has unsaved changes from ${keptAt}.${moved}${retyped}${unreadable}`,
+    content: `This ink has unsaved changes from ${keptAt}.${moved}${retyped}${unreadable}`,
   };
 }
 

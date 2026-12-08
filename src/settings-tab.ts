@@ -63,7 +63,7 @@ export class InklineSettingTab extends PluginSettingTab {
   override getSettingDefinitions(): SettingDefinitionItem[] {
     return [
       {
-        name: "Symbol size",
+        name: "Ink size",
         desc: "Height in text, relative to the usual line height. A size written in an embed is kept.",
         control: {
           type: "slider",
@@ -76,8 +76,8 @@ export class InklineSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "Text colour",
-        desc: "Symbols take the colour of the text around them. Off, they keep their stored grey pixels.",
+        name: "Text color",
+        desc: "Symbols take the color of the text around them. Turn this off to show their stored gray pixels.",
         control: {
           type: "toggle",
           key: "textColor",
@@ -86,7 +86,7 @@ export class InklineSettingTab extends PluginSettingTab {
       },
       {
         name: "Insert trigger",
-        desc: "Typed in a note, these characters and a few letters of a symbol's name list the symbols to insert.",
+        desc: "Type these characters in a note, then part of an ink's name, reading, or translation, to find inks to insert.",
         aliases: ["type to insert", "suggest"],
         control: {
           type: "text",
@@ -97,8 +97,8 @@ export class InklineSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "Symbol folder",
-        desc: "The folder in the vault where new symbols are saved, made when the first one is. Empty puts them where Obsidian puts new attachments.",
+        name: "Ink folder",
+        desc: "The vault folder where new inks are saved. It is created when you save your first ink there. Leave this blank to use Obsidian's attachment location.",
         aliases: ["attachment folder", "location"],
         control: {
           type: "text",

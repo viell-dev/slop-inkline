@@ -3,7 +3,13 @@ import { Key } from "webdriverio";
 import { obsidianPage } from "wdio-obsidian-service";
 import type { Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
-import { editFile, inklineOn, pressed, save } from "../support/editing.ts";
+import {
+  editFile,
+  inklineOn,
+  pressed,
+  save,
+  turnOnGrid,
+} from "../support/editing.ts";
 import {
   clickTop,
   draw,
@@ -11,7 +17,6 @@ import {
   openAtMarker,
   recordOf,
   settledSurface,
-  shiftClick,
   startOver,
   surface,
   toggleErase,
@@ -48,7 +53,7 @@ async function colourMarks(): Promise<void> {
 
 /**
  * Opens the editor for a new symbol with the XL brush and Path on, and with
- * the grid if `grid` says so.
+ * the grid and Snap on if `grid` says so.
  */
 async function openPath(grid = false): Promise<void> {
   await openAtMarker("Editor.md", "HERE");
@@ -56,10 +61,7 @@ async function openPath(grid = false): Promise<void> {
   await waitForEditor();
   await settledSurface();
   await browser.keys("4");
-  if (grid) {
-    await browser.keys(["Shift", "g"]);
-    await browser.waitUntil(async () => (await pressed("grid")) === "true");
-  }
+  if (grid) await turnOnGrid();
   await browser.keys("a");
   await browser.waitUntil(async () => (await pressed("path")) === "true");
   expect(await pressed("draw")).toBe("false");
@@ -186,7 +188,7 @@ async function drag(from: At, to: At): Promise<void> {
 
 /** What the status line says once a path has ended or closed. */
 function waiting(state: "ended" | "closed"): string {
-  return `Path ${state}: adjust its points and handles; Enter or Finish path makes it ink`;
+  return `Path ${state}: adjust its points and handles; Enter or Finish path applies it`;
 }
 
 /**
@@ -989,14 +991,14 @@ describe("Path", function () {
         expect([how, await topText()]).toEqual([
           how,
           expect.stringContaining(
-            "the path you are placing is not ink yet: saving makes it ink as it is",
+            "saving will apply the path you are placing as it is",
           ),
         ]);
         await clickTop("Keep drawing");
         await waitForStatus(
           ended
-            ? "Path kept: Enter or Finish path makes it ink, and Esc drops it"
-            : "Path kept: Enter ends it, Finish path makes it ink, and Esc drops it",
+            ? "Path kept: Enter or Finish path applies it, and Esc drops it"
+            : "Path kept: Enter ends it, Finish path applies it, and Esc drops it",
         );
         await waitForMarks([0.3, 0.5], [0.6, 0.5]);
         // The drawing area has the focus back, which the close button or the
@@ -1117,7 +1119,7 @@ describe("Path", function () {
     expect(pixels(again[3])).toHaveLength(1);
   });
 
-  it("puts its points on the grid with Shift, and cuts its ends flat there with Flat ends", async function () {
+  it("puts its points on the grid with Snap, and cuts its ends flat there with Flat ends", async function () {
     await openPath(true);
     await browser.keys("t");
     await browser.waitUntil(
@@ -1125,7 +1127,7 @@ describe("Path", function () {
     );
     // From high on the left steeply down to the baseline, three quarters
     // down the line box, and a click on that last point again to end it.
-    await shiftClick([0.3, 0.3], [0.38, 0.75], [0.38, 0.75]);
+    await click([0.3, 0.3], [0.38, 0.75], [0.38, 0.75]);
     await waitForStatus(waiting("ended"));
     await browser.keys("Enter");
     const [legs] = await draftStrokes(1);

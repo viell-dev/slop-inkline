@@ -49,7 +49,7 @@ interface Condition {
   readonly name: string;
   /** The text size, in CSS pixels, as Obsidian's Font size setting gives. */
   readonly font: number;
-  /** The Symbol size setting, as a factor. */
+  /** The Ink size setting, as a factor. */
   readonly scale: number;
   /** Obsidian's zoom, which makes each CSS pixel this many screen pixels. */
   readonly zoom: number;

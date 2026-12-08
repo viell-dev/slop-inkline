@@ -20,7 +20,7 @@ hover previews, text cards on a canvas, and popout windows.
 
 - A symbol stands on the baseline wherever it falls in the line, and the symbols
   of a line line up with each other. In Obsidian's default 16-pixel text it
-  stands exactly on the letters' baseline. At some text sizes, Symbol sizes, and
+  stands exactly on the letters' baseline. At some text sizes, Ink sizes, and
   zoom levels it stands off the letters, by up to about a pixel at 100% zoom and
   up to about two at other zoom levels, as
   [Known limits](./limits.md#in-general) says.
@@ -51,13 +51,27 @@ hover previews, text cards on a canvas, and popout windows.
 
 ## Insert a new symbol
 
-Run **Inkline: Insert symbol** in a note in editing view, draw the symbol, and
-save it, as [Your first symbol](./start.md) shows. The first save creates the
-file in the [symbol folder](./settings.md), or where Obsidian puts the note's
-new attachments, under the name you typed or the next free number in that
+Run **Inkline: Create and insert ink** in a note in editing view, draw the
+symbol, and save it, as [Your first symbol](./start.md) shows. The first save
+creates the file in the [Ink folder](./settings.md), or where Obsidian puts the
+note's new attachments, under the name you typed or the next free number in that
 folder, and inserts the embed, written as your vault writes links. A number that
 a note still links to, as to a symbol you deleted, is not free, so that the note
 does not show the new symbol in its place.
+
+You can also start one from the [insert trigger](#insert-a-symbol-you-have):
+type the trigger and a name that no ink in the vault has, such as `;;moon`, and
+choose **Draw moon as a new ink**, the last row of the list that opens. The
+editor opens over the note with the name filled in. The first save puts the
+ink's embed in place of the trigger and the name, as choosing an ink you have
+does. Until then they stay in the note, so closing the editor without saving
+leaves them as you typed them, and the list stays closed for them, as after Esc.
+A name filled in and left as it is asks nothing as the editor closes; a drawing
+does. If the note changed anywhere while you drew, as by sync or another pane,
+the trigger and the name stay as they are, since they might then be a copy of
+what you typed, and the embed goes beside them as below. If an ink of that name
+turns up meanwhile in any folder, as by sync, the save says so and saves
+nothing, and you can change the name and save again.
 
 The embed goes where the cursor was when you ran the command:
 
@@ -97,6 +111,14 @@ list the matching symbols with their pictures:
    then the most recently changed, and shows up to 50.
 2. Enter, or a click, puts the chosen symbol's embed in place of what you typed.
 3. Esc closes the list, and what you type after it stays text.
+4. When no ink has the name you typed, in any letter case, the last row offers
+   to draw one under it, as [Insert a new symbol](#insert-a-new-symbol) says.
+   With no ink matching, that row is the list's only one, and Enter chooses it;
+   with inks matching, Enter still takes the best match, and the arrow keys or a
+   click reach the row. It is offered for a name as you typed it: one without a
+   space, and with nothing a file's name cannot hold, such as `:` or a dot at
+   the end. It is not offered in a note's card on a canvas, which has no place
+   for the new ink's embed.
 
 Typed with a space, the name must hold what you typed, so that a sentence typed
 on after the trigger stops matching. The trigger in code, inline or fenced, and
@@ -154,10 +176,10 @@ Reading view shows nothing, as in a link reference definition or a footnote that
 the note does not refer to. In rare, unusual layouts, it may still list where
 Reading view shows code, though in far fewer notes than before.
 
-**Inkline: Insert existing symbol** opens the same list as a search, and inserts
-the chosen symbol at the cursor. It places the symbol as **Inkline: Insert
-symbol** does: just after a link or embed the cursor is inside, so that no link
-is split, and beside selected text, which stays. If the note changes while the
+**Inkline: Insert existing ink** opens the same list as a search, and inserts
+the chosen ink at the cursor. It places the ink as **Inkline: Create and insert
+ink** does: just after a link or embed the cursor is inside, so that no link is
+split, and beside selected text, which stays. If the note changes while the
 search is open, the symbol still goes where the cursor was.
 
 Both find a symbol by a reading or translation whatever its name: with the
@@ -175,8 +197,8 @@ of Arabic and Hebrew have to be typed to find a value that has them. Korean goes
 by its spelling, so `가` finds `각`, which starts with it.
 
 Each list of symbols, the list of drafts too, shows a symbol as tall as a note
-does: a line of the note's text, 1.5 times Obsidian's **Font size**, times
-**Symbol size**, so 24 pixels at the defaults.
+does: a line of the note's text, 1.5 times Obsidian's **Font size**, times **Ink
+size**, so 24 pixels at the defaults.
 
 These lists, [Copy from](./drawing.md#start-from-a-copy), and the
 [list of drafts](./recovery.md#recover-drafts) show each symbol in a column of
@@ -201,7 +223,7 @@ The library shows each symbol on a card of its own, at the same size, as
 
 ## Edit a symbol
 
-**Edit symbol** opens a symbol in the editor again, with every stroke as drawn.
+**Edit ink** opens a saved ink in the editor again, with every stroke as drawn.
 It is offered:
 
 - in a symbol file's menu, in the file explorer and on its tab;
@@ -210,7 +232,7 @@ It is offered:
   on right-click on a symbol, where Obsidian would open its image viewer;
 - in the editor's menu on an embed's text;
 - in a symbol's menu in the library;
-- as the command **Inkline: Edit symbol**, with the cursor on a symbol's embed,
+- as the command **Inkline: Edit ink**, with the cursor on a symbol's embed,
   outside code and front matter.
 
 Double-clicking a symbol opens it in the editor as well, where the second click
@@ -233,7 +255,7 @@ A click there does nothing else, and in Live Preview a symbol a click selected
 stays selected. So a double-click opens a symbol in those places too, a selected
 one included, and a focused card's text does not open. In a callout in Live
 Preview, a click shows the callout as text, so the second click lands elsewhere:
-right-click the symbol there for **Edit symbol**. Every other picture opens the
+right-click the symbol there for **Edit ink**. Every other picture opens the
 viewer, and once Inkline is off, so do symbols. The viewer opened on another
 picture still goes through the note's symbols too, as
 [Known limits](./limits.md#in-general) says.
@@ -250,7 +272,7 @@ A symbol saved by a version before 0.9.2 opens as a
 [picture to draw over](./recovery.md#pictures-without-strokes), without its
 strokes, and the editor says why.
 
-Right-clicking a symbol offers Edit symbol wherever else the symbol is:
+Right-clicking a symbol offers Edit ink wherever else the symbol is:
 
 - in a callout or a table in Live Preview, in Obsidian's menu for the block,
   beside its own items;
@@ -260,7 +282,7 @@ Right-clicking a symbol offers Edit symbol wherever else the symbol is:
   open its image viewer. That menu takes the place of the card's, so right-click
   beside the symbol for the card's menu;
 - in a canvas text card's own editor, in the same menus as in a note. The
-  command **Inkline: Edit symbol** works there too.
+  command **Inkline: Edit ink** works there too.
 
 Right-clicking anywhere else in a block shows its menu as before.
 
@@ -300,8 +322,8 @@ renaming a symbol leaves its readings as they are.
   not open, such as one whose strokes are damaged.
 - Find a symbol by them in
   [the insert trigger's list](#insert-a-symbol-you-have), **Inkline: Insert
-  existing symbol**, [Copy from](./drawing.md#start-from-a-copy), and the
-  library's filter.
+  existing ink**, [Copy from](./drawing.md#start-from-a-copy), and the library's
+  filter.
 
 The values live in the file, in PNG text chunks that other programs can read, so
 they go with a copy of it. Some programs drop them; see
@@ -309,37 +331,35 @@ they go with a copy of it. Some programs drop them; see
 
 ## Find where a symbol is used
 
-Run **Inkline: Show symbol library** to open **Symbols** in the right sidebar.
-It shows every symbol as a card with its picture, name, folder, and how many
-notes link to it. Each note counts once, however often it uses the symbol.
-Symbols are ordered by folder, the top folder first, then by name, with numbers
-in order.
+Run **Inkline: Show ink library** to open **Inks** in the right sidebar. It
+shows every ink as a card with its picture, name, folder, and how many notes
+link to it. Each note counts once, however often it uses the ink. Inks are
+ordered by folder, the top folder first, then by name, with numbers in order.
 
-- Type part of a name, a reading, or a translation in **Filter symbols**, in any
+- Type part of a name, a reading, or a translation in **Filter inks**, in any
   letter case or script, and choose a folder to narrow the list.
-- Click a symbol to insert it at the cursor in the note you were last in. The
-  cursor moves after it and the library keeps the focus, so successive clicks
-  write successive symbols. A selection's text is kept; a cursor inside a link
-  or embed puts the symbol just after it. Open a note in editing view first; a
-  note in Reading view cannot take an insertion.
+- Click an ink's picture to insert it at the cursor in the note you were last
+  in. The cursor moves after it and the library keeps the focus, so successive
+  clicks write successive symbols. A selection's text is kept; a cursor inside a
+  link or embed puts the symbol just after it. Open a note in editing view
+  first; a note in Reading view cannot take an insertion.
 - Click **Uses (2)**, which counts the notes that use a symbol, to list them,
   then click a note to open it. Ctrl-click, or Cmd-click on macOS, opens a new
   tab.
-- Right-click a symbol for its file's menu, including **Edit symbol**.
+- Right-click a symbol for its file's menu, including **Edit ink**.
 - Choose **Details** on a symbol's card to edit its name, readings, and
   translations there, as [Details](#details) describes.
 
 A card starts with the symbol, as large as it shows in a note's text at the
-[Symbol size](./settings.md) setting, in a button at least as wide as it is
-tall; a wide symbol widens it. Beside the symbol are its name and, under the
-name, its folder, a line each. A long name is cut off at its end. A long
-folder's path leaves out its middle folders, then all but its last, and only
-then is cut off. A symbol in the vault's top folder says _Top folder_, in
-italics. Hold the pointer over the symbol for its whole name and folder;
-**Details** also shows the whole name. **Uses** and **Details** stand one over
-the other at the card's end. From a Symbol size of 200%, they go under the
-folder, side by side, so that the name and folder have the card's width beside
-the larger symbol.
+[Ink size](./settings.md) setting, in a button at least as wide as it is tall; a
+wide symbol widens it. Beside the symbol are its name and, under the name, its
+folder, a line each. A long name is cut off at its end. A long folder's path
+leaves out its middle folders, then all but its last, and only then is cut off.
+A symbol in the vault's top folder says _Top folder_, in italics. Hold the
+pointer over the symbol for its whole name and folder; **Details** also shows
+the whole name. **Uses** and **Details** stand one over the other at the card's
+end. At Ink size 200%, they go under the folder, side by side, so that the name
+and folder have the card's width beside the larger symbol.
 
 The filters stay at the top of the sidebar while the cards scroll under them.
 

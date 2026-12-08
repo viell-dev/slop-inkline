@@ -85,6 +85,81 @@ export function snapToGrid(
   };
 }
 
+/** How far Move's drag moves the drawing: across in pixels, down in units. */
+export interface DragOffset {
+  readonly dxPixels: number;
+  readonly dyUnits: number;
+}
+
+/**
+ * Where a straight segment that Shift draws starts, and how many values of
+ * the stroke's points lead up to there, the start included.
+ */
+interface StraightAnchor {
+  readonly point: InputPoint;
+  readonly length: number;
+}
+
+/** How Move's drag keeps to the grid and to one direction. */
+export interface DragRules {
+  /** The grid's spacing, to move by whole cells, as Snap does. */
+  readonly cell?: number | undefined;
+  /** Whether it moves only across or only up and down, as Shift does. */
+  readonly oneAxis?: boolean;
+}
+
+/**
+ * How far Move's drag moves the drawing when the pointer has moved `dx` and
+ * `dy` document pixels from where it was pressed: to the nearest whole pixel
+ * each way, or with `cell`, the grid's spacing, by the nearest whole number
+ * of cells, as Shift with Up and Down moves it. With `oneAxis`, only the way
+ * the pointer has gone farther counts, across where the two are equal, so
+ * that the drawing moves straight across or straight up or down. Whole
+ * pixels across keep a save's pixels and record what they were, as a save
+ * crops on whole pixels, and they keep a base layer on its pixels both ways.
+ * A cell down is as many units as Up and Down move it, and a cell across the
+ * nearest whole pixel.
+ */
+export function dragOffset(
+  dx: number,
+  dy: number,
+  { cell, oneAxis = false }: DragRules = {},
+): DragOffset {
+  if (oneAxis) {
+    if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
+    else dx = 0;
+  }
+  // Adding 0 makes the -0 that rounding a small negative number gives 0.
+  if (cell === undefined) {
+    return {
+      dxPixels: Math.round(dx) + 0,
+      dyUnits: toUnits(Math.round(dy)) + 0,
+    };
+  }
+  const across = Math.round(dx / cell);
+  const down = Math.round(dy / cell);
+  return {
+    dxPixels: Math.round(across * cell) + 0,
+    dyUnits: down * toUnits(cell) + 0,
+  };
+}
+
+/**
+ * The whole drawing being dragged with Move: the document and the grid's
+ * columns as the press took hold of them, where the pointer was pressed and
+ * last was, in document pixels, how far that moves the drawing, and the
+ * document moved so far, which the session shows as its own until the drag
+ * ends.
+ */
+interface DrawingDrag {
+  from: InkDocument;
+  gridOrigin: number;
+  start: InputPoint;
+  at: InputPoint;
+  offset: DragOffset;
+  moved: InkDocument;
+}
+
 /** The way a stroke runs out through one of its ends, in units. */
 interface EndRun {
   readonly dx: number;
@@ -226,7 +301,7 @@ function filledInside(stroke: Stroke, next: Stroke | undefined): boolean {
  * equally often, the one that reached that count first in stroke order does,
  * so with no place marked twice, it is where the first stroke starts.
  *
- * Ends that Shift put on the grid lie on its columns, and a save moves the
+ * Ends that Snap put on the grid lie on its columns, and a save moves the
  * drawing by whole pixels, so a drawing made on the grid lines up with it
  * again, however a save cropped it. They lie on the rows of `grid` too, or
  * of its finer grid, where Zoom may have put them, which a freehand end almost
@@ -290,9 +365,9 @@ interface ActiveStroke {
   readonly tool: Tool;
   readonly size: number;
   readonly points: number[];
-  /** Whether its ends are cut flat where Shift put them on the grid. */
+  /** Whether its ends are cut flat where Snap put them on the grid. */
   readonly flat: boolean;
-  /** Whether Shift started it on the grid, so that its start is cut flat. */
+  /** Whether Snap started it on the grid, so that its start is cut flat. */
   readonly onGrid: boolean;
   /** Whether it is a polygon, whose points are the corners placed so far. */
   readonly polygon: boolean;
@@ -405,11 +480,8 @@ export class DrawingSession {
   #straightStart = false;
   /** The last input point of the stroke being drawn, before rounding. */
   #last: InputPoint | undefined;
-  /**
-   * Where a straight segment of the stroke being drawn starts, and how many
-   * values of its points lead up to there, the start included.
-   */
-  #anchor: { point: InputPoint; length: number } | undefined;
+  /** Where a straight segment of the stroke being drawn starts. */
+  #anchor: StraightAnchor | undefined;
   /** Where an ellipse being drawn started: one corner of its box. */
   #corner: InputPoint | undefined;
   /** Whether the ellipse being drawn is a circle, as Shift makes it. */
@@ -417,18 +489,13 @@ export class DrawingSession {
   /**
    * Whether the pointer has moved since the press: an eraser's sweep that has
    * not is the brush's circle at the point the press placed, however Shift
-   * and the grid change before it does.
+   * and Snap change before it does.
    */
   #left = false;
   /**
-   * Whether Shift was down at the last press or move, which decides whether
-   * the point that reported goes on the grid while the grid is on. Each
-   * pointer event says for itself, so nothing can be left stuck down.
-   */
-  #shift = false;
-  /**
    * Whether Shift is down now, as the last pointer event or {@link holdShift}
-   * said, which decides with {@link #shift} how the stroke being drawn ends.
+   * said: for a move that the pointer did not report, as {@link follow}
+   * takes, and for Move's drag, which it keeps to one direction.
    */
   #shiftNow = false;
   /**
@@ -438,14 +505,14 @@ export class DrawingSession {
   #at: InputPoint | undefined;
   /**
    * Where the pointer is for the polygon being placed, before snapping: its
-   * next corner goes there, or with Shift to the grid point nearest it.
+   * next corner goes there, or with Snap to the grid point nearest it.
    */
   #next: InputPoint | undefined;
   /** Whether the press that started the polygon being placed is still down. */
   #starting = false;
   /**
-   * Whether Shift put each corner of the polygon being placed on the grid, for
-   * clicks on it.
+   * Whether Snap put each corner of the polygon being placed on the grid, for
+   * clicks on it, as Snap can be turned on or off between them.
    */
   #snaps: boolean[] = [];
   /**
@@ -510,13 +577,16 @@ export class DrawingSession {
    */
   markReach = cornerReachMin;
   /**
-   * Whether the grid is on: a guide, which points go to only with Shift down.
-   * With it, Shift puts a point on the grid rather than making a circle.
+   * Whether points go to the grid, as the editor's Grid and Snap both on say:
+   * every point the pointer places, a stroke's start and end, the end of a
+   * straight part, an ellipse's corners, a polygon's corners, and a path's
+   * points and handles' ends, goes to the grid point nearest it, and Move's
+   * drag goes by whole cells. Shift has nothing to do with it.
    */
-  snap = false;
+  #snap = false;
   /**
    * Whether strokes drawn as the pointer goes from now on stop flush with the
-   * row through an end that Shift put on the grid, rather than rounding past
+   * row through an end that Snap put on the grid, rather than rounding past
    * it. Shapes never do: an ellipse has no ends, and a polygon keeps its
    * square ones.
    */
@@ -529,6 +599,8 @@ export class DrawingSession {
    * until anything else happens to the history or the saved drawing.
    */
   #moved: InkDocument | undefined;
+  /** The whole drawing being dragged with Move ({@link startDrag}). */
+  #drag: DrawingDrag | undefined;
   /** The last guess at a document's grid, for {@link gridOrigin}. */
   #guessed:
     | {
@@ -544,7 +616,7 @@ export class DrawingSession {
     this.#saved = initial;
   }
 
-  /** The grid that Shift snaps to, which the editor lays out on its font. */
+  /** The grid that Snap puts points on, which the editor lays out on its font. */
   get grid(): Grid {
     return this.#grid;
   }
@@ -585,8 +657,14 @@ export class DrawingSession {
    * the drawing when a save moves that, and with a restored one.
    */
   get gridOrigin(): number {
-    const { document, gridOrigin } = this.#history.present;
     const period = this.#period;
+    // The columns go with the drawing as it is dragged across, as they do
+    // when a save moves it: nothing across the drawing area holds them.
+    const drag = this.#drag;
+    if (drag !== undefined) {
+      return withinSpacing(drag.gridOrigin + drag.offset.dxPixels, period);
+    }
+    const { document, gridOrigin } = this.#history.present;
     if (gridOrigin !== undefined) return withinSpacing(gridOrigin, period);
     const { grid } = this;
     const guessed = this.#guessed;
@@ -604,17 +682,50 @@ export class DrawingSession {
     return origin;
   }
 
+  /** Whether points go to the grid, as {@link #snap} says. */
+  get snap(): boolean {
+    return this.#snap;
+  }
+
+  /**
+   * Turns snapping on or off, and places again at once what the pointer is
+   * placing, from where it last was, so that what shows is what a release
+   * there would leave: the drawing being dragged with Move, an ellipse's
+   * corner, the end of a straight part, and a path's next point or what a
+   * press on it drags. Nothing is added: a freehand stroke's end goes to the
+   * grid only as it is let go, and a polygon's next corner and an eraser's
+   * sweep are worked out afresh each time they show.
+   */
+  set snap(snap: boolean) {
+    if (snap === this.#snap) return;
+    this.#snap = snap;
+    if (this.#drag !== undefined) {
+      this.#placeDrag(this.#drag);
+      return;
+    }
+    const active = this.#active;
+    if (active?.path !== undefined) {
+      if (this.#next !== undefined) {
+        active.path.move(this.#pathPointer(this.#next), this.#reach(active));
+      }
+      return;
+    }
+    const at = this.#at;
+    if (active === undefined || active.polygon || at === undefined) return;
+    if (this.#corner !== undefined) this.#drawEllipse(active, this.#corner, at);
+    else if (this.#anchor !== undefined) {
+      this.#drawSegment(active, this.#anchor, at);
+    }
+  }
+
+  /** Where `point` goes: on the grid while snapping, and else where it is. */
   #snapped(point: InputPoint): InputPoint {
     return this.snap ? snapToGrid(point, this.grid, this.gridOrigin) : point;
   }
 
-  /** Where `point` goes: on the grid with Shift down, and else where it is. */
-  #placed(point: InputPoint): InputPoint {
-    return this.#shift ? this.#snapped(point) : point;
-  }
-
+  /** The drawing: as Move's drag has moved it so far, while it is dragged. */
   get document(): InkDocument {
-    return this.#history.present.document;
+    return this.#drag?.moved ?? this.#history.present.document;
   }
 
   /** The document as last saved, or as opened. */
@@ -635,24 +746,31 @@ export class DrawingSession {
   get canUndo(): boolean {
     return (
       this.#active === undefined &&
+      this.#drag === undefined &&
       (this.#dropped !== undefined || this.#history.canUndo)
     );
   }
 
   get canRedo(): boolean {
-    return this.#active === undefined && this.#history.canRedo;
+    return (
+      this.#active === undefined &&
+      this.#drag === undefined &&
+      this.#history.canRedo
+    );
   }
 
   /** Whether the document differs from the last saved one. */
   get dirty(): boolean {
-    return (
-      this.#history.present.document !== this.#saved ||
-      this.#active !== undefined
-    );
+    return this.document !== this.#saved || this.#active !== undefined;
   }
 
   get drawing(): boolean {
     return this.#active !== undefined;
+  }
+
+  /** Whether Move is dragging the whole drawing ({@link startDrag}). */
+  get dragging(): boolean {
+    return this.#drag !== undefined;
   }
 
   /**
@@ -728,9 +846,9 @@ export class DrawingSession {
    * filled shape's two. None while nothing is being drawn. A stroke is cut at
    * its start if that is on the grid, and its end comes to the grid only as
    * it is let go; but an eraser's sweep is just what {@link end} commits,
-   * with the pointer where it is and Shift as the editor last knew it. A
-   * polygon or a path being placed is shown as a click where the pointer is
-   * would leave it, and a path that has ended as it is.
+   * with the pointer let go where it is. A polygon or a path being placed is
+   * shown as a click where the pointer is would leave it, and a path that has
+   * ended as it is.
    */
   get activeStrokes(): readonly Stroke[] {
     const active = this.#active;
@@ -741,9 +859,7 @@ export class DrawingSession {
     }
     const next = this.#next;
     if (!active.polygon || next === undefined) {
-      if (active.sweep) {
-        return this.#ending(active, this.#at, this.#shiftNow);
-      }
+      if (active.sweep) return this.#ending(active, this.#at);
       return this.#strokes(
         active,
         { start: active.onGrid, end: false },
@@ -763,7 +879,7 @@ export class DrawingSession {
       return [this.#stroke(active, uncut)];
     }
     const shown = { ...active, points: [...active.points] };
-    this.#record(shown, this.#placed(next));
+    this.#record(shown, this.#snapped(next));
     return [this.#stroke(shown, uncut)];
   }
 
@@ -787,43 +903,31 @@ export class DrawingSession {
 
   /**
    * The strokes that ending `active` now would commit, let go at `release`
-   * if that is known, with Shift down now as `now` says: made afresh without
-   * changing anything, for {@link end} to push and an eraser's preview to
-   * show. They follow from these alone:
+   * if that is known: made afresh without changing anything, for
+   * {@link end} to push and an eraser's preview to show. They follow from
+   * these alone:
    *
    * - the points drawn so far, the straight segment Shift is drawing, and
    *   the way the pointer went, which measures a cut end;
    * - `release`, and the last point the pointer moved to;
-   * - Shift, held if it was down at the pointer's last event or `now` says it
-   *   is down;
-   * - the grid: whether it is on, and the grid point it puts the end on, from
-   *   a grid that one laid out while drawing replaces only at the end;
+   * - Snap: whether it is on, and the grid point it puts the end on, from a
+   *   grid that one laid out while drawing replaces only at the end;
    * - Flat ends, and whether the start is on the grid, as the stroke began;
-   * - for an ellipse, its first corner, whether Shift made it a circle, and
-   *   Fill.
+   * - for an ellipse, its first corner, whether Shift made it a circle at
+   *   the last move, and Fill.
    *
-   * With Shift held on the grid, the end goes to the grid point nearest the
-   * release, or where it was last shown if Shift is up now, as a hand
-   * letting go of the key an instant before the button should not knock it
-   * off the grid, or without a release to the grid point nearest the last
-   * point; a straight segment runs to it, and the end is cut with Flat ends.
-   * Otherwise it goes to the release. As in 1.0.1, which made them by
-   * drawing the end on.
+   * With Snap on, the end goes to the grid point nearest the release, or
+   * without a release to the grid point nearest the last point; a straight
+   * segment runs to it, and the end is cut with Flat ends. Otherwise it goes
+   * to the release. As in 1.0.1, which made them by drawing the end on.
    */
-  #ending(
-    active: ActiveStroke,
-    release: InputPoint | undefined,
-    now: boolean,
-  ): Stroke[] {
+  #ending(active: ActiveStroke, release: InputPoint | undefined): Stroke[] {
     if (active.points.length === 0) return [];
-    const held = this.#shift || now;
-    const remembered = held && !now && this.snap;
-    const onGrid = held && this.snap;
+    const onGrid = this.snap;
     const corner = this.#corner;
     const anchor = this.#anchor;
     const straight = corner === undefined ? anchor !== undefined : this.#circle;
-    const shown = remembered ? this.#last : undefined;
-    const end = shown ?? (onGrid ? (release ?? this.#last) : release);
+    const end = onGrid ? (release ?? this.#last) : release;
     const ended = { ...active, points: [...active.points] };
     // A sweep is the circle where the press put it until the pointer moves.
     const still = active.sweep && !this.#left;
@@ -831,11 +935,7 @@ export class DrawingSession {
       const placed = onGrid ? this.#snapped(end) : end;
       if (corner !== undefined) {
         ended.points.length = 0;
-        for (const point of ellipsePoints(
-          corner,
-          placed,
-          straight && !this.snap,
-        )) {
+        for (const point of ellipsePoints(corner, placed, straight)) {
           this.#record(ended, point);
         }
       } else if (anchor === undefined) {
@@ -889,8 +989,8 @@ export class DrawingSession {
    * What a path through `nodes` leaves, `closed` or not, as {@link #strokes}
    * makes it: a stroke without a kind, as an ellipse is, through points along
    * the curve, so that it draws as the pen would along it, with round ends.
-   * Closed, it is filled with Fill on; open, its ends that Shift put on the
-   * grid are cut with Flat ends and the grid on, as a freehand stroke's are.
+   * Closed, it is filled with Fill on; open, its ends that Snap put on the
+   * grid are cut with Flat ends and Snap on, as a freehand stroke's are.
    */
   #pathStrokes(
     active: ActiveStroke,
@@ -910,13 +1010,9 @@ export class DrawingSession {
     return this.#strokes(curve, ends, closed && this.fill);
   }
 
-  /** Where the pointer is, for a path: on the grid with Shift held. */
+  /** Where the pointer is, for a path: on the grid while snapping. */
   #pathPointer(point: InputPoint): PathPointer {
-    return {
-      at: point,
-      placed: this.#placed(point),
-      onGrid: this.#shift && this.snap,
-    };
+    return { at: point, placed: this.#snapped(point), onGrid: this.snap };
   }
 
   /**
@@ -973,11 +1069,11 @@ export class DrawingSession {
   /**
    * Starts a stroke with the current brush, an ellipse with one corner of its
    * box here, a polygon with its first corner here, or a path with its first
-   * point here, on the grid if `shift` says Shift is down. An ellipse is a
-   * closed loop, with no ends to cut. While a polygon is being placed, a press
-   * only moves where its next corner would go, which its release places;
-   * while a path is, a press takes hold of a point or a handle's end, or
-   * places a point, as {@link PathPlacer} says. Returns whether the press
+   * point here, on the grid while snapping, with Shift down as `shift` says.
+   * An ellipse is a closed loop, with no ends to cut. While a polygon is being
+   * placed, a press only moves where its next corner would go, which its
+   * release places; while a path is, a press takes hold of a point or a
+   * handle's end, or places a point, as {@link PathPlacer} says. Returns whether the press
    * does anything: not for one that takes hold of nothing on a path that has
    * ended and waits to be made ink.
    */
@@ -986,27 +1082,24 @@ export class DrawingSession {
     const placing = this.#active;
     if (placing?.polygon === true) {
       this.#next = point;
-      this.#shift = shift;
       return true;
     }
     if (placing?.path !== undefined) {
       this.#next = point;
-      this.#shift = shift;
       return placing.path.press(this.#pathPointer(point), this.#reach(placing));
     }
     // Something else is drawn now, which a dropped shape would not come back
     // over.
     this.#dropped = undefined;
     if (this.shape === "path") {
-      this.#beginPath(point, shift);
+      this.#beginPath(point);
       return true;
     }
     const ellipse = this.shape === "ellipse";
     const polygon = this.shape === "polygon";
     const flat = this.flatEnds && this.shape === "free";
-    const onGrid = this.snap && shift;
-    this.#shift = shift;
-    const start = this.#placed(point);
+    const onGrid = this.snap;
+    const start = this.#snapped(point);
     this.#active = {
       tool: this.tool,
       size: this.size,
@@ -1030,7 +1123,6 @@ export class DrawingSession {
     // report at the place the pointer already was.
     this.#at = undefined;
     this.extend([start]);
-    this.#shift = shift;
     this.#shiftNow = shift;
     this.#left = false;
     // After the grid point the stroke starts on, which the pointer never was.
@@ -1048,8 +1140,7 @@ export class DrawingSession {
    * Starts a path with its first point at a press here, with the current
    * brush, which it takes again as the brush changes while it is placed.
    */
-  #beginPath(point: InputPoint, shift: boolean): void {
-    this.#shift = shift;
+  #beginPath(point: InputPoint): void {
     this.#next = point;
     this.#last = undefined;
     this.#anchor = undefined;
@@ -1076,13 +1167,13 @@ export class DrawingSession {
    * Adds points to the stroke being drawn, filling gaps longer than
    * {@link maxGap} and skipping exact repeats. While `shift` says Shift is
    * down, the stroke runs straight from where it was when that began to the
-   * latest point, which snaps to the grid when the grid is on; what it drew
-   * before stays as it is, and so does the segment once Shift is up.
+   * latest point, which goes to the grid while snapping; what it drew before
+   * stays as it is, and so does the segment once Shift is up. An ellipse is a
+   * circle while Shift is down.
    */
   extend(points: readonly InputPoint[], shift = false): void {
     const active = this.#active;
     if (active === undefined) return;
-    this.#shift = shift;
     this.#shiftNow = shift;
     if (active.polygon) {
       const latest = points.at(-1);
@@ -1098,19 +1189,10 @@ export class DrawingSession {
     }
     const corner = this.#corner;
     if (corner !== undefined) {
-      // An ellipse is drawn again across its box for its latest corner. Shift
-      // puts that corner on the grid, or with the grid off makes a circle.
       const latest = points.at(-1);
       if (latest === undefined) return;
-      this.#circle = shift && !this.snap;
-      active.points.length = 0;
-      for (const point of ellipsePoints(
-        corner,
-        this.#placed(latest),
-        this.#circle,
-      )) {
-        this.#record(active, point);
-      }
+      this.#circle = shift;
+      this.#drawEllipse(active, corner, latest);
       this.#last = latest;
       this.#at = latest;
       return;
@@ -1148,12 +1230,46 @@ export class DrawingSession {
         point: this.#last ?? point,
         length: active.points.length,
       });
-      // The segment is drawn again from its start for each new point.
-      active.points.length = anchor.length;
-      const end = this.#snapped(point);
-      this.#append(active, anchor.point, end);
-      this.#last = end;
+      this.#drawSegment(active, anchor, point);
     }
+  }
+
+  /**
+   * Draws the ellipse being drawn again across its box, from `corner` to
+   * `latest`, which Snap puts on the grid. While Shift makes it a circle, the
+   * circle is as wide as the box's longer side, from that corner, so its far
+   * corner need not be on the grid: the font's grid divides the space between
+   * two of its lines into cells of their own, so its rows are not always as
+   * far apart as its columns, nor as one another.
+   */
+  #drawEllipse(
+    active: ActiveStroke,
+    corner: InputPoint,
+    latest: InputPoint,
+  ): void {
+    active.points.length = 0;
+    for (const point of ellipsePoints(
+      corner,
+      this.#snapped(latest),
+      this.#circle,
+    )) {
+      this.#record(active, point);
+    }
+  }
+
+  /**
+   * Draws the straight segment that Shift is drawing again from its start
+   * to `point`, which Snap puts on the grid, as for each new point.
+   */
+  #drawSegment(
+    active: ActiveStroke,
+    anchor: StraightAnchor,
+    point: InputPoint,
+  ): void {
+    active.points.length = anchor.length;
+    const end = this.#snapped(point);
+    this.#append(active, anchor.point, end);
+    this.#last = end;
   }
 
   /**
@@ -1206,30 +1322,29 @@ export class DrawingSession {
    * commits at a release; without one, it commits with the points it has,
    * open, or closed if it closed, whether it is being placed or adjusted.
    *
-   * Shift counts as held for the release if `shift` says it is down, or if it
-   * was at the last press or move: with no move since, what is drawn is what
-   * Shift drew, and a hand letting go of the key an instant before the button
-   * should not knock it off the grid, so on the grid it ends where it was last
-   * shown, a polygon's corner too. A move without Shift ends that, so a stroke
-   * carried on past a Shift let go ends where the pointer does.
+   * Snap puts what the release places on the grid while it is on, whatever
+   * Shift does, so the order in which Shift and the button are let go does
+   * not matter. A straight part that Shift drew runs to the release, as it
+   * ran to the last move.
    *
    * A stroke dragged commits just what {@link #ending} makes, as 1.0.1's
    * did. An eraser's sweep commits just what it shows: a release where the
-   * pointer moved counts as its last move, and Shift is as the editor last
+   * pointer moved counts as its last move, with Shift as the editor last
    * knew it, from the pointer and the keys, whatever the release says, so
    * that a key it missed can change nothing it showed.
+   *
+   * The drawing being dragged with Move stays where it shows, as
+   * {@link endDrag} leaves it, as when a save ends what the pointer is doing.
    */
-  end(release?: InputPoint, shift?: boolean): void {
+  end(release?: InputPoint): void {
+    if (this.#drag !== undefined) {
+      this.endDrag();
+      return;
+    }
     const placed = this.#active;
     if (placed?.polygon === true) {
-      const now = shift ?? false;
-      this.#shift ||= now;
-      const remembered = this.#shift && !now && this.snap;
-      if (release === undefined) {
-        this.#commit(this.#placedInk(placed));
-      } else {
-        this.#place(placed, remembered ? (this.#next ?? release) : release);
-      }
+      if (release === undefined) this.#commit(this.#placedInk(placed));
+      else this.#place(placed, release);
       return;
     }
     const path = placed?.path;
@@ -1238,14 +1353,8 @@ export class DrawingSession {
         this.#commit(this.#placedInk(placed));
         return;
       }
-      const now = shift ?? false;
-      this.#shift ||= now;
-      // Shift let go an instant before the button leaves the point or the
-      // handle's end on the grid where it was last shown.
-      const remembered = this.#shift && !now && this.snap;
-      const at = remembered ? (this.#next ?? release) : release;
-      this.#next = at;
-      path.release(this.#pathPointer(at), this.#reach(placed));
+      this.#next = release;
+      path.release(this.#pathPointer(release), this.#reach(placed));
       return;
     }
     if (placed?.sweep === true && release !== undefined) {
@@ -1257,9 +1366,7 @@ export class DrawingSession {
     const strokes =
       placed === undefined
         ? []
-        : placed.sweep
-          ? this.#ending(placed, this.#at, this.#shiftNow)
-          : this.#ending(placed, release, shift ?? false);
+        : this.#ending(placed, placed.sweep ? this.#at : release);
     this.#active = undefined;
     this.#at = undefined;
     this.#anchor = undefined;
@@ -1307,10 +1414,8 @@ export class DrawingSession {
       if (!starting) this.#commit(this.#strokes(active, uncut, false));
       return;
     }
-    this.#record(active, this.#placed(release));
-    if (active.points.length > count) {
-      this.#snaps.push(this.#shift && this.snap);
-    }
+    this.#record(active, this.#snapped(release));
+    if (active.points.length > count) this.#snaps.push(this.snap);
   }
 
   /**
@@ -1323,15 +1428,14 @@ export class DrawingSession {
 
   /**
    * Whether `pointer` is on a polygon's corner whose `x` is at `index` in its
-   * points: snapping to that point, with Shift down, for a corner that Shift
-   * put on the grid while the grid is on, or else within the brush's radius of
-   * it.
+   * points: snapping to that point, while snapping, for a corner that Snap
+   * put on the grid, or else within the brush's radius of it.
    */
   #near(active: ActiveStroke, pointer: InputPoint, index: number): boolean {
     const x = active.points[index];
     const y = active.points[index + 1];
     if (x === undefined || y === undefined) return false;
-    if (this.#shift && this.snap && this.#snaps[index / 2] === true) {
+    if (this.snap && this.#snaps[index / 2] === true) {
       const at = this.#snapped(pointer);
       return toUnits(at.x) === x && toUnits(at.y) === y;
     }
@@ -1435,13 +1539,13 @@ export class DrawingSession {
 
   /**
    * Takes Shift as pressed or let go, with the pointer still, as a key event
-   * says, for how an eraser's stroke being drawn would end. Returns whether
-   * that can change what it shows.
+   * says: for a move the pointer does not report ({@link follow}), and for
+   * whether Move's drag keeps to one direction, which it does at once.
+   * Returns whether that changed what shows.
    */
   holdShift(down: boolean): boolean {
-    const changed = down !== this.#shiftNow;
     this.#shiftNow = down;
-    return changed && this.#active?.sweep === true;
+    return this.#drag !== undefined && this.#placeDrag(this.#drag);
   }
 
   /**
@@ -1453,7 +1557,7 @@ export class DrawingSession {
    */
   undo(): boolean {
     this.#moved = undefined;
-    if (this.#active !== undefined) return false;
+    if (this.#active !== undefined || this.#drag !== undefined) return false;
     const dropped = this.#dropped;
     if (dropped === undefined) return this.#history.undo();
     this.#dropped = undefined;
@@ -1468,7 +1572,7 @@ export class DrawingSession {
 
   redo(): boolean {
     this.#moved = undefined;
-    if (this.#active !== undefined) return false;
+    if (this.#active !== undefined || this.#drag !== undefined) return false;
     const redone = this.#history.redo();
     if (redone) this.#dropped = undefined;
     return redone;
@@ -1480,10 +1584,10 @@ export class DrawingSession {
    * {@link drop} does, for one {@link undo} to bring back with the drawing.
    * A shape that drop dropped before is forgotten as the drawing changes, and
    * kept with nothing to remove, as nothing changes then. A stroke being
-   * dragged keeps everything.
+   * dragged keeps everything, and so does the drawing being dragged.
    */
   clear(): void {
-    if (this.drawing && !this.placing) return;
+    if ((this.drawing && !this.placing) || this.dragging) return;
     const placed = this.drop() ? this.#dropped : undefined;
     const { strokes, base } = this.document;
     if (strokes.length === 0 && base === undefined) return;
@@ -1494,13 +1598,14 @@ export class DrawingSession {
   /**
    * Moves the whole drawing up or down by `dyUnits`, as one undoable step
    * with the moves just before it, so that one undo takes back a key held
-   * down. Returns whether there was a drawing to move: a stroke being drawn
-   * keeps everything.
+   * down. Returns whether there was a drawing to move: a stroke being drawn,
+   * or the drawing being dragged, keeps everything.
    */
   moveDrawing(dyUnits: number): boolean {
     const { document } = this;
     if (
       this.#active !== undefined ||
+      this.#drag !== undefined ||
       (document.strokes.length === 0 && document.base === undefined)
     ) {
       return false;
@@ -1512,6 +1617,105 @@ export class DrawingSession {
     this.#moved = moved;
     this.#dropped = undefined;
     return true;
+  }
+
+  /**
+   * Takes hold of the whole drawing to drag it with Move, from `at`, where
+   * the pointer is pressed, with Shift down as `shift` says. Until
+   * {@link endDrag} or {@link cancelDrag}, the drawing is shown where
+   * {@link dragTo} takes it, and nothing else changes it: what would, waits,
+   * as for a stroke being drawn, and what ends a stroke first, as a save
+   * does, ends the drag ({@link end}). Returns whether there was a drawing
+   * to take: not while a stroke is being drawn or a shape placed.
+   */
+  startDrag(at: InputPoint, shift = false): boolean {
+    const { document } = this;
+    if (
+      this.#active !== undefined ||
+      this.#drag !== undefined ||
+      (document.strokes.length === 0 && document.base === undefined)
+    ) {
+      return false;
+    }
+    this.#shiftNow = shift;
+    this.#drag = {
+      from: document,
+      gridOrigin: this.gridOrigin,
+      start: at,
+      at,
+      offset: { dxPixels: 0, dyUnits: 0 },
+      moved: document,
+    };
+    return true;
+  }
+
+  /**
+   * Moves the drawing being dragged as far as the pointer, now at `to`, has
+   * moved from where it was pressed, as {@link dragOffset} says: by grid
+   * cells while snapping, and only across or only up and down while `shift`
+   * says Shift is down. Returns whether the drawing moved.
+   */
+  dragTo(to: InputPoint, shift = false): boolean {
+    const drag = this.#drag;
+    if (drag === undefined) return false;
+    this.#shiftNow = shift;
+    drag.at = to;
+    return this.#placeDrag(drag);
+  }
+
+  /**
+   * Moves the drawing being dragged to where the pointer last was, by cells
+   * while snapping, and in one direction while Shift is down now. Returns
+   * whether it moved.
+   */
+  #placeDrag(drag: DrawingDrag): boolean {
+    const { dxPixels, dyUnits } = dragOffset(
+      drag.at.x - drag.start.x,
+      drag.at.y - drag.start.y,
+      {
+        cell: this.snap ? this.grid.spacing : undefined,
+        oneAxis: this.#shiftNow,
+      },
+    );
+    const { offset } = drag;
+    if (dxPixels === offset.dxPixels && dyUnits === offset.dyUnits) {
+      return false;
+    }
+    drag.offset = { dxPixels, dyUnits };
+    drag.moved =
+      dxPixels === 0 && dyUnits === 0
+        ? drag.from
+        : moveDocument(drag.from, dxPixels, dyUnits);
+    return true;
+  }
+
+  /**
+   * Leaves the drawing being dragged where it is, as one undoable step of its
+   * own, with the grid's columns moved across with it. Returns whether it
+   * moved: a drag that ends where it started changes nothing.
+   */
+  endDrag(): boolean {
+    const drag = this.#drag;
+    if (drag === undefined) return false;
+    this.#drag = undefined;
+    this.#moved = undefined;
+    if (drag.moved === drag.from) return false;
+    this.#dropped = undefined;
+    this.#history.push({
+      document: drag.moved,
+      gridOrigin: drag.gridOrigin + drag.offset.dxPixels,
+    });
+    return true;
+  }
+
+  /**
+   * Puts the drawing being dragged back where the press took hold of it, as
+   * Esc and a cancelled pointer do. Returns whether one was being dragged.
+   */
+  cancelDrag(): boolean {
+    const dragged = this.#drag !== undefined;
+    this.#drag = undefined;
+    return dragged;
   }
 
   /**
@@ -1528,7 +1732,7 @@ export class DrawingSession {
       this.grid,
     ),
   ): void {
-    if (this.#active !== undefined) return;
+    if (this.#active !== undefined || this.#drag !== undefined) return;
     this.#moved = undefined;
     this.#dropped = undefined;
     this.#history.push({ document, gridOrigin });
@@ -1555,6 +1759,19 @@ export class DrawingSession {
         (gridOrigin ?? gridOriginOf(document, 0, period, grid)) + dxPixels,
     }));
     this.#saved = move(this.#saved);
+    // A drag that started during the save goes on from where it is now.
+    const drag = this.#drag;
+    if (drag !== undefined) {
+      const along = (point: InputPoint): InputPoint => ({
+        ...point,
+        x: point.x + dxPixels,
+      });
+      drag.from = move(drag.from);
+      drag.moved = move(drag.moved);
+      drag.gridOrigin += dxPixels;
+      drag.start = along(drag.start);
+      drag.at = along(drag.at);
+    }
     // A shape that Esc or Clear dropped comes back where it was over the
     // drawing.
     for (const active of [this.#active, this.#dropped?.active]) {
@@ -1575,8 +1792,8 @@ export class DrawingSession {
       this.#at = { ...this.#at, x: this.#at.x + dxPixels };
     }
     if (this.#anchor !== undefined) {
-      const { point } = this.#anchor;
-      this.#anchor.point = { ...point, x: point.x + dxPixels };
+      const { point, length } = this.#anchor;
+      this.#anchor = { point: { ...point, x: point.x + dxPixels }, length };
     }
     if (this.#corner !== undefined) {
       this.#corner = { ...this.#corner, x: this.#corner.x + dxPixels };

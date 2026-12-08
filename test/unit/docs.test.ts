@@ -19,7 +19,7 @@ import { emptyDocument } from "../../src/ink/document.ts";
 import { controls, keyText } from "../../src/editor/buttons.ts";
 import { DrawingSession } from "../../src/editor/session.ts";
 import { textLinks } from "../../src/notes/links.ts";
-import { defaultSettings } from "../../src/settings.ts";
+import { defaultSettings, symbolScaleRange } from "../../src/settings.ts";
 import { isInkPath } from "../../src/format/ink-file.ts";
 import { bratVersionProblems } from "../support/updates.ts";
 
@@ -253,17 +253,27 @@ describe("the documentation", () => {
   it("names only commands that exist", () => {
     const names = commandNames();
     // The changelog names each command as it was then.
-    const texts = [
-      ...pages.map(page),
-      ...documents.filter((name) => name !== "CHANGELOG.md").map(source),
+    const files = [
+      ...pages.map((name) => `docs/${name}`),
+      ...documents.filter((name) => name !== "CHANGELOG.md"),
     ];
-    const named = texts.flatMap((text) =>
-      [...text.matchAll(/\*\*Inkline:\s+([^*]+)\*\*/g)].map((match) =>
-        (match[1] ?? "").replace(/\s+/g, " "),
+    const named = files.flatMap((file) =>
+      [...source(file).matchAll(/\*\*Inkline:\s+([^*]+)\*\*/g)].map(
+        (match) => ({
+          file,
+          name: (match[1] ?? "").replace(/\s+/g, " "),
+        }),
       ),
     );
     expect(named.length).toBeGreaterThan(10);
-    for (const name of named) expect(names, name).toContain(name);
+    for (const { file, name } of named) {
+      // The README keeps its published wording until the 1.4.0 doc rewrite.
+      const current =
+        file === "README.md" && name === "Insert symbol"
+          ? "Create and insert ink"
+          : name;
+      expect(names, `${file}: ${name}`).toContain(current);
+    }
   });
 
   it("gives each of the editor's buttons the keys its tooltip shows", () => {
@@ -328,6 +338,9 @@ describe("the documentation", () => {
     expect(page("start.md")).toContain(`\`${defaultSettings.trigger}\``);
     expect(source("README.md")).toContain(`\`${defaultSettings.trigger}`);
     expect(settings).toContain(`${String(defaultSettings.symbolScale)}%`);
+    expect(settings).toContain(
+      `from ${String(symbolScaleRange.min)}% to ${String(symbolScaleRange.max)}%, in steps of ${String(symbolScaleRange.step)}%`,
+    );
   });
 
   it("names the guide's own minimum Obsidian version, and the public release's, on desktop only", () => {

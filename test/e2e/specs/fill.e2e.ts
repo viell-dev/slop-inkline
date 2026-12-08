@@ -1,15 +1,15 @@
 import { browser, expect } from "@wdio/globals";
 import type { Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
-import { pressed, save } from "../support/editing.ts";
+import { pressed, save, turnOnGrid } from "../support/editing.ts";
 import {
+  clickEach,
   draw,
   drawAndHold,
   hoverShifted,
   openAtMarker,
   recordOf,
   settledSurface,
-  shiftClick,
   startOver,
   storedDrafts,
   surface,
@@ -224,13 +224,13 @@ describe("Fill", function () {
   });
   it("fills a polygon closed on its first corner, and not an open one", async function () {
     await openEditor();
-    await browser.keys(["Shift", "g"]);
+    await turnOnGrid();
     await browser.keys("y");
     await browser.keys("b");
     expect(await pressed("fill")).toBe("true");
     // A triangle, closed; then a wedge left open, ended with Enter.
-    await shiftClick([0.25, 0.75], [0.35, 0.3], [0.45, 0.75], [0.25, 0.75]);
-    await shiftClick([0.6, 0.75], [0.7, 0.3], [0.8, 0.75]);
+    await clickEach([0.25, 0.75], [0.35, 0.3], [0.45, 0.75], [0.25, 0.75]);
+    await clickEach([0.6, 0.75], [0.7, 0.3], [0.8, 0.75]);
     await browser.keys("Enter");
     await draftStrokes(3);
     await saveScreenshot("fill", browser.$(".inkline-editor"));

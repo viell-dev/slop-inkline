@@ -383,10 +383,10 @@ the same.
    press `Shift+G` and print the table again: step 4 uses that one.
 
 5. **Keep them** for every symbol of the run. Choosing a brush, Shift, the grid,
-   or Zoom in the editor is ordinary drawing and is free. Going back to the
-   settings for one symbol is not: if a symbol needs a setting other than its
-   script's, write that down as a finding and draw it with the script's. The one
-   exception is a rescue in step 8, which says that it changed a setting.
+   Snap, or Zoom in the editor is ordinary drawing and is free. Going back to
+   the settings for one symbol is not: if a symbol needs a setting other than
+   its script's, write that down as a finding and draw it with the script's. The
+   one exception is a rescue in step 8, which says that it changed a setting.
 
 While you draw, the line of text under the drawing shows the symbol among
 letters. As this is written, it shows the symbol at Symbol size 100% whatever
@@ -554,10 +554,10 @@ start a stroke on ink that is already there, move, look at the brush's circle in
 an enlarged look, and then press `"here"`.
 
 **Tools.** Use what the editor offers, as someone who has read `docs/drawing.md`
-would: the brush sizes, Shift for straight lines, the grid, Flat ends, Zoom, the
-shape tools, the Path tool, Toggle fill (`B`) for solid shapes (it works once a
-shape tool is chosen), Erase to cut a gap, Clear (`Delete`) to start the drawing
-again. Say which you chose for a symbol, and why.
+would: the brush sizes, Shift for straight lines, the grid, Snap, Flat ends,
+Zoom, the shape tools, the Path tool, Toggle fill (`B`) for solid shapes (it
+works once a shape tool is chosen), Erase to cut a gap, Clear (`Delete`) to
+start the drawing again. Say which you chose for a symbol, and why.
 
 - The tool column holds one chosen tool. **Draw** (`P`) and **Erase** (`E`) draw
   freehand; **Ellipse** (`O`), **Polygon** (`Y`), and **Path** (`A`) draw their
@@ -587,7 +587,7 @@ again. Say which you chose for a symbol, and why.
 - A fast stroke rounds a sharp corner, however many points it passes through.
   Polygon keeps the corner.
 - The hand's wobble moves each click as it moves a stroke, so the sides of a
-  polygon tilt a little unless Shift puts its corners on the grid.
+  polygon tilt a little unless Snap puts its corners on the grid.
 - A click within the brush's circle of a polygon's last corner ends the shape
   there, left open, and one within it of the first corner closes it. So no side
   of a polygon can be shorter than that reach, which in the editor is about 6
@@ -596,46 +596,50 @@ again. Say which you chose for a symbol, and why.
   look, the shape is not finished; when none does before you meant to finish, it
   ended early.
 
-**On the grid.** The grid (`Shift+G`) is a guide: nothing goes on it unless
-Shift is held at that moment. Held through a whole stroke, Shift draws one
-straight line from the first dot to the last, whatever lies between, so a shape
-with corners is not one stroke with Shift held. Draw it with **Polygon** (`Y`),
-holding Shift at each click, which the hand sends as
-`{ "click": [x, y], "shift": true }`. A stroke takes `"shift"` as a list with a
-value for each of its points, as `"shift": [true, true]`. A click on the first
-corner closes the shape:
+**On the grid.** The grid (`Shift+G`) is a guide: nothing goes on it until
+**Snap** (`S`) is on too. Snap then puts each point placed on the nearest dot: a
+stroke's start and end, a shape's corners, and a path's points. It is off in an
+editor opened with the command, and hiding the grid pauses it. Shift is
+separate: held through a whole stroke, it draws one straight line from the first
+point to the last, whatever lies between, so a shape with corners is not one
+stroke with Shift held. Draw it with **Polygon** (`Y`), with Snap on, clicking
+each corner. The hand sends Shift with a click as
+`{ "click": [x, y], "shift": true }`, and with a stroke as a list with a value
+for each of its points, as `"shift": [true, true]`. A click on the first corner
+closes the shape:
 
 ```json
 [
-  { "click": [445, 635], "shift": true },
-  { "click": [445, 525], "shift": true },
-  { "click": [534, 525], "shift": true },
-  { "click": [534, 635], "shift": true },
-  { "click": [445, 635], "shift": true },
+  { "key": "S" },
+  { "click": [445, 635] },
+  { "click": [445, 525] },
+  { "click": [534, 525] },
+  { "click": [534, 635] },
+  { "click": [445, 635] },
   { "move": [300, 800] },
   { "look": "/out/looks/a1-letter-1-2.png", "clip": [325, 395, 944, 330] }
 ]
 ```
 
-Read each dot's place off a look with the grid shown, and aim at the dot: Shift
+Read each dot's place off a look with the grid shown, and aim at the dot: Snap
 puts a click on the nearest one, and a click aimed halfway between two rows can
 go to either. The corners of one shape can share a look when each aims at a dot.
 
 A stroke's round end passes its dot by half a brush. **Flat ends** (`T`) stops
-an end that Shift put on a dot flush with the row through it. It cuts along rows
+an end that Snap put on a dot flush with the row through it. It cuts along rows
 only: the ends of a level stroke stay round. Shapes are never cut, so a polygon
 still reaches half a brush past its corners.
 
 **From one attempt to the next.** An editor opened with the command starts over:
-the grid off, Draw chosen, every shape's Toggle fill and Toggle erase off, and
-both brushes at the size of the settings. **Next** (`Mod+Shift+Enter`) saves the
-symbol, puts it in the note, and opens an editor for the following one that
-keeps the grid, Flat ends, the tool chosen, each shape's toggles, Zoom, and each
-brush's size: after an attempt that ended with Erase, press `P` before you draw.
-So a switch that is not as you left it was most likely reset by an editor opened
-with the command, or pressed twice. Read the hand's log before you report it as
-a fault of Inkline. When the following attempt wants the same tools, end with
-Next, and begin the following attempt in the same command:
+the grid and Snap off, Draw chosen, every shape's Toggle fill and Toggle erase
+off, and both brushes at the size of the settings. **Next** (`Mod+Shift+Enter`)
+saves the symbol, puts it in the note, and opens an editor for the following one
+that keeps the grid, Snap, Flat ends, the tool chosen, each shape's toggles,
+Zoom, and each brush's size: after an attempt that ended with Erase, press `P`
+before you draw. So a switch that is not as you left it was most likely reset by
+an editor opened with the command, or pressed twice. Read the hand's log before
+you report it as a fault of Inkline. When the following attempt wants the same
+tools, end with Next, and begin the following attempt in the same command:
 
 ```json
 [
@@ -676,17 +680,17 @@ label, and does not count among the three.
 
 **The grid, once.** When the twelve copies are saved, take the symbol whose
 strokes lie most regularly and draw it once more the other way. There are two
-ways: the grid shown (`Shift+G`) and Shift held, which puts strokes and corners
-on its dots; or the grid hidden and Shift not held. The grid shown without Shift
-moves nothing, and is not a third. Do it at the size that cost more attempts or
-undos, or at `line` if neither did. Label it `<symbol>-<size>-grid`. The two
-attempts, side by side, say what the script's Grid size is worth. The grid
-changes the way of drawing too, strokes into corners placed one by one, so say
-which differences come from that. Take the dots nearest to where the first copy
-has its corners and the ends of its strokes. A curve keeps only its ends on the
-dots, since Shift held through a stroke makes it straight. A corner on a guide's
-row puts half a brush of ink beyond the guide, so the copy on the grid comes out
-a few pixels taller: that belongs to the grid, and is not a fault of the copy.
+ways: the grid shown (`Shift+G`) with Snap on (`S`), which puts strokes and
+corners on its dots; or the grid hidden. The grid shown without Snap moves
+nothing, and is not a third. Do it at the size that cost more attempts or undos,
+or at `line` if neither did. Label it `<symbol>-<size>-grid`. The two attempts,
+side by side, say what the script's Grid size is worth. The grid changes the way
+of drawing too, strokes into corners placed one by one, so say which differences
+come from that. Take the dots nearest to where the first copy has its corners
+and the ends of its strokes. A curve keeps only its ends on the dots, unless
+Shift held through a stroke makes it straight. A corner on a guide's row puts
+half a brush of ink beyond the guide, so the copy on the grid comes out a few
+pixels taller: that belongs to the grid, and is not a fault of the copy.
 
 **Record as you go.** The hand writes `hand-log.jsonl` itself, and the attempts
 table comes from it:
@@ -916,8 +920,8 @@ layout names, and the first capture's note is worth keeping.
   the brush size that fits, or with a shape tool. If the thinnest brush is
   already too thick for the gap at that size, drawing again mends nothing: the
   rescue is to show it larger, as below.
-- **The hand could not place a stroke.** Draw it again with the grid on and
-  Shift, and once with the grid off, at the same size.
+- **The hand could not place a stroke.** Draw it again with the grid and Snap
+  on, and once with the grid off, at the same size.
 - **Every feature is there in the drawing and lost at text size.** Keep the copy
   as it is and show it larger: Symbol size 200%; then 20 px text at 200%, which
   is the most a person can do with settings today; then, back at 16 px text, a

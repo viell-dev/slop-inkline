@@ -9,8 +9,8 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   run on Linux; Windows and macOS should work but are not tested.
 - **Mouse or trackpad.** A drawing tablet's pen or a touchscreen draws as a
   mouse does: pen pressure and a pen's eraser end are not supported.
-- **With Flat ends and the grid both on, Erase's edge can shift along a curve.**
-  A stroke of Erase that starts while both are on is drawn as in 1.0.1, so that
+- **With Flat ends and Snap both on, Erase's edge can shift along a curve.** A
+  stroke of Erase that starts while both are on is drawn as in 1.0.1, so that
   Flat ends can stop its ends flush with a row. Behind a large brush moving
   along a curve, most of all slowly, the edge it leaves in the ink then shifts
   while you erase, and a little ink can come back beside the way it went, a few
@@ -23,8 +23,8 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
 - **A table can come apart at the next key after a symbol goes into a cell that
   ends in a space.** In Live Preview, when the text of the table cell you are
   typing in ends in a space, as when you write a word, a space, and then a
-  symbol, and you insert a symbol there with **Inkline: Insert existing symbol**
-  or from the editor, the next key you type in the cell garbles the table: text
+  symbol, and you insert a symbol there with **Inkline: Insert existing ink** or
+  from the editor, the next key you type in the cell garbles the table: text
   moves between cells and rows, rows run together, and Obsidian saves the note
   that way. Any dialog that takes the keys from the cell does the same, as
   Obsidian's command palette does, with Inkline turned off too. It is
@@ -39,7 +39,7 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
     clicking another of its cells garbles it at once.
   - **To avoid it,** insert the symbol with the insert trigger, `;;` unless
     changed, which keeps the keys in the cell, or leave no space at the end of
-    the cell's text when you open Insert existing symbol or the editor.
+    the cell's text when you open Insert existing ink or the editor.
 - **Large libraries** show 100 symbols at a time, with **Show more** for the
   next 100. Filter them, or choose a folder, to narrow the list.
 - **Library insertion needs a sidebar.** If the library's tab is dragged into
@@ -48,7 +48,7 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   callout in Live Preview, the first click shows the callout as text
   ([#264](https://github.com/viell-dev/slop-inkline/issues/264),
   [#474](https://github.com/viell-dev/slop-inkline/issues/474)). Right-click the
-  symbol there for **Edit symbol**.
+  symbol there for **Edit ink**.
 - **Obsidian's image viewer, opened on another picture, shows symbols too.** It
   goes through every picture in the note with the arrow keys, symbols among
   them, at their full size, and Inkline cannot leave them out of that list.
@@ -62,9 +62,9 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   own before the symbol gives the line its direction in both.
 - **Physical printing** has not been checked. Native
   [PDF export](./notes.md#export-a-note-to-pdf) is verified on Linux.
-- **A faint line along a symbol's edge in a PDF.** In text colour, some PDF
-  viewers draw one at some zoom levels on a symbol whose copy for printing gets
-  no further for ten seconds, or cannot be made, as
+- **A faint line along a symbol's edge in a PDF.** With **Text color** on, some
+  PDF viewers draw one at some zoom levels on a symbol whose copy for printing
+  gets no further for ten seconds, or cannot be made, as
   [Export a note to PDF](./notes.md#export-a-note-to-pdf) says
   ([#255](https://github.com/viell-dev/slop-inkline/issues/255)). Other symbols
   show none.
@@ -75,13 +75,13 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   line below it. Remove the size, or make it narrower, to close it up.
 - **Up to a pixel or two off the baseline.** The letters of a line and the box a
   symbol is drawn in each start on whole pixels of the screen, so at some text
-  sizes, Symbol sizes, and zoom levels a symbol stands above or below the
-  letters beside it: up to about a pixel at 100% zoom, and up to about two at
-  other zoom levels: as measured, up to 1.75 pixels in Obsidian 1.13.4 and 1.00
-  in 1.15.1 ([#261](https://github.com/viell-dev/slop-inkline/issues/261)). The
-  symbols of a line are within half a pixel of each other at 100% zoom, and
-  within a pixel at other zoom levels, and in Obsidian's default 16-pixel text
-  at 100% zoom a symbol stands exactly on the letters' baseline.
+  sizes, Ink sizes, and zoom levels a symbol stands above or below the letters
+  beside it: up to about a pixel at 100% zoom, and up to about two at other zoom
+  levels: as measured, up to 1.75 pixels in Obsidian 1.13.4 and 1.00 in 1.15.1
+  ([#261](https://github.com/viell-dev/slop-inkline/issues/261)). The symbols of
+  a line are within half a pixel of each other at 100% zoom, and within a pixel
+  at other zoom levels, and in Obsidian's default 16-pixel text at 100% zoom a
+  symbol stands exactly on the letters' baseline.
 
 ## Shapes
 
@@ -101,24 +101,24 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   within the brush's circle of the last corner ends the shape there, and of the
   first closes it, so with a thick brush a short side ends the shape instead
   ([#542](https://github.com/viell-dev/slop-inkline/issues/542)). Choose a
-  thinner brush, or place both corners of a short side on the grid with Shift,
-  as [Polygons](./drawing.md#polygons) says.
+  thinner brush, or place both corners of a short side on the grid with Snap, as
+  [Polygons](./drawing.md#polygons) says.
 
 ## Symbols in a line of text
 
 - **The space between symbols is fixed.** Every symbol has 8 of the drawing's
   pixels of space on each side, so that two symbols with nothing typed between
-  them stand 2 pixels of the screen apart in 16-pixel text at Symbol size 100%.
-  No setting changes that space or a symbol's width, and a size written in an
+  them stand 2 pixels of the screen apart in 16-pixel text at Ink size 100%. No
+  setting changes that space or a symbol's width, and a size written in an
   embed, as `|60`, scales the symbol with its space. A symbol whose parts stand
   as far apart as that, or further, reads as two in a row of them
   ([#537](https://github.com/viell-dev/slop-inkline/issues/537)). Draw its parts
   closer together, about 8 of the drawing's pixels apart or less, as
   [Drawing](./drawing.md#guides-view-and-width) says, and type a space between
   symbols where the script has one. A typed space adds about 4 pixels of the
-  screen in 16-pixel text and does not grow with Symbol size, so for symbols
-  with a wide gap by nature, draw them smaller, which narrows the gap in the
-  drawing's pixels.
+  screen in 16-pixel text and does not grow with Ink size, so for symbols with a
+  wide gap by nature, draw them smaller, which narrows the gap in the drawing's
+  pixels.
 - **A line can break between any two symbols.** Nothing typed between two
   symbols keeps them on one line: a word joiner (U+2060), a no-break space, or a
   narrow no-break space (U+202F) still lets the line break there, in Reading
@@ -310,7 +310,7 @@ the mark before renaming what it links to.
   included. That is minutes of unbroken drawing with the fastest mice. Saving
   past it fails with a message, and the draft stops at the last stroke within
   it, so undo what took the drawing over. A stroke of Erase drawn without Flat
-  ends and the grid both on keeps the outline of the area it took away. In the
+  ends and Snap both on keeps the outline of the area it took away. In the
   strokes measured, that was about three times the points of a stroke of Draw as
   long, and up to nearly seven times for a slow curve with XL. With XL, a tap
   holds a few dozen points, where Draw's holds one. One drawn with both on holds

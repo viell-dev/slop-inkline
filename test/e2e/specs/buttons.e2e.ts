@@ -64,23 +64,24 @@ const usual: Readonly<Record<string, string>> = {
   undo: "Undo (Mod+Z)",
   redo: "Redo (Mod+Shift+Z)",
   clear: "Clear (Delete)",
-  copy: "Copy from: start from a copy of another symbol (V)",
+  copy: "Copy from: start from a copy of another ink (V)",
   guides: "Guides (G)",
-  grid: "Grid: show a grid of dots as a guide; hold Shift while drawing to snap to it (Shift+G)",
+  grid: "Grid: show a grid of dots as a guide, for Snap to put points on (Shift+G)",
+  snap: "Snap: with the grid on, put each point you place on the nearest dot: the ends of strokes, the corners of shapes, and the points and handles of paths; Move drags by whole grid cells (S)",
   "flat-ends":
-    "Flat ends: with the grid on, ends of strokes drawn with Draw or Erase, and of paths, that Shift puts on a row, coming in at 45° or steeper, stop flush with it, rather than rounding past it (T)",
+    "Flat ends: with Snap on, ends of strokes drawn with Draw or Erase, and of paths, that Snap puts on a row, coming in at 45° or steeper, stop flush with it, rather than rounding past it (T)",
   zoom: "Zoom: a taller view of the drawing, up to twice as large, with twice as many grid cells each way; its scroll bar moves along it, and so do the wheel and the left and right arrow keys while Move picture is off (Z)",
-  fit: "Fit: centre the drawing in the view, and out of Zoom show all of it if it is wider; the drawing itself stays as it is (F)",
+  fit: "Fit: center the drawing in the view, and out of Zoom show all of it if it is wider; the drawing itself stays as it is (F)",
   save: "Save (Mod+Enter)",
-  next: "Next: save and draw the next one (Mod+Shift+Enter)",
-  move: "Move: move the whole drawing, with Up and Down or the up and down arrow keys",
+  next: "Next: save this ink and start a new one (Mod+Shift+Enter)",
+  move: "Move: drag the whole drawing anywhere, with Shift only across or only up and down, or move it with Up and Down or the up and down arrow keys",
   draw: "Draw: add ink freehand (P)",
   erase: "Erase: take ink away freehand (E)",
   ellipse:
-    "Ellipse: drag across a box to draw an ellipse; hold Shift for a circle, or with the grid on to snap to it (O)",
+    "Ellipse: drag across a box to draw an ellipse; hold Shift for a circle (O)",
   polygon:
-    "Polygon: click each corner of a shape with straight sides; click the first corner again to close it, or the last to end it; hold Shift to snap a corner to the grid (Y)",
-  path: "Path: place a curve by its points: click for a corner, or drag for a smooth point and its handles; drag a point or a handle's end to move it; click the first point to close the path, or the last to end it, and Finish path makes it ink; hold Shift to snap to the grid (A)",
+    "Polygon: click each corner of a shape with straight sides; click the first corner again to close it, or the last to end it (Y)",
+  path: "Path: place a curve by its points: click for a corner, or drag for a smooth point and its handles; drag a point or a handle's end to move it; click the first point to close the path, or the last to end it, and Finish path applies it to the drawing (A)",
   trace:
     "Trace: choose a picture to trace over, move and scale it, or make ink of it",
   "move-up":
@@ -91,7 +92,7 @@ const usual: Readonly<Record<string, string>> = {
     "Toggle erase: while on, this shape takes ink away rather than adding it; each shape keeps its own",
   fill: "Toggle fill: while on, this shape is drawn solid: an ellipse, and a polygon or path closed on its first point; each shape keeps its own, and it doesn't fill what is already drawn (B)",
   finish:
-    "Finish path: make the path ink as it is, ended or still being placed; Enter first ends a path being placed, for adjusting (Enter)",
+    "Finish path: apply the path to the drawing, whether it has ended or is still being placed; Enter first ends a path being placed, for adjusting (Enter)",
   choose: "Choose picture…: open a picture file to trace over",
   "move-picture":
     "Move picture: drag the picture or use the arrow keys; the wheel scales it about its middle (M)",
@@ -99,7 +100,7 @@ const usual: Readonly<Record<string, string>> = {
     "Scale up: make the picture a step larger, about its middle (+)",
   "picture-smaller":
     "Scale down: make the picture a step smaller, about its middle (-)",
-  ink: "Make ink: turn the picture into the symbol's ink, by a threshold (I)",
+  ink: "Make ink: convert the picture's marks into editable ink in the drawing (I)",
   remove: "Remove picture",
   light: "Light ink: the ink is lighter than the ground around it",
   apply: "Apply",
@@ -494,6 +495,7 @@ describe("The editor", function () {
       ink: "hidden",
       remove: "hidden",
       grid: "false on",
+      snap: "false off",
       "flat-ends": "false off",
       undo: "- off",
       redo: "- off",
@@ -509,7 +511,13 @@ describe("The editor", function () {
     await waitForStatus(
       "Flat ends is for freehand strokes and paths on the grid",
     );
-    await showing({ fill: "hidden", "flat-ends": "false off" });
+    await browser.keys("s");
+    await waitForStatus("Snap puts points on the grid; turn on Grid first");
+    await showing({
+      fill: "hidden",
+      snap: "false off",
+      "flat-ends": "false off",
+    });
     // A shape shows its own toggles, which its buttons switch.
     await browser.keys("o");
     await showing({
@@ -532,9 +540,16 @@ describe("The editor", function () {
     });
     await browser.keys("o");
     await showing({ ellipse: "true on", erasing: "true on", fill: "true on" });
-    // The grid turns Flat ends on, for freehand strokes and paths alone.
+    // The grid turns Snap on, and Snap Flat ends, for freehand strokes and
+    // paths alone.
     await browser.keys(["Shift", "g"]);
-    await showing({ grid: "true on", "flat-ends": "false off" });
+    await showing({
+      grid: "true on",
+      snap: "false on",
+      "flat-ends": "false off",
+    });
+    await browser.keys("s");
+    await showing({ snap: "true on", "flat-ends": "false off" });
     await browser.keys("p");
     await showing({
       draw: "true on",

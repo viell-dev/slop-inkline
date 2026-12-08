@@ -73,6 +73,12 @@ export interface KeepingOptions {
    * new one, whose field starts empty.
    */
   readonly name?: string;
+  /**
+   * The name a new symbol's field starts with instead, as the name typed after
+   * the insert trigger. It is what the field offers rather than a change: a
+   * new symbol that still has only this name has nothing unsaved.
+   */
+  readonly startingName?: string;
   readonly document: InkDocument;
   readonly carried?: readonly CarriedChunk[];
   /**
@@ -443,6 +449,13 @@ export class Keeping {
     return this.#savedName;
   }
 
+  /** What the name field starts with: the name, or the one offered for it. */
+  get startingName(): string {
+    return this.#savedName === ""
+      ? (this.#options.startingName ?? "")
+      : this.#savedName;
+  }
+
   /** Whether the editor has closed, or Inkline was disabled. */
   #ended(): boolean {
     return this.#host.closing() || this.#retired;
@@ -488,12 +501,26 @@ export class Keeping {
     return choice.kind === "refused" || choice.name !== this.#savedName;
   }
 
-  /** Whether anything is unsaved: strokes, a new name, or text typed. */
+  /**
+   * Whether anything is unsaved: strokes, a new name, or text typed. The name
+   * a new symbol was offered under, still in its field, is not a new name
+   * until something else is unsaved too, though a draft keeps it with them.
+   */
   get unsaved(): boolean {
     return (
       this.#session.dirty ||
-      this.#nameChanged ||
+      (this.#nameChanged && !this.#nameAsOffered) ||
       this.#host.text()?.touched === true
+    );
+  }
+
+  /** Whether a new symbol's field still holds the name it was offered under. */
+  get #nameAsOffered(): boolean {
+    const offered = this.#options.startingName;
+    return (
+      this.#savedName === "" &&
+      offered !== undefined &&
+      this.#typedName === offered
     );
   }
 
@@ -590,8 +617,8 @@ export class Keeping {
       drafts?.recover !== undefined && this.#options.file?.() === undefined
         ? "run Inkline: Recover drafts"
         : drafts?.target().kind === "file"
-          ? "open this symbol again"
-          : "start a new symbol in this note";
+          ? "open this ink again"
+          : "start a new ink in this note";
     this.#host.showWaiting(
       `${savingWaits} ${
         this.keepDraft()
@@ -623,8 +650,8 @@ export class Keeping {
       this.#host.say("Draft not kept", () => !this.#draftKept);
       this.#host.notice(
         parseRecord(serializeRecord(this.#kept)).ok
-          ? "Inkline could not keep a draft of the latest changes, because the vault's local storage refused it. Save the symbol to keep them."
-          : "Inkline could not keep a draft of the latest changes, because they take the drawing past what a symbol can hold. Undo them to save it.",
+          ? "Inkline could not keep a draft of the latest changes, because the vault's local storage refused it. Save the ink to keep them."
+          : "Inkline could not keep a draft of the latest changes, because the drawing exceeds what an ink file can hold. Undo the latest changes to save it.",
       );
     } else if (
       kept &&
@@ -796,7 +823,7 @@ export class Keeping {
     // version to offer, and this says so, as the changes would seem lost.
     if (offers.newer) {
       this.#host.notice(
-        "This symbol has unsaved changes from a newer version of Inkline, which this version cannot restore. Update Inkline to get them back.",
+        "This ink has unsaved changes from a newer version of Inkline, which this version cannot restore. Update Inkline to get them back.",
       );
     }
     if (found === undefined) return;
@@ -844,7 +871,7 @@ export class Keeping {
       this.#unshownBase = unshownBase(found, readable);
       this.#restore(drafts, draft);
       if (readable) {
-        this.#host.say("Opened the unsaved drawing as a new symbol");
+        this.#host.say("Opened the unsaved drawing as a new ink");
       } else {
         this.#host.notice(
           "The unsaved drawing's base layer cannot be read, so only its strokes came back.",
@@ -1061,7 +1088,7 @@ export class Keeping {
     };
     const clash = this.#textClashes(opened);
     this.#host.ask({
-      title: "The symbol changed on disk",
+      title: "The ink changed on disk",
       content: `${this.displayName} was changed outside this editor. Reload it to take that change in; Undo then brings your drawing back while the editor is open${clash ? ", but not the readings or translations you typed, which the file changed too" : ""}. Or keep your drawing, and saving it replaces the change.`,
       answers: [
         {
@@ -1118,6 +1145,7 @@ export class Keeping {
       // A large file takes a moment. Reload was the answer about the drawing as
       // it stood then, and says nothing of what was added to it since.
       this.#session.drawing ||
+      this.#session.dragging ||
       this.#session.document !== drawn ||
       JSON.stringify(this.#host.text()?.typed()) !== typed
     ) {
@@ -1193,7 +1221,7 @@ export class Keeping {
     const asking = new Promise<boolean>((resolve) => {
       this.#host.ask({
         title: `Change ${name} everywhere?`,
-        content: `${usedText(name, uses)} Replace changes it in all of them. For a variant that leaves them as they are, start a new symbol with Copy from instead.`,
+        content: `${usedText(name, uses)} Replace changes it in all of them. For a variant that leaves them as they are, start a new ink with Copy from instead.`,
         answers: [
           {
             text: "Replace",
@@ -1312,16 +1340,17 @@ export class Keeping {
 
   /**
    * Saves the drawing as it is now, with a stroke still being drawn ended
-   * first. Only one save runs at a time; strokes drawn meanwhile stay
-   * unsaved. After a save, the session moves into the saved file's
-   * coordinates. A failed save says why and keeps the editor open. Returns
-   * whether the drawing was saved. `resume` saves again, if a change to the
-   * file stops this one and the answer is to go on.
+   * first, and the drawing being dragged left where it shows. Only one save
+   * runs at a time; strokes drawn meanwhile stay unsaved. After a save, the
+   * session moves into the saved file's coordinates. A failed save says why
+   * and keeps the editor open. Returns whether the drawing was saved.
+   * `resume` saves again, if a change to the file stops this one and the
+   * answer is to go on.
    */
   #save(resume: () => void = () => void this.#save()): Promise<boolean> {
     if (this.#saving !== undefined) return this.#saving;
     if (this.#retired) return Promise.resolve(false);
-    if (this.#session.drawing) {
+    if (this.#session.drawing || this.#session.dragging) {
       this.#session.end();
       this.#changed();
     }
@@ -1418,7 +1447,7 @@ export class Keeping {
         const reason = error instanceof Error ? error.message : String(error);
         this.#host.say(`Not saved: ${reason}`);
         if (!(error instanceof Unsaved)) {
-          this.#host.notice(`Could not save the symbol: ${reason}`);
+          this.#host.notice(`Could not save the ink: ${reason}`);
         }
         return false;
       } finally {

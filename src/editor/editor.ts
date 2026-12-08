@@ -98,7 +98,13 @@ export interface EditorTools {
   readonly width: number;
   /** Both tools' widths when continuing with Next. */
   readonly widths?: Readonly<Record<Tool, number>>;
+  /** Whether the grid shows. */
   readonly grid: boolean;
+  /**
+   * Whether Snap puts what the pointer places on the grid, while it shows;
+   * Next keeps it, and a new editor's Snap is off.
+   */
+  readonly snap?: boolean;
   /** Whether strokes end flat on the grid; a new editor's round ends. */
   readonly flatEnds?: boolean;
   readonly guides: boolean;
@@ -122,7 +128,7 @@ const nudge = 1;
 
 /** What the status line says of a file opened from its pixels, and why. */
 const noStrokes =
-  "Opened as a picture to draw over, as this file holds no strokes: symbols saved before Inkline 0.9.2 open this way";
+  "Opened as a picture to draw over, as this file holds no strokes: inks saved before Inkline 0.9.2 open this way";
 
 export interface EditorOptions extends KeepingOptions {
   readonly base?: DrawableBase;
@@ -278,6 +284,10 @@ export class InkEditor extends Component {
   /** Base layer images decoded for drawing, by their PNG. */
   readonly #decoded = new DecodedBases();
   #guidesShown = true;
+  /** Whether the grid shows, as a guide, and for Snap to put points on. */
+  #gridShown = false;
+  /** Whether Snap is on: it puts points on the grid while that shows. */
+  #snapOn = false;
   /** The picture to trace over, and Make ink. */
   readonly #tracing: PictureTracing;
   readonly #questions = new Set<Modal>();
@@ -302,7 +312,9 @@ export class InkEditor extends Component {
         this.#session.widths,
         options.tools.widths ?? { pen: width, eraser: width },
       );
-      this.#session.snap = grid;
+      this.#gridShown = grid;
+      this.#snapOn = options.tools.snap === true;
+      this.#session.snap = grid && this.#snapOn;
       this.#session.flatEnds = options.tools.flatEnds === true;
       this.#guidesShown = guides;
     }
@@ -448,6 +460,9 @@ export class InkEditor extends Component {
       },
       toggleGrid: () => {
         this.#toggleGrid();
+      },
+      toggleSnap: () => {
+        this.#toggleSnap();
       },
       toggleFlatEnds: () => {
         this.#toggleFlatEnds();
@@ -612,6 +627,7 @@ export class InkEditor extends Component {
       },
       shown: (view) => this.#shown(view),
       guidesShown: () => this.#guidesShown,
+      gridShown: () => this.#gridShown,
       released: (waits) => {
         this.#viewAfterPress(waits);
       },
@@ -624,6 +640,7 @@ export class InkEditor extends Component {
       ended: () => this.#ended(),
       overflow: () => this.#frame.overflow(),
       draws: () => drawingOf(this.#tool, this.#shapes) !== undefined,
+      dragsDrawing: () => this.#tool === "move",
       around: () => ({
         above: [this.#controls?.settingsRow].filter(
           (element) => element !== undefined,
@@ -740,8 +757,9 @@ export class InkEditor extends Component {
   }
 
   /**
-   * Esc, which the frame sends here. A polygon or a path being placed, or a
-   * path waiting to be made ink, is dropped, and Undo brings it back;
+   * Esc, which the frame sends here. The drawing being dragged with Move goes
+   * back where the drag took hold of it. A polygon or a path being placed, or
+   * a path waiting to be made ink, is dropped, and Undo brings it back;
    * otherwise Esc closes the editor, as {@link close} does. It does nothing
    * for an event already handled, and else prevents the default.
    */
@@ -751,6 +769,15 @@ export class InkEditor extends Component {
     // Only a fresh press: a held Esc repeats, and would close the editor, or
     // ask to, right after dropping a shape that Undo could bring back.
     if (event.repeat) return;
+    // The pointer then moves nothing until it is let go. A save that ended
+    // during the drag kept the drawing where the drag showed it in the draft.
+    if (this.#session.cancelDrag()) {
+      this.#line.act(() => {
+        this.#changed();
+        this.#announce("Move canceled: the drawing is back where it was");
+      });
+      return;
+    }
     if (this.#closing || !this.#session.placing) {
       this.close();
       return;
@@ -785,16 +812,14 @@ export class InkEditor extends Component {
     const unsaved =
       shape === undefined
         ? "The drawing has changes that are not saved."
-        : `The drawing has changes that are not saved, and the ${shape} you are placing is not ink yet: saving makes it ink as it is.`;
+        : `The drawing has changes that are not saved, and saving will apply the ${shape} you are placing as it is.`;
     this.#ask({
       title:
-        uses === undefined
-          ? "Save this symbol?"
-          : `Save the changes to ${name}?`,
+        uses === undefined ? "Save this ink?" : `Save the changes to ${name}?`,
       content:
         uses === undefined
           ? unsaved
-          : `${unsaved} ${usedText(name, uses)} Replace changes it in all of them. For a variant that leaves them as they are, start a new symbol with Copy from instead.`,
+          : `${unsaved} ${usedText(name, uses)} Replace changes it in all of them. For a variant that leaves them as they are, start a new ink with Copy from instead.`,
       answers: [
         {
           text: uses === undefined ? "Save" : "Replace",
@@ -825,8 +850,8 @@ export class InkEditor extends Component {
           placed === "polygon"
             ? "Polygon kept: Enter ends it, and Esc drops it"
             : this.#session.adjustingPath
-              ? "Path kept: Enter or Finish path makes it ink, and Esc drops it"
-              : "Path kept: Enter ends it, Finish path makes it ink, and Esc drops it",
+              ? "Path kept: Enter or Finish path applies it, and Esc drops it"
+              : "Path kept: Enter ends it, Finish path applies it, and Esc drops it",
         );
       },
       // Keep drawing goes back to drawing, with its keys, wherever the focus
@@ -911,9 +936,9 @@ export class InkEditor extends Component {
     const field = titleEl.createEl("input", {
       cls: "inkline-name",
       type: "text",
-      value: this.#keeping.savedName,
+      value: this.#keeping.startingName,
       attr: {
-        "aria-label": "Symbol name",
+        "aria-label": "Ink name",
         placeholder:
           this.#keeping.savedName === ""
             ? this.#unnamedPlaceholder
@@ -1182,17 +1207,44 @@ export class InkEditor extends Component {
     this.#render();
   }
 
-  /** Shows the grid, which is a guide until Shift snaps to it, or hides it. */
+  /**
+   * Shows the grid, which is a guide until Snap puts points on it, or hides
+   * it; Snap stays as it is, to put points on the grid when it shows again.
+   */
   #toggleGrid(): void {
-    this.#session.snap = !this.#session.snap;
+    this.#gridShown = !this.#gridShown;
+    this.#snapChanged();
+  }
+
+  /**
+   * Turns Snap on or off, which puts what the pointer places on the grid
+   * while the grid shows. With the grid hidden, the button is off, and the
+   * key says so, as there are no points to put anything on.
+   */
+  #toggleSnap(): void {
+    if (!this.#gridShown) {
+      this.#announce("Snap puts points on the grid; turn on Grid first");
+      return;
+    }
+    this.#snapOn = !this.#snapOn;
+    this.#snapChanged();
+  }
+
+  /**
+   * Puts points on the grid while it shows with Snap on, and shows so. A
+   * polygon or a path being placed keeps the points it has where they are,
+   * and its ends that Flat ends cuts change with it.
+   */
+  #snapChanged(): void {
+    this.#session.snap = this.#gridShown && this.#snapOn;
     this.#updateButtons();
     this.#render();
     this.#placedChanged();
   }
 
   /**
-   * Whether strokes drawn now can end flat: freehand strokes and paths, on
-   * the grid, as Draw, Erase, and Path draw.
+   * Whether strokes drawn now can end flat: freehand strokes and paths, which
+   * Snap puts on the grid, as Draw, Erase, and Path draw.
    */
   get #canEndFlat(): boolean {
     const shape = drawingOf(this.#tool, this.#shapes)?.shape;
@@ -1208,7 +1260,7 @@ export class InkEditor extends Component {
   #toggleFlatEnds(): void {
     if (!this.#canEndFlat) {
       this.#announce(
-        "Flat ends is for freehand strokes and paths on the grid; turn on Grid first, with Draw, Erase, or Path",
+        "Flat ends is for freehand strokes and paths on the grid; turn on Snap first, with Draw, Erase, or Path",
       );
       return;
     }
@@ -1357,7 +1409,7 @@ export class InkEditor extends Component {
     const state = this.#session.pathState;
     if (state === undefined || state === "placing") return;
     this.#announce(
-      `Path ${state}: adjust its points and handles; Enter or Finish path makes it ink`,
+      `Path ${state}: adjust its points and handles; Enter or Finish path applies it`,
       () => this.#session.adjustingPath,
     );
     this.#updateButtons();
@@ -1440,7 +1492,8 @@ export class InkEditor extends Component {
       inkOpen: tracing.inkOpen,
       applying: tracing.applying,
       guides: this.#guidesShown,
-      grid: this.#session.snap,
+      grid: this.#gridShown,
+      snap: this.#snapOn,
       canEndFlat: this.#canEndFlat,
       flatEnds: this.#session.flatEnds,
       zoomed: this.#surface?.zoomed === true,
@@ -1574,7 +1627,7 @@ export class InkEditor extends Component {
     const next = this.#options.next;
     if (next === undefined) return;
     void this.#keeping.saveAndNext(() => {
-      const { width, snap } = this.#session;
+      const { width } = this.#session;
       const picture = this.#tracing.handOver();
       const textShown = this.#textStrip?.isShown() === true;
       this.#finish();
@@ -1583,7 +1636,8 @@ export class InkEditor extends Component {
         shapes: this.#shapes,
         width,
         widths: { ...this.#session.widths },
-        grid: snap,
+        grid: this.#gridShown,
+        snap: this.#snapOn,
         flatEnds: this.#session.flatEnds,
         guides: this.#guidesShown,
         magnified: this.#surface?.zoomed === true,

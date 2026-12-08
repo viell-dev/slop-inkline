@@ -28,6 +28,7 @@ import { SymbolSuggest, type SymbolTexts } from "./notes/suggest.ts";
 import {
   editSymbol,
   insertExistingSymbol,
+  insertOfferedSymbol,
   insertSymbol,
   recoverDrafts,
   type EditorHost,
@@ -67,7 +68,7 @@ export default class InklinePlugin extends Plugin {
    * does.
    */
   readonly #answering = new Map<Document, AbortController>();
-  /** The menus that hold Edit symbol already. */
+  /** The menus that hold Edit ink already. */
   readonly #menusWithEdit = new WeakSet<Menu>();
   /** What the vault's symbols say about themselves, for searching. */
   readonly #texts: SymbolTexts = new SymbolTextIndex<TFile>(
@@ -246,7 +247,7 @@ export default class InklinePlugin extends Plugin {
     });
     this.addCommand({
       id: "insert-symbol",
-      name: "Insert symbol",
+      name: "Create and insert ink",
       checkCallback: (checking) => {
         const view = this.app.workspace.getActiveViewOfType(MarkdownView);
         // Only where there is a cursor to insert at: not in Reading view.
@@ -261,7 +262,7 @@ export default class InklinePlugin extends Plugin {
     );
     this.addCommand({
       id: "show-library",
-      name: "Show symbol library",
+      name: "Show ink library",
       callback: () => {
         void this.app.workspace.ensureSideLeaf(libraryViewType, "right", {
           active: true,
@@ -271,7 +272,7 @@ export default class InklinePlugin extends Plugin {
     this.addCommand({
       id: "edit-symbol-at-cursor",
       // Offered only with the cursor on a symbol embed, which it edits.
-      name: "Edit symbol",
+      name: "Edit ink",
       editorCheckCallback: (checking, editor, info) => {
         // A canvas text card's editor has no file of its own: its links lead
         // from the canvas, which is the active file. No other editor without
@@ -291,19 +292,28 @@ export default class InklinePlugin extends Plugin {
         return true;
       },
     });
-    // A symbol you already have: its name after the trigger, or a list.
+    // A symbol you already have: its name after the trigger, or a list. A
+    // name no ink has yet is offered as a new one, drawn in the modal and
+    // inserted in place of the trigger, whatever opens the editor elsewhere.
     this.registerEditorSuggest(
-      new SymbolSuggest(this.app, () => this.#settings.trigger, this.#texts),
+      new SymbolSuggest(
+        this.app,
+        () => this.#settings.trigger,
+        this.#texts,
+        (view, name, typed) => {
+          insertOfferedSymbol(this.#host, view, name, typed);
+        },
+      ),
     );
     this.addCommand({
       id: "insert-existing-symbol",
-      name: "Insert existing symbol",
+      name: "Insert existing ink",
       checkCallback: (checking) => {
         const view = this.app.workspace.getActiveViewOfType(MarkdownView);
         if (!view?.file || view.getMode() !== "source") return false;
         if (!checking) {
           if (!this.app.vault.getFiles().some((file) => isInkPath(file.path))) {
-            markNotice(new Notice("There are no symbols to insert yet."));
+            markNotice(new Notice("There are no inks to insert yet."));
             return true;
           }
           insertExistingSymbol(
@@ -397,13 +407,13 @@ export default class InklinePlugin extends Plugin {
     }
   }
 
-  /** Puts Edit symbol for `file` in `menu`. */
+  /** Puts Edit ink for `file` in `menu`. */
   #addEditItem(menu: Menu, file: TFile): void {
     this.#menusWithEdit.add(menu);
     const choice = menu.addChild(new MenuChoice(menu));
     menu.addItem((item) =>
       item
-        .setTitle("Edit symbol")
+        .setTitle("Edit ink")
         .setIcon("pencil")
         .onClick(() => {
           choice.chosen = true;
@@ -413,7 +423,7 @@ export default class InklinePlugin extends Plugin {
   }
 
   /**
-   * Ends this load, which closes Insert existing symbol's list, and closes
+   * Ends this load, which closes Insert existing ink's list, and closes
    * every open editor, keeping unsaved strokes as drafts that the editor
    * offers back next time, and stops anything more being written. A save
    * still running then settles its editor's draft as it ends, as the rename
@@ -432,7 +442,7 @@ export default class InklinePlugin extends Plugin {
 
   /**
    * Answers a right-click on a symbol in a note, so that every symbol offers
-   * Edit symbol. Where Obsidian builds a menu, for the image or for a block
+   * Edit ink. Where Obsidian builds a menu, for the image or for a block
    * around it, that menu takes the item; where it shows none, Inkline shows
    * the symbol's. A double-click that reaches a symbol opens it, as Edit
    * symbol does, and the clicks and keys that would open Obsidian's image

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { brushWidths } from "../../../src/editor/brushes.ts";
 import {
   DrawingSession,
+  dragOffset,
   ellipsePoints,
   gridCuts,
   maxGap,
@@ -10,9 +11,9 @@ import {
   snapToGrid,
   type InputPoint,
 } from "../../../src/editor/session.ts";
-import { finerGrid, type Grid } from "../../../src/editor/guides.ts";
+import { finerGrid, fontGrid, type Grid } from "../../../src/editor/guides.ts";
 import { sweptStroke } from "../../../src/editor/sweep.ts";
-import type { Stroke } from "../../../src/format/record.ts";
+import type { BaseLayer, Stroke } from "../../../src/format/record.ts";
 import { emptyDocument } from "../../../src/ink/document.ts";
 import { smoothShape } from "../../../src/ink/outline.ts";
 
@@ -128,7 +129,7 @@ describe("DrawingSession", () => {
       last(session, { x: 10, y: 2 });
       // Shown before the release as it is saved.
       const shown = session.activeStrokes;
-      session.end({ x: 10, y: 2 }, shift);
+      session.end({ x: 10, y: 2 });
       expect(session.document.strokes).toEqual(shown);
       return session.document.strokes;
     };
@@ -341,7 +342,7 @@ describe("DrawingSession", () => {
     expect(points.slice(-2)).toEqual([0, 96]);
   });
 
-  it("starts and ends strokes on the grid with Shift held, while it is on", () => {
+  it("starts and ends strokes on the grid while snapping", () => {
     expect(plainGrid.spacing).toBe(16);
     expect(plainGrid.rows).toHaveLength(13);
     expect(snapToGrid({ x: 7, y: 9 })).toEqual({ x: 0, y: 16 });
@@ -349,7 +350,7 @@ describe("DrawingSession", () => {
     session.snap = true;
     session.begin({ x: 7, y: 9 }, true);
     session.extend([{ x: 20, y: 18 }], true);
-    session.end(undefined, true);
+    session.end(undefined);
     const points = session.document.strokes[0]?.points ?? [];
     expect(points.slice(0, 2)).toEqual([0, 256]);
     expect(points.slice(-2)).toEqual([256, 256]);
@@ -363,12 +364,12 @@ describe("DrawingSession", () => {
     const session = new DrawingSession(emptyDocument);
     session.snap = true;
     session.begin({ x: 7, y: 9 }, true);
-    session.end({ x: 7, y: 9 }, true);
+    session.end({ x: 7, y: 9 });
     session.begin({ x: 7, y: 9 }, true);
-    session.end({ x: 7.4, y: 9.2 }, true);
+    session.end({ x: 7.4, y: 9.2 });
     session.tool = "eraser";
     session.begin({ x: 7, y: 9 }, true);
-    session.end({ x: 7, y: 9 }, true);
+    session.end({ x: 7, y: 9 });
     const [first, second, eraser] = session.document.strokes;
     expect([first?.points, second?.points]).toEqual([
       [0, 256],
@@ -384,13 +385,13 @@ describe("DrawingSession", () => {
     const session = new DrawingSession(emptyDocument);
     session.snap = true;
     session.begin({ x: 7, y: 9 }, true);
-    session.end({ x: 7, y: 9 }, true);
+    session.end({ x: 7, y: 9 });
     // A save cropped 5 pixels on the left, so everything moves left by 5.
     session.rebase(-5);
     expect(session.gridOrigin).toBe(11);
     // The same place on screen is now 5 pixels further left.
     session.begin({ x: 2, y: 9 }, true);
-    session.end({ x: 2, y: 9 }, true);
+    session.end({ x: 2, y: 9 });
     const [first, second] = session.document.strokes;
     expect(second?.points).toEqual(first?.points);
     expect(first?.points).toEqual([-80, 256]);
@@ -455,27 +456,29 @@ describe("DrawingSession", () => {
     expect(gridOriginOf({ strokes: [freehand, freehand] })).toBe(5);
   });
 
-  it("keeps a stroke where it was shown when Shift lifts just before the button", () => {
+  it("ends a straight part on the release's grid point, whenever Shift lifts", () => {
     const session = new DrawingSession(emptyDocument);
     session.snap = true;
     session.begin({ x: 16, y: 64 }, true);
     session.extend([{ x: 47, y: 66 }], true);
-    const shown = drawn(session)?.points.slice(-2);
-    // Let go 9 px further on, past the middle of a cell, with no move between.
-    session.end({ x: 41, y: 73 }, false);
-    expect(session.document.strokes[0]?.points.slice(-2)).toEqual(shown);
+    expect(drawn(session)?.points.slice(-2)).toEqual([48 * 16, 64 * 16]);
+    // Let go 9 px further on, past the middle of a cell, with no move between:
+    // the straight part runs on to the grid point nearest the release.
+    session.end({ x: 41, y: 73 });
+    const points = session.document.strokes[0]?.points ?? [];
+    expect(points.slice(0, 2)).toEqual([16 * 16, 64 * 16]);
+    expect(points.slice(-2)).toEqual([48 * 16, 80 * 16]);
   });
 
-  it("keeps a polygon's corner where it was shown, too", () => {
+  it("puts a polygon's corner on the release's grid point, too", () => {
     const polygon = new DrawingSession(emptyDocument);
     polygon.snap = true;
     polygon.shape = "polygon";
     polygon.begin({ x: 7, y: 9 }, true);
-    polygon.end({ x: 7, y: 9 }, true);
+    polygon.end({ x: 7, y: 9 });
     polygon.begin({ x: 47, y: 66 }, true);
-    // Let go past the middle of a cell, Shift up, with no move between.
-    polygon.end({ x: 41, y: 73 }, false);
-    expect(drawn(polygon)?.points.slice(-2)).toEqual([48 * 16, 64 * 16]);
+    polygon.end({ x: 41, y: 73 });
+    expect(drawn(polygon)?.points.slice(-2)).toEqual([48 * 16, 80 * 16]);
   });
 
   it("picks the most shared place for the grid, the first of a tie", () => {
@@ -544,7 +547,7 @@ describe("DrawingSession", () => {
     session.grid = grid;
     session.snap = true;
     session.begin({ x: 22, y: 43 }, true);
-    session.end({ x: 41, y: 140 }, true);
+    session.end({ x: 41, y: 140 });
     const points = session.document.strokes[0]?.points ?? [];
     expect(points.slice(0, 2)).toEqual([28 * 16, 35.5 * 16]);
     expect(points.slice(-2)).toEqual([42 * 16, 144 * 16]);
@@ -560,7 +563,7 @@ describe("DrawingSession", () => {
     session.begin({ x: 100, y: 100 }, true);
     session.grid = after;
     expect(session.grid).toBe(before);
-    session.end({ x: 100, y: 100 }, true);
+    session.end({ x: 100, y: 100 });
     expect(session.document.strokes[0]?.points).toEqual([
       102.5 * 16,
       102.5 * 16,
@@ -611,7 +614,7 @@ describe("DrawingSession", () => {
     };
     const stroke = (session: DrawingSession, x: number): void => {
       session.begin({ x, y: 7 }, true);
-      session.end({ x: x + 30, y: 7 }, true);
+      session.end({ x: x + 30, y: 7 });
     };
 
     it("snaps to points of the finer grid, among those of the usual one", () => {
@@ -620,7 +623,7 @@ describe("DrawingSession", () => {
       // Columns through 9, 7 pixels apart: 30 is one of the finer grid's
       // alone, and 23 is one of the usual grid's as well.
       session.begin({ x: 31, y: 8 }, true);
-      session.end({ x: 24, y: 20 }, true);
+      session.end({ x: 24, y: 20 });
       const points = session.document.strokes[0]?.points ?? [];
       expect(points.slice(0, 2)).toEqual([30 * 16, 7 * 16]);
       expect(points.slice(-2)).toEqual([23 * 16, 21 * 16]);
@@ -640,7 +643,7 @@ describe("DrawingSession", () => {
       session.grid = usual;
       expect(session.gridOrigin).toBe(9);
       session.begin({ x: 8, y: 0 }, true);
-      session.end({ x: 8, y: 0 }, true);
+      session.end({ x: 8, y: 0 });
       expect(session.document.strokes.at(-1)?.points).toEqual([9 * 16, 0]);
     });
 
@@ -712,13 +715,13 @@ describe("DrawingSession", () => {
       session.begin({ x: 31, y: 8 }, true);
       session.grid = fine;
       expect(session.grid).toBe(usual);
-      session.end({ x: 31, y: 8 }, true);
+      session.end({ x: 31, y: 8 });
       expect(session.document.strokes[0]?.points).toEqual([37 * 16, 14 * 16]);
       expect(session.grid).toBe(fine);
       session.begin({ x: 31, y: 8 }, true);
       session.grid = usual;
       expect(session.grid).toBe(fine);
-      session.end({ x: 31, y: 8 }, true);
+      session.end({ x: 31, y: 8 });
       expect(session.document.strokes[1]?.points).toEqual([30 * 16, 7 * 16]);
       expect(session.grid).toBe(usual);
     });
@@ -727,25 +730,25 @@ describe("DrawingSession", () => {
       const session = onGrid();
       session.shape = "polygon";
       session.begin({ x: 9, y: 0 }, true);
-      session.end({ x: 9, y: 0 }, true);
+      session.end({ x: 9, y: 0 });
       // Zoom goes on with a corner placed: the view changes, the grid waits.
       session.grid = fine;
       expect(session.grid).toBe(usual);
       expect(session.placing).toBe(true);
       session.begin({ x: 31, y: 8 }, true);
-      session.end({ x: 31, y: 8 }, true);
+      session.end({ x: 31, y: 8 });
       const corners = [9 * 16, 0, 37 * 16, 14 * 16];
       expect(drawn(session)?.points).toEqual(corners);
       // A click on that last corner ends it, on the same grid.
       session.begin({ x: 31, y: 8 }, true);
-      session.end({ x: 31, y: 8 }, true);
+      session.end({ x: 31, y: 8 });
       expect(session.placing).toBe(false);
       expect(session.grid).toBe(fine);
       expect(session.document.strokes[0]?.points).toEqual(corners);
       expect(session.gridOrigin).toBe(9);
       // And one started zoomed keeps its finer grid when zoomed out.
       session.begin({ x: 31, y: 8 }, true);
-      session.end({ x: 31, y: 8 }, true);
+      session.end({ x: 31, y: 8 });
       expect(drawn(session)?.points).toEqual([30 * 16, 7 * 16]);
       session.grid = usual;
       expect(session.grid).toBe(fine);
@@ -855,8 +858,272 @@ describe("DrawingSession's moveDrawing", () => {
   });
 });
 
-describe("DrawingSession with the grid on", () => {
-  /** A session with the plain grid on, 16 pixels between its points. */
+describe("dragOffset", () => {
+  it("moves by the nearest whole pixel each way, down in units", () => {
+    expect(dragOffset(10.4, -3.6)).toEqual({ dxPixels: 10, dyUnits: -64 });
+    expect(dragOffset(-0.4, 0.4)).toEqual({ dxPixels: 0, dyUnits: 0 });
+  });
+
+  it("moves by the nearest whole number of cells with one", () => {
+    // Cells of 12.5 pixels: two across is 25 pixels, and one down 200 units.
+    expect(dragOffset(30, 10, { cell: 12.5 })).toEqual({
+      dxPixels: 25,
+      dyUnits: 200,
+    });
+    expect(dragOffset(-6, -6.5, { cell: 12.5 })).toEqual({
+      dxPixels: 0,
+      dyUnits: -200,
+    });
+    // Three cells of 10.3 pixels across are the nearest whole pixel, 31; down,
+    // three times what Up and Down move for a cell, 165 units.
+    expect(dragOffset(31, 31, { cell: 10.3 })).toEqual({
+      dxPixels: 31,
+      dyUnits: 495,
+    });
+  });
+
+  it("keeps to the way the pointer went farther on one axis, across for a tie", () => {
+    expect(dragOffset(10.4, -3.6, { oneAxis: true })).toEqual({
+      dxPixels: 10,
+      dyUnits: 0,
+    });
+    expect(dragOffset(-3.6, 10.4, { oneAxis: true })).toEqual({
+      dxPixels: 0,
+      dyUnits: 160,
+    });
+    expect(dragOffset(-5, 5, { oneAxis: true })).toEqual({
+      dxPixels: -5,
+      dyUnits: 0,
+    });
+    // By cells too: the other way stays put, even past half a cell.
+    expect(dragOffset(30, 10, { cell: 12.5, oneAxis: true })).toEqual({
+      dxPixels: 25,
+      dyUnits: 0,
+    });
+  });
+});
+
+describe("DrawingSession's drag", () => {
+  const withStroke = (): DrawingSession => {
+    const session = new DrawingSession(emptyDocument);
+    session.begin({ x: 10, y: 20 });
+    session.end({ x: 30, y: 40 });
+    return session;
+  };
+  const firstPoint = (session: DrawingSession) =>
+    session.document.strokes[0]?.points.slice(0, 2);
+
+  it("shows the drawing moved with the pointer, and keeps it as one step", () => {
+    const session = withStroke();
+    const before = session.document;
+    expect(session.startDrag({ x: 100, y: 50 })).toBe(true);
+    expect(session.dragging).toBe(true);
+    expect(session.dragTo({ x: 103.2, y: 49 })).toBe(true);
+    expect(session.dragTo({ x: 103.4, y: 48.6 })).toBe(false);
+    expect(session.dragTo({ x: 90, y: 62.4 })).toBe(true);
+    expect(firstPoint(session)).toEqual([0, 32 * 16]);
+    expect(session.dirty).toBe(true);
+    // Nothing is a step until the drag ends, and nothing is undone meanwhile.
+    expect(session.canUndo).toBe(false);
+    expect(session.undo()).toBe(false);
+    expect(session.endDrag()).toBe(true);
+    expect(session.dragging).toBe(false);
+    expect(firstPoint(session)).toEqual([0, 32 * 16]);
+    session.undo();
+    expect(session.document).toBe(before);
+    session.redo();
+    expect(firstPoint(session)).toEqual([0, 32 * 16]);
+  });
+
+  it("moves strokes and a base layer alike, and keeps every other field", () => {
+    const base: BaseLayer = {
+      png: new Uint8Array([1, 2, 3]),
+      x: 16,
+      y: 32,
+      width: 160,
+      height: 160,
+    };
+    const strokes = [{ tool: "pen" as const, size: 24, points: [16, 16] }];
+    const session = new DrawingSession({ strokes, base });
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 2, y: -1 });
+    session.endDrag();
+    expect(session.document).toEqual({
+      strokes: [{ tool: "pen", size: 24, points: [16 + 32, 0] }],
+      base: { ...base, x: 16 + 32, y: 32 - 16 },
+    });
+  });
+
+  it("goes by grid cells while snapping, and at once as Snap changes", () => {
+    const session = withStroke();
+    const { spacing } = session.grid;
+    session.snap = true;
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: spacing * 0.6, y: spacing * 1.4 });
+    expect(firstPoint(session)).toEqual([
+      (10 + Math.round(spacing)) * 16,
+      20 * 16 + Math.round(spacing * 16),
+    ]);
+    // Snap turned off with the pointer still: back to where the pointer is.
+    session.snap = false;
+    expect(firstPoint(session)).toEqual([
+      (10 + Math.round(spacing * 0.6)) * 16,
+      (20 + Math.round(spacing * 1.4)) * 16,
+    ]);
+    session.snap = true;
+    session.endDrag();
+    expect(firstPoint(session)).toEqual([
+      (10 + Math.round(spacing)) * 16,
+      20 * 16 + Math.round(spacing * 16),
+    ]);
+  });
+
+  it("keeps to one direction while Shift is down, at the pointer or with it still", () => {
+    const session = withStroke();
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 7, y: 3 }, true);
+    expect(firstPoint(session)).toEqual([17 * 16, 20 * 16]);
+    session.dragTo({ x: 2, y: -9 }, true);
+    expect(firstPoint(session)).toEqual([10 * 16, 11 * 16]);
+    // Shift let go with the pointer still: both ways, as the pointer went.
+    expect(session.holdShift(false)).toBe(true);
+    expect(firstPoint(session)).toEqual([12 * 16, 11 * 16]);
+    expect(session.holdShift(false)).toBe(false);
+    expect(session.holdShift(true)).toBe(true);
+    session.endDrag();
+    expect(firstPoint(session)).toEqual([10 * 16, 11 * 16]);
+    // Shift with the pointer still changes nothing else.
+    expect(session.holdShift(false)).toBe(false);
+  });
+
+  it("goes by the finer grid's cells in Zoom", () => {
+    const session = withStroke();
+    session.grid = finerGrid(plainGrid);
+    session.snap = true;
+    const { spacing } = session.grid;
+    expect(spacing).toBe(plainGrid.spacing / 2);
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: spacing * 0.4, y: spacing * 1.2 });
+    session.endDrag();
+    expect(firstPoint(session)).toEqual([10 * 16, (20 + spacing) * 16]);
+  });
+
+  it("moves the grid's columns across with the drawing, and keeps its rows", () => {
+    const session = withStroke();
+    const origin = session.gridOrigin;
+    const { spacing } = session.grid;
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 5, y: 7 });
+    const across = (origin + 5) % spacing;
+    expect(session.gridOrigin).toBe(across);
+    session.endDrag();
+    expect(session.gridOrigin).toBe(across);
+    // A point Snap puts on the grid there lies on its columns.
+    session.snap = true;
+    session.begin({ x: 60.2, y: 20 });
+    expect(((session.activeStrokes[0]?.points[0] ?? 0) / 16) % spacing).toBe(
+      across,
+    );
+    session.cancel();
+    session.undo();
+    expect(session.gridOrigin).toBe(origin);
+  });
+
+  it("is a step of its own, apart from Up and Down before or after it", () => {
+    const session = withStroke();
+    session.moveDrawing(16);
+    const up = session.document;
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 4, y: 0 });
+    session.endDrag();
+    const dragged = session.document;
+    session.moveDrawing(16);
+    session.undo();
+    expect(session.document).toBe(dragged);
+    session.undo();
+    expect(session.document).toBe(up);
+  });
+
+  it("changes nothing when it ends where it started", () => {
+    const session = withStroke();
+    const before = session.document;
+    session.markSaved(before);
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 30, y: 0 });
+    session.dragTo({ x: 0.3, y: -0.2 });
+    expect(session.document).toBe(before);
+    expect(session.endDrag()).toBe(false);
+    expect(session.document).toBe(before);
+    expect(session.dirty).toBe(false);
+    session.undo();
+    expect(session.document.strokes).toEqual([]);
+  });
+
+  it("puts the drawing back when cancelled", () => {
+    const session = withStroke();
+    const before = session.document;
+    session.markSaved(before);
+    const origin = session.gridOrigin;
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 40, y: 40 });
+    expect(session.cancelDrag()).toBe(true);
+    expect(session.document).toBe(before);
+    expect(session.gridOrigin).toBe(origin);
+    expect(session.dirty).toBe(false);
+    // The pointer moving on does nothing, nor does its release.
+    expect(session.dragTo({ x: 50, y: 50 })).toBe(false);
+    expect(session.endDrag()).toBe(false);
+    expect(session.cancelDrag()).toBe(false);
+    expect(session.document).toBe(before);
+  });
+
+  it("takes hold of nothing with nothing drawn, or while a stroke is drawn", () => {
+    expect(new DrawingSession(emptyDocument).startDrag({ x: 0, y: 0 })).toBe(
+      false,
+    );
+    const session = withStroke();
+    session.begin({ x: 50, y: 20 });
+    expect(session.startDrag({ x: 0, y: 0 })).toBe(false);
+    expect(session.dragging).toBe(false);
+  });
+
+  it("holds everything else while dragged, and a save's end leaves it where it shows", () => {
+    const session = withStroke();
+    const before = session.document;
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 0, y: 3 });
+    const shown = session.document;
+    expect(session.moveDrawing(16)).toBe(false);
+    session.clear();
+    session.replace(emptyDocument);
+    expect(session.redo()).toBe(false);
+    expect(session.canRedo).toBe(false);
+    expect(session.document).toBe(shown);
+    session.end();
+    expect(session.dragging).toBe(false);
+    expect(session.document).toBe(shown);
+    session.undo();
+    expect(session.document).toBe(before);
+  });
+
+  it("goes on through a save that moves the drawing", () => {
+    const session = withStroke();
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 2, y: 0 });
+    session.markSaved(session.saved);
+    // The save cropped the drawing at 8: the pointer, still where it was on
+    // the screen, is 8 pixels further left in the drawing.
+    session.rebase(-8);
+    session.dragTo({ x: 3 - 8, y: 0 });
+    session.endDrag();
+    expect(firstPoint(session)).toEqual([(10 - 8 + 3) * 16, 20 * 16]);
+    session.undo();
+    expect(firstPoint(session)).toEqual([(10 - 8) * 16, 20 * 16]);
+  });
+});
+
+describe("DrawingSession while snapping", () => {
+  /** A session snapping to the plain grid, 16 pixels between its points. */
   const onGrid = (): DrawingSession => {
     const session = new DrawingSession(emptyDocument);
     session.snap = true;
@@ -870,62 +1137,66 @@ describe("DrawingSession with the grid on", () => {
     );
   };
 
-  it("snaps nothing without Shift, with the pen or the eraser: the grid is a guide", () => {
+  it("puts each press and release on the grid, with the pen or the eraser, without Shift", () => {
     const session = onGrid();
-    // A click in the middle of four grid points, as in #150.
-    session.begin({ x: 8, y: 8 });
-    session.end({ x: 8, y: 8 });
-    expect(session.document.strokes[0]?.points).toEqual([128, 128]);
+    session.begin({ x: 7, y: 9 });
+    session.end({ x: 7, y: 9 });
+    expect(session.document.strokes[0]?.points).toEqual([0, 256]);
     session.begin({ x: 7, y: 9 });
     session.extend([{ x: 20, y: 25 }]);
+    // Freehand between, from the grid point to the pointer.
+    expect(drawn(session)?.points.slice(0, 2)).toEqual([0, 256]);
+    expect(drawn(session)?.points.slice(-2)).toEqual([20 * 16, 25 * 16]);
     session.end({ x: 41, y: 71 });
-    expect(ends(session)).toEqual([7, 9, 41, 71]);
-    // Without a release to go by, it stops at its last point.
+    expect(ends(session)).toEqual([0, 16, 48, 64]);
+    // Without a release to go by, on the grid point nearest its last point.
     session.begin({ x: 7, y: 9 });
     session.extend([{ x: 41, y: 71 }]);
     session.end();
-    expect(ends(session)).toEqual([7, 9, 41, 71]);
-    // An eraser's area ends at its last point, and reaches the brush's radius,
-    // 6 pixels, past where it was pressed, not past a grid point.
+    expect(ends(session)).toEqual([0, 16, 48, 64]);
+    // An eraser's area ends on the grid point, and reaches the brush's
+    // radius, 6 pixels, past the one it starts on.
     session.tool = "eraser";
     session.begin({ x: 7, y: 9 });
     session.extend([{ x: 20, y: 25 }]);
     session.end({ x: 41, y: 71 });
     const points = session.document.strokes.at(-1)?.points ?? [];
-    expect(ends(session).slice(2)).toEqual([41, 71]);
+    expect(ends(session).slice(2)).toEqual([48, 64]);
     const xs = points.filter((_, at) => at % 2 === 0);
-    expect(Math.min(...xs) / 16).toBeCloseTo(1, 1);
+    expect(Math.min(...xs) / 16).toBeCloseTo(-6, 1);
   });
 
-  it("puts the press on the grid by Shift at the press alone", () => {
+  it("takes Shift for a straight part alone, which ends on the grid", () => {
     const session = onGrid();
-    session.begin({ x: 7, y: 9 }, true);
-    session.extend([{ x: 41, y: 71 }]);
-    session.end({ x: 41, y: 71 });
-    expect(ends(session)).toEqual([0, 16, 41, 71]);
     session.begin({ x: 7, y: 9 });
     session.extend([{ x: 20, y: 25 }], true);
-    // It stays where it was pressed, as Shift came after.
-    expect(drawn(session)?.points.slice(0, 2)).toEqual([7 * 16, 9 * 16]);
-    session.end({ x: 20, y: 25 }, true);
-    expect(ends(session)).toEqual([7, 9, 16, 32]);
+    // Straight from the grid point it starts on to the one nearest the
+    // pointer.
+    const points = drawn(session)?.points ?? [];
+    expect(points.slice(0, 2)).toEqual([0, 16 * 16]);
+    expect(points.slice(-2)).toEqual([16 * 16, 32 * 16]);
+    expect(points.filter((_, at) => at % 2 === 0)).toEqual(
+      points.filter((_, at) => at % 2 === 1).map((y) => y - 16 * 16),
+    );
+    session.end({ x: 20, y: 25 });
+    expect(ends(session)).toEqual([0, 16, 16, 32]);
   });
 
-  it("keeps what was drawn when Shift comes part way, and snaps from there on", () => {
+  it("keeps what was drawn when Shift comes part way, and goes straight from there", () => {
     const session = onGrid();
     session.begin({ x: 7, y: 9 });
     session.extend([{ x: 21, y: 9 }]);
     session.extend([{ x: 41, y: 71 }], true);
     const points = drawn(session)?.points ?? [];
     // Freehand to where Shift came, then straight from there to a grid point.
-    expect(points.slice(0, 2)).toEqual([7 * 16, 9 * 16]);
+    expect(points.slice(0, 2)).toEqual([0, 16 * 16]);
     expect(points).toContain(21 * 16);
     expect(points.slice(-2)).toEqual([48 * 16, 64 * 16]);
-    session.end({ x: 41, y: 71 }, true);
-    expect(ends(session)).toEqual([7, 9, 48, 64]);
+    session.end({ x: 41, y: 71 });
+    expect(ends(session)).toEqual([0, 16, 48, 64]);
   });
 
-  it("keeps a straight part on the grid when Shift goes part way, and goes on freehand", () => {
+  it("keeps a straight part when Shift goes part way, goes on freehand, and ends on the grid", () => {
     const session = onGrid();
     session.begin({ x: 7, y: 9 }, true);
     session.extend([{ x: 41, y: 9 }], true);
@@ -936,60 +1207,55 @@ describe("DrawingSession with the grid on", () => {
     expect(points).toContain(48 * 16);
     expect(points.slice(-2)).toEqual([45 * 16, 13 * 16]);
     session.end({ x: 45, y: 13 });
-    expect(ends(session)).toEqual([0, 16, 45, 13]);
+    expect(ends(session)).toEqual([0, 16, 48, 16]);
   });
 
-  it("counts a Shift let go just before the button as held, with no move since", () => {
+  it("ends on the release's grid point however Shift and the button are let go", () => {
     const session = onGrid();
-    // Up with no move between: the line stays on the grid it was drawn on.
+    // Shift up with no move between.
     session.begin({ x: 7, y: 9 }, true);
     session.extend([{ x: 41, y: 71 }], true);
     session.end({ x: 41, y: 71 });
     expect(ends(session)).toEqual([0, 16, 48, 64]);
-    // A tap stays a dot on its grid point.
+    // A tap is a dot on its grid point.
     session.begin({ x: 7, y: 9 }, true);
     session.end({ x: 7, y: 9 });
     expect(session.document.strokes.at(-1)?.points).toEqual([0, 256]);
-    // Up with a move since, however small: the stroke goes where the pointer
-    // does, and it is not held.
+    // Shift up with a move since, however small.
     session.begin({ x: 7, y: 9 }, true);
     session.extend([{ x: 41, y: 71 }], true);
     session.extend([{ x: 41.5, y: 71 }]);
     session.end({ x: 41.5, y: 71 });
-    expect(ends(session)).toEqual([0, 16, 41.5, 71]);
+    expect(ends(session)).toEqual([0, 16, 48, 64]);
   });
 
-  it("puts a freehand stroke's end on the grid by a Shift that comes just before the button", () => {
+  it("puts each end on the grid as Snap is when it is placed", () => {
     const session = onGrid();
     session.begin({ x: 7, y: 9 });
+    session.snap = false;
     session.extend([{ x: 41, y: 71 }]);
-    session.end({ x: 41, y: 71 }, true);
+    session.end({ x: 41, y: 71 });
+    expect(ends(session)).toEqual([0, 16, 41, 71]);
+    session.begin({ x: 7, y: 9 });
+    session.snap = true;
+    session.end({ x: 41, y: 71 });
     expect(ends(session)).toEqual([7, 9, 48, 64]);
   });
 
-  it("starts each stroke afresh, whatever Shift did at the last", () => {
-    const session = onGrid();
-    session.begin({ x: 7, y: 9 }, true);
-    session.end({ x: 7, y: 9 }, true);
-    session.begin({ x: 7, y: 9 });
-    session.end({ x: 7, y: 9 });
-    expect(session.document.strokes.at(-1)?.points).toEqual([7 * 16, 9 * 16]);
-  });
-
-  it("does nothing different with the grid off, wherever Shift comes", () => {
+  it("puts nothing on the grid with Snap off, wherever Shift comes", () => {
     const session = new DrawingSession(emptyDocument);
     session.flatEnds = true;
     session.begin({ x: 7, y: 9 }, true);
-    session.end({ x: 7, y: 9 }, true);
+    session.end({ x: 7, y: 9 });
     expect(session.document.strokes[0]?.points).toEqual([7 * 16, 9 * 16]);
     session.begin({ x: 7, y: 9 });
     session.extend([{ x: 41, y: 71 }]);
-    session.end({ x: 41, y: 71 }, true);
+    session.end({ x: 41, y: 71 });
     expect(ends(session)).toEqual([7, 9, 41, 71]);
     expect(session.document.strokes[1]).not.toHaveProperty("cut");
     session.begin({ x: 7, y: 9 }, true);
     session.extend([{ x: 41, y: 71 }], true);
-    session.end({ x: 41, y: 71 }, true);
+    session.end({ x: 41, y: 71 });
     expect(ends(session)).toEqual([7, 9, 41, 71]);
     expect(session.document.strokes[2]).not.toHaveProperty("cut");
   });
@@ -998,9 +1264,11 @@ describe("DrawingSession with the grid on", () => {
     const session = onGrid();
     session.replace(emptyDocument, 5);
     // Strokes off the grid say nothing of where it lies, while it is open.
+    session.snap = false;
     session.begin({ x: 7, y: 9 });
     session.extend([{ x: 41, y: 71 }]);
     session.end({ x: 41, y: 71 });
+    session.snap = true;
     expect(session.gridOrigin).toBe(5);
     session.undo();
     expect(session.gridOrigin).toBe(5);
@@ -1009,8 +1277,85 @@ describe("DrawingSession with the grid on", () => {
     session.rebase(-3);
     expect(session.gridOrigin).toBe(2);
     session.begin({ x: 3, y: 9 }, true);
-    session.end({ x: 3, y: 9 }, true);
+    session.end({ x: 3, y: 9 });
     expect(session.document.strokes.at(-1)?.points).toEqual([2 * 16, 16 * 16]);
+  });
+});
+
+describe("DrawingSession as Snap changes with the pointer still", () => {
+  /** A point between the plain grid's, whose nearest is (80, 80). */
+  const still = { x: 77, y: 83 };
+  /** The strokes being drawn as they show now, copied. */
+  const shown = (session: DrawingSession): Stroke[] =>
+    structuredClone([...session.activeStrokes]);
+
+  for (const [from, to] of [
+    [false, true],
+    [true, false],
+  ] as const) {
+    const turned = to ? "on" : "off";
+
+    it(`shows a straight part ending where letting go there would, with Snap turned ${turned}`, () => {
+      const session = new DrawingSession(emptyDocument);
+      session.snap = from;
+      session.begin({ x: 16, y: 16 });
+      session.extend([still], true);
+      session.snap = to;
+      const [line] = shown(session);
+      expect(line?.points.slice(-2)).toEqual(
+        to ? [80 * 16, 80 * 16] : [77 * 16, 83 * 16],
+      );
+      session.end(still);
+      expect(session.document.strokes).toEqual([line]);
+    });
+
+    it(`shows an ellipse and a circle as letting go there would, with Snap turned ${turned}`, () => {
+      for (const circle of [false, true]) {
+        const session = new DrawingSession(emptyDocument);
+        session.shape = "ellipse";
+        session.snap = from;
+        session.begin({ x: 16, y: 16 });
+        session.extend([still], circle);
+        session.snap = to;
+        const [ellipse] = shown(session);
+        session.end(still);
+        expect(session.document.strokes).toEqual([ellipse]);
+      }
+    });
+
+    it(`shows a path's next point, and a handle being dragged, as a click or a release there would, with Snap turned ${turned}`, () => {
+      const session = new DrawingSession(emptyDocument);
+      session.shape = "path";
+      session.snap = from;
+      session.begin({ x: 32, y: 32 });
+      session.end({ x: 32, y: 32 });
+      // The next point, following the pointer.
+      session.extend([still]);
+      session.snap = to;
+      const next = shown(session);
+      session.begin(still);
+      session.end(still);
+      expect(shown(session)).toEqual(next);
+      // A smooth point dragged out, its handle's end where the pointer is.
+      session.snap = from;
+      session.begin({ x: 48, y: 120 });
+      session.extend([{ x: 60, y: 100 }, still]);
+      session.snap = to;
+      const dragged = structuredClone(session.pathMarks?.nodes);
+      session.end(still);
+      expect(session.pathMarks?.nodes).toEqual(dragged);
+    });
+  }
+
+  it("leaves a freehand stroke as drawn, as its end goes to the grid only as it is let go", () => {
+    const session = new DrawingSession(emptyDocument);
+    session.begin({ x: 16, y: 16 });
+    session.extend([{ x: 40, y: 50 }, still]);
+    const before = shown(session);
+    session.snap = true;
+    expect(shown(session)).toEqual(before);
+    session.snap = false;
+    expect(shown(session)).toEqual(before);
   });
 });
 
@@ -1110,7 +1455,7 @@ describe("DrawingSession's cuts", () => {
     session.begin({ x: 0, y: 16 }, true);
     session.extend([{ x: 1, y: 80 }]);
     expect(drawn(session)).not.toHaveProperty("cut");
-    session.end({ x: 0, y: 144 }, true);
+    session.end({ x: 0, y: 144 });
     expect(session.document.strokes[0]).not.toHaveProperty("cut");
   });
 
@@ -1120,14 +1465,14 @@ describe("DrawingSession's cuts", () => {
     session.flatEnds = true;
     session.begin({ x: 0, y: 16 }, true);
     session.flatEnds = false;
-    session.end({ x: 0, y: 144 }, true);
+    session.end({ x: 0, y: 144 });
     expect(session.document.strokes[0]?.cut).toEqual({
       start: "up",
       end: "down",
     });
     session.begin({ x: 0, y: 16 }, true);
     session.flatEnds = true;
-    session.end({ x: 0, y: 144 }, true);
+    session.end({ x: 0, y: 144 });
     expect(session.document.strokes[1]).not.toHaveProperty("cut");
   });
 
@@ -1143,7 +1488,7 @@ describe("DrawingSession's cuts", () => {
       { x: 4, y: 100 },
       { x: 6, y: 140 },
     ]);
-    session.end({ x: 7, y: 142 }, true);
+    session.end({ x: 7, y: 142 });
     const [stroke] = session.document.strokes;
     expect(stroke?.points.slice(-2)).toEqual([0, 144 * 16]);
     expect(stroke?.cut?.end).toBe("down");
@@ -1156,13 +1501,13 @@ describe("DrawingSession's cuts", () => {
       { x: 6, y: 138 },
       { x: 12, y: 140 },
     ]);
-    session.end({ x: 15, y: 143 }, true);
+    session.end({ x: 15, y: 143 });
     const hooked = session.document.strokes[1];
     expect(hooked?.points.slice(-2)).toEqual([16 * 16, 144 * 16]);
     expect(hooked?.cut?.end).toBe("down");
   });
 
-  it("cuts the ends Shift put on the grid, and not one drawn off it", () => {
+  it("cuts the ends Snap put on the grid, and not ones drawn with it off", () => {
     const session = new DrawingSession(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
@@ -1170,7 +1515,7 @@ describe("DrawingSession's cuts", () => {
     session.extend([{ x: 1, y: 80 }]);
     // While it is drawn, only its start is on the grid.
     expect(drawn(session)?.cut).toEqual({ start: "up" });
-    session.end({ x: 0, y: 144 }, true);
+    session.end({ x: 0, y: 144 });
     expect(session.document.strokes[0]?.cut).toEqual({
       start: "up",
       end: "down",
@@ -1178,32 +1523,34 @@ describe("DrawingSession's cuts", () => {
     session.snap = false;
     session.begin({ x: 0, y: 16 }, true);
     session.extend([{ x: 1, y: 80 }]);
-    session.end({ x: 0, y: 144 }, true);
+    session.end({ x: 0, y: 144 });
     expect(session.document.strokes[1]).not.toHaveProperty("cut");
   });
 
-  it("leaves a freehand end round, as Shift did not put it on a grid line", () => {
+  it("leaves a freehand end round, as Snap did not put it on a grid line", () => {
     const session = new DrawingSession(emptyDocument);
-    session.snap = true;
     session.flatEnds = true;
-    // On a grid point both, as it happens, but not put there by Shift.
+    // On a grid point both, as it happens, but not put there by Snap.
     session.begin({ x: 0, y: 16 });
     session.extend([{ x: 1, y: 80 }]);
     expect(drawn(session)).not.toHaveProperty("cut");
     session.end({ x: 0, y: 144 });
     expect(session.document.strokes[0]).not.toHaveProperty("cut");
-    // Shift at the press alone cuts the start, and at the release the end.
-    session.begin({ x: 3, y: 18 }, true);
+    // Snap at the press alone cuts the start, and at the release the end.
+    session.snap = true;
+    session.begin({ x: 3, y: 18 });
+    session.snap = false;
     session.extend([{ x: 1, y: 80 }]);
     session.end({ x: 3, y: 141 });
     session.begin({ x: 3, y: 18 });
     session.extend([{ x: 1, y: 80 }]);
-    session.end({ x: 3, y: 141 }, true);
+    session.snap = true;
+    session.end({ x: 3, y: 141 });
     expect(session.document.strokes[1]?.cut).toEqual({ start: "up" });
     expect(session.document.strokes[2]?.cut).toEqual({ end: "down" });
   });
 
-  it("leaves a line along a row uncut, with Shift or without", () => {
+  it("leaves a line along a row uncut, straight or freehand", () => {
     // The owner's simplest case in #150: along the baseline, left to right.
     const session = new DrawingSession(emptyDocument);
     session.snap = true;
@@ -1213,7 +1560,7 @@ describe("DrawingSession's cuts", () => {
     session.end({ x: 126, y: 143 });
     session.begin({ x: 34, y: 142 }, true);
     session.extend([{ x: 126, y: 143 }], true);
-    session.end({ x: 126, y: 143 }, true);
+    session.end({ x: 126, y: 143 });
     const [plain, shifted] = session.document.strokes;
     expect(plain).not.toHaveProperty("cut");
     expect(shifted).not.toHaveProperty("cut");
@@ -1229,7 +1576,7 @@ describe("DrawingSession's cuts", () => {
     session.begin({ x: 0, y: 16 }, true);
     session.extend([{ x: 0, y: 144 }], true);
     session.extend([{ x: 48, y: 145 }]);
-    session.end({ x: 64, y: 144 }, true);
+    session.end({ x: 64, y: 144 });
     expect(session.document.strokes[0]?.cut).toEqual({ start: "up" });
   });
 
@@ -1239,13 +1586,13 @@ describe("DrawingSession's cuts", () => {
     session.flatEnds = true;
     session.begin({ x: 64, y: 64 }, true);
     session.extend([{ x: 64, y: 74 }]);
-    session.end({ x: 64, y: 64 }, true);
+    session.end({ x: 64, y: 64 });
     expect(session.document.strokes[0]).not.toHaveProperty("cut");
     // From the independent review of #137: a short mark that snaps back to
     // its start would have been cut away whole, from both sides of the row.
     session.begin({ x: 71, y: 71 }, true);
     session.extend([{ x: 71, y: 66 }]);
-    session.end({ x: 71, y: 66 }, true);
+    session.end({ x: 71, y: 66 });
     const mark = session.document.strokes[1];
     expect(mark?.points.slice(0, 2)).toEqual(mark?.points.slice(-2));
     expect(mark).not.toHaveProperty("cut");
@@ -1267,7 +1614,7 @@ describe("DrawingSession's cuts", () => {
     session.extend(steps);
     // While drawn, as when saved.
     expect(drawn(session)?.cut?.start).toBe("down");
-    session.end(steps.at(-1), true);
+    session.end(steps.at(-1));
     expect(session.document.strokes[0]?.cut?.start).toBe("down");
   });
 
@@ -1288,7 +1635,7 @@ describe("DrawingSession's cuts", () => {
     );
     session.extend([along(50), along(60)], true);
     expect(drawn(session)?.cut?.start).toBe("down");
-    session.end(along(60), true);
+    session.end(along(60));
     expect(session.document.strokes[0]?.cut?.start).toBe("down");
   });
 
@@ -1308,7 +1655,7 @@ describe("DrawingSession's cuts", () => {
     session.extend(
       Array.from({ length: 10 }, (_, step) => along(step * 2 + 2)),
     );
-    session.end(along(20), true);
+    session.end(along(20));
     // From grid point to grid point it runs at 45°, which would be cut.
     const [stroke] = session.document.strokes;
     expect(stroke?.points.slice(0, 2)).toEqual([64 * 16, 64 * 16]);
@@ -1323,7 +1670,7 @@ describe("DrawingSession's cuts", () => {
     // The pointer went more across than down, and the grid points straight
     // down, which is what there is to go by.
     session.begin({ x: 71.8, y: 71.8 }, true);
-    session.end({ x: 64, y: 79 }, true);
+    session.end({ x: 64, y: 79 });
     expect(session.document.strokes[0]?.cut).toEqual({
       start: "up",
       end: "down",
@@ -1339,7 +1686,7 @@ describe("DrawingSession's cuts", () => {
     session.begin({ x: 41.9, y: 72.1 }, true);
     session.extend([{ x: 87.9, y: 39.9 }], true);
     expect(drawn(session)?.cut?.start).toBe("down");
-    session.end({ x: 87.9, y: 39.9 }, true);
+    session.end({ x: 87.9, y: 39.9 });
     expect(session.document.strokes[0]?.cut).toEqual({
       start: "down",
       end: "up",
@@ -1353,7 +1700,7 @@ describe("DrawingSession's cuts", () => {
     session.begin({ x: 71, y: 71 }, true);
     session.extend([{ x: 128, y: 144 }], true);
     expect(drawn(session)?.cut?.start).toBe("up");
-    session.end({ x: 128, y: 144 }, true);
+    session.end({ x: 128, y: 144 });
     expect(session.document.strokes[0]?.cut).toEqual({
       start: "up",
       end: "down",
@@ -1366,15 +1713,15 @@ describe("DrawingSession's cuts", () => {
     session.begin({ x: 3, y: 16 }, true);
     session.extend([{ x: 4, y: 60 }]);
     session.snap = true;
-    session.end({ x: 3, y: 64 }, true);
+    session.end({ x: 3, y: 64 });
     expect(session.document.strokes[0]?.cut).toEqual({ end: "down" });
   });
 
-  it("keeps an eraser stroke started with Flat ends and the grid on 1.0.1's smooth stroke, as the pen's", () => {
+  it("keeps an eraser stroke started with Flat ends and Snap on 1.0.1's smooth stroke, as the pen's", () => {
     // Its kind is the one its press chose: shown and saved as the pen's
     // stroke through the same drag, which 1.0.1's eraser's was, cuts and a
-    // tap's dot included, whatever the grid does later. The first review's
-    // drag on #381 among them: pressed with Shift on the grid, then freehand
+    // tap's dot included, whatever Snap does later. The first review's
+    // drag on #381 among them: pressed on the grid, then freehand
     // back across the row it started on.
     const drags: {
       begin: InputPoint;
@@ -1422,7 +1769,7 @@ describe("DrawingSession's cuts", () => {
           shown.push(session.activeStrokes);
         }
         if (drag.off === true) session.snap = false;
-        session.end(drag.release, drag.shift);
+        session.end(drag.release);
         return { shown, saved: session.document.strokes };
       };
       const asEraser = (strokes: readonly Stroke[]) =>
@@ -1439,9 +1786,9 @@ describe("DrawingSession's cuts", () => {
     }
   });
 
-  it("keeps an eraser stroke started otherwise a fill, never cut, whatever the grid and Flat ends do later", () => {
-    // Flat ends on and the grid off at the press, then Shift to near the row
-    // at 64 pixels, and the grid on, which puts the end on its grid point:
+  it("keeps an eraser stroke started otherwise a fill, never cut, whatever Snap and Flat ends do later", () => {
+    // Flat ends on and Snap off at the press, then Shift to near the row at
+    // 64 pixels, and Snap on, which puts the end on its grid point:
     // still the area swept, its end round.
     const session = new DrawingSession(emptyDocument);
     session.flatEnds = true;
@@ -1452,7 +1799,7 @@ describe("DrawingSession's cuts", () => {
     session.extend([{ x: 3, y: 64 }], true);
     session.snap = true;
     const shown = session.activeStrokes;
-    session.end({ x: 3, y: 64 }, true);
+    session.end({ x: 3, y: 64 });
     const [stroke] = session.document.strokes;
     expect(stroke?.kind).toBe("fill");
     expect(session.document.strokes).toEqual(shown);
@@ -1516,7 +1863,7 @@ describe("DrawingSession's cuts", () => {
     session.begin({ x: 10, y: 50 });
     session.extend([{ x: 60, y: 51 }], true);
     session.extend([{ x: 80, y: 50 }], true);
-    session.end({ x: 80, y: 50 }, true);
+    session.end({ x: 80, y: 50 });
     const [stroke] = session.document.strokes;
     expect(stroke?.kind).toBe("fill");
     expect(stroke?.points.slice(-2)).toEqual([1280, 800]);
@@ -1556,7 +1903,7 @@ describe("DrawingSession's cuts", () => {
           expect(stroke.points.every(Number.isInteger)).toBe(true);
         }
       }
-      session.end(at, session.snap);
+      session.end(at);
       for (const stroke of session.document.strokes) {
         expect(stroke.points.every(Number.isInteger)).toBe(true);
       }
@@ -1564,7 +1911,7 @@ describe("DrawingSession's cuts", () => {
   }, 30_000);
 
   it("guesses the grid of a drawing 1.0.0 saved as 1.0.1 does", () => {
-    // The fifth review of #381: a pen tap Shift put on the grid at (16, 16),
+    // The fifth review of #381: a pen tap put on the grid at (16, 16),
     // and an eraser ellipse filled from (21, 16) to (53, 48), which 1.0.0
     // saved as its fill alone, a closed area. 1.0.1 guesses 5 pixels from
     // the two ends of that area, which start and end on a row.
@@ -1600,15 +1947,16 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("guesses the grid from an eraser's area by its end, twice", () => {
-    // The first review's case on #381: a pen dot Shift put on the grid, and
+    // The first review's case on #381: a pen dot Snap put on the grid, and
     // an eraser drawn freehand that happens to end on a row, 5 pixels into a
     // column. Its area starts and ends there, as a stroke started and ended
     // there would, and marks it twice, so the end wins where 1.0.1's smooth
     // stroke, whose start was off the rows, tied with the dot at 0.
     const session = new DrawingSession(emptyDocument);
     session.snap = true;
-    session.begin({ x: 16, y: 16 }, true);
-    session.end({ x: 16, y: 16 }, true);
+    session.begin({ x: 16, y: 16 });
+    session.end({ x: 16, y: 16 });
+    session.snap = false;
     session.tool = "eraser";
     session.begin({ x: 20, y: 20 });
     session.extend([{ x: 21, y: 32 }]);
@@ -1618,34 +1966,48 @@ describe("DrawingSession's cuts", () => {
     expect(gridOriginOf(session.document)).toBe(5);
   });
 
-  it("ends the pen's strokes and ellipses by Next as 1.0.1 did, whatever Shift does with the pointer still", () => {
-    // The fourth review of #381: with the grid on throughout, a drag ended
-    // by Mod+Shift+Enter, whose Shift the editor hears, saves what it
-    // showed, as in 1.0.1, which never heard it.
+  it("ends the pen's strokes and ellipses by Next as letting go there would, whatever Shift does with the pointer still", () => {
+    // The fourth review of #381: with Snap on throughout, a drag ended by
+    // Mod+Shift+Enter, whose Shift the editor hears, saves what letting go
+    // where the pointer last was saves: an ellipse just what it showed, and
+    // a stroke with its end on the grid point nearest there.
+    const last = { x: 32 + 117, y: 176 - 107 };
     for (const shape of ["free", "ellipse"] as const) {
-      const session = new DrawingSession(emptyDocument);
-      session.shape = shape;
-      session.snap = true;
-      session.flatEnds = true;
-      session.begin({ x: 32, y: 176 });
-      for (let step = 1; step <= 20; step++) {
-        session.extend([
-          { x: 32 + (117 * step) / 20, y: 176 - (107 * step) / 20 },
+      const drag = (): DrawingSession => {
+        const session = new DrawingSession(emptyDocument);
+        session.shape = shape;
+        session.snap = true;
+        session.flatEnds = true;
+        session.begin({ x: 32, y: 176 });
+        for (let step = 1; step <= 20; step++) {
+          session.extend([
+            { x: 32 + (117 * step) / 20, y: 176 - (107 * step) / 20 },
+          ]);
+        }
+        return session;
+      };
+      const next = drag();
+      const shown = next.activeStrokes;
+      expect(next.holdShift(true), shape).toBe(false);
+      next.end();
+      const released = drag();
+      released.end(last);
+      expect(next.document.strokes, shape).toEqual(released.document.strokes);
+      if (shape === "ellipse") expect(next.document.strokes).toEqual(shown);
+      else {
+        expect(next.document.strokes[0]?.points.slice(-2)).toEqual([
+          144 * 16,
+          64 * 16,
         ]);
       }
-      const shown = session.activeStrokes;
-      expect(session.holdShift(true), shape).toBe(false);
-      session.end();
-      expect(session.document.strokes, shape).toEqual(shown);
     }
   });
 
-  it("saves just the area it shows, however its drag ends, and whatever the release says of Shift", () => {
-    // XL with the grid on and Flat ends off: freehand down and across, then
+  it("saves just the area it shows, however its drag ends, and whatever Shift does with the pointer still", () => {
+    // XL with Snap on and Flat ends off: freehand down and across, then
     // with Shift to near the grid point (144, 64), which it goes to. The
-    // release where the pointer is with Shift as it is, let go, or saying
-    // the opposite of what the editor knew, as of a key it missed, Next, and
-    // a lost capture all save what was shown.
+    // release where the pointer is, with Shift held or let go, Next, and a
+    // lost capture all save what was shown.
     const drag = (known: boolean) => {
       const session = new DrawingSession(emptyDocument);
       session.tool = "eraser";
@@ -1660,11 +2022,8 @@ describe("DrawingSession's cuts", () => {
     };
     const last = { x: 149, y: 69 };
     const ends = {
-      "release with Shift": (session: DrawingSession) => {
-        session.end(last, true);
-      },
-      "release with Shift let go": (session: DrawingSession) => {
-        session.end(last, false);
+      release: (session: DrawingSession) => {
+        session.end(last);
       },
       "Next, or a lost capture": (session: DrawingSession) => {
         session.end();
@@ -1683,17 +2042,17 @@ describe("DrawingSession's cuts", () => {
         expect(session.document.strokes, label).toEqual(shown);
       }
     }
-    // A Shift the editor never heard of, pressed at the release after a
-    // freehand move to a point off the grid, puts nothing on the grid.
+    // A freehand move to a point off the grid shows and saves its end on
+    // the grid point nearest it, as Snap puts it there.
     const session = new DrawingSession(emptyDocument);
     session.tool = "eraser";
     session.snap = true;
     session.begin({ x: 32, y: 32 });
     session.extend([{ x: 69, y: 75 }]);
     const shown = session.activeStrokes;
-    session.end({ x: 69, y: 75 }, true);
+    session.end({ x: 69, y: 75 });
     expect(session.document.strokes).toEqual(shown);
-    expect(shown[0]?.points.slice(-2)).toEqual([69 * 16, 75 * 16]);
+    expect(shown[0]?.points.slice(-2)).toEqual([64 * 16, 80 * 16]);
   });
 
   it("takes a release where the pointer moved as its last move", () => {
@@ -1729,9 +2088,8 @@ describe("DrawingSession's cuts", () => {
       const shown = moved.activeStrokes;
       const released = new DrawingSession(emptyDocument);
       drawn(released);
-      // The release's own Shift, as of a key the editor missed, is not
-      // taken: the move keeps Shift as last known.
-      released.end(release, !last);
+      // The move a release makes keeps Shift as last known.
+      released.end(release);
       const name = `case ${String(index)}`;
       expect(released.document.strokes, name).toEqual(shown);
       if (end !== undefined) {
@@ -1741,65 +2099,51 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("keeps a tap the brush's circle where the press put it, until the pointer moves", () => {
-    // The sixth review of #381: the S eraser with the grid on and Flat ends
-    // off, pressed at (39, 39) and let go there. Shift pressed with the
-    // pointer still, or the grid turned off after a press with Shift, which
-    // put the press on (32, 32), leaves the circle where the press put it.
+    // The sixth review of #381: the S eraser with Flat ends off, pressed at
+    // (39, 39) and let go there. Snap turned on or off, or Shift pressed,
+    // with the pointer still leaves the circle where the press put it: on
+    // (32, 32) if Snap was on then, and else where it was pressed.
     const tap = (
-      press: boolean,
+      snap: boolean,
       change: (session: DrawingSession) => void,
-      release: boolean,
       way: readonly InputPoint[] = [],
       wayShift = false,
     ) => {
       const session = new DrawingSession(emptyDocument);
       session.tool = "eraser";
       session.width = 6;
-      session.snap = true;
-      session.begin({ x: 39, y: 39 }, press);
+      session.snap = snap;
+      session.begin({ x: 39, y: 39 });
       for (const at of way) session.extend([at], wayShift);
       change(session);
       const shown = session.activeStrokes;
-      session.end({ x: 39, y: 39 }, release);
+      session.end({ x: 39, y: 39 });
       expect(session.document.strokes).toEqual(shown);
       return shown;
     };
     const circle = (x: number, y: number) => [
       sweptStroke("eraser", 96, [x * 16, y * 16]),
     ];
-    expect(tap(false, (session) => session.holdShift(true), true)).toEqual(
-      circle(39, 39),
+    const snapOn = (session: DrawingSession): void => {
+      session.snap = true;
+    };
+    const snapOff = (session: DrawingSession): void => {
+      session.snap = false;
+    };
+    expect(tap(true, (session) => session.holdShift(true))).toEqual(
+      circle(32, 32),
     );
-    expect(
-      tap(
-        true,
-        (session) => {
-          session.snap = false;
-        },
-        true,
-      ),
-    ).toEqual(circle(32, 32));
+    expect(tap(true, snapOff)).toEqual(circle(32, 32));
+    expect(tap(false, snapOn)).toEqual(circle(39, 39));
     // The final check of #381: a report at the press's own place, as a
     // browser can send with no move, is still no move, with Shift up or held.
-    expect(
-      tap(false, (session) => session.holdShift(true), true, [
-        { x: 39, y: 39 },
-      ]),
-    ).toEqual(circle(39, 39));
-    expect(
-      tap(
-        true,
-        (session) => {
-          session.snap = false;
-        },
-        true,
-        [{ x: 39, y: 39 }],
-        true,
-      ),
-    ).toEqual(circle(32, 32));
-    // Moved away and back, the pointer has left the press: Shift then puts
+    expect(tap(false, snapOn, [{ x: 39, y: 39 }])).toEqual(circle(39, 39));
+    expect(tap(true, snapOff, [{ x: 39, y: 39 }], true)).toEqual(
+      circle(32, 32),
+    );
+    // Moved away and back, the pointer has left the press: Snap then puts
     // the end on the grid point, and the area runs there.
-    const back = tap(false, (session) => session.holdShift(true), true, [
+    const back = tap(false, snapOn, [
       { x: 45, y: 45 },
       { x: 39, y: 39 },
     ]);
@@ -1808,14 +2152,14 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("saves the eraser's stroke it showed last, across seeded drags", () => {
-    // Freehand and with Shift by turns, on the grid and off, with Flat ends
+    // Freehand and with Shift by turns, with Snap on and off, with Flat ends
     // and without, often coming back near where they started, with Shift
-    // pressed or let go and the grid turned on or off while the pointer is
-    // still, ended by a release where the pointer was last with Shift as it
-    // is, let go, or the other way to what the editor knew, or by Next. A
-    // fill, started without Flat ends and the grid both on, always saves the
-    // stroke it showed last; one started with both on is the pen's stroke
-    // through the same drag, shown and saved, as 1.0.1's eraser's was.
+    // pressed or let go and Snap turned on or off while the pointer is
+    // still, ended by a release where the pointer was last, with Shift as it
+    // is or let go just before, or by Next. A fill, started without Flat
+    // ends and Snap both on, always saves the stroke it showed last; one
+    // started with both on is the pen's stroke through the same drag, shown
+    // and saved, as 1.0.1's eraser's was.
     let state = 341;
     const random = (): number => {
       state = (state * 16807) % 2147483647;
@@ -1826,7 +2170,6 @@ describe("DrawingSession's cuts", () => {
     const seen = {
       fills: 0,
       smooth: 0,
-      disagreeing: 0,
       stillShift: 0,
       stillGrid: 0,
     };
@@ -1834,7 +2177,7 @@ describe("DrawingSession's cuts", () => {
       | { kind: "move"; at: InputPoint; shift: boolean }
       | { kind: "key"; down: boolean }
       | { kind: "grid" }
-      | { kind: "end"; at?: InputPoint; shift?: boolean };
+      | { kind: "end"; at?: InputPoint };
     for (let trial = 0; trial < 600; trial++) {
       const size =
         brushWidths[Math.floor(between(0, brushWidths.length))] ?? 12;
@@ -1845,7 +2188,7 @@ describe("DrawingSession's cuts", () => {
       const start = { x: between(0, 200), y: between(0, 120) };
       let at = start;
       const steps: Step[] = [];
-      /** Shift pressed or let go, or the grid switched, with the pointer still. */
+      /** Shift pressed or let go, or Snap switched, with the pointer still. */
       const still = (): void => {
         if (random() < 0.2) {
           shift = !shift;
@@ -1869,15 +2212,11 @@ describe("DrawingSession's cuts", () => {
       }
       still();
       const how = random();
-      if (how < 0.3) steps.push({ kind: "end", at, shift });
-      else if (how < 0.45) {
+      if (how < 0.4) steps.push({ kind: "end", at });
+      else if (how < 0.7) {
         // Shift let go just before the button, as the key comes up first.
         steps.push({ kind: "key", down: false });
-        steps.push({ kind: "end", at, shift: false });
-      } else if (how < 0.7) {
-        // A Shift the editor missed, or one only the release reports.
-        steps.push({ kind: "end", at, shift: !shift });
-        seen.disagreeing++;
+        steps.push({ kind: "end", at });
       } else steps.push({ kind: "end" });
       const run = (tool: "pen" | "eraser") => {
         const session = new DrawingSession(emptyDocument);
@@ -1892,7 +2231,7 @@ describe("DrawingSession's cuts", () => {
           else if (step.kind === "key") session.holdShift(step.down);
           else if (step.kind === "grid") session.snap = !session.snap;
           else if (step.at === undefined) session.end();
-          else session.end(step.at, step.shift);
+          else session.end(step.at);
           if (step.kind !== "end") shown = session.activeStrokes;
         }
         return { shown, saved: session.document.strokes };
@@ -1915,11 +2254,9 @@ describe("DrawingSession's cuts", () => {
         expect(eraser.saved, label).toEqual(eraser.shown);
       }
     }
-    // The drags cover both kinds, releases that disagree with what the editor
-    // knew, and changes made with the pointer still.
+    // The drags cover both kinds, and changes made with the pointer still.
     expect(seen.fills).toBeGreaterThan(300);
     expect(seen.smooth).toBeGreaterThan(150);
-    expect(seen.disagreeing).toBeGreaterThan(100);
     expect(seen.stillShift).toBeGreaterThan(500);
     expect(seen.stillGrid).toBeGreaterThan(250);
     // About a second alone, and several under a full run on a busy machine.
@@ -1927,7 +2264,7 @@ describe("DrawingSession's cuts", () => {
 
   describe("shows what letting go or Next saves, as what it depends on changes with the pointer still", () => {
     /**
-     * An XL eraser, with the grid on unless `grid` says not, and Flat ends
+     * An XL eraser, with Snap on unless `grid` says not, and Flat ends
      * off, drawn freehand from (32, 176) across to (144, 176), then with
      * Shift, or without as `shift` says, up to `last`, near the grid point
      * (144, 64).
@@ -1948,18 +2285,17 @@ describe("DrawingSession's cuts", () => {
     };
     /**
      * The strokes shown once `change` is made to a drag as `drawn` makes it,
-     * after checking that letting go where the pointer is, with Shift as it
-     * then is, and Next each save just them, a fill.
+     * after checking that letting go where the pointer is, and Next, each
+     * save just them, a fill.
      */
     const shownAfter = (
       make: () => DrawingSession,
       change: (session: DrawingSession) => void,
       last: InputPoint,
-      shift: boolean,
     ): readonly Stroke[] => {
       const ends = {
         release: (session: DrawingSession) => {
-          session.end(last, shift);
+          session.end(last);
         },
         next: (session: DrawingSession) => {
           session.end();
@@ -1984,40 +2320,39 @@ describe("DrawingSession's cuts", () => {
       covers(shown[0]?.points ?? [], 144 * 16, 60 * 16);
 
     it("Shift pressed", () => {
-      // The end goes to the grid point, round.
+      // Snap puts the end on the grid point, round, and Shift changes
+      // nothing until the pointer moves.
       const last = { x: 149, y: 69 };
-      expect(endOf(drawn(last, false).activeStrokes)).toEqual([149, 69]);
+      const before = drawn(last, false).activeStrokes;
+      expect(endOf(before)).toEqual([144, 64]);
       const shown = shownAfter(
         () => drawn(last, false),
         (session) => {
-          expect(session.holdShift(true)).toBe(true);
+          expect(session.holdShift(true)).toBe(false);
         },
         last,
-        true,
       );
-      expect(endOf(shown)).toEqual([144, 64]);
+      expect(shown).toEqual(before);
       expect(round(shown)).toBe(true);
     });
 
     it("Shift let go", () => {
-      // Shift still counts as held until the pointer moves.
       const last = { x: 149, y: 69 };
       const before = drawn(last, true).activeStrokes;
       const shown = shownAfter(
         () => drawn(last, true),
         (session) => {
-          session.holdShift(false);
+          expect(session.holdShift(false)).toBe(false);
         },
         last,
-        false,
       );
       expect(shown).toEqual(before);
       expect(endOf(shown)).toEqual([144, 64]);
     });
 
-    it("the grid turned on", () => {
-      // Shift drew the last move with the grid off, and the end goes to the
-      // grid once it is on.
+    it("Snap turned on", () => {
+      // Shift drew the last move with Snap off, and the end goes to the grid
+      // once it is on.
       const last = { x: 149, y: 69 };
       expect(endOf(drawn(last, true, false).activeStrokes)).toEqual([149, 69]);
       const shown = shownAfter(
@@ -2026,13 +2361,12 @@ describe("DrawingSession's cuts", () => {
           session.snap = true;
         },
         last,
-        true,
       );
       expect(endOf(shown)).toEqual([144, 64]);
     });
 
-    it("the grid turned off", () => {
-      // The end Shift put on the grid goes back to where the pointer is.
+    it("Snap turned off", () => {
+      // The end Snap put on the grid goes back to where the pointer is.
       const last = { x: 149, y: 69 };
       expect(endOf(drawn(last, true).activeStrokes)).toEqual([144, 64]);
       const shown = shownAfter(
@@ -2041,7 +2375,6 @@ describe("DrawingSession's cuts", () => {
           session.snap = false;
         },
         last,
-        true,
       );
       expect(endOf(shown)).toEqual([149, 69]);
     });
@@ -2060,7 +2393,6 @@ describe("DrawingSession's cuts", () => {
           session.grid = coarse;
         },
         last,
-        true,
       );
       expect(shown).toEqual(before);
     });
@@ -2075,7 +2407,6 @@ describe("DrawingSession's cuts", () => {
           session.flatEnds = true;
         },
         last,
-        true,
       );
       expect(shown).toEqual(before);
       expect(round(shown)).toBe(true);
@@ -2101,7 +2432,7 @@ describe("DrawingSession's cuts", () => {
     session.snap = true;
     session.flatEnds = true;
     session.begin({ x: 0, y: 16 }, true);
-    session.end({ x: 0, y: 144 }, true);
+    session.end({ x: 0, y: 144 });
     const [stroke] = session.document.strokes;
     session.undo();
     expect(session.document.strokes).toEqual([]);
@@ -2191,29 +2522,7 @@ describe("DrawingSession's ellipses", () => {
     expect(session.document.strokes).toEqual([]);
   });
 
-  it("puts the box's corners on the grid with Shift, makes no circle, and draws a dot for a tap", () => {
-    const session = new DrawingSession(emptyDocument);
-    session.shape = "ellipse";
-    session.snap = true;
-    session.tool = "eraser";
-    session.begin({ x: 7, y: 9 }, true);
-    session.extend([{ x: 40, y: 70 }], true);
-    // The release does not say Shift is held, but no move has come since.
-    session.end({ x: 41, y: 75 });
-    const [shape] = session.document.strokes;
-    expect(shape?.tool).toBe("eraser");
-    const xs = (shape?.points ?? []).filter((_, at) => at % 2 === 0);
-    const ys = (shape?.points ?? []).filter((_, at) => at % 2 === 1);
-    // From the grid point (0, 16) to (48, 64), as the last move showed it.
-    expect([Math.min(...xs), Math.max(...xs)]).toEqual([0, 768]);
-    expect([Math.min(...ys), Math.max(...ys)]).toEqual([256, 1024]);
-    expect(shape).not.toHaveProperty("cut");
-    session.begin({ x: 7, y: 9 }, true);
-    session.end({ x: 7, y: 9 }, true);
-    expect(session.document.strokes[1]?.points).toEqual([0, 256]);
-  });
-
-  it("takes each of the box's corners by Shift at it, on the grid", () => {
+  it("puts the box's corners on the grid while snapping, a circle's too, and draws a dot for a tap", () => {
     const box = (session: DrawingSession, at: number): number[] => {
       const points = session.document.strokes[at]?.points ?? [];
       const xs = points.filter((_, index) => index % 2 === 0);
@@ -2228,33 +2537,100 @@ describe("DrawingSession's ellipses", () => {
     const session = new DrawingSession(emptyDocument);
     session.shape = "ellipse";
     session.snap = true;
-    // Neither: a guide alone.
+    session.tool = "eraser";
     session.begin({ x: 7, y: 9 });
+    session.extend([{ x: 40, y: 70 }]);
+    expect(drawn(session)?.points.length).toBeGreaterThan(8);
+    // The release puts the corner on its own grid point.
+    session.end({ x: 41, y: 75 });
+    const [shape] = session.document.strokes;
+    expect(shape?.tool).toBe("eraser");
+    expect(box(session, 0)).toEqual([0, 16, 48, 80]);
+    expect(shape).not.toHaveProperty("cut");
+    // With Shift, a circle squared from the corner on the grid. On this
+    // plain grid, whose rows are as far apart as its columns, its far corner
+    // is on the grid too; on a font's grid it need not be, as below.
+    session.begin({ x: 7, y: 9 });
+    session.extend([{ x: 70, y: 41 }], true);
+    session.end({ x: 70, y: 41 });
+    expect(box(session, 1)).toEqual([0, 16, 64, 80]);
+    session.begin({ x: 7, y: 9 });
+    session.end({ x: 7, y: 9 });
+    expect(session.document.strokes[2]?.points).toEqual([0, 256]);
+  });
+
+  it("sizes a circle on a font's grid by its box's longer side, though its far corner then misses the columns", () => {
+    // Two cells between the cap height and the x-height, 12.5 pixels each,
+    // and columns 12.75 apart, from 5 cells across an x-height of 64.
+    const grid = fontGrid(
+      [
+        { name: "cap height", y: 55 },
+        { name: "x-height", y: 80 },
+      ],
+      64,
+      5,
+    );
+    expect(grid.spacing).toBe(12.75);
+    expect(grid.rows).toEqual(expect.arrayContaining([55, 67.5, 80]));
+    const session = new DrawingSession(emptyDocument);
+    session.grid = grid;
+    session.shape = "ellipse";
+    session.snap = true;
+    session.begin({ x: 0, y: 55 });
+    session.extend([{ x: 12, y: 80 }], true);
+    session.end({ x: 12, y: 80 });
+    const points = session.document.strokes[0]?.points ?? [];
+    const xs = points.filter((_, index) => index % 2 === 0);
+    const ys = points.filter((_, index) => index % 2 === 1);
+    // Snap put the corners on (0, 55) and (12.75, 80); the circle is as
+    // wide as that box is tall, 25 pixels, which is no number of columns.
+    expect([Math.min(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([
+      0,
+      55 * 16,
+      80 * 16,
+    ]);
+    expect(Math.max(...xs)).toBe(25 * 16);
+    expect((25 / grid.spacing) % 1).not.toBe(0);
+  });
+
+  it("puts each of the box's corners on the grid as Snap is when it is placed", () => {
+    const box = (session: DrawingSession, at: number): number[] => {
+      const points = session.document.strokes[at]?.points ?? [];
+      const xs = points.filter((_, index) => index % 2 === 0);
+      const ys = points.filter((_, index) => index % 2 === 1);
+      return [
+        Math.min(...xs) / 16,
+        Math.min(...ys) / 16,
+        Math.max(...xs) / 16,
+        Math.max(...ys) / 16,
+      ];
+    };
+    const session = new DrawingSession(emptyDocument);
+    session.shape = "ellipse";
+    // Neither: the grid is a guide alone.
+    session.begin({ x: 7, y: 9 });
+    session.extend([{ x: 41, y: 71 }], true);
     session.extend([{ x: 41, y: 71 }]);
     session.end({ x: 41, y: 71 });
     expect(box(session, 0)).toEqual([7, 9, 41, 71]);
-    // The first, with Shift let go part way, which the second then follows.
-    session.begin({ x: 7, y: 9 }, true);
-    session.extend([{ x: 30, y: 40 }], true);
+    // The first, with Snap turned off part way.
+    session.snap = true;
+    session.begin({ x: 7, y: 9 });
+    session.extend([{ x: 30, y: 40 }]);
+    session.snap = false;
     session.extend([{ x: 41, y: 71 }]);
     session.end({ x: 41, y: 71 });
     expect(box(session, 1)).toEqual([0, 16, 41, 71]);
-    // The second, with Shift pressed part way: the first stays where it is.
+    // The second, with Snap turned on part way: the first stays where it is.
     session.begin({ x: 7, y: 9 });
     session.extend([{ x: 30, y: 40 }]);
-    session.extend([{ x: 41, y: 71 }], true);
-    session.end({ x: 41, y: 71 }, true);
+    session.snap = true;
+    session.extend([{ x: 41, y: 71 }]);
+    session.end({ x: 41, y: 71 });
     expect(box(session, 2)).toEqual([7, 9, 48, 64]);
-    // The corner goes back to the pointer as soon as Shift is up, until the
-    // release, as an ellipse is drawn again at every move.
-    session.begin({ x: 7, y: 9 });
-    session.extend([{ x: 41, y: 71 }], true);
-    session.extend([{ x: 42, y: 72 }]);
-    session.end({ x: 42, y: 72 });
-    expect(box(session, 3)).toEqual([7, 9, 42, 72]);
   });
 
-  it("makes a circle with Shift only with the grid off, as it goes", () => {
+  it("makes a circle with Shift as it goes", () => {
     const session = new DrawingSession(emptyDocument);
     session.shape = "ellipse";
     const circle = (): { across: number; down: number } => {
@@ -2272,7 +2648,7 @@ describe("DrawingSession's ellipses", () => {
     session.extend([{ x: 70, y: 30 }]);
     expect(circle()).toEqual({ across: 960, down: 320 });
     session.extend([{ x: 70, y: 30 }], true);
-    // The release keeps it, whatever it says of Shift.
+    // The release keeps it.
     session.end({ x: 70, y: 30 });
     expect(session.document.strokes[0]?.points.length).toBeGreaterThan(8);
     const points = session.document.strokes[0]?.points ?? [];
@@ -2295,7 +2671,7 @@ describe("DrawingSession's ellipses", () => {
       session.shape = "ellipse";
       session.snap = true;
       session.begin(from, true);
-      session.end(to, true);
+      session.end(to);
       // Three columns across: its top is between two of them.
       expect(new DrawingSession(session.document).gridOrigin).toBe(0);
       session.rebase(5);
@@ -2429,7 +2805,7 @@ describe("DrawingSession's fill", () => {
     expect(session.document.strokes).toHaveLength(2);
   });
 
-  it("closes a filled polygon on the grid where Shift snaps to its first corner, and shows it so", () => {
+  it("closes a filled polygon on the grid where Snap puts a click on its first corner, and shows it so", () => {
     const session = new DrawingSession(emptyDocument);
     session.snap = true;
     session.shape = "polygon";
@@ -2440,13 +2816,13 @@ describe("DrawingSession's fill", () => {
       [33, 63],
     ] as const) {
       session.begin({ x, y }, true);
-      session.end({ x, y }, true);
+      session.end({ x, y });
     }
-    // Two pixels from the first corner, which Shift snaps to.
+    // Two pixels from the first corner, which Snap puts it on.
     session.extend([{ x: 18, y: 18 }], true);
     const shown = session.activeStrokes;
     session.begin({ x: 18, y: 18 }, true);
-    session.end({ x: 18, y: 18 }, true);
+    session.end({ x: 18, y: 18 });
     expect(session.placing).toBe(false);
     const points = [256, 256, 768, 256, 512, 1024, 256, 256];
     expect(session.document.strokes).toEqual([
@@ -2566,15 +2942,19 @@ describe("DrawingSession's fill", () => {
 });
 
 describe("DrawingSession's polygons", () => {
-  /** Clicks at a point: a press and a release there, with Shift or not. */
+  /**
+   * A click at `x`, `y`, with Snap on for it as `snap` says, as Snap can be
+   * switched between clicks.
+   */
   const click = (
     session: DrawingSession,
     x: number,
     y: number,
-    shift = false,
+    snap = false,
   ): void => {
-    session.begin({ x, y }, shift);
-    session.end({ x, y }, shift);
+    session.snap = snap;
+    session.begin({ x, y });
+    session.end({ x, y });
   };
 
   it("places a corner at each click, and closes on the first corner as one undoable stroke", () => {
@@ -2742,7 +3122,7 @@ describe("DrawingSession's polygons", () => {
     ]);
   });
 
-  it("takes each corner by Shift at its click, one by one, on the grid", () => {
+  it("puts each corner on the grid as Snap is at its click, one by one", () => {
     const session = new DrawingSession(emptyDocument);
     session.shape = "polygon";
     session.snap = true;
@@ -2763,34 +3143,30 @@ describe("DrawingSession's polygons", () => {
     ]);
   });
 
-  it("shows the next corner as a click there would put it, by Shift at the last move", () => {
+  it("shows the next corner as a click there would put it, as Snap is now, whatever Shift does", () => {
     const session = new DrawingSession(emptyDocument);
     session.shape = "polygon";
-    session.snap = true;
     click(session, 7, 9);
     session.extend([{ x: 41, y: 71 }]);
     expect(drawn(session)?.points.slice(-2)).toEqual([41 * 16, 71 * 16]);
+    session.snap = true;
+    expect(drawn(session)?.points.slice(-2)).toEqual([48 * 16, 64 * 16]);
     session.extend([{ x: 41, y: 71 }], true);
     expect(drawn(session)?.points.slice(-2)).toEqual([48 * 16, 64 * 16]);
-    // A press says Shift for itself, ahead of its release.
     session.begin({ x: 41, y: 71 });
-    expect(drawn(session)?.points.slice(-2)).toEqual([41 * 16, 71 * 16]);
+    expect(drawn(session)?.points.slice(-2)).toEqual([48 * 16, 64 * 16]);
     session.end({ x: 41, y: 71 });
   });
 
-  it("puts a corner by its release, or by a Shift let go in its click", () => {
+  it("puts a corner on the grid point nearest its release, wherever it was pressed, Shift held or not", () => {
     const session = new DrawingSession(emptyDocument);
     session.shape = "polygon";
-    session.snap = true;
     click(session, 7, 9);
-    // Pressed with Shift, and let go an instant before the button.
+    session.snap = true;
     session.begin({ x: 41, y: 9 }, true);
     session.end({ x: 41, y: 9 });
-    // Pressed without it, and with it by the release.
-    session.begin({ x: 41, y: 71 });
-    session.end({ x: 41, y: 71 }, true);
-    // A press dragged on without Shift puts it where it is let go.
-    session.begin({ x: 90, y: 9 }, true);
+    // A press dragged on puts it where it is let go.
+    session.begin({ x: 90, y: 9 });
     session.extend([{ x: 100, y: 71 }]);
     session.end({ x: 100, y: 71 });
     session.end();
@@ -2799,18 +3175,15 @@ describe("DrawingSession's polygons", () => {
       9 * 16,
       48 * 16,
       16 * 16,
-      48 * 16,
+      96 * 16,
       64 * 16,
-      100 * 16,
-      71 * 16,
     ]);
   });
 
-  it("closes on a corner by the brush's reach without Shift, and by its grid point with it", () => {
+  it("closes on a corner by the brush's reach with Snap off, and by its grid point with it on", () => {
     const session = new DrawingSession(emptyDocument);
     session.shape = "polygon";
-    session.snap = true;
-    // M is 12 px wide, so 6 px reaches. Without Shift, a click 7 px off the
+    // M is 12 px wide, so 6 px reaches. With Snap off, a click 7 px off the
     // corner on the grid is a new corner, though it would snap to it.
     click(session, 16, 16, true);
     click(session, 64, 16, true);
@@ -2818,14 +3191,14 @@ describe("DrawingSession's polygons", () => {
     click(session, 23, 16);
     expect(session.placing).toBe(true);
     expect(drawn(session)?.points).toHaveLength(8);
-    // With Shift, the same click snaps to it and closes.
+    // With Snap on, the same click snaps to it and closes.
     session.undoCorner();
     click(session, 23, 16, true);
     expect(session.placing).toBe(false);
     expect(session.document.strokes[0]?.points).toEqual([
       256, 256, 1024, 256, 1024, 1024, 256, 256,
     ]);
-    // Without Shift, a click within reach of it closes.
+    // With Snap off, a click within reach of it closes.
     click(session, 16, 16, true);
     click(session, 64, 16, true);
     click(session, 64, 64, true);
@@ -2838,14 +3211,15 @@ describe("DrawingSession's polygons", () => {
     click(session, 16, 16, true);
     click(session, 64, 16, true);
     click(session, 64, 64, true);
+    session.snap = false;
     session.extend([{ x: 23, y: 16 }]);
     expect(drawn(session)?.points).toHaveLength(8);
     expect(drawn(session)?.points.slice(-2)).toEqual([23 * 16, 256]);
-    session.extend([{ x: 23, y: 16 }], true);
+    session.snap = true;
     expect(drawn(session)?.points.slice(-2)).toEqual([256, 256]);
   });
 
-  it("reaches a corner placed without Shift by the brush's radius, Shift held or not", () => {
+  it("reaches a corner placed off the grid by the brush's radius, Snap on or off", () => {
     // Off the grid, no click snaps to such a corner, so only reach can.
     const session = new DrawingSession(emptyDocument);
     session.shape = "polygon";
@@ -2957,30 +3331,35 @@ describe("DrawingSession's polygons", () => {
 });
 
 describe("DrawingSession's paths", () => {
-  /** Clicks at a point: a press and a release there, with Shift or not. */
+  /**
+   * A click at `x`, `y`, with Snap on for it as `snap` says, as Snap can be
+   * switched between clicks.
+   */
   const click = (
     session: DrawingSession,
     x: number,
     y: number,
-    shift = false,
+    snap = false,
   ): void => {
-    session.begin({ x, y }, shift);
-    session.end({ x, y }, shift);
+    session.snap = snap;
+    session.begin({ x, y });
+    session.end({ x, y });
   };
 
-  /** A press at `from`, dragged to `to`, and let go there. */
+  /**
+   * A press at `from`, dragged to `to`, and let go there, with Snap on for it
+   * as `snap` says.
+   */
   const drag = (
     session: DrawingSession,
     from: InputPoint,
     to: InputPoint,
-    shift = false,
+    snap = false,
   ): void => {
-    session.begin(from, shift);
-    session.extend(
-      [{ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, to],
-      shift,
-    );
-    session.end(to, shift);
+    session.snap = snap;
+    session.begin(from);
+    session.extend([{ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, to]);
+    session.end(to);
   };
 
   /** A stroke's points, in pixels. */
@@ -3197,7 +3576,7 @@ describe("DrawingSession's paths", () => {
     });
   });
 
-  it("puts points and handles on the grid with Shift, and cuts its ends there with Flat ends", () => {
+  it("puts points and handles on the grid with Snap, and cuts its ends there with Flat ends", () => {
     const session = new DrawingSession(emptyDocument);
     session.snap = true;
     session.shape = "path";
@@ -3220,7 +3599,7 @@ describe("DrawingSession's paths", () => {
     expect(cut?.points).toEqual(round?.points);
     expect(cut).toMatchObject({ cut: { end: "down" } });
     expect(cut?.cut).not.toHaveProperty("start");
-    // With the grid off, Flat ends cuts nothing.
+    // With Snap off, Flat ends cuts nothing.
     session.snap = false;
     drag(session, { x: 32, y: 64 }, { x: 64, y: 64 });
     drag(session, { x: 96, y: 144 }, { x: 96, y: 176 });
@@ -3246,14 +3625,13 @@ describe("DrawingSession's paths", () => {
     });
   });
 
-  it("keeps a handle's end where Shift last put it when Shift is let go just before the button", () => {
+  it("puts a handle's end on the grid point nearest its release, whatever Shift does", () => {
     const session = new DrawingSession(emptyDocument);
-    session.snap = true;
     session.shape = "path";
     click(session, 32, 64, true);
     session.begin({ x: 96, y: 64 }, true);
     session.extend([{ x: 113, y: 70 }], true);
-    session.end({ x: 113, y: 70 }, false);
+    session.end({ x: 113, y: 70 });
     expect(session.pathMarks?.nodes.at(-1)).toEqual({
       x: 96,
       y: 64,
@@ -3461,7 +3839,7 @@ describe("DrawingSession's paths", () => {
     session.grid = finerGrid(plainGrid);
     click(session, 41, 63, true);
     expect(session.pathMarks?.nodes.at(-1)).toMatchObject({ x: 48, y: 64 });
-    // Ended, a point moved with Shift still goes to the usual grid.
+    // Ended, a point moved with Snap still goes to the usual grid.
     session.endPath();
     drag(session, { x: 48, y: 64 }, { x: 57, y: 63 }, true);
     expect(session.pathMarks?.nodes.at(-1)).toMatchObject({ x: 64, y: 64 });

@@ -151,14 +151,14 @@ export async function takenReason(
   if (await adapter.exists(path, true).catch(() => true)) return unlisted;
   // Gone again, as a file that came and went as the save made its own.
   if (!(await adapter.exists(path).catch(() => true))) {
-    return `a file came to ${path} as the symbol was saved, and has gone again; save again`;
+    return `a file came to ${path} as the ink was saved, and has gone again; save again`;
   }
   const listed = namesIn(vault, folder).find(
     (other) => other.toLowerCase() === name.toLowerCase(),
   );
   return listed === undefined
     ? unlisted
-    : `${where} has ${listed}, whose name differs from ${name} only in letter case, which this computer reads as the same name; rename or move ${listed} to save the symbol there`;
+    : `${where} has ${listed}, whose name differs from ${name} only in letter case, which this computer reads as the same name; rename or move ${listed} to save the ink there`;
 }
 
 /**
@@ -174,7 +174,7 @@ export function cutShortReason(
   bytes: Uint8Array,
 ): string {
   return held.length === bytes.length
-    ? `${reason}; ${name} holds the whole symbol all the same`
+    ? `${reason}; ${name} holds the whole ink all the same`
     : `${reason}; ${name} holds what was written before it stopped, which saving again writes whole`;
 }
 
@@ -265,14 +265,11 @@ async function makeSymbolFile<File extends VaultFile>(
     // Node.js names both files in a failure, Inkline's own among them.
     stage: () =>
       adapter.writeBinary(own, buffer).catch((error: unknown) => {
-        throw withoutPaths(
-          error,
-          "as the symbol was written in Inkline's folder",
-        );
+        throw withoutPaths(error, "as the ink was written in Inkline's folder");
       }),
     place: () =>
       adapter.copy(own, path).catch((error: unknown) => {
-        throw withoutPaths(error, `as the symbol was put at ${path}`);
+        throw withoutPaths(error, `as the ink was put at ${path}`);
       }),
     taken: (error) => errorCode(error) === "EEXIST",
     read: async () => new Uint8Array(await adapter.readBinary(path)),

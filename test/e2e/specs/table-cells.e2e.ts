@@ -121,7 +121,7 @@ describe("Symbols in a table cell in Live Preview", function () {
     );
   });
 
-  it("lands after a symbol from Insert existing symbol", async function () {
+  it("lands after a symbol from Insert existing ink", async function () {
     await createSymbol("gate.ink.png");
     await intoCell("Table.md");
     await chooseExisting("gat");
@@ -132,7 +132,7 @@ describe("Symbols in a table cell in Live Preview", function () {
 
   // A key straight after the choice, before what Obsidian does on a timer as
   // a cell takes a change, as on a busy machine (#415).
-  it("keeps a symbol from Insert existing symbol and a key that comes first", async function () {
+  it("keeps a symbol from Insert existing ink and a key that comes first", async function () {
     await createSymbol("gate.ink.png");
     await intoCell("Table.md");
     await searchExisting("gat");
@@ -149,7 +149,7 @@ describe("Symbols in a table cell in Live Preview", function () {
 
   // With no key after it, the symbol is an edit like any other: saved, and
   // passed to the note's other panes (#428's review).
-  it("saves a symbol from Insert existing symbol and passes it to another pane", async function () {
+  it("saves a symbol from Insert existing ink and passes it to another pane", async function () {
     await createSymbol("gate.ink.png");
     await intoCell("Table.md");
     await openBeside("Table.md");
@@ -178,7 +178,7 @@ describe("Symbols in a table cell in Live Preview", function () {
 
   // The choice saves the symbol at once, so a change on disk after it reaches
   // the editor as Obsidian reloads the saved note, and both are kept.
-  it("keeps a symbol from Insert existing symbol through a change on disk after it", async function () {
+  it("keeps a symbol from Insert existing ink through a change on disk after it", async function () {
     await createSymbol("gate.ink.png");
     await intoCell("Table.md");
     await chooseExisting("gat");
@@ -196,7 +196,10 @@ describe("Symbols in a table cell in Live Preview", function () {
     await createSymbol("gate.ink.png");
     await intoCell("Table.md");
     await type(";;gat");
-    await browser.$(".suggestion-item").waitForExist();
+    // The ink, not the offer to draw one named gat after it.
+    await browser
+      .$(".suggestion-item:not(.inkline-suggestion-offer)")
+      .waitForExist();
     await browser.keys(["Enter"]);
     await waitForLastRow("| same![[gate.ink.png]] | same |");
     await type("xy");
@@ -296,7 +299,7 @@ describe("Symbols in a table cell in Live Preview", function () {
     await waitForLastRow("| same![[001.ink.png]]xy | same |");
   });
 
-  it("types on after that during Insert existing symbol's search", async function () {
+  it("types on after that during Insert existing ink's search", async function () {
     await createSymbol("gate.ink.png");
     await intoCell("Table.md");
     await searchExisting("gat");

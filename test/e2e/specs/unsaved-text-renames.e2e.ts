@@ -639,7 +639,7 @@ describe("A rename while the note holds unsaved text", function () {
       await waitForTop("Just once");
       await addBoth("Editor.md");
       await clickTop("Just once");
-      await waitForNotice("Check the symbol's embed in Editor");
+      await waitForNotice("Check the ink's embed in Editor");
       await waitClosed();
       expect(await noteText()).toBe(withText(old));
       await waitForFile(

@@ -291,6 +291,8 @@ interface Setup {
   readonly decode?: InkCodec["drawableBase"];
   /** The host's write, in place of one that writes over `disk` at once. */
   readonly write?: (disk: SymbolOnDisk) => KeepingOptions["write"];
+  /** The name a new symbol is offered under, which its field starts with. */
+  readonly startingName?: string;
 }
 
 /** An editor's keeping, with a fake host that records what it is asked. */
@@ -322,7 +324,9 @@ async function editor(setup: Setup = {}) {
   const document = opened?.document ?? emptyDocument;
   const session = new DrawingSession(document);
   const line = new StatusLine(() => undefined);
-  const nameField = { value: existing === undefined ? "" : "one" };
+  const nameField = {
+    value: existing === undefined ? (setup.startingName ?? "") : "one",
+  };
   const fields = setup.fields;
   const codec: InkCodec = {
     async save(drawing, _base, carried) {
@@ -404,8 +408,11 @@ async function editor(setup: Setup = {}) {
   const drawing =
     disk.bytes === undefined ? undefined : await drawingOf(disk.bytes);
   const options: KeepingOptions = {
-    title: "New symbol",
+    title: "New ink",
     ...(existing === undefined ? {} : { name: "one" }),
+    ...(setup.startingName === undefined
+      ? {}
+      : { startingName: setup.startingName }),
     document,
     ...(opened === undefined ? {} : { carried: opened.carried }),
     write: async (bytes, _record, keepDraft, holds, _name, check) => {
@@ -543,7 +550,7 @@ async function editor(setup: Setup = {}) {
 }
 
 /** What a change made elsewhere is asked about as. */
-const changedOnDisk = "The symbol changed on disk";
+const changedOnDisk = "The ink changed on disk";
 
 describe("Keeping", () => {
   it("saves the drawing, follows the file it wrote, and asks nothing about it", async () => {
@@ -577,12 +584,46 @@ describe("Keeping", () => {
     // The look at the file after the save finds what the host said it left.
     await editing.settled();
     expect(editing.notices).toEqual([
-      "Could not save the symbol: the disk is full",
+      "Could not save the ink: the disk is full",
     ]);
     await editing.keeping.saveOnly();
     expect(editing.writes).toHaveLength(1);
     expect(editing.said.at(-1)).toBe("Saved");
     expect((await heldBy(editing.disk.bytes)).strokes).toBe(2);
+  });
+
+  it("takes the name a new symbol was offered under as no change, until something else is", async () => {
+    const store = new DraftStore(new MemoryStorage());
+    const editing = await editor({
+      startingName: "moon",
+      drafts: {
+        store,
+        target: () => ({ kind: "new", note: "Note.md" }),
+      },
+    });
+    expect(editing.keeping.startingName).toBe("moon");
+    // Closed now, it asks nothing and keeps no draft.
+    expect(editing.keeping.unsaved).toBe(false);
+    expect(editing.keeping.keepDraft()).toBe(true);
+    expect(store.list()).toEqual([]);
+    // Strokes are unsaved, and their draft keeps the name with them.
+    editing.draw(30);
+    expect(editing.keeping.unsaved).toBe(true);
+    expect(store.list().map((draft) => draft.name)).toEqual(["moon"]);
+    await editing.keeping.saveOnly();
+    expect(editing.keeping.unsaved).toBe(false);
+    expect(store.list()).toEqual([]);
+  });
+
+  it("takes another name typed over the one offered as a change", async () => {
+    const editing = await editor({ startingName: "moon" });
+    editing.nameField.value = "sun";
+    expect(editing.keeping.unsaved).toBe(true);
+    // Emptied, the field takes the next number, which is no change either.
+    editing.nameField.value = "";
+    expect(editing.keeping.unsaved).toBe(false);
+    editing.nameField.value = "moon";
+    expect(editing.keeping.unsaved).toBe(false);
   });
 
   it("keeps a draft of unsaved strokes, and drops it once they are saved", async () => {
@@ -1069,7 +1110,7 @@ describe("Keeping", () => {
     expect(store.list()).toEqual([]);
     // Nor does it try to, which would fail, as it has no time it was kept.
     expect(editing.notices).toEqual([
-      "Could not save the symbol: Inkline was disabled",
+      "Could not save the ink: Inkline was disabled",
     ]);
     // One kept as it retired stays, whatever asks to forget it.
     const other = await editor({
@@ -1342,7 +1383,7 @@ async function recovering(
         if (refused) {
           claim = before;
           keepDraft();
-          throw new Error("the folder already has a symbol named one");
+          throw new Error("the folder already has an ink named one");
         }
         disk.bytes = bytes;
         at("written");
@@ -1415,7 +1456,7 @@ describe("Keeping a draft opened as a new symbol", () => {
     editing.draw(30);
     await editing.keeping.saveOnly();
     expect(editing.said.at(-1)).toBe(
-      "Not saved: the folder already has a symbol named one",
+      "Not saved: the folder already has an ink named one",
     );
     expect(Object.fromEntries(seen)).toEqual({
       claimed: { gate: ["gate's file"], made: [] },
@@ -1467,7 +1508,7 @@ describe("Keeping a draft opened as a new symbol", () => {
     editing.draw(50);
     await editing.keeping.saveOnly();
     expect(editing.waiting.at(-1)).toContain(
-      "restart Obsidian and open this symbol again.",
+      "restart Obsidian and open this ink again.",
     );
   });
 });

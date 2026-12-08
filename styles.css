@@ -375,7 +375,7 @@
   cursor: default;
 }
 
-/* Dragging moves the picture to trace over, rather than drawing. */
+/* Dragging moves the picture to trace over, or with Move the drawing. */
 .inkline-surface.is-moving {
   cursor: grab;
 }
@@ -761,6 +761,18 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 
 .inkline-stored-color .inkline-suggestion img.inkline-suggestion-picture {
   object-position: 50% 50%;
+}
+
+/*
+ * The insert trigger's offer to draw a new ink (#543) has a pencil where an
+ * ink's picture goes, centered in the column as a picture is, in the muted
+ * color of a row's second line.
+ */
+.inkline-suggestion .inkline-suggestion-icon {
+  display: flex;
+  grid-column: 1;
+  justify-self: center;
+  color: var(--text-muted);
 }
 
 /*

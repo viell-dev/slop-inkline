@@ -712,13 +712,13 @@ them.
 This section is informative: it describes Inkline's own choices, which another
 program need not share.
 
-With Flat ends on, Inkline cuts an end that Shift put on its grid and that
+With Flat ends on, Inkline cuts an end that Snap put on its grid and that
 crosses the row through it at 45° or steeper, so that it stops flush with the
 row: a stroke that comes down to the baseline has the end `"down"`. Every other
 end stays round, so a line along the baseline stays whole.
 
 Inkline saves an eraser stroke drawn freehand, unless it starts with Flat ends
-and the grid both on, as a stroke of kind `"fill"`: its points go round the area
+and Snap both on, as a stroke of kind `"fill"`: its points go round the area
 that a round brush of the eraser's size sweeps along the straight lines between
 the points the pointer reported, so that it takes away exactly what the brush
 passed over. A tap, which never leaves its first point, is the brush's circle
@@ -740,8 +740,8 @@ Its first and last points are the way's last point: it goes out from there to
 the tip of the end, round, and back in, going round the half of the end's circle
 after its tip twice, so that the stroke's end marks the grid, twice, and no
 other point of it does. Its ends are never cut. An eraser stroke drawn freehand
-that starts with Flat ends and the grid both on is saved as a smooth stroke, cut
-as [Cut ends](#cut-ends) says, as Inkline 1.0.1 and earlier saved every eraser
+that starts with Flat ends and Snap both on is saved as a smooth stroke, cut as
+[Cut ends](#cut-ends) says, as Inkline 1.0.1 and earlier saved every eraser
 stroke drawn freehand. Pen strokes, and an eraser's ellipses and polygons, are
 saved as before, and all such strokes draw as they did.
 
@@ -763,9 +763,10 @@ until it is saved again.
 
 A file says nothing of Inkline's grid, which belongs to the note's font and the
 Grid size setting rather than to the symbol. A stroke's points are stored
-exactly, so a stroke Shift placed stays where it was. On opening a symbol again,
+exactly, so a stroke Snap placed stays where it was. On opening a symbol again,
 Inkline lays the rows out on the font, and places the columns where the most
-stroke ends on those rows lie, which decides only where the next Shift lands.
+stroke ends on those rows lie, which decides only where Snap puts the next
+point.
 
 Inkline saves symbols with a width of whatever the ink needs. It crops the image
 to the columns that hold ink inside the line, adds a side bearing of 8 pixels on

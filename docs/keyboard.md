@@ -5,19 +5,20 @@
 Inkline's commands are in Obsidian's command palette. None has a hotkey of its
 own; give one any of them under **Settings → Hotkeys**.
 
-| Command                             | What it does                                                            |
-| ----------------------------------- | ----------------------------------------------------------------------- |
-| **Inkline: Insert symbol**          | Opens the editor for a new symbol, inserted at the cursor once saved.   |
-| **Inkline: Insert existing symbol** | Lists your symbols to search, and inserts the one chosen at the cursor. |
-| **Inkline: Edit symbol**            | Opens the symbol whose embed the cursor is on in the editor.            |
-| **Inkline: Show symbol library**    | Opens the Symbols view in the right sidebar.                            |
-| **Inkline: Recover drafts**         | Lists the unsaved drawings kept as drafts, to get back.                 |
+| Command                            | What it does                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| **Inkline: Create and insert ink** | Opens the editor to draw a symbol, then inserts the ink at the cursor on save. |
+| **Inkline: Insert existing ink**   | Lists your inks and inserts the one chosen at the cursor.                      |
+| **Inkline: Edit ink**              | Opens the ink whose embed the cursor is on in the editor.                      |
+| **Inkline: Show ink library**      | Opens the Inks view in the right sidebar.                                      |
+| **Inkline: Recover drafts**        | Lists the unsaved drawings kept as drafts, to get back.                        |
 
-The insert commands are offered in a note in editing view, and **Edit symbol**
-only with the cursor on a symbol's embed. In a note, the insert trigger, `;;` by
+The insert commands are offered in a note in editing view, and **Edit ink** only
+with the cursor on a symbol's embed. In a note, the insert trigger, `;;` by
 default, and a few letters of a symbol's name, or of a reading or translation,
 list your symbols as you type; the arrow keys choose one, Enter inserts it, and
-Esc closes the list.
+Esc closes the list. For a name no ink has, the list's last row opens the editor
+to draw it, and its first save inserts it in place of what you typed.
 
 In the library, Tab reaches the filter, the folder selector, each card's symbol,
 **Uses**, and **Details** buttons, and the notes in an expanded list. Enter
@@ -71,11 +72,12 @@ unsaved changes asks, even after Esc in a field.
 | Mod+Shift+Z, or Mod+Y     | Redo         | Redo it.                                                    |
 | Delete, or Backspace      | Clear        | Clear the drawing; Undo brings it back.                     |
 | G                         | Guides       | Show or hide the guides.                                    |
-| Shift+G                   | Grid         | Show or hide the grid, a guide that Shift snaps to.         |
-| T                         | Flat ends    | End strokes that Shift put on the grid flat, or round.      |
-| Shift, held while drawing |              | Draw a straight line, and snap to the grid if it is on.     |
-| V                         | Copy from    | Start a new symbol from a copy of another.                  |
-| F                         | Fit          | Centre the drawing; out of Zoom, show a wide one whole.     |
+| Shift+G                   | Grid         | Show or hide the grid of dots.                              |
+| S                         | Snap         | Place points on the grid while it shows, or freely.         |
+| T                         | Flat ends    | End strokes that Snap put on the grid flat, or round.       |
+| Shift, held while drawing |              | Draw a straight line or a circle, or move one way only.     |
+| V                         | Copy from    | Start a new ink from a copy of another.                     |
+| F                         | Fit          | Center the drawing; out of Zoom, show a wide one whole.     |
 | ArrowUp                   | Up           | Move the drawing up a pixel; Shift, a grid cell's width.    |
 | ArrowDown                 | Down         | Move it down the same way.                                  |
 | Z                         | Zoom         | Show the drawing up to twice as large, or as usual.         |
@@ -88,11 +90,16 @@ unsaved changes asks, even after Esc in a field.
 | Mod+Shift+Enter           | Next         | Save, insert, and start the symbol that follows.            |
 | Esc                       |              | Drop a shape being placed, or else close the editor.        |
 
-Shift held while drawing snaps to the grid at a press, a release, and each
-polygon corner you click, and each point or handle's end of a path you place or
-move. With the grid on, Shift with Ellipse snaps the box's corners; with the
-grid off, it makes a circle. [Drawing](./drawing.md#straight-lines-and-the-grid)
-says what Shift does at each moment.
+Shift held while drawing keeps what you drag straight or regular, with the grid
+on or off: a straight line with Draw and Erase, a circle with Ellipse, and a
+drag with **Move** only across or only up and down. It does nothing to a
+polygon's corners or a path's points. **Snap** puts what you place on the grid
+instead: a stroke's start and end, an ellipse's or a polygon's corners, a path's
+points and handles' ends, and a drag with Move, by whole grid cells. It needs
+the grid shown, and hiding the grid pauses it.
+[Drawing](./drawing.md#straight-lines-and-the-grid) says what each does at each
+moment. Esc before you let go of a drag with Move puts the drawing back where it
+was.
 
 Closing the editor with unsaved changes asks first. While **Move picture** is
 on, the arrow keys move the picture, with Shift by one column of the grid, and
@@ -111,7 +118,7 @@ anything else.
 The + and − keys scale the picture about its middle by about a twentieth a
 press, as a notch of the wheel does.
 
-Copy from and Next are only in the editor for a new symbol. The brush size is a
+Copy from and Next are only in the editor for a new ink. The brush size is a
 list and a slider in the settings row, and Make ink's threshold is a slider,
 which their arrow keys change; **Light ink**, **Apply**, and **Cancel** are
 buttons, as are **Choose picture…**, which opens the system's file dialog, and
@@ -130,7 +137,7 @@ and returns focus to the drawing area.
 - Every control has a label which screen readers read, whether its button shows
   an icon, a name, or both, and each button's tooltip also gives its shortcut.
   The tool column's buttons say which tool is chosen; Toggle erase, Toggle fill,
-  Guides, Grid, Flat ends, Zoom, Move picture, Make ink, and Light ink say
+  Guides, Grid, Snap, Flat ends, Zoom, Move picture, Make ink, and Light ink say
   whether they are on. The settings row is a group named for the tool chosen,
   and Make ink's row is named too. The brush size's list and slider say the size
   by its name.

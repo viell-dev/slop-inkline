@@ -1,12 +1,16 @@
 // Inserting a symbol you already have: a suggestion that opens as you type a
 // trigger and a few letters of its name, reading, or translation, and a
 // searchable list for a command. Both list the vault's symbols with their
-// pictures, as search.ts ranks them, and insert a plain embed.
+// pictures, as search.ts ranks them, and insert a plain embed. The trigger's
+// list also offers, last, to draw a new ink under the name typed, when no ink
+// has it.
 
 import {
   EditorSuggest,
+  MarkdownView,
   Notice,
   prepareFuzzySearch,
+  setIcon,
   SuggestModal,
   type App,
   type Editor,
@@ -19,7 +23,7 @@ import { isInkPath } from "../format/ink-file.ts";
 import { insideCode } from "./code.ts";
 import { embedFor } from "./embeds.ts";
 import { showFolderLine } from "./folder-line.ts";
-import { symbolStem } from "./names.ts";
+import { offeredName, symbolStem } from "./names.ts";
 import {
   findText,
   holdsTyped,
@@ -36,6 +40,16 @@ import { markNotice } from "../notices.ts";
 /** The most symbols a list shows at once. */
 const shownAtMost = 50;
 
+/**
+ * Opens the editor for a new ink named `name`, to insert in `view`'s note in
+ * place of `typed`, the trigger and name typed just before its cursor.
+ */
+export type DrawOffered = (
+  view: MarkdownView,
+  name: string,
+  typed: string,
+) => void;
+
 /** The vault's symbols' text, as a list reads it. */
 export type SymbolTexts = SymbolTextIndex<TFile>;
 
@@ -45,13 +59,13 @@ export type SymbolTexts = SymbolTextIndex<TFile>;
  */
 const stillReading = {
   command: "…",
-  purpose: "still reading symbols, so more may match",
+  purpose: "still reading inks, so more may match",
 };
 
 /** What the list shows under a suggestion's rows. */
 const instructions = [
   { command: "↑↓", purpose: "to choose" },
-  { command: "↵", purpose: "to insert the symbol" },
+  { command: "↵", purpose: "to insert the ink" },
   { command: "esc", purpose: "to dismiss" },
 ];
 
@@ -126,6 +140,19 @@ export function matchSymbols(
   return rankSymbols(candidates);
 }
 
+/** The trigger's offer to draw a new ink named `name`. */
+interface NewInkOffer {
+  readonly offer: "new";
+  readonly name: string;
+}
+
+/** A row of the trigger's list: an ink to insert, or the offer of a new one. */
+type TriggerRow = SymbolMatch | NewInkOffer;
+
+function isOffer(row: TriggerRow): row is NewInkOffer {
+  return "offer" in row;
+}
+
 /** The first symbols of {@link matchSymbols}, as many as a list shows. */
 export function findSymbols(
   app: App,
@@ -167,6 +194,28 @@ export function renderSymbol(
 }
 
 /**
+ * Shows the offer to draw a new ink named `name` in a list, as a row like an
+ * ink's: a pencil where the picture goes, then what choosing it does, with
+ * the name kept apart from the words around it in either direction.
+ */
+function renderOffer(name: string, el: HTMLElement): void {
+  el.addClass("inkline-suggestion", "inkline-suggestion-offer");
+  setIcon(
+    el.createDiv({
+      cls: "inkline-suggestion-icon",
+      attr: { "aria-hidden": "true" },
+    }),
+    "pencil",
+  );
+  const line = el
+    .createDiv({ cls: "inkline-suggestion-text" })
+    .createDiv({ cls: "inkline-suggestion-name" });
+  line.appendText("Draw ");
+  line.createEl("bdi", { text: name });
+  line.appendText(" as a new ink");
+}
+
+/**
  * Whether `file` is still the vault's, as it may not be when it was deleted
  * while a list showed it; a notice says so when it is not.
  */
@@ -181,12 +230,17 @@ function stillThere(app: App, file: TFile): boolean {
 /**
  * Offers the vault's symbols as their name is typed after a trigger, such
  * as `;;tow`, and replaces the trigger and the name with the chosen one's
- * embed.
+ * embed. When no ink has the name typed, and it can be an ink's name, the
+ * last row offers to draw one under it, in a note's editor that can take it.
  */
-export class SymbolSuggest extends EditorSuggest<SymbolMatch> {
+export class SymbolSuggest extends EditorSuggest<TriggerRow> {
   readonly #trigger: () => string;
   readonly #texts: SymbolTexts;
-  /** Whether the list last showed symbols, as it does when Esc closes it. */
+  readonly #drawOffered: DrawOffered;
+  /**
+   * Whether the list last showed rows, symbols or the offer of a new ink, as
+   * it does when Esc closes it.
+   */
   #listed = false;
   /** Whether the list is closing because a symbol was chosen. */
   #choosing = false;
@@ -196,10 +250,16 @@ export class SymbolSuggest extends EditorSuggest<SymbolMatch> {
    */
   #dismissed: { path: string; line: number; ch: number } | undefined;
 
-  constructor(app: App, trigger: () => string, texts: SymbolTexts) {
+  constructor(
+    app: App,
+    trigger: () => string,
+    texts: SymbolTexts,
+    drawOffered: DrawOffered,
+  ) {
     super(app);
     this.#trigger = trigger;
     this.#texts = texts;
+    this.#drawOffered = drawOffered;
     this.setInstructions(instructions);
   }
 
@@ -253,18 +313,44 @@ export class SymbolSuggest extends EditorSuggest<SymbolMatch> {
     };
   }
 
-  override getSuggestions(context: EditorSuggestContext): SymbolMatch[] {
-    const found = findSymbols(
+  override getSuggestions(context: EditorSuggestContext): TriggerRow[] {
+    const matched = matchSymbols(
       this.app,
       this.#texts,
       context.query,
       context.file.path,
     );
-    this.#listed = found.length > 0;
+    const rows: TriggerRow[] = matched.slice(0, shownAtMost);
+    // An ink of the name typed matches it, in any letter case, as Obsidian's
+    // fuzzy search ignores case, so the matches are the names to look in.
+    const name =
+      this.#noteView(context) === undefined
+        ? undefined
+        : offeredName(
+            context.query,
+            matched.map((match) => match.name),
+          );
+    if (name !== undefined) rows.push({ offer: "new", name });
+    this.#listed = rows.length > 0;
     this.setInstructions(
       this.#texts.reading ? [...instructions, stillReading] : instructions,
     );
-    return found;
+    return rows;
+  }
+
+  /**
+   * The note's view whose editor the trigger is in, which a new ink's embed
+   * can go into, as Inkline: Create and insert ink's does: the active Markdown view
+   * in editing view, showing the note the trigger is in. None for an editor
+   * elsewhere, such as a note's card on a canvas.
+   */
+  #noteView(context: EditorSuggestContext): MarkdownView | undefined {
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    return view !== null &&
+      view.file === context.file &&
+      view.getMode() === "source"
+      ? view
+      : undefined;
   }
 
   /**
@@ -288,16 +374,22 @@ export class SymbolSuggest extends EditorSuggest<SymbolMatch> {
     super.close();
   }
 
-  override renderSuggestion(match: SymbolMatch, el: HTMLElement): void {
-    renderSymbol(this.app, match.file, el, match.found);
+  override renderSuggestion(row: TriggerRow, el: HTMLElement): void {
+    if (isOffer(row)) renderOffer(row.name, el);
+    else renderSymbol(this.app, row.file, el, row.found);
   }
 
-  override selectSuggestion({ file }: SymbolMatch): void {
+  override selectSuggestion(row: TriggerRow): void {
     const { context } = this;
     if (context === null) return;
     // Closed by a choice, the list dismisses nothing, unless its symbol has
     // gone, below.
     this.#choosing = true;
+    if (isOffer(row)) {
+      this.#drawNew(context, row.name);
+      return;
+    }
+    const { file } = row;
     if (!stillThere(this.app, file)) {
       // Dismissed, so that Obsidian's next look at the trigger, which can
       // still be due from the last key typed, does not list it again.
@@ -309,22 +401,45 @@ export class SymbolSuggest extends EditorSuggest<SymbolMatch> {
       this.close();
       return;
     }
-    const { editor, start } = context;
-    // Obsidian updates the context a moment after each change, so a choice
-    // made straight after typing finds the end of the name anew, as far as
-    // the cursor, when the same trigger still starts it.
+    context.editor.replaceRange(
+      embedFor(this.app, file, context.file.path),
+      context.start,
+      this.#end(context),
+    );
+    this.close();
+  }
+
+  /**
+   * Where the trigger's name ends. Obsidian updates the context a moment
+   * after each change, so a choice made straight after typing finds the end
+   * of the name anew, as far as the cursor, when the same trigger still
+   * starts it.
+   */
+  #end({ editor, start, end }: EditorSuggestContext): EditorPosition {
     const cursor = editor.getCursor();
     const found =
       cursor.line === start.line
         ? triggerQuery(editor.getLine(cursor.line), cursor.ch, this.#trigger())
         : undefined;
-    const end = found?.start === start.ch ? cursor : context.end;
-    editor.replaceRange(
-      embedFor(this.app, file, context.file.path),
-      start,
-      end,
-    );
+    return found?.start === start.ch ? cursor : end;
+  }
+
+  /**
+   * Opens the editor for a new ink named `name`, whose first save puts it in
+   * place of the trigger and the name. They stay in the note meanwhile, and
+   * the list stays closed for that trigger, as after Esc, so that closing the
+   * editor without saving leaves them as text, as they were typed.
+   */
+  #drawNew(context: EditorSuggestContext, name: string): void {
+    const view = this.#noteView(context);
+    const typed = context.editor.getRange(context.start, this.#end(context));
+    this.#dismissed = {
+      path: context.file.path,
+      line: context.start.line,
+      ch: context.start.ch,
+    };
     this.close();
+    if (view !== undefined) this.#drawOffered(view, name, typed);
   }
 }
 
@@ -354,8 +469,8 @@ export class SymbolSearch extends SuggestModal<SymbolMatch> {
     this.#notePath = notePath;
     this.#unloaded = unloaded;
     this.#chosen = chosen;
-    this.setPlaceholder("Insert which symbol?");
-    this.emptyStateText = "No symbol has that name, reading, or translation.";
+    this.setPlaceholder("Insert which ink?");
+    this.emptyStateText = "No ink has that name, reading, or translation.";
   }
 
   // The list listens for the unload from when it opens until it closes: one

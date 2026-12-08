@@ -748,7 +748,10 @@ describe("Where the cursor lands after a symbol", function () {
     });
     await openAtMarker("Typing.md", "HERE");
     await type(";;gat");
-    await browser.$(".suggestion-item").waitForExist();
+    // The ink, not the offer to draw one named gat after it.
+    await browser
+      .$(".suggestion-item:not(.inkline-suggestion-offer)")
+      .waitForExist();
     await browser.keys(["Enter"]);
     await waitForNote("The door reads ![[gate.ink.png]] today.\n");
     expect(await marked("Typing.md")).toEqual([
@@ -758,7 +761,7 @@ describe("Where the cursor lands after a symbol", function () {
     await waitForNote("The door reads ![[gate.ink.png]]xy today.\n");
   });
 
-  it("lands after a symbol from Insert existing symbol", async function () {
+  it("lands after a symbol from Insert existing ink", async function () {
     await createSymbol("gate.ink.png");
     await browser.executeObsidian(async ({ app }) => {
       await app.vault.create("Chosen.md", "The door reads HERE today.\n");
@@ -774,7 +777,7 @@ describe("Where the cursor lands after a symbol", function () {
     await saveScreenshot("cursor-after-existing-symbol");
   });
 
-  it("puts a symbol from Insert existing symbol past a link, past an embed, and a space after a bare address", async function () {
+  it("puts a symbol from Insert existing ink past a link, past an embed, and a space after a bare address", async function () {
     await createSymbol("gate.ink.png");
     await createNote("Link.md", "See [[Wel HEREcome]] and on.\n");
     await createNote("Embed.md", "See ![[Wel HEREcome.png]] and on.\n");
@@ -803,7 +806,7 @@ describe("Where the cursor lands after a symbol", function () {
     ]);
   });
 
-  it("keeps a selection's text with Insert existing symbol", async function () {
+  it("keeps a selection's text with Insert existing ink", async function () {
     await createSymbol("gate.ink.png");
     await createNote("Selected.md", "HEREKeep both words.\n");
     await openAtMarker("Selected.md", "HERE");
@@ -818,7 +821,7 @@ describe("Where the cursor lands after a symbol", function () {
     await waitForNote("Keep both![[gate.ink.png]]xy words.\n");
   });
 
-  it("follows the note's changes during Insert existing symbol's search", async function () {
+  it("follows the note's changes during Insert existing ink's search", async function () {
     await createSymbol("gate.ink.png");
     await createNote("Chosen.md", "The door reads HERE today.\n");
     await openAtMarker("Chosen.md", "HERE");
