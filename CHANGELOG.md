@@ -9,6 +9,18 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Fixed
+
+- Ink shows under the pointer that draws it wherever the editor's layout puts
+  the drawing area. When the area's edges fell between the screen's pixels, as
+  page zoom, padding from a theme or a CSS snippet, or the editor's width can
+  make them, the browser moved and stretched the drawing to fit, and ink could
+  show up to about a pixel from the pointer near the area's edges, more at a
+  page zoom such as 125% or 150%. The drawing area is now a whole number of the
+  screen's pixels across and down, up to one narrower than the room it has, and
+  where it already was, strokes are recorded exactly as before
+  ([#602](https://github.com/viell-dev/slop-inkline/issues/602)).
+
 ## 1.3.0 - 2026-12-08
 
 This is the first pre-release of the 1.3 line, an alpha of 1.4.0, the next
