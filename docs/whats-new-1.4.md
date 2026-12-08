@@ -26,6 +26,8 @@ you reuse, including its drawing, readings, and translations. Look for **Insert
 existing ink**, **Edit ink**, and **Show ink library** in the command palette.
 Existing hotkeys still work.
 
+In settings, look for **Ink folder**, **Ink size**, and **Text color**.
+
 ## Use the redesigned drawing tools
 
 Choose a tool beside the drawing area. Its settings sit just above the drawing,
@@ -38,6 +40,11 @@ with a reference picture. See [Drawing in the editor](./drawing.md).
 
 The tool column is to the left of the drawing. Trace's controls are in the row
 above it.
+
+New settings start with **Icons only** for **Editor buttons**. A vault with
+settings saved before the update keeps its choice. Strokes track the pointer
+more closely at fractional zoom, and the drawing returns sooner after resizing
+the editor.
 
 - **Use Shift for straight or regular shapes.** Hold it to draw or erase a
   straight line, make a circle with **Ellipse**, or keep a **Move** drag
@@ -60,6 +67,7 @@ above it.
 - **Keep one brush size for every tool.** Draw, Erase, and the shapes now share
   one size, so changing it in one tool changes it in all. Turn off **Shared
   brush size** in the [settings](./settings.md) for each tool to keep its own.
+  The change applies the next time you open the editor, including with **Next**.
 
 ## Find and reuse inks
 
@@ -72,6 +80,11 @@ the top as you scroll. See
 ![Filters and five invented inks in the sidebar.][cards-image]
 
 The gate card shows its readings, translations, and the two notes that use it.
+
+In a narrow sidebar, **Uses** and **Details** move to a row below the name and
+symbol. The name and folder stay beside the symbol when there is room. Cards fit
+the pane as it opens, folder paths refit after moving the library to another
+window, and tooltips stay in place when an ink has no extra details to show.
 
 The insert, copy, and draft lists align names beside a shared symbol column, so
 you can scan the names even when symbols have different widths. When you insert
@@ -93,7 +106,11 @@ range is now 50–400%, with the same 100% default. See [Settings](./settings.md
 
 Existing inks and drafts carry over. Ink size preferences and command hotkeys
 carry over too. If you update by ZIP, keep `data.json` to retain your settings.
-See [how to update](./install.md#update).
+A release before 1.3.1 reads an Ink size above 200% as 100% and can overwrite it
+when saving settings. See [how to update](./install.md#update).
+
+The guide has a **What's new** section for release highlights and an archived
+[guide to 1.0](./versions.md) in the version menu.
 
 See the [full changelog][changelog] for every change.
 
