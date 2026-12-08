@@ -56,9 +56,10 @@ the setting as it was when the editor opened, so a change applies from the next
 editor, including the one **Next** opens. Turned off, each tool there starts
 from the size they shared; turned back on, every tool takes the size of the tool
 you used last. The sizes last until the editor closes, including through
-**Next**, and are not saved in inks or drafts. Versions before 1.4 kept one size
-for drawing and another for erasing, and do not have this setting: going back to
-one and changing a setting there drops it, so it is on again after updating.
+**Next**, and are not saved in inks or drafts. Versions before 1.3.1 kept one
+size for drawing and another for erasing, and do not have this setting: going
+back to one and changing a setting there drops it, so it is on again after
+updating.
 
 Under **Guides**, **Show in a new editor** applies when an editor opens, and
 **Next** keeps the current visibility; G still shows or hides the guides there.
@@ -84,12 +85,12 @@ to 10.
 which leaves the most room to draw and puts the general controls on one line;
 **Icons and text**, the icon beside each button's name; or **Text only**. With
 names, the view's buttons take a line of their own below the others. The brush
-size keeps its letters, and the row that **Make ink** opens keeps its words,
+size keeps its number, and the row that **Make ink** opens keeps its words,
 under every choice. Each button's tooltip still gives its name, and its shortcut
 where it has one, and screen readers read the same names. Icons and text was the
-default up to 1.2.0. Inkline stores every setting whenever you change one, so in
-a vault where any setting was changed in one of those versions, the buttons keep
-showing icons and text until you choose again.
+default through 1.3.0. Inkline stores every setting whenever you change one, so
+in a vault where any setting was changed in one of those versions, the buttons
+keep showing icons and text until you choose again.
 
 Settings are kept in the vault's Inkline plugin data and survive reloading
 Obsidian. Unreadable or invalid preferences use defaults. If a write fails, a
