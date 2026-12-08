@@ -173,9 +173,22 @@ class ContentFit {
     for (let at: Element | null = area; at !== null; at = at.parentElement) {
       if (at.scrollTop > 0) scrolled.push([at, at.scrollTop]);
     }
+    // Measured at its width now: shrinking it can take away the list's scroll
+    // bar, widening it, so its text would wrap to fewer lines than it will
+    // once the scroll bar is back. A width that changes after this, as when
+    // the bar comes back, fits it again.
+    const width = area.clientWidth;
+    const style = area.win.getComputedStyle(area);
+    const outer = area.getBoundingClientRect().width;
+    const pinned =
+      style.boxSizing === "border-box"
+        ? outer
+        : outer -
+          pixels(style.paddingLeft, style.paddingRight) -
+          pixels(style.borderLeftWidth, style.borderRightWidth);
+    area.style.width = `${String(pinned)}px`;
     area.style.removeProperty("height");
     area.addClass("inkline-text-measure");
-    const style = area.win.getComputedStyle(area);
     const height = fittedHeight({
       scroll: area.scrollHeight,
       padding: pixels(style.paddingTop, style.paddingBottom),
@@ -184,10 +197,11 @@ class ContentFit {
       line: Number.parseFloat(style.lineHeight),
     });
     area.removeClass("inkline-text-measure");
+    area.style.removeProperty("width");
     area.style.height = `${String(height)}px`;
     for (const [element, top] of scrolled) element.scrollTop = top;
     this.#given = area.style.height;
-    this.#width = area.clientWidth;
+    this.#width = width;
   }
 }
 

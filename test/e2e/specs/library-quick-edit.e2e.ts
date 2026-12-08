@@ -1673,11 +1673,15 @@ describe("Details in the library", function () {
       async () => (await form().getComputedLabel()) === "Details of arch",
     );
     expect(await formNameField().getValue()).toBe("lintel");
-    // The row's buttons above it name the symbol as it is now.
+    // The card's buttons above it name the symbol as it is now.
     const row = browser.$(rowOf("Signs/arch.ink.png"));
     expect(await row.$(".inkline-library-edit-form").isExisting()).toBe(true);
     expect(await row.$(".inkline-library-name").getText()).toBe("arch");
-    expect(await row.$(".inkline-library-folder-name").getText()).toBe("Signs");
+    expect(
+      await row
+        .$(".inkline-library-folder-name")
+        .getAttribute("data-inkline-shown"),
+    ).toBe("Signs");
     expect(
       await rowButton("Signs/arch.ink.png", "edit").getComputedLabel(),
     ).toBe("Details: edit the name, readings, and translations of arch");
