@@ -1,0 +1,173 @@
+// Finding an ink by pieces of its name, readings, and translations typed in
+// any order, in the three lists that find one (#644): the insert trigger's,
+// Insert existing ink, and the editor's Copy from, and the letters each shows
+// in bold as matched. All the names and text are synthetic.
+
+import { browser, expect } from "@wdio/globals";
+import { loadModules } from "../support/browser.ts";
+import {
+  createSymbol,
+  noteText,
+  openAtMarker,
+  startOver,
+  waitForStatus,
+} from "../support/editor.ts";
+import { type } from "../support/insertion.ts";
+import { saveClip } from "../support/screenshots.ts";
+import {
+  rows,
+  showLibrary,
+  waitForRows,
+  waitForValues,
+} from "../support/symbol-text-library.ts";
+import {
+  makeNote,
+  newSymbol,
+  noteFile,
+  symbolWith,
+} from "../support/symbol-text.ts";
+
+/** The translation that the ink `san` is found by. */
+const marker = "Singular Abstract Noun Marker";
+
+/** A row's bold letters: those of its name, and of the value it was found by. */
+interface Bold {
+  readonly name: string[];
+  readonly value: string[];
+}
+
+/**
+ * The bold letters of the open list's rows named `name`, which must be shown
+ * bolder than the letters around them.
+ */
+async function boldIn(name: string): Promise<Bold> {
+  return browser.execute((wanted) => {
+    const item = Array.from(
+      activeDocument.querySelectorAll(".suggestion-item"),
+    ).find(
+      (each) =>
+        each.querySelector(".inkline-suggestion-name")?.textContent === wanted,
+    );
+    if (item === undefined) throw new Error(`no row ${wanted}`);
+    const weight = (element: Element): number =>
+      Number(activeWindow.getComputedStyle(element).fontWeight);
+    const bold = (line: Element | null): string[] =>
+      line === null
+        ? []
+        : Array.from(line.querySelectorAll(".suggestion-highlight"), (part) => {
+            const around = part.parentElement ?? line;
+            if (weight(part) <= weight(around)) {
+              throw new Error(`${part.textContent} is not bold`);
+            }
+            return part.textContent;
+          });
+    return {
+      name: bold(item.querySelector(".inkline-suggestion-name")),
+      value: bold(item.querySelector(".inkline-values bdi")),
+    };
+  }, name);
+}
+
+/** Saves a picture of the open list, at twice its size, for review. */
+async function saveList(name: string, list: string): Promise<void> {
+  const box = await browser.execute((selector) => {
+    const element = activeDocument.querySelector(selector);
+    if (element === null) throw new Error(`no ${selector}`);
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x, y, width, height };
+  }, list);
+  await saveClip(name, box);
+}
+
+describe("Finding an ink by pieces in any order", function () {
+  before(async function () {
+    await loadModules();
+  });
+
+  beforeEach(async function () {
+    await startOver();
+    await browser.executeObsidian(({ app }) => {
+      app.workspace.detachLeavesOfType("inkline-library");
+    });
+    await makeNote();
+    await symbolWith("san.ink.png", { translation: [marker] });
+    await createSymbol("noun singer.ink.png");
+    await createSymbol("tower gate.ink.png");
+    // Once the library shows the translation, the lists can find it too.
+    await showLibrary();
+    await waitForValues("san.ink.png", marker);
+    await browser.executeObsidian(({ app }) => {
+      app.workspace.detachLeavesOfType("inkline-library");
+    });
+  });
+
+  it("lists them after the trigger, after today's matches, in bold", async function () {
+    await openAtMarker(noteFile, "HERE");
+    await type(";;nounsing");
+    // A name that holds the letters in order comes first, as it did before.
+    await waitForRows([
+      { name: "noun singer", why: "" },
+      { name: "san", why: `Translation: ${marker}` },
+    ]);
+    // Obsidian's own match of the name, letter by letter.
+    const singer = await boldIn("noun singer");
+    expect(singer.name.join("")).toBe("nounsing");
+    expect(singer.value).toEqual([]);
+    expect(await boldIn("san")).toEqual({ name: [], value: ["Sing", "Noun"] });
+    await saveList("pieces-trigger", ".suggestion-container");
+    await browser.keys(["ArrowDown", "Enter"]);
+    await browser.waitUntil(async () =>
+      (await noteText()).includes("![[san.ink.png]]"),
+    );
+  });
+
+  it("finds them by a name and a translation together, after the trigger", async function () {
+    await openAtMarker(noteFile, "HERE");
+    await type(";;sannoun");
+    await waitForRows([{ name: "san", why: `Translation: ${marker}` }]);
+    expect(await boldIn("san")).toEqual({ name: ["san"], value: ["Noun"] });
+  });
+
+  it("finds nothing new from two single letters", async function () {
+    await openAtMarker(noteFile, "HERE");
+    await type(";;ns");
+    // `noun singer` holds them in order, as before; nothing else does.
+    await waitForRows([{ name: "noun singer", why: "" }]);
+    // With a space, a sentence still stops matching.
+    await type("ingular noun");
+    await browser.waitUntil(async () => (await rows()).length === 0);
+  });
+
+  it("lists them in Insert existing ink, in bold", async function () {
+    await openAtMarker(noteFile, "HERE");
+    await browser.executeObsidianCommand("inkline:insert-existing-symbol");
+    await browser.$(".prompt-input").waitForExist();
+    await browser.$(".prompt-input").setValue("abnoun");
+    await waitForRows([{ name: "san", why: `Translation: ${marker}` }]);
+    expect(await boldIn("san")).toEqual({ name: [], value: ["Ab", "Noun"] });
+    await saveList("pieces-insert-existing", ".prompt");
+    // A name matched in order shows its letters in bold too.
+    await browser.$(".prompt-input").setValue("tow");
+    await waitForRows([{ name: "tower gate", why: "" }]);
+    expect(await boldIn("tower gate")).toEqual({ name: ["tow"], value: [] });
+    await browser.keys(["Escape"]);
+  });
+
+  it("lists them in Copy from, in bold", async function () {
+    await newSymbol();
+    await browser.$('[data-inkline-button="copy"]').click();
+    await browser.$(".prompt-input").waitForExist();
+    await browser.$(".prompt-input").setValue("bstrnoun");
+    await waitForRows([{ name: "san", why: `Translation: ${marker}` }]);
+    expect(await boldIn("san")).toEqual({ name: [], value: ["bstr", "Noun"] });
+    await saveList("pieces-copy-from", ".prompt");
+    // A match of the path shows its letters in the name.
+    await browser.$(".prompt-input").setValue("gate");
+    await waitForRows([{ name: "tower gate", why: "" }]);
+    expect(await boldIn("tower gate")).toEqual({ name: ["gate"], value: [] });
+    await browser.$(".prompt-input").setValue("bstrnoun");
+    await waitForRows([{ name: "san", why: `Translation: ${marker}` }]);
+    await browser.keys(["Enter"]);
+    await waitForStatus("Started from a copy of san");
+  });
+});

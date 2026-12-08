@@ -78,6 +78,7 @@ import {
 import { parentPath, present, stillAlive, toBuffer } from "../notes/vault.ts";
 import { shownGuides, symbolScaleRange, type Settings } from "../settings.ts";
 import { sameInkName, symbolStem, type NameChoice } from "../notes/names.ts";
+import { spansWithin } from "../notes/search.ts";
 import { makeFolder, newSymbolPath } from "../notes/symbol-folders.ts";
 import {
   chosen,
@@ -715,13 +716,17 @@ function modalCount(): number {
 
 /**
  * Asks which of the vault's symbols to start from, by its path, or by what one
- * says about itself.
+ * says about itself, and then by pieces of its name and what it says, as the
+ * other lists find symbols.
  */
 class SymbolChoice extends FuzzySuggestModal<TFile> {
   readonly #symbols: readonly TFile[];
   readonly #texts: SymbolTexts;
   readonly #chosen: (file: TFile | undefined) => void;
-  /** The values that the list now showing found its symbols by. */
+  /**
+   * The symbols that the list now showing found by a value, or by pieces,
+   * with what they were found by.
+   */
   #found = new Map<TFile, SymbolMatch>();
   #done = false;
 
@@ -740,20 +745,30 @@ class SymbolChoice extends FuzzySuggestModal<TFile> {
 
   override getSuggestions(query: string): FuzzyMatch<TFile>[] {
     const byPath = super.getSuggestions(query);
+    const listed = new Set(byPath.map(({ item }) => item));
+    // Matches by pieces come last, for those the path did not match.
     const found = matchSymbols(this.app, this.#texts, query, "").filter(
-      (match) => match.found !== undefined,
+      (match) =>
+        match.pieces === undefined
+          ? match.found !== undefined
+          : !listed.has(match.file),
     );
     this.#found = new Map(found.map((match) => [match.file, match]));
-    const listed = new Set(byPath.map(({ item }) => item));
+    const unlisted = ({ file, score }: SymbolMatch): FuzzyMatch<TFile> => ({
+      item: file,
+      match: { score, matches: [] },
+    });
     return [
-      ...byPath,
-      ...found
-        .filter(({ file }) => !listed.has(file))
-        .map(({ file, score }) => ({
-          item: file,
-          match: { score, matches: [] },
-        })),
-    ].sort((a, b) => b.match.score - a.match.score);
+      ...[
+        ...byPath,
+        ...found
+          .filter(
+            ({ file, pieces }) => pieces === undefined && !listed.has(file),
+          )
+          .map(unlisted),
+      ].sort((a, b) => b.match.score - a.match.score),
+      ...found.filter(({ pieces }) => pieces !== undefined).map(unlisted),
+    ];
   }
 
   override getItems(): TFile[] {
@@ -764,8 +779,24 @@ class SymbolChoice extends FuzzySuggestModal<TFile> {
     return file.path;
   }
 
-  override renderSuggestion(match: FuzzyMatch<TFile>, el: HTMLElement): void {
-    renderSymbol(this.app, match.item, el, this.#found.get(match.item)?.found);
+  override renderSuggestion(
+    { item: file, match }: FuzzyMatch<TFile>,
+    el: HTMLElement,
+  ): void {
+    const found = this.#found.get(file);
+    // A match of the path shows the letters in the name, which ends it.
+    const name = symbolStem(file.name) ?? file.basename;
+    renderSymbol(this.app, file, el, {
+      ...(found?.found === undefined ? {} : { found: found.found }),
+      nameSpans:
+        found?.pieces === undefined
+          ? spansWithin(
+              match.matches,
+              file.path.length - file.name.length,
+              name.length,
+            )
+          : (found.nameSpans ?? []),
+    });
   }
 
   override onChooseItem(file: TFile): void {

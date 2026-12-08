@@ -613,6 +613,12 @@ the symbol they were written for, and the status line says so. A variant is
 another symbol, which may be read differently, and readings copied into it would
 still find it after the original's were edited.
 
+After the symbols it finds by path, reading, or translation, the list also finds
+a symbol by pieces of what you typed, in any order, as the
+[insert trigger's list](./notes.md#insert-a-symbol-you-have) does. The letters
+that matched show in bold in the name and in the reading or translation; letters
+of the path that matched in its folder do not.
+
 ## Save
 
 - **Save** (Mod+Enter) saves and closes the editor. For a new symbol, the first

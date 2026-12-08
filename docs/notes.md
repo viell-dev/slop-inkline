@@ -196,6 +196,28 @@ not find `ば` or `ぱ`, nor `и` find `й`, nor `क` find `कि`, and the vo
 of Arabic and Hebrew have to be typed to find a value that has them. Korean goes
 by its spelling, so `가` finds `각`, which starts with it.
 
+After those matches, both lists also find an ink by pieces of what you typed, in
+any order. Typed without a space, the text matches an ink when it splits into
+two or three pieces, each found whole in a different word of the ink's name and
+of one of its readings or translations at most. A piece at the start of a word
+needs two letters or more, and a piece inside a word three or more. For an ink
+named `san` with the translation _Singular Abstract Noun Marker_:
+
+- `;;nounsing`, `;;singnoun`, and `;;abnoun` find it by words of its
+  translation, in any order;
+- `;;bstrnoun` finds it by a piece inside _Abstract_;
+- `;;sannoun` finds it by its name and its translation together;
+- `;;ns` finds nothing more, as its pieces would be single letters.
+
+These come after every other match: those of fewer pieces first, then those with
+more pieces at the start of a word, then those with more in the name. A word is
+a run of letters and digits, so a space, a hyphen, or other punctuation ends it,
+and a script written without spaces is one word until one of those. Accents
+count as in other matches. Text longer than 32 characters is not split.
+
+Each row shows the letters that matched in bold, in its name and in the reading
+or translation it was found by, however it was found.
+
 Each list of symbols, the list of drafts too, shows a symbol as tall as a note
 does: a line of the note's text, 1.5 times Obsidian's **Font size**, times **Ink
 size**, so 24 pixels at the defaults.
