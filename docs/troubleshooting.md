@@ -22,10 +22,11 @@ Reading view shows it, which can differ from how the editor colors it: a pair of
 backticks makes code across the lines of a paragraph, but not from a callout's
 title line into the callout. Nor does it open in a `$$` math block, and in a
 list item, how far a line is indented counts as Reading view counts it, as
-[Insert a symbol you have](./notes.md#insert-a-symbol-you-have) says. With no
-symbols in the vault yet, the trigger shows nothing, and **Inkline: Insert
-existing symbol** says so. Typed with a space, a name matches only symbols whose
-names hold what you typed.
+[Insert a symbol you have](./notes.md#insert-a-symbol-you-have) says. Nor does
+it open in a canvas's text card. With no symbols in the vault yet, the trigger
+lists only the offer to draw a new ink under the name typed, and **Inkline:
+Insert existing symbol** says there are none. Typed with a space, a name matches
+only symbols whose names hold what you typed, and no new ink is offered for it.
 
 **A table comes apart at the key after a symbol.** In Live Preview, if the text
 of a table cell ended in a space when you inserted a symbol there with

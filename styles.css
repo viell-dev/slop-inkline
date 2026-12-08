@@ -764,6 +764,18 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 }
 
 /*
+ * The insert trigger's offer to draw a new ink (#543) has a pencil where an
+ * ink's picture goes, centered in the column as a picture is, in the muted
+ * color of a row's second line.
+ */
+.inkline-suggestion .inkline-suggestion-icon {
+  display: flex;
+  grid-column: 1;
+  justify-self: center;
+  color: var(--text-muted);
+}
+
+/*
  * The text, in the second column whether or not there is a picture, after the
  * line, which runs down the row's height. Its lines are centred down it, as
  * the picture is.

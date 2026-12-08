@@ -911,7 +911,7 @@ export class InkEditor extends Component {
     const field = titleEl.createEl("input", {
       cls: "inkline-name",
       type: "text",
-      value: this.#keeping.savedName,
+      value: this.#keeping.startingName,
       attr: {
         "aria-label": "Symbol name",
         placeholder:

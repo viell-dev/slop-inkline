@@ -163,6 +163,30 @@ export function chooseRename(typed: string, current: string): NameChoice {
   return chooseName(typed);
 }
 
+/**
+ * The name a new ink is offered under for `typed`, the text after the insert
+ * trigger, or undefined when there is no such offer. There is one only when
+ * the text is a name as it stands, composed as Obsidian stores a file's name:
+ * nothing to drop, trim, or refuse, so that the offer says the name the ink
+ * gets. A space ends it, as in a sentence typed on after the trigger, and so
+ * does a name that one of `names`, the vault's inks' names, already has in any
+ * letter case, as Windows and macOS read names: that ink is in the list.
+ */
+export function offeredName(
+  typed: string,
+  names: Iterable<string>,
+): string | undefined {
+  const name = typed.normalize("NFC");
+  if (/\s/u.test(name)) return undefined;
+  const choice = chooseName(name);
+  if (choice.kind !== "name" || choice.name !== name) return undefined;
+  const folded = name.toLowerCase();
+  for (const other of names) {
+    if (other.normalize("NFC").toLowerCase() === folded) return undefined;
+  }
+  return name;
+}
+
 /** What follows the last `/` of a path, or all of it. */
 function lastPart(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);

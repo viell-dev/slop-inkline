@@ -318,6 +318,24 @@ export function insertSymbol(host: EditorHost, view: MarkdownView): void {
 }
 
 /**
+ * Opens the editor for a new symbol offered from the insert trigger's list,
+ * as {@link insertSymbol} does, with `name` in its name field. `typed`, the
+ * trigger and name just before the cursor of `view`'s note, stays there while
+ * the editor is open, so that closing it without saving leaves the note as it
+ * was; the first save puts the embed in its place, or, if the note changed so
+ * that it is not there any more, where the cursor was, as any new symbol's.
+ */
+export function insertOfferedSymbol(
+  host: EditorHost,
+  view: MarkdownView,
+  name: string,
+  typed: string,
+): void {
+  const target = targetOf(view, typed);
+  if (target !== undefined) newSymbol(host, target, undefined, name);
+}
+
+/**
  * Lists the vault's symbols to search, and inserts the one chosen in the note
  * `view` shows, as a new symbol's embed goes in: at its cursor now, found
  * again once the choice is made, since the note can change meanwhile. The
@@ -361,12 +379,14 @@ function startingTools(settings: Settings): EditorTools {
 /**
  * Opens the editor for a new symbol whose embed goes to `target`, as
  * {@link insertSymbol} describes, starting with `tools` when it follows
- * another. Its Next opens one more, whose embed follows this one's.
+ * another, and with `offered` in its name field when it was offered under it.
+ * Its Next opens one more, whose embed follows this one's.
  */
 function newSymbol(
   host: EditorHost,
   target: Target,
   tools?: EditorTools,
+  offered?: string,
 ): void {
   const { app } = host;
   const note = target.file;
@@ -390,6 +410,7 @@ function newSymbol(
   let inserted = false;
   new InkEditorModal(app, {
     title: "New symbol",
+    ...(offered === undefined ? {} : { startingName: offered }),
     document: emptyDocument,
     center: visibleWidth / 2,
     tools: tools ?? startingTools(host.settings()),
@@ -416,7 +437,8 @@ function newSymbol(
         }
         return;
       }
-      newSymbol(host, { ...target, point: after }, chosen);
+      // Only the first takes the place of what was typed.
+      newSymbol(host, { view: target.view, file: note, point: after }, chosen);
     },
     drafts: {
       store: host.drafts,

@@ -9,6 +9,18 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Added
+
+- The insert trigger's list offers to draw a new ink when no ink has the name
+  typed after the trigger
+  ([#543](https://github.com/viell-dev/slop-inkline/issues/543)). Its last row,
+  such as **Draw moon as a new ink**, opens the editor over the note with the
+  name filled in, and the first save puts the ink in place of the trigger and
+  the name. Closing the editor without saving leaves them as typed. With no ink
+  matching, the row is the list's only one, so a list now opens where none did;
+  it is offered only for a name without a space or characters a file's name
+  cannot hold.
+
 ### Changed
 
 - The editor's controls have a new layout

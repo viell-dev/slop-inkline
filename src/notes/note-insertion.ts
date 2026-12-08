@@ -25,7 +25,7 @@ import {
   writeAt,
   type InsertionPoint,
 } from "./insertion.ts";
-import { insertionAt } from "./links.ts";
+import { embedPlace } from "./links.ts";
 import { present, stillAlive } from "./vault.ts";
 
 /**
@@ -43,6 +43,12 @@ export interface Target {
   readonly view: MarkdownView;
   readonly file: TFile;
   readonly point: InsertionPoint;
+  /**
+   * The insert trigger and name typed just before the point, which the embed
+   * takes the place of if they are still there when it goes in, as when the
+   * ink was offered from the trigger's list.
+   */
+  readonly typed?: string;
 }
 
 /**
@@ -156,12 +162,15 @@ async function processNote(
  * Inserts an embed into the target note at the position found again from its
  * surrounding text: through a live editor of the note when there is one,
  * since it may hold changes not yet on disk, otherwise into the note's file,
- * whose line breaks stay as they are. A position inside a link or embed moves
- * to just past it, so that the embed never splits one, with a space first
- * after a bare web address, which only a space ends. When the position cannot
- * be found, the embed goes at the end of the note, and a notice says so. As
- * after a typed character, the cursor of the editor that took the embed lands
- * just after it; the text of a selection stays, as the embed goes beside it.
+ * whose line breaks stay as they are. The trigger and name typed there, if the
+ * target has them and they are still just before the position, are replaced
+ * by the embed, as choosing an ink from the trigger's list replaces them.
+ * Otherwise a position inside a link or embed moves to just past it, so that
+ * the embed never splits one, with a space first after a bare web address,
+ * which only a space ends. When the position cannot be found, the embed goes
+ * at the end of the note, and a notice says so. As after a typed character,
+ * the cursor of the editor that took the embed lands just after it; the text
+ * of a selection stays, as the embed goes beside it.
  * Returns the point just after the embed, where the next symbol's embed goes.
  *
  * `uncovered` says that no modal is over the note as this writes, so that
@@ -182,7 +191,7 @@ export async function insertEmbed(
   embed: string,
   uncovered = false,
 ): Promise<InsertionPoint> {
-  const { file, point } = target;
+  const { file, point, typed } = target;
   if (!present(app.vault, file)) throw new NoteGone(file);
   const view = liveView(app, file, target.view);
   if (view !== undefined) {
@@ -190,11 +199,12 @@ export async function insertEmbed(
     const text = editor.getValue();
     const found = findPoint(text, point);
     // Never inside a link or embed, which the embed would split.
-    const place = found === undefined ? undefined : insertionAt(text, found);
+    const place =
+      found === undefined ? undefined : embedPlace(text, found, typed);
     if (place !== undefined) {
       const inserted = place.before + embed;
       if (uncovered && editingCell(view)) closeCell(editor, place.at);
-      writeAt(editor, place.at, inserted);
+      writeAt(editor, place.at, inserted, "", place.length);
       if (uncovered) takeFocus(view);
       return pointAfterChange(view, text, place.at + inserted.length);
     }
@@ -214,10 +224,12 @@ export async function insertEmbed(
   };
   await processNote(app, file, (text) => {
     const found = findPoint(text, point);
-    const place = found === undefined ? undefined : insertionAt(text, found);
+    const place =
+      found === undefined ? undefined : embedPlace(text, found, typed);
     if (place !== undefined) {
-      const { at, before } = place;
-      const inserted = text.slice(0, at) + before + embed + text.slice(at);
+      const { at, before, length } = place;
+      const inserted =
+        text.slice(0, at) + before + embed + text.slice(at + length);
       outcome.after = capturePoint(inserted, at + before.length + embed.length);
       return inserted;
     }
@@ -394,8 +406,14 @@ export async function existingEmbed(
   return undefined;
 }
 
-/** Where a symbol inserted at the cursor of `view`'s note goes. */
-export function targetOf(view: MarkdownView): Target | undefined {
+/**
+ * Where a symbol inserted at the cursor of `view`'s note goes, in place of
+ * `typed`, the trigger and name typed just before the cursor, if given.
+ */
+export function targetOf(
+  view: MarkdownView,
+  typed?: string,
+): Target | undefined {
   const { file, editor } = view;
   if (file === null) return undefined;
   return {
@@ -405,6 +423,7 @@ export function targetOf(view: MarkdownView): Target | undefined {
       editor.getValue(),
       editor.posToOffset(editor.getCursor()),
     ),
+    ...(typed === undefined ? {} : { typed }),
   };
 }
 

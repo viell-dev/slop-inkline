@@ -28,6 +28,7 @@ import { SymbolSuggest, type SymbolTexts } from "./notes/suggest.ts";
 import {
   editSymbol,
   insertExistingSymbol,
+  insertOfferedSymbol,
   insertSymbol,
   recoverDrafts,
   type EditorHost,
@@ -292,9 +293,18 @@ export default class InklinePlugin extends Plugin {
         return true;
       },
     });
-    // A symbol you already have: its name after the trigger, or a list.
+    // A symbol you already have: its name after the trigger, or a list. A
+    // name no ink has yet is offered as a new one, drawn in the modal and
+    // inserted in place of the trigger, whatever opens the editor elsewhere.
     this.registerEditorSuggest(
-      new SymbolSuggest(this.app, () => this.#settings.trigger, this.#texts),
+      new SymbolSuggest(
+        this.app,
+        () => this.#settings.trigger,
+        this.#texts,
+        (view, name, typed) => {
+          insertOfferedSymbol(this.#host, view, name, typed);
+        },
+      ),
     );
     this.addCommand({
       id: "insert-existing-symbol",

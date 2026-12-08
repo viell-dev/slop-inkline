@@ -142,22 +142,25 @@ export function positionAfter(
 }
 
 /**
- * Writes `text` then `rest` at `offset` in `editor`, with the cursor between
- * them, as after typing `text`. The selection gives way to it, and its text
- * stays. They go in one change because in a table cell that Live Preview is
- * editing, Obsidian passes the change to the cell's own editor a moment later,
- * with the selection it came with, and a cursor set on the note's editor after
- * it never reaches the cell.
+ * Writes `text` then `rest` at `offset` in `editor`, in place of the
+ * `replaced` characters there, with the cursor between them, as after typing
+ * `text`. The selection gives way to it, and its text stays. They go in one
+ * change because in a table cell that Live Preview is editing, Obsidian passes
+ * the change to the cell's own editor a moment later, with the selection it
+ * came with, and a cursor set on the note's editor after it never reaches the
+ * cell.
  */
 export function writeAt(
   editor: Editor,
   offset: number,
   text: string,
   rest = "",
+  replaced = 0,
 ): void {
   const from = editor.offsetToPos(offset);
+  const to = editor.offsetToPos(offset + replaced);
   editor.transaction({
-    changes: [{ from, text: text + rest }],
+    changes: [{ from, to, text: text + rest }],
     selection: { from: positionAfter(from, text) },
   });
 }

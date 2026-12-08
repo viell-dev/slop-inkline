@@ -52,7 +52,8 @@ The gate shows ;;tow
 The list that opens shows your symbols with their pictures, the best match
 first; Enter puts the chosen symbol's embed in place of what you typed, and Esc
 closes the list. **Inkline: Insert existing symbol** opens the same list to
-search.
+search. If no ink has the name you typed, the list's last row offers to draw it,
+as [Insert a new symbol](./notes.md#insert-a-new-symbol) says.
 
 ## Change it
 
