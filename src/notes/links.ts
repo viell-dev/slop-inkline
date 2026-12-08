@@ -503,6 +503,29 @@ export function insertionAt(
 }
 
 /**
+ * Where and how an embed goes at `offset` in `text`: in place of `typed`,
+ * the insert trigger and name typed just before it, while they are still
+ * there, as choosing an ink from the trigger's list replaces them; otherwise
+ * as {@link insertionAt} says, replacing nothing, as when the note changed
+ * there meanwhile. `length` is how much text after `at` the embed replaces.
+ */
+export function embedPlace(
+  text: string,
+  offset: number,
+  typed?: string,
+): { at: number; before: string; length: number } {
+  if (
+    typed !== undefined &&
+    typed !== "" &&
+    offset >= typed.length &&
+    text.slice(offset - typed.length, offset) === typed
+  ) {
+    return { at: offset - typed.length, before: "", length: typed.length };
+  }
+  return { ...insertionAt(text, offset), length: 0 };
+}
+
+/**
  * The path that `embed`, a Markdown embed written alone, leads to as Obsidian
  * reads it: whole, so that a `)` that opens nothing does not end it early,
  * with its escapes removed and decoded. Undefined when it does not read as

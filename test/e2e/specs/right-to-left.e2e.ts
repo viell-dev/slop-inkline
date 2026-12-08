@@ -36,7 +36,8 @@ interface List {
 const lists: readonly List[] = [
   {
     name: "the ;; list",
-    rows: ".suggestion-container .suggestion-item",
+    // The inks' rows: the offer to draw a new one has no picture or folder.
+    rows: ".suggestion-container .suggestion-item:not(.inkline-suggestion-offer)",
     open: async () => {
       await openAtMarker(note, "HERE");
       await browser.keys([";", ";"]);

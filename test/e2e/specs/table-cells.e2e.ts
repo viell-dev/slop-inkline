@@ -196,7 +196,10 @@ describe("Symbols in a table cell in Live Preview", function () {
     await createSymbol("gate.ink.png");
     await intoCell("Table.md");
     await type(";;gat");
-    await browser.$(".suggestion-item").waitForExist();
+    // The ink, not the offer to draw one named gat after it.
+    await browser
+      .$(".suggestion-item:not(.inkline-suggestion-offer)")
+      .waitForExist();
     await browser.keys(["Enter"]);
     await waitForLastRow("| same![[gate.ink.png]] | same |");
     await type("xy");

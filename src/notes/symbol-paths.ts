@@ -9,10 +9,16 @@ import {
   chooseRename,
   linkedNames,
   nextNumberName,
+  sameInkName,
   symbolStem,
   type NameChoice,
 } from "./names.ts";
-import { namesIn, type SymbolVault, type VaultFile } from "./vault.ts";
+import {
+  namesIn,
+  parentPath,
+  type SymbolVault,
+  type VaultFile,
+} from "./vault.ts";
 
 /**
  * What finding a symbol's name in a folder reads: the vault's files and
@@ -57,6 +63,28 @@ export function nameTaken(
       other.toLowerCase() === file &&
       places.pathIn(folder, other) !== own?.path,
   );
+}
+
+/**
+ * Throws if an ink in any folder of the vault, among `files`, is named
+ * `name`, as {@link sameInkName} compares them, other than the one at `own`.
+ * The insert trigger offers a new ink only under a name no ink has (#543), so
+ * the first save under it is refused once an ink anywhere has it, where
+ * {@link claimName} looks in the folder being saved to only.
+ */
+export function claimNameInVault(
+  files: Iterable<VaultFile>,
+  name: string,
+  own?: string,
+): void {
+  for (const file of files) {
+    const stem = symbolStem(file.name);
+    if (stem === undefined || file.path === own) continue;
+    if (!sameInkName(stem, name)) continue;
+    const folder = parentPath(file.path);
+    const where = folder === "" ? "the vault's top folder" : folder;
+    throw new Error(`${where} already has an ink named ${stem}`);
+  }
 }
 
 /** Throws if `folder` already holds a symbol named `name`, as {@link nameTaken}. */

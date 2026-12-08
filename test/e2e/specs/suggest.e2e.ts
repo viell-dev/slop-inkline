@@ -28,12 +28,15 @@ const symbols = [
   "Glyphs/tower one.ink.png",
 ];
 
-/** The names the open suggestion or list shows, top first. */
+/**
+ * The names of the inks the open suggestion or list shows, top first. The
+ * offer to draw a new ink is left out; `new-ink-offer.e2e.ts` tests it.
+ */
 async function suggested(): Promise<string[]> {
   return browser.execute(() =>
     Array.from(
       activeDocument.querySelectorAll(
-        ".suggestion-item .inkline-suggestion-name",
+        ".suggestion-item:not(.inkline-suggestion-offer) .inkline-suggestion-name",
       ),
     ).map((name) => name.textContent),
   );

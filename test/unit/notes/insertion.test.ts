@@ -3,6 +3,7 @@ import {
   capturePoint,
   findPoint,
   lineAtEnd,
+  placeEmbed,
   positionAfter,
   replacedBefore,
   sameText,
@@ -208,5 +209,72 @@ describe("replacedBefore", () => {
     expect(findPoint(renamed, replacedBefore(point, was, now))).toBe(
       renamed.length,
     );
+  });
+});
+
+describe("placeEmbed", () => {
+  // A passage longer than the context on both sides of the point, so that two
+  // copies of it read the same around their triggers.
+  const passage = (name: string): string =>
+    `${"The north door is marked in red. ".repeat(3)};;${name} ${"which means the way back home. ".repeat(3)}\n\n`;
+  const twice = passage("moon") + passage("moon");
+  const first = twice.indexOf(";;moon") + 6;
+  const typed = { text: ";;moon", note: twice };
+
+  it("replaces the typed text in a note unchanged since, even where copies read the same", () => {
+    expect(twice.slice(first - 6, first)).toBe(";;moon");
+    expect(placeEmbed(twice, capturePoint(twice, first), typed)).toEqual({
+      at: first - 6,
+      before: "",
+      length: 6,
+    });
+  });
+
+  it("replaces nothing once the note changed, so that another copy stays", () => {
+    // The first copy typed over while the editor was open, as by another
+    // pane: its context now leads only to the second copy's trigger.
+    const point = capturePoint(twice, first);
+    const changed = passage("sun") + passage("moon");
+    const found = findPoint(changed, point);
+    expect(found).toBe(changed.lastIndexOf(";;moon") + 6);
+    expect(placeEmbed(changed, point, typed)).toEqual({
+      at: found,
+      before: "",
+      length: 0,
+    });
+  });
+
+  it("replaces nothing once the trigger was taken back or the note changed elsewhere", () => {
+    const note = "The door is marked with ;;moon which means return.\n";
+    const end = note.indexOf(" which");
+    const point = capturePoint(note, end);
+    const mine = { text: ";;moon", note };
+    const undone = note.replace(";;moon", "");
+    expect(placeEmbed(undone, point, mine)).toEqual({
+      at: undone.indexOf(" which"),
+      before: "",
+      length: 0,
+    });
+    const elsewhere = `Now the north ${note.slice(4)}`;
+    expect(placeEmbed(elsewhere, point, mine)).toEqual({
+      at: elsewhere.indexOf(" which"),
+      before: "",
+      length: 0,
+    });
+  });
+
+  it("replaces the typed text in the note's file whatever its line breaks", () => {
+    const note = "Top\nThe door ;;moon here.\n";
+    const end = note.indexOf(" here");
+    const file = note.replaceAll("\n", "\r\n");
+    expect(
+      placeEmbed(file, capturePoint(note, end), { text: ";;moon", note }),
+    ).toEqual({ at: file.indexOf(";;moon"), before: "", length: 6 });
+  });
+
+  it("finds no place where the point cannot be found", () => {
+    const note = "a ;;moon b";
+    const point = capturePoint(note, 8);
+    expect(placeEmbed("", point, { text: ";;moon", note })).toBeUndefined();
   });
 });

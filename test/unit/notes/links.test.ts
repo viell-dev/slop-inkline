@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   embedAt,
   embedPath,
+  embedPlace,
   insertionAt,
   paragraphLinks,
   outsideLinks,
@@ -445,4 +446,47 @@ describe("links in generated text", () => {
       }
     },
   );
+});
+
+describe("embedPlace", () => {
+  it("replaces the trigger and name typed just before the point", () => {
+    const text = "The door reads ;;moon today.";
+    const at = text.indexOf(" today");
+    expect(embedPlace(text, at, ";;moon")).toEqual({
+      at: text.indexOf(";;"),
+      before: "",
+      length: 6,
+    });
+  });
+
+  it("inserts at the point, replacing nothing, once they have gone", () => {
+    const text = "The door reads ;;mo today.";
+    const at = text.indexOf(" today");
+    expect(embedPlace(text, at, ";;moon")).toEqual({
+      at,
+      before: "",
+      length: 0,
+    });
+    expect(embedPlace("moon", 2, ";;moon")).toEqual({
+      at: 2,
+      before: "",
+      length: 0,
+    });
+  });
+
+  it("keeps out of links as an insertion does, with nothing typed", () => {
+    const text = "See https://example.com/path now, [[gate]].";
+    expect(embedPlace(text, 10)).toEqual({ at: 28, before: " ", length: 0 });
+    expect(embedPlace(text, 10, "")).toEqual({
+      at: 28,
+      before: " ",
+      length: 0,
+    });
+    const link = "A [[gate]] b.";
+    expect(embedPlace(link, 5, ";;x")).toEqual({
+      at: link.indexOf(" b."),
+      before: "",
+      length: 0,
+    });
+  });
 });
