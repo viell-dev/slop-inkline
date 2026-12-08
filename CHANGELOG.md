@@ -40,6 +40,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   still switch to two columns from 200%. A build older than this reads a stored
   value above 200% as the default 100%, and can overwrite it if it saves
   settings.
+- In a narrow sidebar, a library card keeps the name and folder beside the ink's
+  button, and puts **Uses** and **Details** side by side in a row of their own
+  under both, where the name used to drop under the button
+  ([#620](https://github.com/viell-dev/slop-inkline/issues/620)). A card
+  switches when its first line would leave the name less than about a dozen
+  letters of room, and every card switches together. Only a pane narrower still,
+  or a very wide symbol, puts the name under the button.
 - Inkline calls a saved item an **ink** and the character it depicts a
   **symbol** ([#587](https://github.com/viell-dev/slop-inkline/issues/587)). In
   the command palette, **Insert symbol** is now **Create and insert ink**,

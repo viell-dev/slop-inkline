@@ -85,6 +85,15 @@ const rowsAtOnce = 100;
 const twoColumnsFrom = 2;
 
 /**
+ * The least room a card's name keeps beside its symbol, in ems of the name's
+ * font: room for about a dozen letters, and for a folder's last part. A card
+ * whose first line would leave its name less than this puts Uses and Details
+ * in a row of their own (#620), and a name that has less even then goes under
+ * its symbol. styles.css says the same for `.inkline-library-narrow`.
+ */
+const nameAtLeast = 6;
+
+/**
  * Whether a modal is open where `element` is, or where Obsidian opens one now.
  * Obsidian's question about links has nothing public to tell it by, but under
  * any modal a person cannot reach `element`, so nothing there is stuck on them.
@@ -111,6 +120,39 @@ function symbolScale(element: HTMLElement): number {
     element.win.getComputedStyle(element).getPropertyValue("--inkline-scale"),
   );
   return Number.isFinite(scale) ? scale : 1;
+}
+
+/**
+ * Whether the cards of `list` have room on their first line for a square
+ * symbol's button, `nameAtLeast` ems of name, and the widest of their Uses and
+ * Details buttons. Each measure is the same whichever way the cards are laid
+ * out, so that laying them out the other way cannot change the answer: the
+ * cards' width, the symbol's button's least width, and the Uses and Details
+ * buttons, which over each other are as wide as the wider of them, and side
+ * by side as wide as their own words.
+ */
+function firstLineFits(list: HTMLElement): boolean {
+  // The first card's: every card has the same width and fonts.
+  const head = list.querySelector(".inkline-library-head");
+  const insert = list.querySelector(".inkline-library-insert");
+  const body = list.querySelector(".inkline-library-body");
+  const text = list.querySelector(".inkline-library-text");
+  if (head === null || insert === null || body === null || text === null) {
+    return true;
+  }
+  const style = (element: Element) => list.win.getComputedStyle(element);
+  const px = (value: string) => Number.parseFloat(value) || 0;
+  const buttons = Array.from(
+    list.querySelectorAll(".inkline-library-actions > button"),
+    (button) => button.getBoundingClientRect().width,
+  );
+  const needed =
+    px(style(insert).minWidth) +
+    px(style(head).columnGap) +
+    nameAtLeast * px(style(text).fontSize) +
+    px(style(body).columnGap) +
+    Math.max(0, ...buttons);
+  return head.clientWidth >= needed;
 }
 
 /**
@@ -232,9 +274,9 @@ export class SymbolLibraryView extends ItemView {
   #folders: readonly string[] = [];
   #list: HTMLElement | undefined;
   /**
-   * Follows the sizes of the cards' symbols, which Symbol size sets, to lay
-   * the cards out for it, from the window the list is in, as another window's
-   * reports only as that one draws (#498).
+   * Follows the sizes of the cards' symbols, which Symbol size sets, and the
+   * list's width, to lay the cards out for them, from the window the list is
+   * in, as another window's reports only as that one draws (#498).
    */
   #resize: ResizeObserver | undefined;
   /** Whether laying out the cards waits for the next frame. */
@@ -607,14 +649,16 @@ export class SymbolLibraryView extends ItemView {
   }
 
   /**
-   * Observes the cards `list` shows now, and no others: each symbol's button,
-   * which Symbol size sizes. A card's first line can keep its size as its
-   * symbol grows, beside buttons taller than it.
+   * Observes the list, whose width the cards take, and the cards it shows
+   * now, and no others: each symbol's button, which Symbol size sizes. A
+   * card's first line can keep its size as its symbol grows, beside buttons
+   * taller than it.
    */
   #observeCards(list: HTMLElement): void {
     const observer = this.#resize;
     if (observer === undefined) return;
     observer.disconnect();
+    observer.observe(list);
     for (const part of list.querySelectorAll(".inkline-library-insert")) {
       observer.observe(part);
     }
@@ -635,11 +679,17 @@ export class SymbolLibraryView extends ItemView {
     });
   }
 
-  /** Lays the cards out for the Symbol size, every one alike. */
+  /**
+   * Lays the cards out for the Symbol size and the list's width, every one
+   * alike: in two columns from `twoColumnsFrom`, and below it with Uses and
+   * Details in a row of their own where the first line has too little room.
+   */
   #fitCards(list: HTMLElement): void {
+    const twoColumns = symbolScale(list) >= twoColumnsFrom;
+    list.toggleClass("inkline-library-two-columns", twoColumns);
     list.toggleClass(
-      "inkline-library-two-columns",
-      symbolScale(list) >= twoColumnsFrom,
+      "inkline-library-narrow",
+      !twoColumns && !firstLineFits(list),
     );
   }
 
