@@ -17,8 +17,8 @@ even one a public release; earlier pre-releases carry a suffix such as
   whole pixels of the drawing, or with Shift by whole grid cells, as Shift with
   **Up** and **Down** does. One Undo takes back a drag, and Esc before letting
   go puts the drawing back. Only moving it up or down changes the saved symbol:
-  a drawing dragged only across saves as it was, and the grid's columns go
-  across with it.
+  while some of its ink is in the drawing area, a drawing dragged only across
+  saves as it was. The grid's columns go across with it.
 
 ### Changed
 

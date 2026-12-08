@@ -375,11 +375,12 @@ export class EditorSurface {
         else if (event.type !== "lostpointercapture") {
           session.dragTo(point(event), event.shiftKey);
         }
-        const moved = session.endDrag();
+        session.endDrag();
         canvas.removeClass("is-dragging");
         this.#letGoAround();
-        if (moved) host.changed();
-        else this.render();
+        // However the drag ended, as after a stroke: a save that ended during
+        // it kept the drawing where the drag showed it in the draft.
+        host.changed();
         this.#afterPress();
         return;
       }
@@ -744,17 +745,6 @@ export class EditorSurface {
       !this.#options.picture.dragging &&
       !this.#draggingDrawing
     );
-  }
-
-  /**
-   * Puts the drawing being dragged with Move back where the press took hold
-   * of it, for Esc. The pointer then moves nothing until it is let go.
-   * Returns whether the drawing was being dragged.
-   */
-  cancelDrag(): boolean {
-    if (!this.#options.session.cancelDrag()) return false;
-    this.render();
-    return true;
   }
 
   /**

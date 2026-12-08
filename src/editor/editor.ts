@@ -753,8 +753,11 @@ export class InkEditor extends Component {
     // Only a fresh press: a held Esc repeats, and would close the editor, or
     // ask to, right after dropping a shape that Undo could bring back.
     if (event.repeat) return;
-    if (this.#surface?.cancelDrag() === true) {
+    // The pointer then moves nothing until it is let go. A save that ended
+    // during the drag kept the drawing where the drag showed it in the draft.
+    if (this.#session.cancelDrag()) {
       this.#line.act(() => {
+        this.#changed();
         this.#announce("Move canceled: the drawing is back where it was");
       });
       return;

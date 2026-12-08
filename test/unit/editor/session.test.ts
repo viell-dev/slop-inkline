@@ -13,7 +13,7 @@ import {
 } from "../../../src/editor/session.ts";
 import { finerGrid, type Grid } from "../../../src/editor/guides.ts";
 import { sweptStroke } from "../../../src/editor/sweep.ts";
-import type { Stroke } from "../../../src/format/record.ts";
+import type { BaseLayer, Stroke } from "../../../src/format/record.ts";
 import { emptyDocument } from "../../../src/ink/document.ts";
 import { smoothShape } from "../../../src/ink/outline.ts";
 
@@ -903,7 +903,13 @@ describe("DrawingSession's drag", () => {
   });
 
   it("moves strokes and a base layer alike, and keeps every other field", () => {
-    const base = { png: "layer", x: 16, y: 32, width: 160, height: 160 };
+    const base: BaseLayer = {
+      png: new Uint8Array([1, 2, 3]),
+      x: 16,
+      y: 32,
+      width: 160,
+      height: 160,
+    };
     const strokes = [{ tool: "pen" as const, size: 24, points: [16, 16] }];
     const session = new DrawingSession({ strokes, base });
     session.startDrag({ x: 0, y: 0 });

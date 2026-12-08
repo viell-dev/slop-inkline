@@ -10,6 +10,8 @@ import {
   drawAndHold,
   drawShifted,
   editorGrid,
+  hold,
+  letGo,
   openAtMarker,
   recordOf,
   settledSurface,
@@ -200,6 +202,112 @@ interface Saved {
   strokes: { points: number[] }[];
 }
 
+/** How a drag held through the end of a save ends. */
+type DragEnd = "escape" | "pointercancel" | "return";
+
+/**
+ * Drags the drawing from `from` to `to`, fractions of the surface, while a
+ * save held at its write ({@link hold}) goes on, and ends the drag as `end`
+ * says, all in one WebDriver command, as a press held over two loses its
+ * capture. In the page, the first move of the drag lets the save go on;
+ * once the status line says "Saved", the draft is read, as the end of the
+ * save kept it, and for `pointercancel` the drag's pointer is cancelled. Esc
+ * comes, or the pointer goes back to `from`, three seconds into the drag, and
+ * it is let go after that. Returns the first stroke's first y in that draft,
+ * or null if the save did not end during the drag.
+ */
+async function dragThroughSave(
+  from: readonly [number, number],
+  to: readonly [number, number],
+  end: DragEnd,
+): Promise<number | null> {
+  await browser.executeObsidian(({ app }, cancel) => {
+    const canvas = document.querySelector(".inkline-editor .inkline-surface");
+    const status = document.querySelector(".inkline-editor .inkline-status");
+    if (!(canvas instanceof HTMLCanvasElement) || status === null) {
+      throw new Error("no editor");
+    }
+    const log: {
+      pointerId?: number;
+      draftY: number | null;
+      released: boolean;
+    } = { draftY: null, released: false };
+    Reflect.set(window, "inklineDragThroughSave", log);
+    canvas.addEventListener("pointermove", (event) => {
+      if ((event.buttons & 1) === 0 || log.pointerId !== undefined) return;
+      log.pointerId = event.pointerId;
+      window.setTimeout(() => {
+        const gate: unknown = Reflect.get(window, "inklineHoldGate");
+        const settle: unknown =
+          typeof gate === "object" && gate !== null
+            ? Reflect.get(gate, "settle")
+            : undefined;
+        if (typeof settle === "function") Reflect.apply(settle, undefined, []);
+      }, 50);
+    });
+    canvas.addEventListener("pointerup", () => {
+      log.released = true;
+    });
+    const watch = new MutationObserver(() => {
+      if (status.textContent !== "Saved" || log.released) return;
+      watch.disconnect();
+      // After whatever the end of the save does in the same task.
+      window.setTimeout(() => {
+        const [draft] = new window.inklineTest.drafts.DraftStore(app).list();
+        log.draftY = draft?.strokes[0]?.points[1] ?? null;
+        const { pointerId } = log;
+        if (cancel && pointerId !== undefined) {
+          canvas.dispatchEvent(
+            new PointerEvent("pointercancel", { pointerId, bubbles: true }),
+          );
+        }
+      }, 300);
+    });
+    watch.observe(status, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  }, end === "pointercancel");
+  const { width, height } = await settledSurface();
+  const canvas = await surface().getElement();
+  const at = ([x, y]: readonly [number, number]) => ({
+    origin: canvas,
+    x: Math.round((x - 0.5) * width),
+    y: Math.round((y - 0.5) * height),
+  });
+  const keys = browser.action("key");
+  const pointer = browser.action("pointer", {
+    parameters: { pointerType: "mouse" },
+  });
+  pointer
+    .move(at(from))
+    .down()
+    .move({ ...at(to), duration: 20 })
+    .pause(3000);
+  keys.pause(10).pause(10).pause(10).pause(3000);
+  if (end === "escape") {
+    keys.down(Key.Escape).up(Key.Escape);
+    pointer.pause(10).pause(10);
+  } else if (end === "return") {
+    pointer.move({ ...at(from), duration: 20 });
+    keys.pause(10);
+  }
+  pointer.pause(300).up();
+  keys.pause(300).pause(10);
+  await browser.actions([keys, pointer]);
+  // Puts back what the hold replaced; the save went on already.
+  await letGo();
+  return browser.execute(() => {
+    const log: unknown = Reflect.get(window, "inklineDragThroughSave");
+    const y: unknown =
+      typeof log === "object" && log !== null
+        ? Reflect.get(log, "draftY")
+        : null;
+    return typeof y === "number" ? y : null;
+  });
+}
+
 /** Saves with Mod+S, keeping the editor open, and waits for it. */
 async function saveInPlace(): Promise<void> {
   await browser.keys(["Control", "s"]);
@@ -359,6 +467,45 @@ describe("Dragging the drawing with Move", function () {
     await waitForPoint([x, y]);
   });
 
+  it("saves strokes where they are across when none of their ink is in the drawing area", async function () {
+    await openEditor();
+    await draw(stroke);
+    await saveInPlace();
+    await chooseTool("move");
+    // All of it above the drawing area: the image is empty.
+    await draw([
+      [0.5, 0.95],
+      [0.5, -0.1],
+    ]);
+    await saveInPlace();
+    const above = await recordOf("001.ink.png");
+    const before = JSON.parse(above) as Saved;
+    expect(
+      before.strokes[0]?.points.every(
+        (value, index) => index % 2 === 0 || value < 0,
+      ),
+    ).toBe(true);
+    await draw([
+      [0.3, 0.5],
+      [0.62, 0.5],
+    ]);
+    const [x] = await firstPoint();
+    const dx = x - (before.strokes[0]?.points[0] ?? Number.NaN);
+    expect(dx).toBeGreaterThan(0);
+    await saveInPlace();
+    // With no ink to crop to, the strokes are saved where they are across.
+    const after = JSON.parse(await recordOf("001.ink.png")) as Saved;
+    expect(after).toEqual({
+      ...before,
+      strokes: before.strokes.map((saved) => ({
+        ...saved,
+        points: saved.points.map((value, index) =>
+          index % 2 === 0 ? value + dx : value,
+        ),
+      })),
+    });
+  });
+
   it("saves the same ink after a drag across, keeps a drag down through a save, and drags a reopened ink", async function () {
     await openEditor();
     await draw(stroke);
@@ -414,4 +561,42 @@ describe("Dragging the drawing with Move", function () {
     expect(x4).toBe(savedX);
     expect(y4).toBeLessThan(savedY + dy);
   });
+});
+
+describe("Dragging the drawing with Move while a save ends", function () {
+  before(async function () {
+    await loadModules();
+  });
+  beforeEach(async function () {
+    await startOver();
+  });
+
+  for (const end of ["escape", "pointercancel", "return"] as const) {
+    it(`leaves no draft of a drag that ends where it started, by ${end}`, async function () {
+      await openEditor();
+      await draw(stroke);
+      await saveInPlace();
+      // A second stroke, for the held save to write.
+      await draw([
+        [0.2, 0.3],
+        [0.3, 0.5],
+      ]);
+      const [, y] = await firstPoint();
+      await chooseTool("move");
+      await hold("write", "001.ink.png");
+      await browser.keys(["Control", "s"]);
+      // The end of the save kept the drawing where the drag showed it.
+      const kept = await dragThroughSave([0.5, 0.4], [0.5, 0.7], end);
+      expect(kept).not.toBeNull();
+      expect(kept).toBeGreaterThan(y);
+      // The drag ended where it started, so the drawing is as saved, and its
+      // draft goes.
+      await browser.waitUntil(async () => (await storedDrafts()).length === 0, {
+        timeoutMsg: "a draft of the drag stayed",
+      });
+      const record = JSON.parse(await recordOf("001.ink.png")) as Saved;
+      expect(record.strokes[0]?.points[1]).toBe(y);
+      if (end === "escape") await waitForStatus("Move canceled");
+    });
+  }
 });

@@ -365,10 +365,13 @@ where it was, and one Undo takes back a whole drag. A pen or a finger drags as
 the mouse does. Dragging moves the ink, not the view: in Zoom, the wheel, the
 left and right arrow keys, and the scroll bar still move along the drawing.
 
-Only up and down change the saved symbol. It is saved cropped to its ink,
-wherever that is across, so a drawing dragged only left or right saves just as
-it was. The grid's columns go across with the drawing, so what Shift put on them
-stays on them; its rows stay with the guides.
+Only up and down change the saved symbol, while some of its ink shows in the
+drawing area. It is saved cropped to that ink, wherever it is across, so a
+drawing dragged only left or right then saves just as it was. With none of its
+ink in the area, as when all of it is moved above or below, there is nothing to
+crop to: the image is empty, and its strokes are saved where they are across.
+The grid's columns go across with the drawing, so what Shift put on them stays
+on them; its rows stay with the guides.
 
 **Up** (ArrowUp) and **Down** (ArrowDown), in the settings row of **Move**, move
 the whole drawing up or down by a pixel of the drawing, or by a grid cell's
