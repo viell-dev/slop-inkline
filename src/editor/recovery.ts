@@ -204,9 +204,19 @@ export function listedSearchTexts(listed: Listed): string[] {
   ];
 }
 
+/**
+ * Where the list of drafts says a draft's symbol was: the folder of its file,
+ * which the list shortens to fit as it does every symbol's folder, or for a
+ * new symbol a sentence that names its note.
+ */
+export type ListedPlace =
+  { readonly folder: string } | { readonly sentence: string };
+
 /** Where the list of drafts says a draft's symbol was. */
-export function listedPlace({ draft, path }: Listed): string {
-  return draft.target.kind === "new" ? `Started in ${path}` : folderOf(path);
+export function listedPlace({ draft, path }: Listed): ListedPlace {
+  return draft.target.kind === "new"
+    ? { sentence: `Started in ${path}` }
+    : { folder: folderOf(path) };
 }
 
 /** `text` as a sentence, with a full stop unless it ends with one. */

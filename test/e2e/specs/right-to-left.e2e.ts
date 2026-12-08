@@ -32,11 +32,18 @@ interface List {
   readonly name: string;
   readonly rows: string;
   readonly open: () => Promise<void>;
+  /**
+   * Whether its rows centre each picture in a column as wide as the widest,
+   * with a line before the text, as the lists that insert a symbol do, rather
+   * than start it at the column's start, as the library does.
+   */
+  readonly centred: boolean;
 }
 
 const lists: readonly List[] = [
   {
     name: "the ;; list",
+    centred: true,
     rows: ".suggestion-container .suggestion-item",
     open: async () => {
       await openAtMarker(note, "HERE");
@@ -45,6 +52,7 @@ const lists: readonly List[] = [
   },
   {
     name: "Insert existing symbol",
+    centred: true,
     rows: ".prompt .suggestion-item",
     open: async () => {
       await openAtMarker(note, "HERE");
@@ -53,6 +61,7 @@ const lists: readonly List[] = [
   },
   {
     name: "Copy from",
+    centred: true,
     rows: ".prompt .suggestion-item",
     open: async () => {
       await openAtMarker(note, "HERE");
@@ -63,6 +72,7 @@ const lists: readonly List[] = [
   },
   {
     name: "the library",
+    centred: false,
     rows: ".inkline-library-symbol",
     open: async () => {
       await browser.executeObsidianCommand("inkline:show-library");
@@ -77,6 +87,14 @@ interface Placed {
   pictureRight: number;
   nameLeft: number;
   nameRight: number;
+  /**
+   * In the lists that insert a symbol, the space the picture's column gives
+   * it across, and the widths of the line before the text, on its left and
+   * its right; undefined in the library.
+   */
+  column?: { start: number; end: number };
+  lineLeft?: number;
+  lineRight?: number;
   /** Where the ink shows across the picture, from 0 at its left to 1. */
   inkLeft: number;
   inkRight: number;
@@ -147,11 +165,33 @@ async function placed(rows: string): Promise<Placed> {
         if (label?.textContent !== name || image === null) continue;
         const shown = image.getBoundingClientRect();
         const named = label.getBoundingClientRect();
-        return {
+        const boxes = {
           pictureLeft: shown.left,
           pictureRight: shown.right,
           nameLeft: named.left,
           nameRight: named.right,
+        };
+        const text = row.querySelector(".inkline-suggestion-text");
+        if (text === null) return boxes;
+        const style = getComputedStyle(row);
+        const gap = Number.parseFloat(style.columnGap);
+        const outer = row.getBoundingClientRect();
+        const inner = text.getBoundingClientRect();
+        const lines = getComputedStyle(text);
+        return {
+          ...boxes,
+          column:
+            style.direction === "rtl"
+              ? {
+                  start: inner.right + gap,
+                  end: outer.right - Number.parseFloat(style.paddingRight),
+                }
+              : {
+                  start: outer.left + Number.parseFloat(style.paddingLeft),
+                  end: inner.left - gap,
+                },
+          lineLeft: Number.parseFloat(lines.borderLeftWidth),
+          lineRight: Number.parseFloat(lines.borderRightWidth),
         };
       }
       throw new Error(`no ${name}`);
@@ -415,7 +455,10 @@ for (const language of ["en", "he"] as const) {
     });
 
     for (const list of lists) {
-      it(`starts a picture at its column's start in ${list.name}, in the text colour and its stored colour`, async function () {
+      const where = list.centred
+        ? "centres a picture in its column, before a line,"
+        : "starts a picture at its column's start";
+      it(`${where} in ${list.name}, in the text colour and its stored colour`, async function () {
         await list.open();
         await waitForRows(list.rows);
         // The stored colour is a class on the window's root, which only the
@@ -433,13 +476,25 @@ for (const language of ["en", "he"] as const) {
             `${language}-${list.name.replace(/\W+/g, "-")}-${stored ? "stored" : "text"}`,
           );
           // The column is before the name, which is the right in a mirrored
-          // row, and the picture starts at the column's start: its ink lies
-          // in the start's half of the column.
-          if (rtl) {
-            expect(row.pictureLeft).toBeGreaterThan(row.nameRight);
+          // row.
+          if (rtl) expect(row.pictureLeft).toBeGreaterThan(row.nameRight);
+          else expect(row.pictureRight).toBeLessThan(row.nameLeft);
+          if (row.column !== undefined) {
+            // The picture is centred across the column, and the line is at
+            // the text's start: its right in a mirrored row.
+            const middle = (row.pictureLeft + row.pictureRight) / 2;
+            expect(
+              Math.abs(middle - (row.column.start + row.column.end) / 2),
+            ).toBeLessThan(1);
+            expect((rtl ? row.lineRight : row.lineLeft) ?? 0).toBeGreaterThan(
+              0,
+            );
+            expect((rtl ? row.lineLeft : row.lineRight) ?? 1).toBe(0);
+          } else if (rtl) {
+            // The picture starts at the column's start: its ink lies in the
+            // start's half of the column.
             expect(row.inkLeft).toBeGreaterThan(0.5);
           } else {
-            expect(row.pictureRight).toBeLessThan(row.nameLeft);
             expect(row.inkRight).toBeLessThan(0.5);
           }
         }

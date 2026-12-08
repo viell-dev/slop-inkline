@@ -69,6 +69,17 @@ even one a public release; earlier pre-releases carry a suffix such as
   so a vault where any setting was ever changed keeps **Icons and text**, the
   earlier default, until it is chosen again
   ([#552](https://github.com/viell-dev/slop-inkline/issues/552)).
+- The lists that insert a symbol, the insert trigger's and **Inkline: Insert
+  existing symbol**'s, the editor's **Copy from**, and **Inkline: Recover
+  drafts** show each symbol centred in a column as wide as the widest symbol
+  listed, at least as wide as a line is tall, with a faint line before the text,
+  so that every row's text starts in the same place. A wide symbol no longer
+  shrinks to fit a fixed column. The name, the folder, and the reading or
+  translation a row was found by take one line each, cut off with an ellipsis; a
+  long folder shortens by dropping the folders between its first and last first,
+  as in `Scripts/…/Motion`. A symbol in the vault's top folder, and a draft of
+  one, shows _Top folder_
+  ([#583](https://github.com/viell-dev/slop-inkline/issues/583)).
 - The [user guide](https://viell-dev.github.io/slop-inkline/) has a version for
   each release. The latest public release's stays at its root, the development
   version, which describes what the next release is being built from, is under
