@@ -3559,11 +3559,11 @@ describe("DrawingSession's paths", () => {
               const off = away(x, y, corners) - half;
               if (Math.abs(off) <= 0.25) continue;
               const inked = outlines.some((outline) => covers(outline, x, y));
-              if (inked !== off < 0) wrong.push(`(${x}, ${y})`);
+              if (inked !== off < 0) wrong.push(`(${String(x)}, ${String(y)})`);
             }
           }
         }
-        expect(wrong, `${width}: ${corners.join(" ")}`).toEqual([]);
+        expect(wrong, `${String(width)}: ${corners.join(" ")}`).toEqual([]);
         session.undo();
         expect(session.document.strokes).toEqual([]);
       }
