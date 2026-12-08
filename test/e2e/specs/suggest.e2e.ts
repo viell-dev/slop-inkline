@@ -208,7 +208,7 @@ describe("Inserting a symbol with none in the vault", function () {
     });
     await openAtMarker("Empty.md", "HERE");
     await browser.executeObsidianCommand("inkline:insert-existing-symbol");
-    await waitForNotice("There are no symbols to insert yet.");
+    await waitForNotice("There are no inks to insert yet.");
     expect(await browser.$(".prompt-input").isExisting()).toBe(false);
   });
 });

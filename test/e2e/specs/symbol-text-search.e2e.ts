@@ -134,7 +134,7 @@ describe("A symbol's readings and translations", function () {
       }
     });
 
-    it("finds by Insert existing symbol", async function () {
+    it("finds by Insert existing ink", async function () {
       await indexed();
       await openAtMarker(noteFile, "HERE");
       await browser.executeObsidianCommand("inkline:insert-existing-symbol");

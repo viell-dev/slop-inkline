@@ -180,7 +180,7 @@ describe("The editor", function () {
     it("says when there is no symbol to start from", async function () {
       await insert();
       await browser.keys(["v"]);
-      await waitForNotice("There are no symbols to start from yet.");
+      await waitForNotice("There are no inks to start from yet.");
       expect(await browser.$(".prompt").isExisting()).toBe(false);
     });
 

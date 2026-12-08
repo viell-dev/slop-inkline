@@ -110,10 +110,10 @@ describe("nameTaken and claimName", () => {
   it("say which folder already has the name", () => {
     expect(() => {
       claimName(places, "dir", "KA");
-    }).toThrow("dir already has a symbol named KA");
+    }).toThrow("dir already has an ink named KA");
     expect(() => {
       claimName(places, "", "Ko");
-    }).toThrow("the vault's top folder already has a symbol named Ko");
+    }).toThrow("the vault's top folder already has an ink named Ko");
   });
 });
 
@@ -128,7 +128,7 @@ describe("symbolPathIn", () => {
     );
     expect(() =>
       symbolPathIn(places, "dir", { kind: "name", name: "ka" }),
-    ).toThrow("dir already has a symbol named ka");
+    ).toThrow("dir already has an ink named ka");
   });
 
   it("gives the lowest number no symbol in the folder has", () => {

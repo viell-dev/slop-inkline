@@ -1,5 +1,5 @@
 // How the lists that insert a symbol lay out their rows (#583): the insert
-// trigger's, Insert existing symbol's, Copy from's, and the list of drafts'.
+// trigger's, Insert existing ink's, Copy from's, and the list of drafts'.
 // Each row's picture is centred in a column at least as wide as it is tall and
 // as wide as the widest picture in the list, so that the faint line before
 // each row's text falls at the same x on every row, and the name, the folder,
@@ -48,7 +48,7 @@ const hebrewShort = "אות";
 const longReading =
   "tri tri tra, a reading that goes on long after the list has run out of room";
 
-/** Symbol size at its ends, the default, and #574's proposed maximum. */
+/** Ink size at its ends, the default, and #574's proposed maximum. */
 const scales = [0.5, 1, 2] as const;
 const largest = 4;
 
@@ -74,7 +74,7 @@ const triggerList: List = {
 };
 
 const insertExisting: List = {
-  name: "Insert existing symbol",
+  name: "Insert existing ink",
   rows: ".prompt .suggestion-item",
   holder: ".prompt-results",
   open: async () => {
@@ -127,7 +127,7 @@ async function useTheme(theme: string): Promise<void> {
   }, theme);
 }
 
-/** Sets Symbol size as the renderer does, `scale` times the line's height. */
+/** Sets Ink size as the renderer does, `scale` times the line's height. */
 async function useScale(scale: number): Promise<void> {
   await browser.execute((size) => {
     document.documentElement.setCssProps({ "--inkline-scale": String(size) });
@@ -522,7 +522,7 @@ describe("The rows of the lists that insert a symbol", function () {
 
   for (const list of [triggerList, insertExisting, copyFrom]) {
     for (const theme of themes) {
-      it(`line up in ${list.name} at each Symbol size, in the ${theme} theme`, async function () {
+      it(`line up in ${list.name} at each Ink size, in the ${theme} theme`, async function () {
         await useTheme(theme);
         await list.open();
         await waitForRows(list.rows, symbols.length);
@@ -540,7 +540,7 @@ describe("The rows of the lists that insert a symbol", function () {
   }
 
   for (const theme of themes) {
-    it(`line up the list of drafts at each Symbol size, a draft with no picture too, in the ${theme} theme`, async function () {
+    it(`line up the list of drafts at each Ink size, a draft with no picture too, in the ${theme} theme`, async function () {
       await plantDrafts();
       await useTheme(theme);
       await draftList.open();
@@ -566,7 +566,7 @@ describe("The rows of the lists that insert a symbol", function () {
     });
   }
 
-  it("keep their rows in order at Symbol size 400%", async function () {
+  it("keep their rows in order at Ink size 400%", async function () {
     await useScale(largest);
     // A marker to open each list at, as opening one removes its marker.
     await browser.executeObsidian(async ({ app }) => {

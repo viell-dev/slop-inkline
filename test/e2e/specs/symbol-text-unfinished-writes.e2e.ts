@@ -297,7 +297,7 @@ describe("A symbol's readings and translations", function () {
       expect(said).toContain("Waiting for Obsidian to finish writing a file.");
       expect(said).toContain("goes on by itself when it does");
       expect(said).toContain("Your strokes are safe in a draft");
-      expect(said).toContain("restart Obsidian and open this symbol again");
+      expect(said).toContain("restart Obsidian and open this ink again");
       await saveScreenshot("save-wait-editor");
       await draw([
         [0.2, 0.3],
@@ -330,7 +330,7 @@ describe("A symbol's readings and translations", function () {
       const asked = Date.now();
       await browser.keys(["Control", "s"]);
       expect(await waitForEditorWait(asked)).toContain(
-        "restart Obsidian and start a new symbol in this note",
+        "restart Obsidian and start a new ink in this note",
       );
       await letGo();
       await waitForStatus("Saved");

@@ -33,7 +33,7 @@ export async function makeFolder(app: App, folder: string): Promise<string> {
       null;
     if (found instanceof TFile) {
       throw new Error(
-        `${found.path} is a file, so the symbol folder cannot be made there`,
+        `${found.path} is a file, so the ink folder cannot be made there`,
       );
     }
     if (found !== null) {
@@ -46,9 +46,7 @@ export async function makeFolder(app: App, folder: string): Promise<string> {
       // Another save can have made it meanwhile.
       if (app.vault.getFolderByPath(path) === null) {
         const reason = error instanceof Error ? error.message : String(error);
-        throw new Error(
-          `the symbol folder ${path} could not be made: ${reason}`,
-        );
+        throw new Error(`the ink folder ${path} could not be made: ${reason}`);
       }
     }
     made = path;

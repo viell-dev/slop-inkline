@@ -424,7 +424,7 @@ describe("a symbol's image", () => {
     }
     await expect(
       writeInkFile(encodePng(blank(4097, 192)), record),
-    ).rejects.toThrow(new RecordError("a symbol's image cannot be 4097×192"));
+    ).rejects.toThrow(new RecordError("an ink's image cannot be 4097×192"));
   });
 
   it("is written only 192 pixels high", async () => {
@@ -432,7 +432,7 @@ describe("a symbol's image", () => {
       await expect(
         writeInkFile(encodePng(blank(8, height)), record),
       ).rejects.toThrow(
-        new RecordError(`a symbol's image cannot be 8×${String(height)}`),
+        new RecordError(`an ink's image cannot be 8×${String(height)}`),
       );
     }
   });

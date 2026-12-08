@@ -98,6 +98,6 @@ export function stillSymbol<File extends VaultFile>(
   file: File,
 ): void {
   if (!present(vault, file) || !isInkPath(file.path)) {
-    throw new Error("The symbol is no longer in the vault.");
+    throw new Error("The ink is no longer in the vault.");
   }
 }
