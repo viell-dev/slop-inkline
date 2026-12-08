@@ -11,6 +11,10 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Added
 
+- The user guide has a **What's new** section with highlights and update
+  guidance for each release series
+  ([#622](https://github.com/viell-dev/slop-inkline/issues/622)).
+
 - The insert trigger's list offers to draw a new ink when no ink has the name
   typed after the trigger
   ([#543](https://github.com/viell-dev/slop-inkline/issues/543)). Its last row,
@@ -60,6 +64,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   still switch to two columns from 200%. A build older than this reads a stored
   value above 200% as the default 100%, and can overwrite it if it saves
   settings.
+- In a narrow sidebar, a library card keeps the name and folder beside the ink's
+  button, and puts **Uses** and **Details** side by side in a row of their own
+  under both, where the name used to drop under the button
+  ([#620](https://github.com/viell-dev/slop-inkline/issues/620)). A card
+  switches when its first line would leave the name less than about a dozen
+  letters of room, and every card switches together. Only a pane narrower still,
+  or a very wide symbol, puts the name under the button.
 - Inkline calls a saved item an **ink** and the character it depicts a
   **symbol** ([#587](https://github.com/viell-dev/slop-inkline/issues/587)). In
   the command palette, **Insert symbol** is now **Create and insert ink**,
@@ -172,6 +183,11 @@ even one a public release; earlier pre-releases carry a suffix such as
   tooltip about to show under a resting pointer. It now redraws only when what a
   card shows changes
   ([#616](https://github.com/viell-dev/slop-inkline/issues/616)).
+- When the editor changed size, the drawing area showed blank, without its ink
+  or guides, for two frames before it was drawn again, as it was sized again a
+  frame later to the size it already had. It is now sized once, and shows blank
+  for one frame at most
+  ([#618](https://github.com/viell-dev/slop-inkline/issues/618)).
 
 ## 1.3.0 - 2026-12-08
 

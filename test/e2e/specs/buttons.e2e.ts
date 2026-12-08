@@ -916,8 +916,29 @@ describe("The editor", function () {
         for (const width of [undefined, 721.5, 480.25]) {
           await browser.execute((value) => {
             const editor = activeDocument.querySelector(".inkline-editor");
+            const canvas = activeDocument.querySelector(
+              ".inkline-editor .inkline-surface",
+            );
             if (editor?.instanceOf(HTMLElement) !== true)
               throw new Error("none");
+            if (canvas?.instanceOf(HTMLCanvasElement) !== true)
+              throw new Error("none");
+            // What the view writes to the surface each time it resizes it:
+            // its bitmap's size, and its own in its style. Not its classes,
+            // which each frame drawn writes as it shows or hides the brush
+            // cursor, whether they change or not, as a font loading draws one
+            // (#618).
+            let count = 0;
+            const watch = new MutationObserver(() => count++);
+            watch.observe(canvas, {
+              attributeFilter: ["width", "height", "style"],
+            });
+            Reflect.set(window, "inklineResizes", {
+              count: () => count,
+              stop: () => {
+                watch.disconnect();
+              },
+            });
             editor.style.width = value === null ? "" : `${String(value)}px`;
           }, width ?? null);
           await framesDrawn();
@@ -953,14 +974,36 @@ describe("The editor", function () {
               sides("padding-top", "padding-bottom");
             const room = box(drawing).width - frameWidth;
             const content = box(canvas).width - frameWidth;
-            // What the view writes to the surface each time it resizes it.
-            let resized = 0;
-            const watch = new MutationObserver(() => resized++);
-            watch.observe(canvas, { attributes: true });
+            const counting: unknown = Reflect.get(window, "inklineResizes");
+            Reflect.deleteProperty(window, "inklineResizes");
+            const call = (name: string): unknown => {
+              const method: unknown =
+                typeof counting === "object" && counting !== null
+                  ? Reflect.get(counting, name)
+                  : undefined;
+              if (typeof method !== "function") throw new Error("not counting");
+              return Reflect.apply(method, counting, []);
+            };
+            // What a resize goes by and writes, to say what changed if one
+            // comes after all.
+            const sizes = (): string => {
+              const holder = box(drawing);
+              return [
+                `bitmap ${String(canvas.width)}x${String(canvas.height)}`,
+                `style "${canvas.style.cssText}"`,
+                `box ${String(holder.width)}x${String(holder.height)}`,
+                `ratio ${String(devicePixelRatio)}`,
+              ].join(", ");
+            };
+            const settled = Number(call("count"));
+            const before = sizes();
             for (let frame = 0; frame < 10; frame++) {
               await new Promise((done) => requestAnimationFrame(done));
             }
-            watch.disconnect();
+            call("stop");
+            const resizes = Number(call("count"));
+            const resized = resizes - settled;
+            const after = sizes();
             return {
               // Where the drawing column starts, after the tool column and
               // the grid's gap, and where it ends, at the workspace's end.
@@ -978,6 +1021,9 @@ describe("The editor", function () {
               columns: canvas.width - content * ratio,
               rows: canvas.height - (box(canvas).height - frameHeight) * ratio,
               resized,
+              // From the change of width on.
+              resizes,
+              sizes: after === before ? after : `${before}; then ${after}`,
             };
           });
           expect({ where, start: Math.abs(layout.start) < 0.02 }).toEqual({
@@ -1001,9 +1047,17 @@ describe("The editor", function () {
             where,
             rows: true,
           });
-          expect({ where, resized: layout.resized }).toEqual({
-            where,
+          const sized = `${where}: ${String(layout.resizes)} resizes, ${layout.sizes}`;
+          expect({ sized, resized: layout.resized }).toEqual({
+            sized,
             resized: 0,
+          });
+          // Once to the new width, and never again to the size it has: the
+          // observer follows the box the surface is in, which a resize makes
+          // taller or shorter, and reports that a frame later.
+          expect({ sized, resizes: layout.resizes <= 1 }).toEqual({
+            sized,
+            resizes: true,
           });
         }
       }

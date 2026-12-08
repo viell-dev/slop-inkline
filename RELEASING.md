@@ -510,7 +510,13 @@ On a branch from `main`:
    the README describes installing the public release, and gives the minimum
    `versions.json` maps it to. The guide at the site's root keeps describing the
    last public release until the next one is published, as
-   [Documentation](#documentation) says.
+   [Documentation](#documentation) says. Update the **What's new** page in
+   `docs/whats-new-<series>.md` with the changes that matter to users, any
+   update steps, and links to the guide and full changelog. Fold pre-release
+   changes into the upcoming public series and patch fixes into their existing
+   series page. For a new public series, add it first in `releaseNoteVersions`
+   in `docs/.vitepress/config.mts` so the sidebar group opens its page, and
+   remove any development-only text from the page before publication.
 5. Run `node scripts/release.ts check <version>` and
    `node scripts/publish.ts order <version>`, which the workflow runs too. The
    first checks that `package.json` names the version, that the changelog

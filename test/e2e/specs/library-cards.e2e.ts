@@ -1,7 +1,8 @@
 // The library's cards (#582), in real Obsidian: a card for each symbol, its
 // symbol's button sized as the symbol is in a note and at least square, its
 // name and folder on one line each, and Uses over Details beside them, or
-// under them from Ink size 200% on, across Ink size's range, in the stored
+// under them from Ink size 200% on, or in a row of their own under the symbol
+// and the name in a narrow sidebar, across Ink size's range, in the stored
 // colour, and beside a picture that will not load; the filters pinned while
 // the cards scroll under them; a folder's path shortened to fit, and the top
 // folder in a style of its own; a name in a right-to-left script; a card that
@@ -30,6 +31,20 @@ import {
  */
 const twoColumnsPercent = 200;
 
+/**
+ * The least room a name keeps beside its symbol, in ems of its font, before
+ * Uses and Details go to a row of their own (nameAtLeast in view.ts).
+ */
+const nameAtLeast = 6;
+
+/**
+ * How a card's first line is laid out: the symbol, the name and folder, and
+ * Uses over Details on one line; Uses and Details under the folder from Ink
+ * size 200% on; or, where one line leaves the name too little room, Uses and
+ * Details in a row of their own under the symbol and the name (#620).
+ */
+type Layout = "one line" | "two columns" | "narrow";
+
 /** Ink size's bounds and step, as settings.ts gives them, in percent. */
 async function sizeRange(): Promise<{
   min: number;
@@ -51,6 +66,9 @@ const narrowestSidebar = 200;
 
 /** The space a symbol's button keeps around it: Obsidian's `--size-4-1`. */
 const buttonPadding = 4;
+
+/** The space between a card's parts across: Obsidian's `--size-4-2`. */
+const gap = 8;
 
 /** A folder deep enough to shorten, and the name of its symbol. */
 const deepFolder = "Glyphs/Early/Archaic/Verbs/Motion";
@@ -105,6 +123,8 @@ interface Card {
   /** The height of one line of the name and of the folder. */
   readonly nameLine: number;
   readonly folderLine: number;
+  /** The size of the name's font, in pixels. */
+  readonly nameFont: number;
 }
 
 /** The library as laid out now. */
@@ -113,7 +133,14 @@ interface Shown {
   readonly list: Edges;
   readonly listScroll: { client: number; scroll: number };
   readonly twoColumns: boolean;
+  readonly narrow: boolean;
   readonly cards: Card[];
+}
+
+/** How the library lays its cards out now. */
+function layoutOf(shown: Shown): Layout {
+  if (shown.twoColumns) return "two columns";
+  return shown.narrow ? "narrow" : "one line";
 }
 
 /** Sets the right sidebar's width, as dragging its edge does. */
@@ -213,6 +240,7 @@ async function measure(): Promise<Shown> {
       list: edges(list),
       listScroll: { client: list.clientWidth, scroll: list.scrollWidth },
       twoColumns: list.classList.contains("inkline-library-two-columns"),
+      narrow: list.classList.contains("inkline-library-narrow"),
       cards: Array.from(list.querySelectorAll(".inkline-library-symbol")).map(
         (card) => {
           const style = getComputedStyle(card);
@@ -254,6 +282,7 @@ async function measure(): Promise<Shown> {
             ),
             nameLine: Number.parseFloat(getComputedStyle(name).lineHeight),
             folderLine: Number.parseFloat(getComputedStyle(folder).lineHeight),
+            nameFont: Number.parseFloat(getComputedStyle(name).fontSize),
           };
         },
       ),
@@ -299,9 +328,10 @@ function middle(box: Edges): { x: number; y: number } {
  * its symbol's button around the symbol, at least square, with the symbol in
  * its middle and in proportion, wider only where it is wider than the card,
  * and its name and folder on one line each; then Uses and Details, over each
- * other beside the name, or side by side under the folder.
+ * other beside the name, or side by side under the folder, or side by side
+ * under the symbol and the name, as `layout` lays them out.
  */
-function expectCard(card: Card, height: number, twoColumns: boolean): void {
+function expectCard(card: Card, height: number, layout: Layout): void {
   const { inner, insert, picture } = card;
   for (const box of [insert, card.name, card.folder, card.uses, card.edit]) {
     expect(box.left).toBeGreaterThanOrEqual(inner.left - 0.5);
@@ -328,17 +358,39 @@ function expectCard(card: Card, height: number, twoColumns: boolean): void {
     1.5 * card.folderLine,
   );
   expect(card.folderCut).toBe(false);
-  if (twoColumns) {
-    // Under the folder, side by side or wrapped, starting where the name
-    // does, and the name and folder take the card's width.
-    expect(card.uses.top).toBeGreaterThanOrEqual(card.folder.bottom - 0.5);
-    expect(card.uses.left).toBeCloseTo(card.name.left, 0);
-    expect(card.name.right).toBeCloseTo(inner.right, 0);
+  const sideBySide = () => {
     if (card.edit.top === card.uses.top) {
       expect(card.edit.left).toBeGreaterThan(card.uses.right);
     } else {
       expect(card.edit.top).toBeGreaterThanOrEqual(card.uses.bottom);
     }
+  };
+  if (layout === "two columns") {
+    // Under the folder, side by side or wrapped, starting where the name
+    // does, and the name and folder take the card's width.
+    expect(card.uses.top).toBeGreaterThanOrEqual(card.folder.bottom - 0.5);
+    expect(card.uses.left).toBeCloseTo(card.name.left, 0);
+    expect(card.name.right).toBeCloseTo(inner.right, 0);
+    sideBySide();
+  } else if (layout === "narrow") {
+    // The name and folder take what the symbol leaves, beside it, or under it
+    // where that is less than the name's least room. Uses and Details are in
+    // a row of their own under both, from the card's start.
+    if (card.name.left >= insert.right - 0.5) {
+      expect(card.name.right - card.name.left).toBeGreaterThanOrEqual(
+        nameAtLeast * card.nameFont - 0.5,
+      );
+      expect(card.name.top).toBeLessThan(insert.bottom);
+    } else {
+      expect(card.name.top).toBeGreaterThanOrEqual(insert.bottom - 0.5);
+      expect(card.name.left).toBeCloseTo(inner.left, 0);
+    }
+    expect(card.name.right).toBeCloseTo(inner.right, 0);
+    expect(card.uses.top).toBeGreaterThanOrEqual(
+      Math.max(insert.bottom, card.folder.bottom) - 0.5,
+    );
+    expect(card.uses.left).toBeCloseTo(inner.left, 0);
+    sideBySide();
   } else {
     // Beside the name, Uses over Details, as wide as each other.
     expect(card.uses.left).toBeGreaterThanOrEqual(card.name.right);
@@ -586,11 +638,14 @@ describe("The library's cards", function () {
         await useSizes(scale, defaultText);
         const height = 1.5 * defaultText * scale;
         const shown = await measureAt(height);
-        // Two columns from 200% on, and every card alike.
-        expect(shown.twoColumns).toBe(scale >= switchAt);
+        // Two columns from 200% on, one line below it in the default
+        // sidebar, and every card alike.
+        expect(layoutOf(shown)).toBe(
+          scale >= switchAt ? "two columns" : "one line",
+        );
         expect(shown.cards).toHaveLength(symbols.length);
         for (const each of shown.cards) {
-          expectCard(each, height, shown.twoColumns);
+          expectCard(each, height, layoutOf(shown));
         }
         expect(shown.listScroll.scroll).toBeLessThanOrEqual(
           shown.listScroll.client,
@@ -619,9 +674,12 @@ describe("The library's cards", function () {
       await useSizes(scale, largerText);
       const height = 1.5 * largerText * scale;
       const shown = await measureAt(height);
-      expect(shown.twoColumns).toBe(scale >= switchAt);
+      // Below 200%, Uses and Details go to a row of their own.
+      expect(layoutOf(shown)).toBe(
+        scale >= switchAt ? "two columns" : "narrow",
+      );
       for (const each of shown.cards) {
-        expectCard(each, height, shown.twoColumns);
+        expectCard(each, height, layoutOf(shown));
       }
       expect(shown.listScroll.scroll).toBeLessThanOrEqual(
         shown.listScroll.client,
@@ -629,6 +687,109 @@ describe("The library's cards", function () {
       await saveScreenshot(`library-cards-narrow-${String(scale * 100)}`);
     }
   });
+
+  for (const [theme, name] of [
+    ["moonstone", "light"],
+    ["obsidian", "dark"],
+  ] as const) {
+    it(`keeps the name beside the symbol in a narrow sidebar, with Uses and Details in a row below, in the ${name} theme`, async function () {
+      await useTheme(theme);
+      await browser.executeObsidian(async ({ app }) => {
+        await app.vault.create("Dots.md", "A dot: ![[dot.ink.png]]\n");
+      });
+      await showLibrary(symbols.length);
+      await browser.waitUntil(
+        async () =>
+          (await card("dot.ink.png").$(".inkline-library-uses").getText()) ===
+          "Uses (1)",
+      );
+      const height = 1.5 * defaultText;
+      const seen = new Set<Layout>();
+      for (const width of [
+        defaultSidebar,
+        280,
+        260,
+        250,
+        240,
+        220,
+        narrowestSidebar,
+      ]) {
+        await setSidebar(width);
+        const shown = await measureAt(height);
+        const layout = layoutOf(shown);
+        seen.add(layout);
+        for (const each of shown.cards) expectCard(each, height, layout);
+        expect(shown.listScroll.scroll).toBeLessThanOrEqual(
+          shown.listScroll.client,
+        );
+        // Uses and Details go to a row of their own exactly when one line
+        // would leave the name less than its least room beside a square
+        // symbol's button: the dot's.
+        const dot = cardOf(shown, "dot.ink.png");
+        const buttons = Math.max(
+          ...shown.cards.flatMap(({ uses, edit }) => [
+            uses.right - uses.left,
+            edit.right - edit.left,
+          ]),
+        );
+        const left =
+          dot.inner.right -
+          dot.inner.left -
+          (dot.insert.right - dot.insert.left) -
+          2 * gap -
+          buttons;
+        const least = nameAtLeast * dot.nameFont;
+        if (Math.abs(left - least) > 1) {
+          expect(layout).toBe(left < least ? "narrow" : "one line");
+        }
+        // A square symbol keeps its name beside it, even in the narrowest
+        // sidebar.
+        expect(dot.name.left).toBeGreaterThanOrEqual(dot.insert.right);
+        await pictureOfLibrary(
+          `library-cards-${name}-sidebar-${String(width)}`,
+          (shown.cards[1]?.card.bottom ?? 0) + gap,
+        );
+      }
+      // The default sidebar keeps one line, and the narrowest has the row.
+      expect(seen).toEqual(new Set<Layout>(["one line", "narrow"]));
+
+      // Where even the name's least room is not left beside the symbol, the
+      // name and folder go under it, with Uses and Details under them.
+      await setLibraryWidth(160);
+      const narrowest = await measureAt(height);
+      expect(layoutOf(narrowest)).toBe("narrow");
+      for (const each of narrowest.cards) {
+        expectCard(each, height, "narrow");
+        expect(each.name.top).toBeGreaterThanOrEqual(each.insert.bottom - 0.5);
+      }
+      await pictureOfLibrary(
+        `library-cards-${name}-pane-160`,
+        (narrowest.cards[1]?.card.bottom ?? 0) + gap,
+      );
+      await setLibraryWidth(null);
+
+      // From the keyboard, a card's buttons come in the order they did.
+      await setSidebar(narrowestSidebar);
+      await browser.execute(() => {
+        document
+          .querySelector<HTMLElement>(
+            '.inkline-library-symbol[data-inkline-path="dot.ink.png"] .inkline-library-insert',
+          )
+          ?.focus();
+      });
+      const order: string[] = [];
+      for (let press = 0; press < 2; press++) {
+        await browser.keys(["Tab"]);
+        order.push(
+          await browser.execute(
+            () =>
+              document.activeElement?.getAttribute("data-inkline-role") ?? "",
+          ),
+        );
+      }
+      expect(order).toEqual(["uses", "edit"]);
+    });
+  }
 
   it("keeps the cards in shape in the stored colour, beside a picture that will not load", async function () {
     await browser.executeObsidian(async ({ app }) => {
@@ -665,7 +826,7 @@ describe("The library's cards", function () {
     const height = 1.5 * defaultText;
     const broken = cardOf(shown, "broken.ink.png");
     for (const each of shown.cards) {
-      if (each !== broken) expectCard(each, height, false);
+      if (each !== broken) expectCard(each, height, "one line");
     }
     // A stored colour is a picture in place of a mask, centred as the mask is.
     const placed = await browser.execute(() =>
@@ -718,7 +879,7 @@ describe("The library's cards", function () {
       const shown = await measureAt(height);
       expect(shown.twoColumns).toBe(percent >= twoColumnsPercent);
       for (const each of shown.cards) {
-        expectCard(each, height, percent >= twoColumnsPercent);
+        expectCard(each, height, layoutOf(shown));
       }
     }
   });
@@ -862,8 +1023,8 @@ describe("The library's cards", function () {
       seen.add(stage);
     }
     // Shorter only as the line narrows. A narrower sidebar can widen it: with
-    // too little room beside the symbol, the name, folder, and buttons go under
-    // it, and the line has the card's width.
+    // too little room beside the name, Uses and Details go under it, and the
+    // line has what the symbol leaves.
     for (const narrower of steps) {
       for (const wider of steps) {
         if (narrower.line < wider.line - 0.5) {
@@ -871,18 +1032,21 @@ describe("The library's cards", function () {
         }
       }
     }
-    // The narrower cards cut the deepest folder off too: in two columns, with
-    // its buttons under it, at the narrowest sidebar the line is wider again.
-    await browser.execute(() => {
-      const pane = document.querySelector<HTMLElement>(
-        '.workspace-leaf-content[data-type="inkline-library"] > .view-content',
-      );
-      if (pane === null) throw new Error("no library");
-      pane.style.width = "150px";
-    });
-    await framesDrawn();
-    await framesDrawn();
-    seen.add(stageOf(cardOf(await measure(), deepPath).folderText));
+    // Narrower panes than a sidebar can be shorten it further. Only a card
+    // narrower than the folder's last part cuts that off too: a name keeps
+    // 6em beside its symbol, or else the card's width under it.
+    for (const pane of [120, 80]) {
+      await browser.execute((width) => {
+        const view = document.querySelector<HTMLElement>(
+          '.workspace-leaf-content[data-type="inkline-library"] > .view-content',
+        );
+        if (view === null) throw new Error("no library");
+        view.style.width = `${String(width)}px`;
+      }, pane);
+      await framesDrawn();
+      await framesDrawn();
+      seen.add(stageOf(cardOf(await measure(), deepPath).folderText));
+    }
     await saveScreenshot("library-cards-folders-narrowest");
     await browser.execute(() => {
       document
@@ -945,6 +1109,8 @@ describe("The library's cards", function () {
       await saveScreenshot("library-cards-folders-popout");
       const narrow = await expectFoldersFitted();
       expect(stageOf(cardOf(narrow, deepPath).folderText)).toBeGreaterThan(0);
+      // The cards follow the pane's width there too.
+      expect(narrow.narrow).toBe(true);
       await setLibraryWidth(null);
       const wide = await expectFoldersFitted();
       expect(stageOf(cardOf(wide, deepPath).folderText)).toBe(0);
