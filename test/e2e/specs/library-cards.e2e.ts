@@ -826,17 +826,16 @@ describe("The library's cards", function () {
   it("shortens a folder's path to fit, and names the top folder in its own style", async function () {
     await showLibrary(symbols.length);
     const seen = new Set<number>();
-    let last = 0;
+    const steps: { line: number; stage: number }[] = [];
     for (const width of [500, 380, 340, 300, 270, 240, 220, 200]) {
       await setSidebar(width);
       await framesDrawn();
       const shown = await measure();
       const deep = cardOf(shown, deepPath);
       const stage = stageOf(deep.folderText);
-      // Shorter only as the card narrows, and each line fits.
-      expect(stage).toBeGreaterThanOrEqual(last);
-      last = stage;
+      steps.push({ line: deep.folder.right - deep.folder.left, stage });
       seen.add(stage);
+      // Each line fits.
       for (const each of shown.cards) expect(each.folderCut).toBe(false);
       // Each step is taken only when the one before it does not fit.
       const parts = deepFolder.split("/");
@@ -847,6 +846,16 @@ describe("The library's cards", function () {
       ][stage - 1];
       if (longer !== undefined) {
         expect(await wouldOverflow(deepPath, longer)).toBe(true);
+      }
+    }
+    // Shorter only as the line narrows. A narrower sidebar can widen it: with
+    // too little room beside the symbol, the name, folder, and buttons go under
+    // it, and the line has the card's width.
+    for (const narrower of steps) {
+      for (const wider of steps) {
+        if (narrower.line < wider.line - 0.5) {
+          expect(narrower.stage).toBeGreaterThanOrEqual(wider.stage);
+        }
       }
     }
     // The narrower cards cut the deepest folder off too: in two columns, with

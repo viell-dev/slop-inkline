@@ -995,6 +995,9 @@ describe("Details in the library", function () {
     );
     expect(await menuItems()).toContain("Open in new tab");
     await saveScreenshot("library-quick-edit-menu");
+    // Closed, so that it covers nothing the next test clicks.
+    await browser.keys(["Escape"]);
+    await browser.$(".menu").waitForExist({ reverse: true });
   });
 
   it("refuses a name before it writes anything, and keeps all that was typed", async function () {
