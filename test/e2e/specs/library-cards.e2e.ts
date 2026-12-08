@@ -791,6 +791,81 @@ describe("The library's cards", function () {
     });
   }
 
+  it("keeps one line in the default sidebar as the library opens, and as it redraws behind another tab", async function () {
+    // Every class the list is given, from before it is made: a layout shown
+    // for one frame would be gone before a measurement could see it.
+    await browser.execute(() => {
+      const narrow: boolean[] = [];
+      Reflect.set(window, "inklineNarrowSeen", narrow);
+      const watcher = new MutationObserver((records) => {
+        for (const { target, oldValue } of records) {
+          if (
+            target instanceof Element &&
+            target.classList.contains("inkline-library-list")
+          ) {
+            narrow.push(
+              (oldValue ?? "").split(" ").includes("inkline-library-narrow"),
+              target.classList.contains("inkline-library-narrow"),
+            );
+          }
+        }
+      });
+      watcher.observe(document.body, {
+        attributeFilter: ["class"],
+        attributeOldValue: true,
+        subtree: true,
+      });
+      Reflect.set(window, "inklineNarrowWatcher", watcher);
+    });
+    await showLibrary(symbols.length);
+    // The library's tab goes behind another of the sidebar's, where a new
+    // symbol has the library redraw its cards with no width to measure.
+    await browser.executeObsidian(async ({ app }) => {
+      const [library] = app.workspace.getLeavesOfType("inkline-library");
+      if (library === undefined) throw new Error("no library");
+      const others: (typeof library)[] = [];
+      app.workspace.iterateAllLeaves((leaf) => {
+        if (leaf !== library && leaf.parent === library.parent) {
+          others.push(leaf);
+        }
+      });
+      const [other] = others;
+      if (other === undefined) throw new Error("no other tab");
+      await app.workspace.revealLeaf(other);
+    });
+    await createSymbol("hidden.ink.png", [400]);
+    await browser.waitUntil(
+      async () =>
+        browser.execute(
+          (wanted) =>
+            document.querySelector(".inkline-library-list")?.clientWidth ===
+              0 &&
+            document.querySelectorAll(".inkline-library-symbol").length ===
+              wanted,
+          symbols.length + 1,
+        ),
+      { timeoutMsg: "the hidden library did not redraw" },
+    );
+    await browser.executeObsidian(async ({ app }) => {
+      const [library] = app.workspace.getLeavesOfType("inkline-library");
+      if (library === undefined) throw new Error("no library");
+      await app.workspace.revealLeaf(library);
+    });
+    await showLibrary(symbols.length + 1);
+    await framesDrawn();
+    // The frames drawn have let the watcher see every change before them.
+    const seen = await browser.execute(() => {
+      const watcher: unknown = Reflect.get(window, "inklineNarrowWatcher");
+      if (watcher instanceof MutationObserver) watcher.disconnect();
+      const narrow: unknown = Reflect.get(window, "inklineNarrowSeen");
+      Reflect.deleteProperty(window, "inklineNarrowWatcher");
+      Reflect.deleteProperty(window, "inklineNarrowSeen");
+      return Array.isArray(narrow) ? narrow.map(Boolean) : [];
+    });
+    expect(seen).not.toContain(true);
+    expect(layoutOf(await measure())).toBe("one line");
+  });
+
   it("keeps the cards in shape in the stored colour, beside a picture that will not load", async function () {
     await browser.executeObsidian(async ({ app }) => {
       await app.vault.createBinary(
