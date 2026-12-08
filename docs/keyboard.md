@@ -93,7 +93,9 @@ Shift held while drawing snaps to the grid at a press, a release, and each
 polygon corner you click, and each point or handle's end of a path you place or
 move. With the grid on, Shift with Ellipse snaps the box's corners; with the
 grid off, it makes a circle. [Drawing](./drawing.md#straight-lines-and-the-grid)
-says what Shift does at each moment.
+says what Shift does at each moment. Held while you drag the drawing with
+**Move**, it moves the drawing by whole grid cells, as with Up and Down, and Esc
+before you let go puts the drawing back where it was.
 
 Closing the editor with unsaved changes asks first. While **Move picture** is
 on, the arrow keys move the picture, with Shift by one column of the grid, and
