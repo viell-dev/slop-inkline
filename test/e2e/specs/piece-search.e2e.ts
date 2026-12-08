@@ -3,7 +3,7 @@
 // Insert existing ink, and the editor's Copy from, and the letters each shows
 // in bold as matched. All the names and text are synthetic.
 
-import { browser, expect } from "@wdio/globals";
+import { browser } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import {
   createSymbol,
@@ -68,6 +68,26 @@ async function boldIn(name: string): Promise<Bold> {
   }, name);
 }
 
+/**
+ * Waits for the open list's row named `name` to show `expected` in bold. A
+ * list follows what is typed a little later, so its rows can be the right
+ * ones while their letters are still those of the key before.
+ */
+async function waitForBold(name: string, expected: Bold): Promise<void> {
+  let shown: Bold | undefined;
+  try {
+    await browser.waitUntil(async () => {
+      shown = await boldIn(name);
+      return JSON.stringify(shown) === JSON.stringify(expected);
+    });
+  } catch (error) {
+    throw new Error(
+      `${name} showed ${JSON.stringify(shown)} in bold, not ${JSON.stringify(expected)}`,
+      { cause: error },
+    );
+  }
+}
+
 /** Saves a picture of the open list, at twice its size, for review. */
 async function saveList(name: string, list: string): Promise<void> {
   const box = await browser.execute((selector) => {
@@ -110,10 +130,8 @@ describe("Finding an ink by pieces in any order", function () {
       { name: "san", why: `Translation: ${marker}` },
     ]);
     // Obsidian's own match of the name, letter by letter.
-    const singer = await boldIn("noun singer");
-    expect(singer.name.join("")).toBe("nounsing");
-    expect(singer.value).toEqual([]);
-    expect(await boldIn("san")).toEqual({ name: [], value: ["Sing", "Noun"] });
+    await waitForBold("noun singer", { name: ["noun", "sing"], value: [] });
+    await waitForBold("san", { name: [], value: ["Sing", "Noun"] });
     await saveList("pieces-trigger", ".suggestion-container");
     await browser.keys(["ArrowDown", "Enter"]);
     await browser.waitUntil(async () =>
@@ -125,7 +143,7 @@ describe("Finding an ink by pieces in any order", function () {
     await openAtMarker(noteFile, "HERE");
     await type(";;sannoun");
     await waitForRows([{ name: "san", why: `Translation: ${marker}` }]);
-    expect(await boldIn("san")).toEqual({ name: ["san"], value: ["Noun"] });
+    await waitForBold("san", { name: ["san"], value: ["Noun"] });
   });
 
   it("finds nothing new from two single letters", async function () {
@@ -144,12 +162,12 @@ describe("Finding an ink by pieces in any order", function () {
     await browser.$(".prompt-input").waitForExist();
     await browser.$(".prompt-input").setValue("abnoun");
     await waitForRows([{ name: "san", why: `Translation: ${marker}` }]);
-    expect(await boldIn("san")).toEqual({ name: [], value: ["Ab", "Noun"] });
+    await waitForBold("san", { name: [], value: ["Ab", "Noun"] });
     await saveList("pieces-insert-existing", ".prompt");
     // A name matched in order shows its letters in bold too.
     await browser.$(".prompt-input").setValue("tow");
     await waitForRows([{ name: "tower gate", why: "" }]);
-    expect(await boldIn("tower gate")).toEqual({ name: ["tow"], value: [] });
+    await waitForBold("tower gate", { name: ["tow"], value: [] });
     await browser.keys(["Escape"]);
   });
 
@@ -159,12 +177,12 @@ describe("Finding an ink by pieces in any order", function () {
     await browser.$(".prompt-input").waitForExist();
     await browser.$(".prompt-input").setValue("bstrnoun");
     await waitForRows([{ name: "san", why: `Translation: ${marker}` }]);
-    expect(await boldIn("san")).toEqual({ name: [], value: ["bstr", "Noun"] });
+    await waitForBold("san", { name: [], value: ["bstr", "Noun"] });
     await saveList("pieces-copy-from", ".prompt");
     // A match of the path shows its letters in the name.
     await browser.$(".prompt-input").setValue("gate");
     await waitForRows([{ name: "tower gate", why: "" }]);
-    expect(await boldIn("tower gate")).toEqual({ name: ["gate"], value: [] });
+    await waitForBold("tower gate", { name: ["gate"], value: [] });
     await browser.$(".prompt-input").setValue("bstrnoun");
     await waitForRows([{ name: "san", why: `Translation: ${marker}` }]);
     await browser.keys(["Enter"]);
