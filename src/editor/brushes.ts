@@ -18,7 +18,7 @@ export const brushWidths: readonly number[] = [
 ];
 
 /** The width a new editor starts with, unless the settings choose another. */
-export const defaultBrushWidth = 12;
+export const defaultBrushWidth = 11;
 
 /**
  * The widths of the four brush sizes before the scale, S, M, L, and XL, by

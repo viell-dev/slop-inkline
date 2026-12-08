@@ -8,7 +8,7 @@ Open **Settings → Inkline** to change these choices:
 | Text color     | On                     | Symbols take the surrounding text color. Turn this off to show their stored gray pixels.   |
 | Insert trigger | `;;`                   | These characters and a few letters of a name, reading, or translation list inks to insert. |
 | Ink folder     | Empty                  | The folder in the vault for new inks. Empty puts them where new attachments go.            |
-| Brush size     | 12 drawing pixels      | The starting width of both brushes, Draw's and Erase's.                                    |
+| Brush size     | 11 drawing pixels      | The starting width of both brushes, Draw's and Erase's.                                    |
 | Grid size      | 5 cells                | How many of the grid's cells span the font's x-height, from 2 to 10.                       |
 | Editor buttons | Icons only             | What the editor's buttons show: icons and text, icons only, or text only.                  |
 | Guides         | Shown, with every line | Whether an editor starts with the guides shown, and which font lines they show.            |
@@ -41,14 +41,17 @@ Brush size sets both brushes when an editor opens: Draw's, which the shapes that
 add ink share, and Erase's, which the shapes that take ink away share. It is a
 width in the drawing's pixels, from the same 13 widths as the editor's Size
 field. Each brush then keeps its own chosen size, including through **Next**.
-Versions before the numbered scale chose one of four sizes, S, M, L, and XL;
-updating from one starts the brush at that size's width, 6, 12, 18, or 24, and
-going back to one finds the size chosen there, as this version leaves it as it
-was. Under **Guides**, **Show in a new editor** applies when an editor opens,
-and **Next** keeps the current visibility; G still shows or hides the guides
-there. One toggle for each font line, ascender, cap height, x-height, baseline
-and descender, chooses whether the guides include it, and applies the next time
-the drawing area redraws.
+Versions before the numbered scale chose one of four sizes, S, M, L, and XL, and
+M was the default. Updating from one that saved its settings starts the brush at
+that size's width, 6, 12, 18, or 24, so M stays 12; those versions save every
+setting when any one changes, so an M that was never chosen stays 12 too.
+Updating from one that never saved them starts at 11. Going back to an earlier
+version finds the size chosen there, as this version leaves it as it was. Under
+**Guides**, **Show in a new editor** applies when an editor opens, and **Next**
+keeps the current visibility; G still shows or hides the guides there. One
+toggle for each font line, ascender, cap height, x-height, baseline and
+descender, chooses whether the guides include it, and applies the next time the
+drawing area redraws.
 
 **Grid size** sets how many cells of the editor's grid span the x-height of your
 note's font: more cells make a finer grid. The grid's rows also pass through

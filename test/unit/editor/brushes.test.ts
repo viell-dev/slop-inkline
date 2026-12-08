@@ -30,7 +30,7 @@ describe("brushWidths", () => {
 
   it("holds the default and the four sizes before it", () => {
     expect(brushWidths).toContain(defaultBrushWidth);
-    expect(defaultBrushWidth).toBe(12);
+    expect(defaultBrushWidth).toBe(11);
     // S, M, L, and XL, by the positions the old setting stored.
     expect(legacyBrushWidths).toEqual([6, 12, 18, 24]);
     for (const width of legacyBrushWidths) expect(brushWidths).toContain(width);

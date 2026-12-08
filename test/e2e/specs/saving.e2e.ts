@@ -65,7 +65,7 @@ describe("The editor", function () {
     );
     const record: unknown = JSON.parse(await recordOf("001.ink.png"));
     expect(record).toMatchObject({
-      // The default width, 12 drawing pixels.
+      // The default width, 11 drawing pixels.
       strokes: [{ tool: "pen", size: defaultBrushWidth * unitsPerPixel }],
     });
   });

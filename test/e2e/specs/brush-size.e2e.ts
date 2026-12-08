@@ -1,5 +1,5 @@
 import { browser, expect } from "@wdio/globals";
-import { brushWidths } from "../../../src/editor/brushes.ts";
+import { brushWidths, defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { loadModules } from "../support/browser.ts";
 import {
   brushSize,
@@ -77,7 +77,7 @@ describe("The brush's size field", function () {
   });
 
   it("takes a typed width, the nearest on the scale and the larger of two as near", async function () {
-    expect(await brushSize()).toBe("12");
+    expect(await brushSize()).toBe(String(defaultBrushWidth));
     for (const [text, width, end] of [
       ["14", "14", "Enter"],
       ["17", "18", "Enter"],
@@ -138,7 +138,7 @@ describe("The brush's size field", function () {
     const shown = await listShown();
     expect(shown.widths).toEqual(brushWidths.map(String));
     // The width there is checked.
-    expect(shown.checked).toEqual(["12"]);
+    expect(shown.checked).toEqual([String(defaultBrushWidth)]);
     await saveScreenshot("brush-size-list");
     await browser.keys(["Escape"]);
     await browser.$(".menu").waitForExist({ reverse: true });
@@ -168,13 +168,13 @@ describe("The brush's size field", function () {
   });
 
   it("keeps each brush's width, typed or chosen, for the tools that share it", async function () {
-    await typeBrushSize("11", "Enter");
-    await waitForWidth("11", "typing 11");
+    await typeBrushSize("13", "Enter");
+    await waitForWidth("13", "typing 13");
     await chooseTool("erase");
-    expect(await brushSize()).toBe("12");
+    expect(await brushSize()).toBe(String(defaultBrushWidth));
     await chooseBrushSize("16");
     await chooseTool("ellipse");
-    expect(await brushSize()).toBe("11");
+    expect(await brushSize()).toBe("13");
     await chooseTool("move");
     // Move draws nothing, so it shows no size.
     expect(await browser.$(".inkline-size").isDisplayed()).toBe(false);

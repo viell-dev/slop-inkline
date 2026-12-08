@@ -1,4 +1,5 @@
 import { browser, expect } from "@wdio/globals";
+import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { obsidianPage } from "wdio-obsidian-service";
 import { defaultSettings, symbolScaleRange } from "../../../src/settings.ts";
 import { loadModules } from "../support/browser.ts";
@@ -136,7 +137,7 @@ describe("Inkline settings", function () {
     );
     expect(await settingItem("Ink folder").$("input").getValue()).toBe("");
     const brush = settingItem("Brush size").$(dropdown);
-    expect(await brush.getValue()).toBe("12");
+    expect(await brush.getValue()).toBe(String(defaultBrushWidth));
     // The scale's widths, in drawing pixels, thinnest first.
     expect(
       await brush.$$("option").map(async (option) => option.getText()),

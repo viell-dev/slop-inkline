@@ -1,4 +1,5 @@
 import { browser, expect } from "@wdio/globals";
+import { brushWidths, defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import {
   buttonIcons,
   moveHint,
@@ -677,15 +678,19 @@ describe("The editor", function () {
       browser.$(".inkline-editor .inkline-size input[type=range]").getValue();
     // Draw and the shapes that add ink share the pen's size; Erase and the
     // shapes that take it away share the eraser's.
+    const start = brushWidths.indexOf(defaultBrushWidth);
+    const next = String(brushWidths[start + 1]);
     await chooseBrushSize("24");
     expect(await slider()).toBe("12");
     await chooseTool("erase");
-    expect(await brushSize()).toBe("12");
+    expect(await brushSize()).toBe(String(defaultBrushWidth));
     await chooseTool("ellipse");
     expect(await brushSize()).toBe("24");
     await toggleErase();
-    await browser.waitUntil(async () => (await brushSize()) === "12");
-    expect(await slider()).toBe("5");
+    await browser.waitUntil(
+      async () => (await brushSize()) === String(defaultBrushWidth),
+    );
+    expect(await slider()).toBe(String(start));
     // The slider sets it too, by the keyboard, and the list follows it.
     await browser.execute(() => {
       const range = activeDocument.querySelector(
@@ -696,14 +701,14 @@ describe("The editor", function () {
     });
     // A step along the slider is a step along the scale, a drawing pixel here.
     await browser.keys(["ArrowRight"]);
-    await browser.waitUntil(async () => (await brushSize()) === "13");
+    await browser.waitUntil(async () => (await brushSize()) === next);
     expect(
       await browser
         .$(".inkline-editor .inkline-size input[type=range]")
         .getAttribute("aria-valuetext"),
-    ).toBe("13");
+    ).toBe(next);
     await chooseTool("erase");
-    expect(await brushSize()).toBe("13");
+    expect(await brushSize()).toBe(next);
     await chooseTool("draw");
     expect(await brushSize()).toBe("24");
     // The keys set it as before, to the widths of S, M, L, and XL. The focus

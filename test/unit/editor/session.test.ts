@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { brushWidths } from "../../../src/editor/brushes.ts";
+import {
+  brushWidths,
+  defaultBrushWidth,
+  legacyBrushWidths,
+} from "../../../src/editor/brushes.ts";
 import {
   DrawingSession,
   dragOffset,
@@ -14,8 +18,20 @@ import {
 import { finerGrid, fontGrid, type Grid } from "../../../src/editor/guides.ts";
 import { sweptStroke } from "../../../src/editor/sweep.ts";
 import type { BaseLayer, Stroke } from "../../../src/format/record.ts";
-import { emptyDocument } from "../../../src/ink/document.ts";
+import { emptyDocument, type InkDocument } from "../../../src/ink/document.ts";
 import { smoothShape } from "../../../src/ink/outline.ts";
+
+/**
+ * A session over `document` with both brushes 12 wide, the width of the old
+ * M, which these tests' sizes and distances were worked out for. The width a
+ * new session starts with is the editor's default, tested on its own.
+ */
+function sessionOf(document: InkDocument): DrawingSession {
+  const session = new DrawingSession(document);
+  session.widths.pen = legacyBrushWidths[1] ?? 12;
+  session.widths.eraser = legacyBrushWidths[1] ?? 12;
+  return session;
+}
 
 /**
  * The stroke a session is drawing, which is the only one: only a filled
@@ -47,8 +63,15 @@ function covers(points: readonly number[], x: number, y: number): boolean {
 }
 
 describe("DrawingSession", () => {
-  it("remembers each tool's size, and draws with the chosen tool's", () => {
+  it("starts both brushes at the default width", () => {
     const session = new DrawingSession(emptyDocument);
+    expect(session.width).toBe(defaultBrushWidth);
+    session.tool = "eraser";
+    expect(session.width).toBe(defaultBrushWidth);
+  });
+
+  it("remembers each tool's size, and draws with the chosen tool's", () => {
+    const session = sessionOf(emptyDocument);
     session.width = 6;
     session.tool = "eraser";
     expect(session.width).toBe(12);
@@ -67,7 +90,7 @@ describe("DrawingSession", () => {
   });
 
   it("commits a stroke with the current brush, in units", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.width = 18;
     session.begin({ x: 10, y: 20 });
     session.extend([{ x: 10.5, y: 21 }]);
@@ -79,7 +102,7 @@ describe("DrawingSession", () => {
 
   it("records each width on the scale exactly, in sixteenths of a pixel", () => {
     for (const width of brushWidths) {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.width = width;
       session.begin({ x: 10, y: 20 });
       session.extend([{ x: 30, y: 20 }]);
@@ -89,7 +112,7 @@ describe("DrawingSession", () => {
   });
 
   it("skips repeated points", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 1, y: 1 });
     session.extend([
       { x: 1, y: 1 },
@@ -101,7 +124,7 @@ describe("DrawingSession", () => {
   });
 
   it("fills gaps longer than 2 px along the straight line", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 0, y: 0 });
     session.extend([{ x: 10, y: 0 }]);
     session.end();
@@ -120,7 +143,7 @@ describe("DrawingSession", () => {
       last: (session: DrawingSession, point: InputPoint) => void,
       shift: boolean,
     ): readonly Stroke[] => {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.tool = tool;
       session.begin({ x: 0, y: 0 });
       // With Shift, a straight segment from the press, which goes on to
@@ -156,12 +179,12 @@ describe("DrawingSession", () => {
     }
     // An eraser's tap that the drawing moves under is carried along, as a
     // move takes it, rather than staying the brush's circle.
-    const tap = new DrawingSession(emptyDocument);
+    const tap = sessionOf(emptyDocument);
     tap.tool = "eraser";
     tap.begin({ x: 10, y: 10 });
     tap.follow({ x: 30, y: 10 });
     tap.end();
-    const swept = new DrawingSession(emptyDocument);
+    const swept = sessionOf(emptyDocument);
     swept.tool = "eraser";
     swept.begin({ x: 10, y: 10 });
     swept.extend([{ x: 30, y: 10 }]);
@@ -170,7 +193,7 @@ describe("DrawingSession", () => {
   });
 
   it("does not fill a gap between strokes", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 0, y: 0 });
     session.end();
     session.begin({ x: 100, y: 0 });
@@ -179,7 +202,7 @@ describe("DrawingSession", () => {
   });
 
   it("shows the stroke being drawn and drops a cancelled one", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 0, y: 0 });
     expect(drawn(session)?.points).toEqual([0, 0]);
     expect(session.drawing).toBe(true);
@@ -189,7 +212,7 @@ describe("DrawingSession", () => {
   });
 
   it("undoes, redoes, and clears as single steps", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     for (const x of [1, 2]) {
       session.begin({ x, y: 0 });
       session.end();
@@ -204,7 +227,7 @@ describe("DrawingSession", () => {
   });
 
   it("does not undo while a stroke is being drawn", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 0, y: 0 });
     session.end();
     session.begin({ x: 1, y: 0 });
@@ -213,7 +236,7 @@ describe("DrawingSession", () => {
   });
 
   it("is dirty until saved, and again after a change, even one made during a save", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     expect(session.dirty).toBe(false);
     session.begin({ x: 0, y: 0 });
     session.end();
@@ -230,13 +253,13 @@ describe("DrawingSession", () => {
   });
 
   it("counts a stroke being drawn as unsaved", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 0, y: 0 });
     expect(session.dirty).toBe(true);
   });
 
   it("replaces the document as one undoable change", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     const restored = {
       strokes: [{ tool: "pen", size: 16, points: [0, 0] }],
     } as const;
@@ -248,7 +271,7 @@ describe("DrawingSession", () => {
   });
 
   it("moves every state, the saved one, and the stroke being drawn", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 10, y: 0 });
     session.end();
     const saved = session.document;
@@ -270,7 +293,7 @@ describe("DrawingSession", () => {
 
   it("keeps the states' shared strokes and base layer shared when moving them", () => {
     const png = Uint8Array.of(1);
-    const session = new DrawingSession({
+    const session = sessionOf({
       strokes: [],
       base: { x: 0, y: 0, width: 16, height: 16, png },
     });
@@ -293,7 +316,7 @@ describe("DrawingSession", () => {
   });
 
   it("ends a stroke where the pointer was let go", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 0, y: 0 });
     session.extend([{ x: 1, y: 0 }]);
     session.end({ x: 4, y: 0 });
@@ -306,7 +329,7 @@ describe("DrawingSession", () => {
   });
 
   it("draws a straight segment while straight, from where it began", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 0, y: 0 });
     session.extend([{ x: 4, y: 0 }]);
     // Straight from (4, 0), wherever the pointer wanders on the way.
@@ -333,7 +356,7 @@ describe("DrawingSession", () => {
   });
 
   it("ends a stroke that is straight at its release, straight", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 0, y: 0 });
     session.extend([{ x: 3, y: 5 }], true);
     session.end({ x: 0, y: 6 });
@@ -346,7 +369,7 @@ describe("DrawingSession", () => {
     expect(plainGrid.spacing).toBe(16);
     expect(plainGrid.rows).toHaveLength(13);
     expect(snapToGrid({ x: 7, y: 9 })).toEqual({ x: 0, y: 16 });
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.begin({ x: 7, y: 9 }, true);
     session.extend([{ x: 20, y: 18 }], true);
@@ -361,7 +384,7 @@ describe("DrawingSession", () => {
   });
 
   it("records a tap on the grid as one point with the pen, and the eraser's circle about it", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.begin({ x: 7, y: 9 }, true);
     session.end({ x: 7, y: 9 });
@@ -382,7 +405,7 @@ describe("DrawingSession", () => {
   });
 
   it("keeps the grid's place in the drawing when a save moves it", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.begin({ x: 7, y: 9 }, true);
     session.end({ x: 7, y: 9 });
@@ -398,7 +421,7 @@ describe("DrawingSession", () => {
   });
 
   it("keeps a straight segment on the grid through a save", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.begin({ x: 0, y: 0 });
     session.extend([{ x: 20, y: 2 }], true);
@@ -426,7 +449,7 @@ describe("DrawingSession", () => {
         strokes: [stroke(100, 1000), stroke(280, 300, 536)],
       }),
     ).toBe(1.5);
-    const session = new DrawingSession({ strokes: [stroke(2328)] });
+    const session = sessionOf({ strokes: [stroke(2328)] });
     session.snap = true;
     // Nearest to 161.5, one spacing on from the first stroke's start.
     session.begin({ x: 160, y: 0 }, true);
@@ -457,7 +480,7 @@ describe("DrawingSession", () => {
   });
 
   it("ends a straight part on the release's grid point, whenever Shift lifts", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.begin({ x: 16, y: 64 }, true);
     session.extend([{ x: 47, y: 66 }], true);
@@ -471,7 +494,7 @@ describe("DrawingSession", () => {
   });
 
   it("puts a polygon's corner on the release's grid point, too", () => {
-    const polygon = new DrawingSession(emptyDocument);
+    const polygon = sessionOf(emptyDocument);
     polygon.snap = true;
     polygon.shape = "polygon";
     polygon.begin({ x: 7, y: 9 }, true);
@@ -511,7 +534,7 @@ describe("DrawingSession", () => {
     const stroke = (x: number) =>
       ({ tool: "pen", size: 16, points: [x, 0] }) as const;
     // 145.5 pixels, so 1.5 into a spacing.
-    const session = new DrawingSession({ strokes: [stroke(2328)] });
+    const session = sessionOf({ strokes: [stroke(2328)] });
     session.replace({ strokes: [stroke(0)] }, 11);
     expect(session.gridOrigin).toBe(11);
     session.undo();
@@ -543,7 +566,7 @@ describe("DrawingSession", () => {
     expect(snapToGrid({ x: 22, y: 44 }, grid, 3)).toEqual({ x: 17, y: 50.875 });
     expect(snapToGrid({ x: 0, y: -40 }, grid)).toEqual({ x: 0, y: 6 });
     expect(snapToGrid({ x: 0, y: 400 }, grid)).toEqual({ x: 0, y: 189 });
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.grid = grid;
     session.snap = true;
     session.begin({ x: 22, y: 43 }, true);
@@ -557,7 +580,7 @@ describe("DrawingSession", () => {
     // As when the font loads while the pointer is down: a tap stays a dot.
     const before: Grid = { spacing: 12.8125, rows: [96, 102.5, 108] };
     const after: Grid = { spacing: 14, rows: [95, 101, 109] };
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.grid = before;
     session.begin({ x: 100, y: 100 }, true);
@@ -584,7 +607,7 @@ describe("DrawingSession", () => {
         size: 16,
         points: [x * 16, 0],
       }) as const;
-    const session = new DrawingSession({ strokes: [tap(45), tap(59), tap(8)] });
+    const session = sessionOf({ strokes: [tap(45), tap(59), tap(8)] });
     // On the plain grid, 45 and 59 lie at 13 and 11 within a spacing.
     expect(session.gridOrigin).toBe(13);
     session.grid = { spacing: 14, rows: [0] };
@@ -606,7 +629,7 @@ describe("DrawingSession", () => {
     const fine = finerGrid(usual);
     /** A session on the usual grid, with its columns through 9 pixels. */
     const onGrid = (): DrawingSession => {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.snap = true;
       session.grid = usual;
       session.replace(emptyDocument, 9);
@@ -693,7 +716,7 @@ describe("DrawingSession", () => {
       // Taps on columns 14 pixels apart, through 11 pixels, which is more
       // than the finer grid's spacing: 39 and 53, with one at 8.
       const opened = { strokes: [tap(39), tap(53), tap(8)] };
-      const session = new DrawingSession(opened);
+      const session = sessionOf(opened);
       session.grid = usual;
       expect(session.gridOrigin).toBe(11);
       session.grid = fine;
@@ -759,7 +782,7 @@ describe("DrawingSession", () => {
   });
 
   it("does not record clearing an empty drawing", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.clear();
     expect(session.canUndo).toBe(false);
   });
@@ -767,7 +790,7 @@ describe("DrawingSession", () => {
 
 describe("DrawingSession's moveDrawing", () => {
   const withStroke = (): DrawingSession => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 10, y: 20 });
     session.end({ x: 30, y: 40 });
     return session;
@@ -849,7 +872,7 @@ describe("DrawingSession's moveDrawing", () => {
   });
 
   it("moves nothing while drawing, or with nothing drawn", () => {
-    const empty = new DrawingSession(emptyDocument);
+    const empty = sessionOf(emptyDocument);
     expect(empty.moveDrawing(16)).toBe(false);
     expect(empty.canUndo).toBe(false);
     const session = withStroke();
@@ -905,7 +928,7 @@ describe("dragOffset", () => {
 
 describe("DrawingSession's drag", () => {
   const withStroke = (): DrawingSession => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 10, y: 20 });
     session.end({ x: 30, y: 40 });
     return session;
@@ -944,7 +967,7 @@ describe("DrawingSession's drag", () => {
       height: 160,
     };
     const strokes = [{ tool: "pen" as const, size: 24, points: [16, 16] }];
-    const session = new DrawingSession({ strokes, base });
+    const session = sessionOf({ strokes, base });
     session.startDrag({ x: 0, y: 0 });
     session.dragTo({ x: 2, y: -1 });
     session.endDrag();
@@ -1078,9 +1101,7 @@ describe("DrawingSession's drag", () => {
   });
 
   it("takes hold of nothing with nothing drawn, or while a stroke is drawn", () => {
-    expect(new DrawingSession(emptyDocument).startDrag({ x: 0, y: 0 })).toBe(
-      false,
-    );
+    expect(sessionOf(emptyDocument).startDrag({ x: 0, y: 0 })).toBe(false);
     const session = withStroke();
     session.begin({ x: 50, y: 20 });
     expect(session.startDrag({ x: 0, y: 0 })).toBe(false);
@@ -1125,7 +1146,7 @@ describe("DrawingSession's drag", () => {
 describe("DrawingSession while snapping", () => {
   /** A session snapping to the plain grid, 16 pixels between its points. */
   const onGrid = (): DrawingSession => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     return session;
   };
@@ -1243,7 +1264,7 @@ describe("DrawingSession while snapping", () => {
   });
 
   it("puts nothing on the grid with Snap off, wherever Shift comes", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.flatEnds = true;
     session.begin({ x: 7, y: 9 }, true);
     session.end({ x: 7, y: 9 });
@@ -1296,7 +1317,7 @@ describe("DrawingSession as Snap changes with the pointer still", () => {
     const turned = to ? "on" : "off";
 
     it(`shows a straight part ending where letting go there would, with Snap turned ${turned}`, () => {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.snap = from;
       session.begin({ x: 16, y: 16 });
       session.extend([still], true);
@@ -1311,7 +1332,7 @@ describe("DrawingSession as Snap changes with the pointer still", () => {
 
     it(`shows an ellipse and a circle as letting go there would, with Snap turned ${turned}`, () => {
       for (const circle of [false, true]) {
-        const session = new DrawingSession(emptyDocument);
+        const session = sessionOf(emptyDocument);
         session.shape = "ellipse";
         session.snap = from;
         session.begin({ x: 16, y: 16 });
@@ -1324,7 +1345,7 @@ describe("DrawingSession as Snap changes with the pointer still", () => {
     });
 
     it(`shows a path's next point, and a handle being dragged, as a click or a release there would, with Snap turned ${turned}`, () => {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.shape = "path";
       session.snap = from;
       session.begin({ x: 32, y: 32 });
@@ -1348,7 +1369,7 @@ describe("DrawingSession as Snap changes with the pointer still", () => {
   }
 
   it("leaves a freehand stroke as drawn, as its end goes to the grid only as it is let go", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 16, y: 16 });
     session.extend([{ x: 40, y: 50 }, still]);
     const before = shown(session);
@@ -1450,7 +1471,7 @@ describe("gridCuts", () => {
 
 describe("DrawingSession's cuts", () => {
   it("leaves every end round until Flat ends is turned on", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.begin({ x: 0, y: 16 }, true);
     session.extend([{ x: 1, y: 80 }]);
@@ -1460,7 +1481,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("takes Flat ends as it was when the stroke began", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     session.begin({ x: 0, y: 16 }, true);
@@ -1479,7 +1500,7 @@ describe("DrawingSession's cuts", () => {
   it("cuts a steep leg across its row, whatever the jump to the grid point it ends on", () => {
     // The owner's §3: a leg down to the baseline, released left of a grid
     // point, so that the stroke jumps sideways to it at the end.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     session.begin({ x: 0, y: 16 }, true);
@@ -1508,7 +1529,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("cuts the ends Snap put on the grid, and not ones drawn with it off", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     session.begin({ x: 0, y: 16 }, true);
@@ -1528,7 +1549,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("leaves a freehand end round, as Snap did not put it on a grid line", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.flatEnds = true;
     // On a grid point both, as it happens, but not put there by Snap.
     session.begin({ x: 0, y: 16 });
@@ -1552,7 +1573,7 @@ describe("DrawingSession's cuts", () => {
 
   it("leaves a line along a row uncut, straight or freehand", () => {
     // The owner's simplest case in #150: along the baseline, left to right.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     session.begin({ x: 34, y: 142 });
@@ -1570,7 +1591,7 @@ describe("DrawingSession's cuts", () => {
 
   it("cuts a leg's steep end and leaves its foot, flaring along the row, round", () => {
     // As an A's foot: down to the row, then a stretch along it.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     session.begin({ x: 0, y: 16 }, true);
@@ -1581,7 +1602,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("leaves a stroke that ends on the grid point it started on uncut", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     session.begin({ x: 64, y: 64 }, true);
@@ -1602,7 +1623,7 @@ describe("DrawingSession's cuts", () => {
     // From the independent review of #137: pressed 7.8 pixels right of and
     // below a grid point, up and to the right at 50°, which is steep, though
     // from the grid point it runs flatter than 45°.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     const press = { x: 71.8, y: 71.8 };
@@ -1621,7 +1642,7 @@ describe("DrawingSession's cuts", () => {
   it("judges the start by the pointer when the stroke ends straight", () => {
     // From the follow-up review of #137: freehand at 50° for 40 pixels from a
     // press off the grid point, then straight with Shift to 60.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     const press = { x: 71.8, y: 71.8 };
@@ -1643,7 +1664,7 @@ describe("DrawingSession's cuts", () => {
     // From the follow-up review of #137: pressed off a grid point, which the
     // stroke jumps from, and 20 pixels up and to the right at 35°, shorter
     // than the M brush's reach.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     const press = { x: 56.1, y: 56.1 };
@@ -1664,7 +1685,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("goes by its points for a tap released elsewhere, with no move between", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     // The pointer went more across than down, and the grid points straight
@@ -1680,7 +1701,7 @@ describe("DrawingSession's cuts", () => {
   it("judges both ends of a line straight from its first move by its ink", () => {
     // From the third review of #137: the pointer runs at 35°, but the line,
     // from the grid point the press snapped to, at 56°.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     session.begin({ x: 41.9, y: 72.1 }, true);
@@ -1694,7 +1715,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("measures a stroke that is straight from its start along its segment", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     session.begin({ x: 71, y: 71 }, true);
@@ -1708,7 +1729,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("cuts only the end of a stroke the grid came on for", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.flatEnds = true;
     session.begin({ x: 3, y: 16 }, true);
     session.extend([{ x: 4, y: 60 }]);
@@ -1757,7 +1778,7 @@ describe("DrawingSession's cuts", () => {
     ];
     for (const [index, drag] of drags.entries()) {
       const run = (tool: "pen" | "eraser") => {
-        const session = new DrawingSession(emptyDocument);
+        const session = sessionOf(emptyDocument);
         session.tool = tool;
         session.width = 12;
         session.snap = true;
@@ -1790,7 +1811,7 @@ describe("DrawingSession's cuts", () => {
     // Flat ends on and Snap off at the press, then Shift to near the row at
     // 64 pixels, and Snap on, which puts the end on its grid point:
     // still the area swept, its end round.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.flatEnds = true;
     session.tool = "eraser";
     session.width = 24;
@@ -1810,7 +1831,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("saves an eraser's stroke as the area its brush swept, as it was shown", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.tool = "eraser";
     session.width = 24;
     session.begin({ x: 10, y: 50 });
@@ -1840,7 +1861,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("keeps a pen's stroke, and an eraser's shapes, as they were", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 10, y: 50 });
     session.extend([{ x: 30, y: 60 }]);
     session.end();
@@ -1858,7 +1879,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("draws an eraser's straight line with Shift as the area along it", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.tool = "eraser";
     session.begin({ x: 10, y: 50 });
     session.extend([{ x: 60, y: 51 }], true);
@@ -1886,7 +1907,7 @@ describe("DrawingSession's cuts", () => {
     const between = (from: number, to: number): number =>
       from + (to - from) * random();
     for (let trial = 0; trial < 400; trial++) {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.tool = "eraser";
       session.width =
         brushWidths[Math.floor(between(0, brushWidths.length))] ?? 12;
@@ -1952,7 +1973,7 @@ describe("DrawingSession's cuts", () => {
     // column. Its area starts and ends there, as a stroke started and ended
     // there would, and marks it twice, so the end wins where 1.0.1's smooth
     // stroke, whose start was off the rows, tied with the dot at 0.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.begin({ x: 16, y: 16 });
     session.end({ x: 16, y: 16 });
@@ -1974,7 +1995,7 @@ describe("DrawingSession's cuts", () => {
     const last = { x: 32 + 117, y: 176 - 107 };
     for (const shape of ["free", "ellipse"] as const) {
       const drag = (): DrawingSession => {
-        const session = new DrawingSession(emptyDocument);
+        const session = sessionOf(emptyDocument);
         session.shape = shape;
         session.snap = true;
         session.flatEnds = true;
@@ -2009,7 +2030,7 @@ describe("DrawingSession's cuts", () => {
     // release where the pointer is, with Shift held or let go, Next, and a
     // lost capture all save what was shown.
     const drag = (known: boolean) => {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.tool = "eraser";
       session.width = 24;
       session.snap = true;
@@ -2044,7 +2065,7 @@ describe("DrawingSession's cuts", () => {
     }
     // A freehand move to a point off the grid shows and saves its end on
     // the grid point nearest it, as Snap puts it there.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.tool = "eraser";
     session.snap = true;
     session.begin({ x: 32, y: 32 });
@@ -2082,11 +2103,11 @@ describe("DrawingSession's cuts", () => {
         for (const { at, shift } of way) session.extend([at], shift);
       };
       const last = way.at(-1)?.shift ?? false;
-      const moved = new DrawingSession(emptyDocument);
+      const moved = sessionOf(emptyDocument);
       drawn(moved);
       moved.extend([release], last);
       const shown = moved.activeStrokes;
-      const released = new DrawingSession(emptyDocument);
+      const released = sessionOf(emptyDocument);
       drawn(released);
       // The move a release makes keeps Shift as last known.
       released.end(release);
@@ -2109,7 +2130,7 @@ describe("DrawingSession's cuts", () => {
       way: readonly InputPoint[] = [],
       wayShift = false,
     ) => {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.tool = "eraser";
       session.width = 6;
       session.snap = snap;
@@ -2219,7 +2240,7 @@ describe("DrawingSession's cuts", () => {
         steps.push({ kind: "end", at });
       } else steps.push({ kind: "end" });
       const run = (tool: "pen" | "eraser") => {
-        const session = new DrawingSession(emptyDocument);
+        const session = sessionOf(emptyDocument);
         session.tool = tool;
         session.width = size;
         session.flatEnds = flat;
@@ -2274,7 +2295,7 @@ describe("DrawingSession's cuts", () => {
       shift: boolean,
       grid = true,
     ): DrawingSession => {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.tool = "eraser";
       session.width = 24;
       session.snap = grid;
@@ -2414,7 +2435,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("moves an eraser's area with the drawing", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.tool = "eraser";
     session.begin({ x: 10, y: 50 });
     session.extend([{ x: 30, y: 60 }]);
@@ -2428,7 +2449,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("keeps a stroke's cuts through undo and redo", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.flatEnds = true;
     session.begin({ x: 0, y: 16 }, true);
@@ -2503,7 +2524,7 @@ describe("ellipsePoints", () => {
 
 describe("DrawingSession's ellipses", () => {
   it("draws an ellipse across the box dragged, as one undoable stroke", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "ellipse";
     session.begin({ x: 10, y: 20 });
     session.extend([{ x: 40, y: 30 }]);
@@ -2534,7 +2555,7 @@ describe("DrawingSession's ellipses", () => {
         Math.max(...ys) / 16,
       ];
     };
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "ellipse";
     session.snap = true;
     session.tool = "eraser";
@@ -2572,7 +2593,7 @@ describe("DrawingSession's ellipses", () => {
     );
     expect(grid.spacing).toBe(12.75);
     expect(grid.rows).toEqual(expect.arrayContaining([55, 67.5, 80]));
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.grid = grid;
     session.shape = "ellipse";
     session.snap = true;
@@ -2605,7 +2626,7 @@ describe("DrawingSession's ellipses", () => {
         Math.max(...ys) / 16,
       ];
     };
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "ellipse";
     // Neither: the grid is a guide alone.
     session.begin({ x: 7, y: 9 });
@@ -2631,7 +2652,7 @@ describe("DrawingSession's ellipses", () => {
   });
 
   it("makes a circle with Shift as it goes", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "ellipse";
     const circle = (): { across: number; down: number } => {
       const points = drawn(session)?.points ?? [];
@@ -2667,24 +2688,24 @@ describe("DrawingSession's ellipses", () => {
         { x: 0, y: 96 },
       ],
     ] as const) {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.shape = "ellipse";
       session.snap = true;
       session.begin(from, true);
       session.end(to);
       // Three columns across: its top is between two of them.
-      expect(new DrawingSession(session.document).gridOrigin).toBe(0);
+      expect(sessionOf(session.document).gridOrigin).toBe(0);
       session.rebase(5);
-      expect(new DrawingSession(session.document).gridOrigin).toBe(5);
+      expect(sessionOf(session.document).gridOrigin).toBe(5);
       // Copy from puts a copy in another editor, whose grid is elsewhere.
-      const copying = new DrawingSession(emptyDocument);
+      const copying = sessionOf(emptyDocument);
       copying.replace(session.document);
       expect(copying.gridOrigin).toBe(5);
     }
   });
 
   it("keeps an ellipse's corner where it was when a save moves the drawing", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "ellipse";
     session.begin({ x: 10, y: 20 });
     session.rebase(-5);
@@ -2717,7 +2738,7 @@ describe("DrawingSession's fill", () => {
   ] as const;
 
   it("fills an ellipse, and a polygon closed on its first corner, but no other stroke", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.fill = true;
     session.begin({ x: 0, y: 0 });
     session.end({ x: 20, y: 20 });
@@ -2755,7 +2776,7 @@ describe("DrawingSession's fill", () => {
   });
 
   it("fills a closed polygon as Fill is when it closes, and shows it so", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     clicks(session, ...triangle.slice(0, 3));
     session.extend([{ x: 10, y: 20 }]);
@@ -2777,14 +2798,14 @@ describe("DrawingSession's fill", () => {
   });
 
   it("keeps the brush's width round a filled polygon: the polygon unfilled, with its inside, as one step", () => {
-    const unfilled = new DrawingSession(emptyDocument);
+    const unfilled = sessionOf(emptyDocument);
     unfilled.shape = "polygon";
     clicks(unfilled, ...triangle);
     const [sides] = unfilled.document.strokes;
     expect(sides).toMatchObject({ size: 192, kind: "polygon" });
     if (sides === undefined) throw new Error("no polygon");
 
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     session.fill = true;
     // Hovering the first corner shows what the click there leaves.
@@ -2806,7 +2827,7 @@ describe("DrawingSession's fill", () => {
   });
 
   it("closes a filled polygon on the grid where Snap puts a click on its first corner, and shows it so", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.shape = "polygon";
     session.fill = true;
@@ -2833,7 +2854,7 @@ describe("DrawingSession's fill", () => {
   });
 
   it("keeps the brush's width round a filled ellipse: the ring of the ellipse unfilled, with its inside, as one step", () => {
-    const unfilled = new DrawingSession(emptyDocument);
+    const unfilled = sessionOf(emptyDocument);
     unfilled.shape = "ellipse";
     unfilled.begin({ x: 10, y: 20 });
     unfilled.extend([{ x: 70, y: 40 }]);
@@ -2842,7 +2863,7 @@ describe("DrawingSession's fill", () => {
     expect(ring).toMatchObject({ size: 192 });
     if (ring === undefined) throw new Error("no ellipse");
 
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "ellipse";
     session.fill = true;
     session.begin({ x: 10, y: 20 });
@@ -2872,7 +2893,7 @@ describe("DrawingSession's fill", () => {
   });
 
   it("erases a filled shape's line at the eraser's width, as well as its inside", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.tool = "eraser";
     session.width = 24;
     session.fill = true;
@@ -2896,7 +2917,7 @@ describe("DrawingSession's fill", () => {
   });
 
   it("gives a polygon the tool and size chosen while it is placed, its fill too", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     session.fill = true;
     clicks(session, ...triangle.slice(0, 3));
@@ -2958,7 +2979,7 @@ describe("DrawingSession's polygons", () => {
   };
 
   it("places a corner at each click, and closes on the first corner as one undoable stroke", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     click(session, 10, 20);
     expect(session.placing).toBe(true);
@@ -2995,7 +3016,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("ends a polygon open on its last corner, and a dot on a corner clicked twice", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     click(session, 10, 20);
     click(session, 40, 20);
@@ -3009,7 +3030,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("closes only with three corners, and adds a corner at the first otherwise", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     click(session, 10, 20);
     click(session, 40, 20);
@@ -3022,7 +3043,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("draws the first side when the first press is dragged", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     session.begin({ x: 10, y: 20 });
     session.extend([{ x: 30, y: 20 }]);
@@ -3032,7 +3053,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("ends with the corners it has when ended without a release, as on saving", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     click(session, 10, 20);
     click(session, 40, 20);
@@ -3043,7 +3064,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("reaches the brush's radius off the grid to close or end, and no farther", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     // M is 12 px wide, so 6 px reaches; a corner 7 px away is a new one.
     click(session, 10, 20);
@@ -3058,7 +3079,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("snaps corners to the grid and is never cut, even with Flat ends on", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     session.snap = true;
     session.flatEnds = true;
@@ -3089,7 +3110,7 @@ describe("DrawingSession's polygons", () => {
 
   it("treats its corners as they were put, whatever the grid is when the shape ends", () => {
     // From the independent review of #121.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     click(session, 10, 20);
     click(session, 40, 20);
@@ -3123,7 +3144,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("puts each corner on the grid as Snap is at its click, one by one", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     session.snap = true;
     click(session, 7, 9);
@@ -3144,7 +3165,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("shows the next corner as a click there would put it, as Snap is now, whatever Shift does", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     click(session, 7, 9);
     session.extend([{ x: 41, y: 71 }]);
@@ -3159,7 +3180,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("puts a corner on the grid point nearest its release, wherever it was pressed, Shift held or not", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     click(session, 7, 9);
     session.snap = true;
@@ -3181,7 +3202,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("closes on a corner by the brush's reach with Snap off, and by its grid point with it on", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     // M is 12 px wide, so 6 px reaches. With Snap off, a click 7 px off the
     // corner on the grid is a new corner, though it would snap to it.
@@ -3221,7 +3242,7 @@ describe("DrawingSession's polygons", () => {
 
   it("reaches a corner placed off the grid by the brush's radius, Snap on or off", () => {
     // Off the grid, no click snaps to such a corner, so only reach can.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     session.snap = true;
     click(session, 10, 20);
@@ -3242,7 +3263,7 @@ describe("DrawingSession's polygons", () => {
 
   it("drops a polygon being placed when the drawing is cleared, which Undo brings back with it", () => {
     // From the independent review of #121, and #501.
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.begin({ x: 0, y: 0 });
     session.end({ x: 10, y: 0 });
     session.shape = "polygon";
@@ -3265,7 +3286,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("takes back corners one at a time with undoCorner, and the polygon with its first", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     expect(session.undoCorner()).toBe(false);
     click(session, 10, 20);
@@ -3288,7 +3309,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("drops a polygon on cancel, and takes a brush chosen while it is placed", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     click(session, 10, 20);
     session.cancel();
@@ -3318,7 +3339,7 @@ describe("DrawingSession's polygons", () => {
   });
 
   it("keeps its corners and the next where they were when a save moves the drawing", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     click(session, 10, 20);
     session.extend([{ x: 40, y: 20 }]);
@@ -3389,7 +3410,7 @@ describe("DrawingSession's paths", () => {
   };
 
   it("saves a curve as one smooth stroke through points along it, as one undoable step", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "path";
     const k = 0.5523 * 50;
     drag(session, { x: 50, y: 100 }, { x: 50, y: 100 - k });
@@ -3439,7 +3460,7 @@ describe("DrawingSession's paths", () => {
 
   it("draws the curve at the brush's width at every size, its sides along it", () => {
     for (const width of brushWidths) {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.shape = "path";
       session.width = width;
       quarter(session);
@@ -3471,7 +3492,7 @@ describe("DrawingSession's paths", () => {
   });
 
   it("shows the next curve to the pointer, closed on the first point, and ended on the last", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "path";
     click(session, 10, 20);
     session.extend([{ x: 40, y: 20 }]);
@@ -3499,7 +3520,7 @@ describe("DrawingSession's paths", () => {
 
   it("closes on its first point, filled with Fill on, as the polygon's fill and line", () => {
     for (const fill of [false, true]) {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.shape = "path";
       session.fill = fill;
       click(session, 10, 50);
@@ -3532,7 +3553,7 @@ describe("DrawingSession's paths", () => {
 
   it("shows the close a click on the first point makes after a smooth point, filled", () => {
     for (const fill of [false, true]) {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       session.shape = "path";
       session.fill = fill;
       click(session, 10, 50);
@@ -3558,7 +3579,7 @@ describe("DrawingSession's paths", () => {
   });
 
   it("fills nothing open, and leaves a dot for a point clicked twice", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "path";
     session.fill = true;
     click(session, 10, 50);
@@ -3577,7 +3598,7 @@ describe("DrawingSession's paths", () => {
   });
 
   it("puts points and handles on the grid with Snap, and cuts its ends there with Flat ends", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.shape = "path";
     // From a row, out to the right and down to the baseline, coming in
@@ -3609,7 +3630,7 @@ describe("DrawingSession's paths", () => {
   });
 
   it("shows its ends cut as Flat ends is while it is placed", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.shape = "path";
     click(session, 96, 64, true);
@@ -3626,7 +3647,7 @@ describe("DrawingSession's paths", () => {
   });
 
   it("puts a handle's end on the grid point nearest its release, whatever Shift does", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "path";
     click(session, 32, 64, true);
     session.begin({ x: 96, y: 64 }, true);
@@ -3641,7 +3662,7 @@ describe("DrawingSession's paths", () => {
   });
 
   it("takes back a point or a move with undoCorner, and the path with its first point", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "path";
     click(session, 10, 20);
     drag(session, { x: 40, y: 20 }, { x: 50, y: 20 });
@@ -3678,7 +3699,7 @@ describe("DrawingSession's paths", () => {
   });
 
   it("drops a path on cancel and on clear, and takes a brush chosen while it is placed", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "path";
     click(session, 10, 20);
     session.cancel();
@@ -3723,7 +3744,7 @@ describe("DrawingSession's paths", () => {
   });
 
   it("waits once ended, as Enter ends it, for its points and handles to move, and does nothing at a press beside it", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "path";
     // Enter ends nothing while no path is placed.
     expect(session.endPath()).toBe(false);
@@ -3766,7 +3787,7 @@ describe("DrawingSession's paths", () => {
   });
 
   it("is ink closed when it ends without a release once closed, filled with Fill on", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "path";
     session.fill = true;
     click(session, 10, 50);
@@ -3786,7 +3807,7 @@ describe("DrawingSession's paths", () => {
   });
 
   it("commits with the points it has when it ends without a release, as on saving", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "path";
     click(session, 10, 20);
     // A handle being dragged out from the second point, when Save comes.
@@ -3801,7 +3822,7 @@ describe("DrawingSession's paths", () => {
   });
 
   it("keeps its points where they were when a save moves the drawing", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "path";
     click(session, 10, 20);
     session.extend([{ x: 40, y: 20 }]);
@@ -3832,7 +3853,7 @@ describe("DrawingSession's paths", () => {
   });
 
   it("keeps the grid it started on until it is ink, once ended too", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.snap = true;
     session.shape = "path";
     click(session, 33, 63, true);
@@ -3874,7 +3895,7 @@ describe("DrawingSession's shapes being placed, as drafts keep them and Esc drop
   };
 
   it("gives a path being placed, ended, or closed, and a polygon being placed, as the ink ending it now commits", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     expect(session.placedStrokes).toEqual([]);
     // A stroke being dragged is the pointer's to finish.
     session.begin({ x: 5, y: 5 });
@@ -3926,7 +3947,7 @@ describe("DrawingSession's shapes being placed, as drafts keep them and Esc drop
   });
 
   it("drops a shape being placed for Undo to bring back as it was, with its own steps", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "path";
     expect(session.drop()).toBe(false);
     click(session, 10, 20);
@@ -4003,7 +4024,7 @@ describe("DrawingSession's shapes being placed, as drafts keep them and Esc drop
      * a path ended on its second point and dropped.
      */
     const dropped = (): DrawingSession => {
-      const session = new DrawingSession(emptyDocument);
+      const session = sessionOf(emptyDocument);
       for (const x of [100, 120]) {
         session.begin({ x, y: 10 });
         session.end({ x, y: 40 });
@@ -4079,7 +4100,7 @@ describe("DrawingSession's shapes being placed, as drafts keep them and Esc drop
 
   it("drops a shape being placed with the drawing on Clear, and one Undo brings back both as they were", () => {
     // Clear lost it for good, where Esc's drop can be taken back (#501).
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     click(session, 10, 20);
     click(session, 40, 20);
@@ -4130,7 +4151,7 @@ describe("DrawingSession's shapes being placed, as drafts keep them and Esc drop
     // A shape that Esc dropped stays for Undo when Clear has nothing to take
     // away, as nothing else changed; over a drawing, Clear forgets it, as any
     // change to the drawing does.
-    const dropped = new DrawingSession(emptyDocument);
+    const dropped = sessionOf(emptyDocument);
     dropped.shape = "polygon";
     click(dropped, 10, 20);
     click(dropped, 40, 20);
@@ -4141,7 +4162,7 @@ describe("DrawingSession's shapes being placed, as drafts keep them and Esc drop
   });
 
   it("loses only what a cancelled press did, never the shape it was placing or adjusting", () => {
-    const session = new DrawingSession(emptyDocument);
+    const session = sessionOf(emptyDocument);
     session.shape = "path";
     click(session, 10, 20);
     click(session, 40, 20);

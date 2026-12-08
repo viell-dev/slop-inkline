@@ -47,7 +47,7 @@ describe("withSetting", () => {
       trigger: "::",
     });
     expect(withSetting(defaultSettings, "brushSize", 3)?.brushSize).toBe(3);
-    expect(defaultSettings.brushWidth).toBe(12);
+    expect(defaultSettings.brushWidth).toBe(11);
     expect(withSetting(defaultSettings, "brushWidth", 15)?.brushWidth).toBe(15);
     // The settings tab's list gives its choice as text, and a width that is
     // not on the scale, as one stored by a version with another scale, comes
@@ -172,7 +172,9 @@ describe("readSettings", () => {
 
   it("starts the brush width from the size an earlier version stored", () => {
     // S, M, L, and XL, by their positions, as versions before the scale
-    // store them, keep their widths.
+    // store them, keep their widths. M stays 12, not the default 11: those
+    // versions store every setting when one changes, so a stored M cannot
+    // tell a choice from the default it was, and either keeps its strokes.
     for (const [brushSize, brushWidth] of [
       [0, 6],
       [1, 12],

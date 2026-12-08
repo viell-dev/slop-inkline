@@ -1,4 +1,5 @@
 import { browser, expect } from "@wdio/globals";
+import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { Key } from "webdriverio";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
@@ -567,8 +568,8 @@ describe("The editor", function () {
       await waitForPicture((box) =>
         near(box, scaled(placed, notch ** 6, x, y), 3),
       );
-      // The brush width stays 12.
-      expect(await brushSize()).toBe("12");
+      // The brush width stays the default.
+      expect(await brushSize()).toBe(String(defaultBrushWidth));
     });
 
     // Obsidian keeps the editor in the middle of the window, so a row that

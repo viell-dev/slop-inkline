@@ -68,11 +68,11 @@ shape that takes ink away, share another.
 
 The widths are one pixel apart from 8 to 16, where a stroke is about as thick as
 the letters of regular text, so that a stroke can be a little thinner or thicker
-than they are. 12, the starting width, draws about as thick as regular text, 18
-near bold text, and 24 heavier still; 6 is about half as thick as regular text,
-for fine detail. Fonts and themes differ, so the match is close rather than
-exact: in the light theme, a stroke looks a little heavier beside text than in
-the dark theme.
+than they are. 11, the starting width, and 12, the old M, draw about as thick as
+regular text, 18 near bold text, and 24 heavier still; 6 is about half as thick
+as regular text, for fine detail. Fonts and themes differ, so the match is close
+rather than exact: in the light theme, a stroke looks a little heavier beside
+text than in the dark theme.
 
 A symbol shows in a note far smaller than in the drawing area: in 16-pixel text
 at Ink size 100%, a pixel of the screen is 8 of the drawing's. So 12 shows a
