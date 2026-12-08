@@ -11,6 +11,10 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
+- The guide's **What's new** section has one page per public minor version. The
+  1.1 pre-releases are covered by 1.2's page, which they led to
+  ([#630](https://github.com/viell-dev/slop-inkline/issues/630)).
+
 - The settings are grouped
   ([#588](https://github.com/viell-dev/slop-inkline/issues/588)). **Insert
   trigger** and **Ink folder** come first, then **Ink size** and **Text color**
