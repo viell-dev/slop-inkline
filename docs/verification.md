@@ -176,7 +176,7 @@ must keep released files readable and looking the same, as
   shows, which Chromium 150 applies and a copy would not. The first two print
   their whole ink in the text's colour, measured in the page, as the copy's does
   (the same file).
-- A symbol 4,000 pixels wide at the largest Symbol size, wider than its space,
+- A symbol 4,000 pixels wide at the largest Ink size, wider than its space,
   keeps the proportions it was drawn in, within 5%, its baseline on the text's,
   and its colour, in Reading view, Live Preview, table cells in both, an
   embedded note, and a hover preview, in the text colour in light and dark
@@ -270,7 +270,7 @@ must keep released files readable and looking the same, as
   focus to drawing without changing its strokes
   ([editor-feedback.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/editor-feedback.e2e.ts)).
 - The line of text below the drawing area shows the symbol as tall as the same
-  symbol in a note in Reading view, at Symbol size 50%, 100%, and 200%, as far
+  symbol in a note in Reading view, at Ink size 50%, 100%, and 200%, as far
   below the text before it, and with the text after it on the same line, which
   is as tall as the note's. At 200% the line is two lines tall, and the editor
   keeps it and the status line in the window without scrolling, zoomed or not; a
@@ -707,7 +707,7 @@ must keep released files readable and looking the same, as
   rename, however Obsidian's question is answered. The same holds in a table
   cell in Live Preview, with real keys, including when a change on disk takes
   the cell's editor away, and when a key comes straight after **Insert existing
-  symbol**'s choice, before the cell would have taken the symbol, which is then
+  ink**'s choice, before the cell would have taken the symbol, which is then
   saved at once and reaches a second pane on the note from the file. A
   selection's text stays, one undo takes the symbol back, and a discarded last
   drawing leaves the cursor after the run. A key, a shortcut Obsidian handles, a
@@ -718,16 +718,16 @@ must keep released files readable and looking the same, as
   after a change on disk took its editor away, a key keeps its letter and a
   shortcut its cursor. A note in Reading view or closed takes the symbol through
   its file, whose line endings stay as they are while the place is found from
-  either kind, in both directions, and **Insert existing symbol** places a
-  symbol as the other routes do. A rename while the note holds unsaved text
-  writes the new name once and keeps the text, however Obsidian's question is
-  answered, in a plain note, two panes, a table cell, a closed note, and Reading
-  view, with the cursor and the place of a run from Next surviving a reload, and
-  with the text arriving during the question or an editor's own save falling due
-  in it. Every rename, by Save, the library, or an existing symbol's editor,
-  saves the open notes first, and is refused with nothing changed if one cannot
-  be saved. A reload held past the editor's own save loses no text, and running
-  out of time writes nothing
+  either kind, in both directions, and **Insert existing ink** places a symbol
+  as the other routes do. A rename while the note holds unsaved text writes the
+  new name once and keeps the text, however Obsidian's question is answered, in
+  a plain note, two panes, a table cell, a closed note, and Reading view, with
+  the cursor and the place of a run from Next surviving a reload, and with the
+  text arriving during the question or an editor's own save falling due in it.
+  Every rename, by Save, the library, or an existing symbol's editor, saves the
+  open notes first, and is refused with nothing changed if one cannot be saved.
+  A reload held past the editor's own save loses no text, and running out of
+  time writes nothing
   ([cursor-placement.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/cursor-placement.e2e.ts),
   [table-cells.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/table-cells.e2e.ts),
   [line-endings.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/line-endings.e2e.ts),
@@ -736,17 +736,17 @@ must keep released files readable and looking the same, as
   [renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/renaming.e2e.ts),
   and
   [insertion.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/insertion.test.ts)).
-- Once Inkline is turned off, nothing it started acts: **Insert existing
-  symbol** closes, and a choice that still reaches it inserts nothing, while a
-  new one inserts once Inkline is on again; **Edit symbol** in a menu left open
-  does not even read the symbol; a library rename or change of readings still
-  waiting writes nothing, and says so, and the rename saves no open note; a
-  rename waiting for Obsidian's index or another rename, in the library or an
-  editor, stops at once, while one turned off during Obsidian's question about
-  links finishes, with a new symbol's embed following it to the new name; and a
-  layout callback that comes late, or turning Inkline off while it reads its
-  settings, leaves no tagged symbols, display settings, menus, or commands
-  behind, and the next load has them all
+- Once Inkline is turned off, nothing it started acts: **Insert existing ink**
+  closes, and a choice that still reaches it inserts nothing, while a new one
+  inserts once Inkline is on again; **Edit ink** in a menu left open does not
+  even read the symbol; a library rename or change of readings still waiting
+  writes nothing, and says so, and the rename saves no open note; a rename
+  waiting for Obsidian's index or another rename, in the library or an editor,
+  stops at once, while one turned off during Obsidian's question about links
+  finishes, with a new symbol's embed following it to the new name; and a layout
+  callback that comes late, or turning Inkline off while it reads its settings,
+  leaves no tagged symbols, display settings, menus, or commands behind, and the
+  next load has them all
   ([plugin.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/plugin.e2e.ts),
   [library-quick-edit.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-quick-edit.e2e.ts)
   for the change of readings, and
@@ -771,10 +771,10 @@ must keep released files readable and looking the same, as
 - Keyboard focus before the editor's first animation frame, and intentional
   name-field typing across that frame
   ([drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drawing.e2e.ts)).
-- Edit symbol only where the cursor or the pointer is on a symbol, in every
-  entry point
+- Edit ink only where the cursor or the pointer is on a symbol, in every entry
+  point
   ([entry.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/entry.e2e.ts)).
-- A right-click on a symbol offers Edit symbol, once, and opens that symbol, in
+- A right-click on a symbol offers Edit ink, once, and opens that symbol, in
   callouts and tables in Live Preview, in canvas cards focused or not, in a note
   on a canvas, in several selected cards, in a popout window, and in a text
   card's own editor, where the command works too; the block's own menu keeps its
@@ -920,11 +920,11 @@ must keep released files readable and looking the same, as
   [plugin.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/plugin.e2e.ts),
   and
   [symbol-text-unfinished-writes.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-unfinished-writes.e2e.ts)).
-- The insert trigger's list, Insert existing symbol, Copy from, and the
-  library's filter find a symbol by a reading or translation whatever its name,
-  and show why; the index follows files as they are made, changed, renamed,
-  moved with their folder, and deleted, lets a search work while it reads, and
-  finds what just changed before the rest
+- The insert trigger's list, Insert existing ink, Copy from, and the library's
+  filter find a symbol by a reading or translation whatever its name, and show
+  why; the index follows files as they are made, changed, renamed, moved with
+  their folder, and deleted, lets a search work while it reads, and finds what
+  just changed before the rest
   ([symbol-text-search.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-search.e2e.ts)).
   All of them search alike: an accent needs no typing, and a mark that makes
   another sound counts, in kana, Indic scripts, Thai, Arabic, Hebrew, and
@@ -932,28 +932,28 @@ must keep released files readable and looking the same, as
   ([search.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/search.test.ts)),
   and the index goes on past a damaged file and a costly one
   ([text-index.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/text-index.test.ts)).
-- In the insert trigger's list, Insert existing symbol, Copy from, and the list
-  of drafts, in both themes and at Symbol size 50%, 100%, and 200%, the line
-  before every row's text is at the same x, to within a pixel, and each picture
-  is as tall as a note's line, to half a pixel, and centred in a column at least
-  as wide as it is tall and as wide as the widest picture, with no symbol
-  shrunk. A draft with no picture, and a symbol whose picture will not load,
-  keep their text in the second column. At Symbol size 400%, the insert
-  trigger's list and Insert existing symbol keep their rows in line and do not
-  scroll sideways, and the text keeps room beside the widest symbol. Should
-  Obsidian's element around the rows change, each row's column is as wide as its
-  own symbol. The name and the value found take one line each; a folder takes
-  the longest of its shortened forms that fits, measured as laid out, as the
-  list narrows; the top folder shows _Top folder_ in italics and another colour;
-  and a long name in Hebrew is cut off at its end
+- In the insert trigger's list, Insert existing ink, Copy from, and the list of
+  drafts, in both themes and at Ink size 50%, 100%, and 200%, the line before
+  every row's text is at the same x, to within a pixel, and each picture is as
+  tall as a note's line, to half a pixel, and centred in a column at least as
+  wide as it is tall and as wide as the widest picture, with no symbol shrunk. A
+  draft with no picture, and a symbol whose picture will not load, keep their
+  text in the second column. At Ink size 400%, the insert trigger's list and
+  Insert existing ink keep their rows in line and do not scroll sideways, and
+  the text keeps room beside the widest symbol. Should Obsidian's element around
+  the rows change, each row's column is as wide as its own symbol. The name and
+  the value found take one line each; a folder takes the longest of its
+  shortened forms that fits, measured as laid out, as the list narrows; the top
+  folder shows _Top folder_ in italics and another colour; and a long name in
+  Hebrew is cut off at its end
   ([symbol-list-rows.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-list-rows.e2e.ts)).
   The list of drafts' picture is as wide as the drawing at that height
   ([draft-recovery.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/draft-recovery.e2e.ts)).
 - With Obsidian's interface in Hebrew, which mirrors its layout, each of those
   lists puts a narrow symbol's picture right of its name, and in English left of
   it, in the text colour and its stored colour. The insert trigger's list,
-  Insert existing symbol, and Copy from centre the picture in its column, with
-  the line at the text's right in Hebrew and its left in English. The library's
+  Insert existing ink, and Copy from centre the picture in its column, with the
+  line at the text's right in Hebrew and its left in English. The library's
   cards put the symbol right of the name and the buttons left of it in Hebrew,
   and the other way round in English, with the symbol in its button's middle in
   both colours. In both, the editor's, its Help's, and the settings' English
@@ -967,8 +967,8 @@ must keep released files readable and looking the same, as
   plugin's English notice still puts it at the start, and in English both keep
   it at the end (the same file).
 - In the library, in both themes, each symbol has a card that stays inside the
-  sidebar, never scrolling it sideways, at Symbol size 50%, 100%, 150%, 195%,
-  200%, 300%, and 400%, the range
+  sidebar, never scrolling it sideways, at Ink size 50%, 100%, 150%, 195%, 200%,
+  300%, and 400%, the range
   [#574](https://github.com/viell-dev/slop-inkline/issues/574) proposes, and in
   the narrowest sidebar in 20-pixel text. The symbol is as tall as in a note, in
   the middle of a button at least as wide as it is tall, which a wide symbol
@@ -1067,7 +1067,7 @@ must keep released files readable and looking the same, as
   ordered writes, write failures followed by recovery, and malformed settings
   ([settings.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/settings.e2e.ts)).
 - New symbols follow Obsidian's place for attachments, in the vault's top
-  folder, the note's own folder, and a folder of its own, with no symbol folder
+  folder, the note's own folder, and a folder of its own, with no Ink folder
   set; with one, they go there through **Next**, nested folders are made, a
   folder there in other letter case is used, and a file in the folder's place
   stops the save with the drawing kept, which saves once the file is gone

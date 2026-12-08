@@ -384,7 +384,7 @@ describe("The editor", function () {
     expect(await browser.$(".inkline-status").getText()).toBe("Draft kept");
   });
 
-  it("says when a drawing has gone past what a symbol can hold", async function () {
+  it("says when a drawing exceeds what an ink file can hold", async function () {
     await browser.executeObsidian(async ({ app }) => {
       const { canvas } = window.inklineTest;
       // As many points as a symbol can hold, all in one dot.
@@ -397,7 +397,9 @@ describe("The editor", function () {
     });
     await editFile("full.ink.png");
     await draw(zigzag);
-    await browser.$(".notice*=past what a symbol can hold").waitForExist();
+    await browser
+      .$(".notice*=exceeds what an ink file can hold")
+      .waitForExist();
     expect(await browser.$(".inkline-status").getText()).toBe("Draft not kept");
     expect(await storedDrafts()).toEqual([]);
   });
@@ -457,7 +459,7 @@ describe("The editor", function () {
     await insert();
     await clickTop("Restore");
     await browser.keys(["Control", "s"]);
-    await waitForNotice("already has a symbol named taken");
+    await waitForNotice("already has an ink named taken");
     await waitForStatus("Not saved");
     // Checking after a refused name must not mistake the adopted file for
     // an external edit, or forget that its embed may already be in the note.
@@ -684,7 +686,7 @@ describe("The editor", function () {
     await waitForTop("Restore");
     const question = await topText();
     expect(question).toContain(
-      "The symbol was saved again since then, so restoring puts this drawing in place of the saved one.",
+      "The ink was saved again since then, so restoring puts this drawing in place of the saved one.",
     );
     expect(question).not.toContain("may not line up");
     await clickTop("Restore");

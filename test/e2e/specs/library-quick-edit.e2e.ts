@@ -557,7 +557,7 @@ describe("The library's rows", function () {
     const list = browser.$(".inkline-library-list");
     expect(await list.getAttribute("aria-label")).toBe(null);
     expect(await list.getComputedRole()).toBe("list");
-    expect(await list.getComputedLabel()).toBe("Symbols");
+    expect(await list.getComputedLabel()).toBe("Inks");
 
     // Details has a name of its own, which shows no tooltip either.
     await quickEdit("b said.ink.png");
@@ -987,11 +987,11 @@ describe("Details in the library", function () {
     // In a field, the menu is the one for its text, not the file's.
     await formNameField().click({ button: "right" });
     await browser.pause(300);
-    expect(await menuItems()).not.toContain("Edit symbol");
+    expect(await menuItems()).not.toContain("Edit ink");
     // On the symbol above, the file's menu, as on any other row.
     await rowButton("gate.ink.png", "insert").click({ button: "right" });
     await browser.waitUntil(async () =>
-      (await menuItems()).includes("Edit symbol"),
+      (await menuItems()).includes("Edit ink"),
     );
     expect(await menuItems()).toContain("Open in new tab");
     await saveScreenshot("library-quick-edit-menu");
@@ -1010,7 +1010,7 @@ describe("Details in the library", function () {
     await area("reading").setValue("KA");
     await formButton("Save").click();
     await browser.waitUntil(async () =>
-      (await formError().getText()).includes("already has a symbol named"),
+      (await formError().getText()).includes("already has an ink named"),
     );
     expect(await bytesOf("gate.ink.png")).toBe(before);
     expect(await formNameField().getValue()).toBe("TOWER");
@@ -1035,7 +1035,7 @@ describe("Details in the library", function () {
       (await formError().getText()).includes("the disk is read-only"),
     );
     expect(await formError().getText()).toContain(
-      "The readings and translations are saved, but the symbol was not renamed:",
+      "The readings and translations are saved, but the ink was not renamed:",
     );
     await saveScreenshot("library-quick-edit-rename-failed", form());
     expect(await symbolFiles()).toEqual(["gate.ink.png"]);
@@ -1142,7 +1142,7 @@ describe("Details in the library", function () {
       (await formError().getText()).includes("renamed to synced.ink.png"),
     );
     expect(await errorLines()).toEqual([
-      "The readings and translations are saved, but the symbol was not renamed:",
+      "The readings and translations are saved, but the ink was not renamed:",
       "the file was renamed to synced.ink.png meanwhile",
     ]);
     expect(await symbolFiles()).toEqual(["synced.ink.png"]);
@@ -1347,7 +1347,7 @@ describe("Details in the library", function () {
     await formNameField().setValue("TOWER");
     await browser.keys(["Enter"]);
     await browser.waitUntil(async () =>
-      (await formError().getText()).includes("already has a symbol named"),
+      (await formError().getText()).includes("already has an ink named"),
     );
     // The line as drawn, which the read below is not to draw again: the row's
     // lines are an alert, which a screen reader reads each time they are.
@@ -1373,7 +1373,7 @@ describe("Details in the library", function () {
     await browser.waitUntil(
       async () => (await area("translation").getValue()) === "door",
     );
-    expect(await formError().getText()).toContain("already has a symbol named");
+    expect(await formError().getText()).toContain("already has an ink named");
     expect(
       await browser.execute(() => {
         const line: unknown = Reflect.get(window, "inklineLine");
@@ -1395,7 +1395,7 @@ describe("Details in the library", function () {
     await formNameField().setValue("TOWER");
     await browser.keys(["Enter"]);
     await browser.waitUntil(async () =>
-      (await formError().getText()).includes("already has a symbol named"),
+      (await formError().getText()).includes("already has an ink named"),
     );
     await cutShort("gate.ink.png");
     await browser.waitUntil(
@@ -1404,7 +1404,7 @@ describe("Details in the library", function () {
     const lines = await errorLines();
     expect(lines).toHaveLength(2);
     expect(lines[0]).toBe(notWhole);
-    expect(lines[1]).toContain("already has a symbol named TOWER");
+    expect(lines[1]).toContain("already has an ink named TOWER");
   });
 
   it("keeps saying a file is not a whole PNG once a name is refused", async function () {
@@ -1417,12 +1417,12 @@ describe("Details in the library", function () {
     await formNameField().setValue("TOWER");
     await browser.keys(["Enter"]);
     await browser.waitUntil(async () =>
-      (await formError().getText()).includes("already has a symbol named"),
+      (await formError().getText()).includes("already has an ink named"),
     );
     const lines = await errorLines();
     expect(lines).toHaveLength(2);
     expect(lines[0]).toBe(notWhole);
-    expect(lines[1]).toContain("already has a symbol named TOWER");
+    expect(lines[1]).toContain("already has an ink named TOWER");
   });
 
   it("takes in a file deleted during the save once the row is given back", async function () {
@@ -1649,9 +1649,7 @@ describe("Details in the library", function () {
     await quickEdit("gate.ink.png");
     await area("reading").setValue("KA");
     await saveAsChangedAgain("gone");
-    expect(await errorLines()).toEqual([
-      "The symbol is no longer in the vault.",
-    ]);
+    expect(await errorLines()).toEqual(["The ink is no longer in the vault."]);
     expect(await area("reading").getProperty("readOnly")).toBe(true);
     expect(await formButton("Save").isEnabled()).toBe(false);
     expect(await area("reading").getValue()).toBe("KA");

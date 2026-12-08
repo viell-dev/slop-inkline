@@ -366,7 +366,7 @@ describe("reportSave", () => {
     expect(reportSave(outcome({ failure }), names, true)).toEqual({
       closes: false,
       lines: [
-        "The readings and translations are saved, but the symbol was not renamed:",
+        "The readings and translations are saved, but the ink was not renamed:",
         "the file was renamed to synced.ink.png meanwhile",
       ],
       notice: undefined,
@@ -518,7 +518,7 @@ describe("reportSave", () => {
 
 describe("rowLines", () => {
   const notWhole = "This file is not a whole PNG, so it cannot hold text.";
-  const refused = "the vault's top folder already has a symbol named TOWER";
+  const refused = "the vault's top folder already has an ink named TOWER";
 
   it("says what a save said when the file was read", () => {
     expect(rowLines(undefined, [])).toEqual([]);

@@ -123,7 +123,7 @@ describe("The editor", function () {
     await waitForEditor();
     await draw(zigzag);
     for (const [name, reason] of [
-      ["001", "the vault's top folder already has a symbol named 001"],
+      ["001", "the vault's top folder already has an ink named 001"],
       ["CON", "CON is a name Windows keeps for itself"],
     ] as const) {
       await nameSymbol(name);
@@ -143,7 +143,7 @@ describe("The editor", function () {
     await draw(zigzag);
     await nameSymbol("ARCH");
     await browser.keys(["Control", "Enter"]);
-    await waitForNotice("already has a symbol named ARCH");
+    await waitForNotice("already has an ink named ARCH");
     expect(await symbolFiles()).toEqual(["001.ink.png", "arch.ink.png"]);
     // A decomposed letter makes the composed name's file, as Obsidian
     // composes names.
@@ -155,7 +155,7 @@ describe("The editor", function () {
     await nameSymbol(`cafe${String.fromCharCode(0x301)}`);
     await browser.keys(["Control", "Enter"]);
     await waitForNotice(
-      `already has a symbol named caf${String.fromCharCode(0xe9)}`,
+      `already has an ink named caf${String.fromCharCode(0xe9)}`,
     );
   });
 

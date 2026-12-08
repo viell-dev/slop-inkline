@@ -87,10 +87,10 @@ gets the old one's.
   as it is. In a canvas card that is not being edited, Obsidian keeps the
   pointer off the card's content, so only screen readers get the name there.
 
-Each watched document's root has `--inkline-scale`, the symbol size as a factor,
-1 by default. Symbols without an explicit size use it for their height and drop;
+Each watched document's root has `--inkline-scale`, the Ink size as a factor, 1
+by default. Symbols without an explicit size use it for their height and drop;
 explicit sizes keep their own height and drop. The root also has
-`inkline-stored-color` when text colour is off. Both are removed when Inkline
+`inkline-stored-color` when **Text color** is off. Both are removed when Inkline
 stops watching the document.
 
 A symbol without an explicit size is no wider than the space it is in, with
@@ -121,12 +121,12 @@ wide, and in 17-pixel text the symbols of a line were up to 0.69 pixels apart.
 So the ink of a symbol that fits is drawn at its box's own size wherever the box
 falls, and in a box wider than the symbol at the line's height, as a snippet's,
 whole at that height and at the left. Its height is the line's times
-`--inkline-scale`, the Symbol size setting: a snippet that gives
+`--inkline-scale`, the Ink size setting: a snippet that gives
 `img.inkline-symbol` a `height` of its own gets a box that tall, with the ink
 still at the line's height in it, three quarters of the way down the height left
 over, and so not on the baseline. In 16-pixel text, at the default 100% and at
 150%, and zoomed to 200%, a symbol's baseline is on the baseline of the letters
-beside it, which Obsidian draws on whole pixels too. At other text sizes, Symbol
+beside it, which Obsidian draws on whole pixels too. At other text sizes, Ink
 sizes, and zoom levels, the letters' baseline and the box's top each land on a
 whole pixel, and the ink's baseline lies three quarters of the way down the box,
 so it stands off the letters' baseline by up to about a pixel at 100% zoom (1.06
@@ -162,15 +162,16 @@ shortening the line. Without the margin, such a symbol sat below the baseline by
 the difference: about 3.6 pixels with a 700-pixel line, and 7.5 in a hover
 preview, for a symbol 4,000 × 192 at `|1000`.
 
-With text colour on, Inkline's styles paint the ink with
+With **Text color** on, Inkline's styles paint the ink with
 `background-color: currentColor`. To colour symbols differently from the text
-around them, set `color` on `img.inkline-symbol`. With text colour off, the mask
-and background are removed and the image's own pixels show in the same layout.
+around them, set `color` on `img.inkline-symbol`. With **Text color** off, the
+mask and background are removed and the image's own pixels show in the same
+layout.
 
 ## Symbols in a PDF
 
-With text colour on, a symbol in Obsidian's PDF export window prints from a copy
-of its own pixels in the colour its text prints in, rather than through its
+With **Text color** on, a symbol in Obsidian's PDF export window prints from a
+copy of its own pixels in the colour its text prints in, rather than through its
 mask. Chromium writes a CSS mask into a PDF as a fill drawn twice, the first
 time through a soft mask that adds nothing, and PDF viewers that anti-alias the
 two draws apart can leave a faint line, a pixel wide, along the symbol's box at
@@ -199,11 +200,12 @@ shows none; the copy prints the same way.
   links to load, as Obsidian copies them into it while it renders the note.
 - The image's `src` becomes the copy's `blob:` address. Its mask goes on
   painting it until the copy has loaded, and only then does it get the class
-  `inkline-print-copy`, which shows its pixels as text colour off does. A symbol
-  whose copy cannot be made, as from a file that cannot be read or decoded, or
-  is not ready in time, keeps its mask and prints through it. So does one whose
-  file says which way up it shows, in an `eXIf` chunk, which Inkline never
-  writes: Chromium 150 turns its image and mask to match, and a copy would not.
+  `inkline-print-copy`, which shows its pixels as turning **Text color** off
+  does. A symbol whose copy cannot be made, as from a file that cannot be read
+  or decoded, or is not ready in time, keeps its mask and prints through it. So
+  does one whose file says which way up it shows, in an `eXIf` chunk, which
+  Inkline never writes: Chromium 150 turns its image and mask to match, and a
+  copy would not.
 - When the window closes, each image gets its own address back and loses the
   class, and the copies are let go.
 

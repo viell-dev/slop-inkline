@@ -608,12 +608,12 @@ describe("readChunks checks the critical chunks", () => {
     [
       "bit depth 3",
       [headerWith(3, 6), idat, iend],
-      "IHDR has an invalid bit depth or colour type",
+      "IHDR has an invalid bit depth or color type",
     ],
     [
       "colour type 5",
       [headerWith(8, 5), idat, iend],
-      "IHDR has an invalid bit depth or colour type",
+      "IHDR has an invalid bit depth or color type",
     ],
     [
       "a palette image without PLTE",
@@ -623,12 +623,12 @@ describe("readChunks checks the critical chunks", () => {
     [
       "PLTE in a greyscale image",
       [headerWith(8, 0), palette, idat, iend],
-      "PLTE chunk in a greyscale image",
+      "PLTE chunk in a grayscale image",
     ],
     [
       "PLTE in a greyscale image with alpha",
       [headerWith(8, 4), palette, idat, iend],
-      "PLTE chunk in a greyscale image",
+      "PLTE chunk in a grayscale image",
     ],
     [
       "PLTE after the image data",

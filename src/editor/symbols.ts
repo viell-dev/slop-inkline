@@ -340,7 +340,7 @@ export function insertExistingSymbol(
       })
       .catch((error: unknown) => {
         markNotice(
-          new Notice(`The symbol could not be inserted: ${message(error)}`),
+          new Notice(`The ink could not be inserted: ${message(error)}`),
         );
       });
   }).open();
@@ -389,7 +389,7 @@ function newSymbol(
   let adopted = false;
   let inserted = false;
   new InkEditorModal(app, {
-    title: "New symbol",
+    title: "New ink",
     document: emptyDocument,
     center: visibleWidth / 2,
     tools: tools ?? startingTools(host.settings()),
@@ -410,7 +410,7 @@ function newSymbol(
         if (gone) {
           markNotice(
             new Notice(
-              `No next symbol was started, as the note it was for, ${note.basename}, was deleted.`,
+              `No next ink was started, as the note it was for, ${note.basename}, was deleted.`,
             ),
           );
         }
@@ -686,7 +686,7 @@ class SymbolChoice extends FuzzySuggestModal<TFile> {
     this.#symbols = symbols;
     this.#texts = texts;
     this.#chosen = chosen;
-    this.setPlaceholder("Start from which symbol?");
+    this.setPlaceholder("Start from which ink?");
   }
 
   override getSuggestions(query: string): FuzzyMatch<TFile>[] {
@@ -748,7 +748,7 @@ async function copySymbol(
     .filter((file) => isInkPath(file.path))
     .sort((a, b) => a.path.localeCompare(b.path));
   if (symbols.length === 0) {
-    markNotice(new Notice("There are no symbols to start from yet."));
+    markNotice(new Notice("There are no inks to start from yet."));
     return undefined;
   }
   // Read as a call: the signal can abort while this waits.
@@ -875,7 +875,7 @@ async function readForEditing(app: App, file: TFile): Promise<SymbolReading> {
   if (opened.kind === "damaged") {
     return {
       kind: "damaged",
-      notice: `The strokes in ${file.name} cannot be read, so it was not opened, which keeps them as they are. To go on from what it shows, use Copy from in a new symbol.`,
+      notice: `The strokes in ${file.name} cannot be read, so it was not opened, which keeps them as they are. To go on from what it shows, use Copy from in a new ink.`,
       reason: "its strokes cannot be read",
     };
   }
@@ -982,7 +982,7 @@ async function openEditor(
   /** The symbol's file: the one opened, or the one a save made again. */
   let symbol = file;
   new InkEditorModal(app, {
-    title: "Symbol",
+    title: "Ink",
     tools: startingTools(host.settings()),
     guideLines: () => shownGuides(host.settings()),
     gridCells: () => host.settings().gridCells,
@@ -1036,7 +1036,7 @@ function askRecovery(host: EditorHost, found: AsNewSymbol): void {
   question.setContent(content);
   question.addButton((button) =>
     button
-      .setButtonText("Open as new symbol")
+      .setButtonText("Open as new ink")
       .setCta()
       .setInitialFocus()
       .onClick(() => {
@@ -1151,7 +1151,7 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
   /** The new symbol's file once made, or taken over. */
   let made: TFile | undefined;
   new InkEditorModal(app, {
-    title: "New symbol",
+    title: "New ink",
     // A field left empty keeps the name of the file it writes over, which is
     // claimed only once the draft is restored, and follows a rename. The save
     // takes that file only if `claimedFile` finds it unchanged, and makes the

@@ -275,7 +275,7 @@ export class SymbolLibraryView extends ItemView {
   }
 
   override getDisplayText(): string {
-    return "Symbols";
+    return "Inks";
   }
 
   override getIcon(): string {
@@ -293,8 +293,8 @@ export class SymbolLibraryView extends ItemView {
       type: "search",
       cls: "inkline-library-search",
       attr: {
-        placeholder: "Filter symbols",
-        "aria-label": "Filter symbols by name, reading, or translation",
+        placeholder: "Filter inks",
+        "aria-label": "Filter inks by name, reading, or translation",
         spellcheck: "false",
       },
     });
@@ -320,7 +320,7 @@ export class SymbolLibraryView extends ItemView {
     this.#searchField = search;
     this.#status = pinned.createDiv({
       cls: "inkline-library-status",
-      text: "Still reading symbols, so more may match.",
+      text: "Still reading inks, so more may match.",
     });
     this.#status.hide();
     // Its pictures are text, as the renderer paints symbols in text.
@@ -328,7 +328,7 @@ export class SymbolLibraryView extends ItemView {
       cls: ["inkline-library-list", textClass],
       attr: { role: "list" },
     });
-    nameFor(list, root, "Symbols");
+    nameFor(list, root, "Inks");
     // The shadow under the filters shows once the cards pass under them.
     list.addEventListener("scroll", () => {
       pinned.toggleClass("inkline-library-scrolled", list.scrollTop > 0);
@@ -537,7 +537,7 @@ export class SymbolLibraryView extends ItemView {
     if (entries.length === 0) {
       list.createDiv({
         cls: "inkline-library-empty",
-        text: "No symbols yet. In a note, Insert symbol draws one.",
+        text: "No inks yet. In a note, run Inkline: Create and insert ink to draw a symbol and save it as an ink.",
       });
       this.#observeCards(list);
       return;
@@ -545,7 +545,7 @@ export class SymbolLibraryView extends ItemView {
     if (shown.length === 0) {
       list.createDiv({
         cls: "inkline-library-empty",
-        text: "No symbol matches.",
+        text: "No inks match.",
       });
       this.#observeCards(list);
       return;
@@ -1104,7 +1104,7 @@ export class SymbolLibraryView extends ItemView {
           readable = false;
           fields.enabled = false;
           save.disabled = this.app.vault.getFileByPath(file.path) !== file;
-          readFailure = reasonOf(failure, "The symbol could not be read.");
+          readFailure = reasonOf(failure, "The ink could not be read.");
           showLines();
           failed?.();
         },
@@ -1170,7 +1170,7 @@ export class SymbolLibraryView extends ItemView {
             ? undefined
             : checkRename(this.#symbolFiles, file, typed);
       } catch (failure) {
-        say([reasonOf(failure, "The symbol could not be renamed.")]);
+        say([reasonOf(failure, "The ink could not be renamed.")]);
         input.focus();
         return;
       }
@@ -1315,7 +1315,7 @@ export class SymbolLibraryView extends ItemView {
       view.getMode() !== "source"
     ) {
       markNotice(
-        new Notice("Open a note in editing view to insert a symbol there."),
+        new Notice("Open a note in editing view to insert an ink there."),
       );
       return;
     }

@@ -462,7 +462,7 @@ describe("Renaming in the symbol library", function () {
       await renameHeld("lintel");
       await createSymbol("LINTEL.ink.png", [1200]);
       await letGo();
-      await waitForError("already has a symbol named lintel");
+      await waitForError("already has an ink named lintel");
       expect(await quickEditNameField().getValue()).toBe("lintel");
       expect(await symbolFiles()).toEqual(["LINTEL.ink.png", "gate.ink.png"]);
     });
@@ -704,7 +704,7 @@ describe("Renaming in the symbol library", function () {
       await beginRename("gate", "arch");
       await browser.keys(["Enter"]);
       // Obsidian would say this one was done, with nothing renamed.
-      await waitForError("Obsidian is still renaming this symbol");
+      await waitForError("Obsidian is still renaming this ink");
       expect(await quickEditNameField().getValue()).toBe("arch");
       await formButton("Cancel").click();
       await letGo();
