@@ -160,18 +160,31 @@ export async function chooseBrushSize(width: string): Promise<void> {
 }
 
 /**
- * Types `text` over what the settings row's size field holds, as a person
- * does after clicking in it, then presses `end`: Enter, Tab to leave the
- * field, or Escape. Returns once the keys are sent; the field's width is for
- * the caller to wait for.
+ * Types `text` in place of what the settings row's size field holds, as a
+ * person does after clicking in it: selects it all and deletes it, checking
+ * that the field is empty, types `text`, checking that the field holds just
+ * that, and then presses `end`: Enter, Tab to leave the field, or Escape.
+ * Returns once `end` is sent; the field's width is for the caller to wait
+ * for.
  */
 export async function typeBrushSize(
   text: string,
   end: "Enter" | "Tab" | "Escape",
 ): Promise<void> {
   await browser.$(".inkline-editor .inkline-size-field").click();
+  // Backspace is the editor's Clear, which waits while the field is typed in.
   await browser.keys(["Control", "a"]);
-  await browser.keys([...text.split(""), end]);
+  await browser.keys(["Backspace"]);
+  await browser.waitUntil(async () => (await brushSize()) === "", {
+    timeoutMsg: "the size field was not emptied",
+  });
+  if (text !== "") {
+    await browser.keys(text.split(""));
+    await browser.waitUntil(async () => (await brushSize()) === text, {
+      timeoutMsg: `the size field did not hold ${JSON.stringify(text)}`,
+    });
+  }
+  await browser.keys([end]);
 }
 
 /** Chooses a symbol in the open choice of symbols, by typing its name. */

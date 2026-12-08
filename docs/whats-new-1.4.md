@@ -53,9 +53,10 @@ above it.
   pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24. Type one in
   **Size**, choose it from the list beside it, or move the slider; the keys 1 to
   4 still choose 6, 12, 18, and 24. The default is **11**, one drawing pixel
-  thinner than **12**, the old **M**. A size you chose before keeps its width:
-  S, M, L, and XL become 6, 12, 18, and 24. See
-  [Draw and erase](./drawing.md#draw-and-erase).
+  thinner than **12**, the old **M**. If you ever saved a setting, your brush
+  size keeps its width, even if you never changed it: S, M, L, and XL become 6,
+  12, 18, and 24, so M stays 12. Only settings that were never saved start
+  at 11. See [Draw and erase](./drawing.md#draw-and-erase).
 
 ## Find and reuse inks
 

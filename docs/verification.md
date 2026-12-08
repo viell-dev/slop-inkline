@@ -406,6 +406,9 @@ must keep released files readable and looking the same, as
   brush at 6, 12, 18, or 24, and stays as it was for going back to it; settings
   that store no size start at the default, 11
   ([settings.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/settings.e2e.ts)).
+  The settings file 1.2.0 or 1.3.0 writes when only another setting changes,
+  with M saved untouched, keeps 12, and settings either never saved start at 11
+  ([settings.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/settings.test.ts)).
 - Each brush width, drawn with a mouse and measured in the saved symbol, is as
   wide as its number: 6, 12, 18, and 24, which the keys 1 to 4 choose, and 8,
   10, 13, 15, and 21, typed in the size field. 12 is within 15% of the stems of

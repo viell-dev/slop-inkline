@@ -211,6 +211,65 @@ describe("readSettings", () => {
     expect(defaultSettings.brushWidth).toBe(defaultBrushWidth);
   });
 
+  // The data.json that 1.2.0 and 1.3.0 write when only the insert trigger is
+  // changed: both save every setting, the untouched size, M, among them, as
+  // Obsidian's saveData writes it. This text never changes.
+  const savedByRelease = {
+    "1.2.0": `{
+  "trigger": "::",
+  "symbolFolder": "",
+  "brushSize": 1,
+  "gridCells": 5,
+  "buttonLabels": "both",
+  "guides": true,
+  "ascenderGuide": true,
+  "capHeightGuide": true,
+  "xHeightGuide": true,
+  "baselineGuide": true,
+  "descenderGuide": true,
+  "symbolScale": 100,
+  "textColor": true
+}`,
+    "1.3.0": `{
+  "trigger": "::",
+  "symbolFolder": "",
+  "brushSize": 1,
+  "gridCells": 5,
+  "buttonLabels": "both",
+  "guides": true,
+  "ascenderGuide": true,
+  "capHeightGuide": true,
+  "xHeightGuide": true,
+  "baselineGuide": true,
+  "descenderGuide": true,
+  "symbolScale": 100,
+  "textColor": true
+}`,
+  } as const;
+
+  it.each(Object.entries(savedByRelease))(
+    "keeps 12, the old M, for settings %s saved with only another change (#555)",
+    (_release, text) => {
+      // A saved M stays 12, chosen or not: nothing stored tells the two
+      // apart, and either has drawn its strokes at 12 so far.
+      expect(readSettings(JSON.parse(text))).toEqual({
+        ...defaultSettings,
+        trigger: "::",
+        // Their default then, saved with the rest.
+        buttonLabels: "both",
+        brushSize: 1,
+        brushWidth: 12,
+      });
+    },
+  );
+
+  it("starts at 11 for settings 1.2.0 or 1.3.0 never saved (#555)", () => {
+    // Neither saves its settings until one changes, and Obsidian's loadData
+    // gives null for a plugin with no data.json.
+    expect(readSettings(null).brushWidth).toBe(11);
+    expect(readSettings(null)).toEqual(defaultSettings);
+  });
+
   it("keeps the default for each value it cannot read, and ignores others", () => {
     expect(
       readSettings({
