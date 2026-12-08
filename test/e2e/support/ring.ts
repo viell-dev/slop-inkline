@@ -8,16 +8,17 @@
  *
  * It reads the ring's coverage, its alpha, whatever its colour, all the way
  * round: the mean of each pixel's distance from the middle, weighted by its
- * coverage over that distance. Each pixel covers an area that grows with its
- * distance from the middle, so that weighting gives the middle of the ring's
- * width, not of its area.
+ * coverage over that distance. A band of the ring's width holds more pixels
+ * the farther it is from the middle, as its area grows with its radius, so
+ * that weighting takes the area's growth back out and gives the middle of the
+ * ring's width, not of its area.
  *
  * Read along one row, a ring thinner than a device pixel, as below a page
  * zoom of 1, reads up to three quarters of a CSS pixel off at 80%, by where
  * it falls between the row's pixel centres. All the way round, where it
  * falls changes from place to place and evens out: for a ring at least 7 CSS
  * pixels across, one CSS pixel wide, at 0.8 to 3 device pixels to each, it
- * reads within 0.15 of its diameter, as `ring.test.ts` checks.
+ * reads within 0.15 of its diameter, as `e2e-ring.test.ts` checks.
  *
  * It leaves out the centred dot, one CSS pixel round, and the device pixel
  * its edge is smoothed over.
