@@ -375,7 +375,7 @@
   cursor: default;
 }
 
-/* Dragging moves the picture to trace over, rather than drawing. */
+/* Dragging moves the picture to trace over, or with Move the drawing. */
 .inkline-surface.is-moving {
   cursor: grab;
 }

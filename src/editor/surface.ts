@@ -92,9 +92,12 @@ export interface SurfaceHost {
   overflow(): number;
   /**
    * Whether the tool chosen draws: a press on the drawing area draws, or
-   * else, unless it moves the picture, does nothing, as with Move and Trace.
+   * else, unless it moves the picture or the drawing, does nothing, as with
+   * Trace.
    */
   draws(): boolean;
+  /** Whether a press on the drawing area drags the whole drawing, as Move's. */
+  dragsDrawing(): boolean;
   /**
    * What changes height with what it says, above the drawing area and below
    * the line of text under it.
@@ -180,6 +183,12 @@ export class EditorSurface {
    */
   #pressedAt:
     { clientX: number; clientY: number; x: number; y: number } | undefined;
+  /**
+   * Whether the pointer pressed on the drawing area drags the whole drawing,
+   * as a press with Move does, until it is let go: what the press does is
+   * settled when it is made, whatever is chosen meanwhile.
+   */
+  #draggingDrawing = false;
   #hover: { pointerId: number; clientX: number; clientY: number } | undefined;
   readonly #resizeCursor = (): void => {
     this.#updateCursor();
@@ -187,7 +196,7 @@ export class EditorSurface {
   /**
    * Shift pressed or let go, as any key's event says, with the pointer
    * still: a stroke being drawn can end otherwise for it, as the eraser's
-   * preview shows.
+   * preview shows, and the drawing being dragged moves by cells or not.
    */
   readonly #shiftKey = (event: KeyboardEvent): void => {
     if (this.#options.session.holdShift(event.shiftKey)) this.render();
@@ -358,6 +367,23 @@ export class EditorSurface {
     };
     const finish = (event: PointerEvent): void => {
       if (!this.#gate.release(event)) return;
+      if (this.#draggingDrawing) {
+        this.#draggingDrawing = false;
+        // A cancelled press puts the drawing back; a lost capture leaves it
+        // where it showed; a release takes it to where the pointer is.
+        if (event.type === "pointercancel") session.cancelDrag();
+        else if (event.type !== "lostpointercapture") {
+          session.dragTo(point(event), event.shiftKey);
+        }
+        session.endDrag();
+        canvas.removeClass("is-dragging");
+        this.#letGoAround();
+        // However the drag ended, as after a stroke: a save that ended during
+        // it kept the drawing where the drag showed it in the draft.
+        host.changed();
+        this.#afterPress();
+        return;
+      }
       if (picture.dragging) {
         // The picture stays where the drag left it, or where a release says.
         if (event.type === "pointerup" || event.type === "pointermove") {
@@ -390,8 +416,9 @@ export class EditorSurface {
       this.#pressedAt = { clientX, clientY, ...point(event) };
     };
     canvas.addEventListener("pointerdown", (event) => {
+      const dragsDrawing = !picture.moving && host.dragsDrawing();
       // A tool that draws nothing takes the focus for its keys, and no more.
-      if (!picture.moving && !host.draws()) {
+      if (!picture.moving && !dragsDrawing && !host.draws()) {
         event.preventDefault();
         canvas.focus({ preventScroll: true });
         return;
@@ -408,6 +435,14 @@ export class EditorSurface {
       line.act(() => {
         if (picture.moving) {
           picture.startDrag(point(event));
+          canvas.addClass("is-dragging");
+          return;
+        }
+        if (dragsDrawing) {
+          // Held until the release, even with no drawing to move, so that
+          // the press does nothing else.
+          this.#draggingDrawing = true;
+          session.startDrag(point(event), event.shiftKey);
           canvas.addClass("is-dragging");
           return;
         }
@@ -437,6 +472,10 @@ export class EditorSurface {
       }
       if (picture.dragging) {
         this.#drag(event);
+        return;
+      }
+      if (this.#draggingDrawing) {
+        if (session.dragTo(point(event), event.shiftKey)) this.render();
         return;
       }
       const events =
@@ -701,12 +740,17 @@ export class EditorSurface {
 
   /** Whether the pointer is pressed on the surface to draw, not to drag. */
   get #pressed(): boolean {
-    return this.#gate.active !== undefined && !this.#options.picture.dragging;
+    return (
+      this.#gate.active !== undefined &&
+      !this.#options.picture.dragging &&
+      !this.#draggingDrawing
+    );
   }
 
   /**
    * Whether the pointer is pressed on the surface, to draw or to drag the
-   * picture: what moves the drawing under it waits for the release then.
+   * picture or the drawing: what moves the drawing under it waits for the
+   * release then.
    */
   get held(): boolean {
     return this.#gate.active !== undefined;
@@ -868,14 +912,15 @@ export class EditorSurface {
   };
 
   /**
-   * Shows whether dragging moves the picture, draws, or does nothing, and
-   * the brush cursor as the tool now draws.
+   * Shows whether dragging moves the picture or the drawing, draws, or does
+   * nothing, and the brush cursor as the tool now draws.
    */
   showPointer(): void {
     const { canvas } = this.#view;
-    const { moving } = this.#options.picture;
-    canvas.toggleClass("is-moving", moving);
-    canvas.toggleClass("is-idle", !moving && !this.#options.host.draws());
+    const { host, picture } = this.#options;
+    const moves = picture.moving || host.dragsDrawing();
+    canvas.toggleClass("is-moving", moves);
+    canvas.toggleClass("is-idle", !moves && !host.draws());
     this.#updateCursor();
   }
 

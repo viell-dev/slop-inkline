@@ -73,7 +73,7 @@ const usual: Readonly<Record<string, string>> = {
   fit: "Fit: center the drawing in the view, and out of Zoom show all of it if it is wider; the drawing itself stays as it is (F)",
   save: "Save (Mod+Enter)",
   next: "Next: save this ink and start a new one (Mod+Shift+Enter)",
-  move: "Move: move the whole drawing, with Up and Down or the up and down arrow keys",
+  move: "Move: drag the whole drawing anywhere, or move it with Up and Down or the up and down arrow keys",
   draw: "Draw: add ink freehand (P)",
   erase: "Erase: take ink away freehand (E)",
   ellipse:

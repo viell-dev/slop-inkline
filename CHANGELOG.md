@@ -9,6 +9,17 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Added
+
+- With **Move** chosen, dragging on the drawing area moves the whole drawing
+  with the pointer, both ways, where it used to do nothing
+  ([#590](https://github.com/viell-dev/slop-inkline/issues/590)). It moves by
+  whole pixels of the drawing, or with Shift by whole grid cells, as Shift with
+  **Up** and **Down** does. One Undo takes back a drag, and Esc before letting
+  go puts the drawing back. While some of its ink is in the drawing area, only
+  moving it up or down changes the saved ink: a drawing dragged only across
+  saves as it was. The grid's columns go across with it.
+
 ### Changed
 
 - Inkline calls a saved item an **ink** and the character it depicts a

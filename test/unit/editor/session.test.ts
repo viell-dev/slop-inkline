@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DrawingSession,
   brushSizes,
+  dragOffset,
   ellipsePoints,
   gridCuts,
   maxGap,
@@ -12,7 +13,7 @@ import {
 } from "../../../src/editor/session.ts";
 import { finerGrid, type Grid } from "../../../src/editor/guides.ts";
 import { sweptStroke } from "../../../src/editor/sweep.ts";
-import type { Stroke } from "../../../src/format/record.ts";
+import type { BaseLayer, Stroke } from "../../../src/format/record.ts";
 import { emptyDocument } from "../../../src/ink/document.ts";
 import { smoothShape } from "../../../src/ink/outline.ts";
 
@@ -850,6 +851,221 @@ describe("DrawingSession's moveDrawing", () => {
     const session = withStroke();
     session.begin({ x: 50, y: 20 });
     expect(session.moveDrawing(16)).toBe(false);
+  });
+});
+
+describe("dragOffset", () => {
+  it("moves by the nearest whole pixel each way, down in units", () => {
+    expect(dragOffset(10.4, -3.6)).toEqual({ dxPixels: 10, dyUnits: -64 });
+    expect(dragOffset(-0.4, 0.4)).toEqual({ dxPixels: 0, dyUnits: 0 });
+  });
+
+  it("moves by the nearest whole number of cells with one", () => {
+    // Cells of 12.5 pixels: two across is 25 pixels, and one down 200 units.
+    expect(dragOffset(30, 10, 12.5)).toEqual({ dxPixels: 25, dyUnits: 200 });
+    expect(dragOffset(-6, -6.5, 12.5)).toEqual({ dxPixels: 0, dyUnits: -200 });
+    // Three cells of 10.3 pixels across are the nearest whole pixel, 31; down,
+    // three times what Up and Down move for a cell, 165 units.
+    expect(dragOffset(31, 31, 10.3)).toEqual({ dxPixels: 31, dyUnits: 495 });
+  });
+});
+
+describe("DrawingSession's drag", () => {
+  const withStroke = (): DrawingSession => {
+    const session = new DrawingSession(emptyDocument);
+    session.begin({ x: 10, y: 20 });
+    session.end({ x: 30, y: 40 });
+    return session;
+  };
+  const firstPoint = (session: DrawingSession) =>
+    session.document.strokes[0]?.points.slice(0, 2);
+
+  it("shows the drawing moved with the pointer, and keeps it as one step", () => {
+    const session = withStroke();
+    const before = session.document;
+    expect(session.startDrag({ x: 100, y: 50 })).toBe(true);
+    expect(session.dragging).toBe(true);
+    expect(session.dragTo({ x: 103.2, y: 49 })).toBe(true);
+    expect(session.dragTo({ x: 103.4, y: 48.6 })).toBe(false);
+    expect(session.dragTo({ x: 90, y: 62.4 })).toBe(true);
+    expect(firstPoint(session)).toEqual([0, 32 * 16]);
+    expect(session.dirty).toBe(true);
+    // Nothing is a step until the drag ends, and nothing is undone meanwhile.
+    expect(session.canUndo).toBe(false);
+    expect(session.undo()).toBe(false);
+    expect(session.endDrag()).toBe(true);
+    expect(session.dragging).toBe(false);
+    expect(firstPoint(session)).toEqual([0, 32 * 16]);
+    session.undo();
+    expect(session.document).toBe(before);
+    session.redo();
+    expect(firstPoint(session)).toEqual([0, 32 * 16]);
+  });
+
+  it("moves strokes and a base layer alike, and keeps every other field", () => {
+    const base: BaseLayer = {
+      png: new Uint8Array([1, 2, 3]),
+      x: 16,
+      y: 32,
+      width: 160,
+      height: 160,
+    };
+    const strokes = [{ tool: "pen" as const, size: 24, points: [16, 16] }];
+    const session = new DrawingSession({ strokes, base });
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 2, y: -1 });
+    session.endDrag();
+    expect(session.document).toEqual({
+      strokes: [{ tool: "pen", size: 24, points: [16 + 32, 0] }],
+      base: { ...base, x: 16 + 32, y: 32 - 16 },
+    });
+  });
+
+  it("goes by grid cells while Shift is down, at the pointer or with it still", () => {
+    const session = withStroke();
+    const { spacing } = session.grid;
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: spacing * 0.6, y: spacing * 1.4 }, true);
+    expect(firstPoint(session)).toEqual([
+      (10 + Math.round(spacing)) * 16,
+      20 * 16 + Math.round(spacing * 16),
+    ]);
+    // Shift let go with the pointer still: back to where the pointer is.
+    expect(session.holdShift(false)).toBe(true);
+    expect(firstPoint(session)).toEqual([
+      (10 + Math.round(spacing * 0.6)) * 16,
+      (20 + Math.round(spacing * 1.4)) * 16,
+    ]);
+    expect(session.holdShift(true)).toBe(true);
+    session.endDrag();
+    expect(firstPoint(session)).toEqual([
+      (10 + Math.round(spacing)) * 16,
+      20 * 16 + Math.round(spacing * 16),
+    ]);
+  });
+
+  it("goes by the finer grid's cells in Zoom", () => {
+    const session = withStroke();
+    session.grid = finerGrid(plainGrid);
+    const { spacing } = session.grid;
+    expect(spacing).toBe(plainGrid.spacing / 2);
+    session.startDrag({ x: 0, y: 0 }, true);
+    session.dragTo({ x: 0, y: spacing }, true);
+    session.endDrag();
+    expect(firstPoint(session)).toEqual([10 * 16, (20 + spacing) * 16]);
+  });
+
+  it("moves the grid's columns across with the drawing, and keeps its rows", () => {
+    const session = withStroke();
+    session.snap = true;
+    const origin = session.gridOrigin;
+    const { spacing } = session.grid;
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 5, y: 7 });
+    const across = (origin + 5) % spacing;
+    expect(session.gridOrigin).toBe(across);
+    session.endDrag();
+    expect(session.gridOrigin).toBe(across);
+    // A point Shift puts on the grid there lies on its columns.
+    session.begin({ x: 60.2, y: 20 }, true);
+    expect(((session.activeStrokes[0]?.points[0] ?? 0) / 16) % spacing).toBe(
+      across,
+    );
+    session.cancel();
+    session.undo();
+    expect(session.gridOrigin).toBe(origin);
+  });
+
+  it("is a step of its own, apart from Up and Down before or after it", () => {
+    const session = withStroke();
+    session.moveDrawing(16);
+    const up = session.document;
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 4, y: 0 });
+    session.endDrag();
+    const dragged = session.document;
+    session.moveDrawing(16);
+    session.undo();
+    expect(session.document).toBe(dragged);
+    session.undo();
+    expect(session.document).toBe(up);
+  });
+
+  it("changes nothing when it ends where it started", () => {
+    const session = withStroke();
+    const before = session.document;
+    session.markSaved(before);
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 30, y: 0 });
+    session.dragTo({ x: 0.3, y: -0.2 });
+    expect(session.document).toBe(before);
+    expect(session.endDrag()).toBe(false);
+    expect(session.document).toBe(before);
+    expect(session.dirty).toBe(false);
+    session.undo();
+    expect(session.document.strokes).toEqual([]);
+  });
+
+  it("puts the drawing back when cancelled", () => {
+    const session = withStroke();
+    const before = session.document;
+    session.markSaved(before);
+    const origin = session.gridOrigin;
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 40, y: 40 });
+    expect(session.cancelDrag()).toBe(true);
+    expect(session.document).toBe(before);
+    expect(session.gridOrigin).toBe(origin);
+    expect(session.dirty).toBe(false);
+    // The pointer moving on does nothing, nor does its release.
+    expect(session.dragTo({ x: 50, y: 50 })).toBe(false);
+    expect(session.endDrag()).toBe(false);
+    expect(session.cancelDrag()).toBe(false);
+    expect(session.document).toBe(before);
+  });
+
+  it("takes hold of nothing with nothing drawn, or while a stroke is drawn", () => {
+    expect(new DrawingSession(emptyDocument).startDrag({ x: 0, y: 0 })).toBe(
+      false,
+    );
+    const session = withStroke();
+    session.begin({ x: 50, y: 20 });
+    expect(session.startDrag({ x: 0, y: 0 })).toBe(false);
+    expect(session.dragging).toBe(false);
+  });
+
+  it("holds everything else while dragged, and a save's end leaves it where it shows", () => {
+    const session = withStroke();
+    const before = session.document;
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 0, y: 3 });
+    const shown = session.document;
+    expect(session.moveDrawing(16)).toBe(false);
+    session.clear();
+    session.replace(emptyDocument);
+    expect(session.redo()).toBe(false);
+    expect(session.canRedo).toBe(false);
+    expect(session.document).toBe(shown);
+    session.end();
+    expect(session.dragging).toBe(false);
+    expect(session.document).toBe(shown);
+    session.undo();
+    expect(session.document).toBe(before);
+  });
+
+  it("goes on through a save that moves the drawing", () => {
+    const session = withStroke();
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: 2, y: 0 });
+    session.markSaved(session.saved);
+    // The save cropped the drawing at 8: the pointer, still where it was on
+    // the screen, is 8 pixels further left in the drawing.
+    session.rebase(-8);
+    session.dragTo({ x: 3 - 8, y: 0 });
+    session.endDrag();
+    expect(firstPoint(session)).toEqual([(10 - 8 + 3) * 16, 20 * 16]);
+    session.undo();
+    expect(firstPoint(session)).toEqual([(10 - 8) * 16, 20 * 16]);
   });
 });
 

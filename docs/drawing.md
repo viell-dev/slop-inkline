@@ -46,12 +46,12 @@ and only one pointer at a time. A drawing tablet's pen or a touchscreen draws as
 a mouse does, without pressure; Inkline does not support them otherwise.
 
 They are two of the tools in the tool column, of which one is chosen at a time:
-**Move**, which holds [Up and Down](#guides-view-and-width); Draw and Erase; the
-shapes, [Ellipse](#ellipses-and-circles), [Polygon](#polygons), and
-[Path](#paths); and [Trace](#trace-over-a-picture), for a picture to trace over.
-The settings row above the drawing area starts with the name of the tool chosen
-and holds its own settings. A press on the drawing area with Move or Trace
-chosen draws nothing.
+[Move](#move-the-drawing), which drags the whole drawing and holds Up and Down;
+Draw and Erase; the shapes, [Ellipse](#ellipses-and-circles),
+[Polygon](#polygons), and [Path](#paths); and [Trace](#trace-over-a-picture),
+for a picture to trace over. The settings row above the drawing area starts with
+the name of the tool chosen and holds its own settings. A press on the drawing
+area with Move or Trace chosen draws nothing.
 
 The four **brush sizes**, S, M, L, and XL (keys 1 to 4), are in the settings
 row's Size list, and on the slider beside it. They scale with the text. Draw,
@@ -354,22 +354,41 @@ else with the start of the first stroke.
 While **Move picture** is on, Shift with an arrow key moves a picture to trace
 over by one column of the grid.
 
-## Guides, view, and width
+## Move the drawing
 
-**Guides** (G) shows or hides the lines at the text font's ascender, cap height,
-x-height, baseline, and descender, measured from the font your vault's text
-uses, and the edges the saved image will have. **Fit** (F) fits the drawing in
-view; a symbol wider than the usual view opens whole.
+With **Move** chosen, drag anywhere on the drawing area to move the whole
+drawing with the pointer, every stroke and any ink made from a picture, in any
+direction; the pointer shows a hand. It moves by whole pixels of the drawing, or
+with Shift held by whole grid cells each way, in Zoom the finer grid's, as Up
+and Down move it with Shift. Press Esc before you let go to put the drawing back
+where it was, and one Undo takes back a whole drag. A pen or a finger drags as
+the mouse does. Dragging moves the ink, not the view: in Zoom, the wheel, the
+left and right arrow keys, and the scroll bar still move along the drawing.
+
+While some of the drawing shows in the drawing area, only up and down change the
+saved ink. A save crops to what shows there, wherever it is across, so a drawing
+dragged only left or right then saves just as it was. With nothing in the area,
+as when all of it is moved above or below, there is nothing to crop to: the
+image is empty, and the strokes are saved where they are across. The grid's
+columns go across with the drawing, so what Shift put on them stays on them; its
+rows stay with the guides.
 
 **Up** (ArrowUp) and **Down** (ArrowDown), in the settings row of **Move**, move
 the whole drawing up or down by a pixel of the drawing, or by a grid cell's
 width with Shift, in Zoom the finer grid's, so that a shape drawn against a line
 can sit on it; their keys do so whichever tool is chosen. They move every stroke
 and any ink made from a picture, and one Undo takes back moves made in a row.
-Ink moved past the top or bottom of the drawing area stays in the drawing and
-can be moved back, but it isn't in the saved image while it is out there. While
+Ink moved past an edge of the drawing area stays in the drawing and can be moved
+back, but it isn't in the saved image while it is above or below the area. While
 **Move picture** is on, the arrow keys move the picture instead, and while
 **Make ink** is open they do nothing to the drawing.
+
+## Guides, view, and width
+
+**Guides** (G) shows or hides the lines at the text font's ascender, cap height,
+x-height, baseline, and descender, measured from the font your vault's text
+uses, and the edges the saved image will have. **Fit** (F) fits the drawing in
+view; a symbol wider than the usual view opens whole.
 
 **Zoom** (Z) shows the drawing up to twice as large, in a taller drawing area,
 for fine detail; it grows no taller than a little over half the window, or than

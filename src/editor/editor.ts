@@ -624,6 +624,7 @@ export class InkEditor extends Component {
       ended: () => this.#ended(),
       overflow: () => this.#frame.overflow(),
       draws: () => drawingOf(this.#tool, this.#shapes) !== undefined,
+      dragsDrawing: () => this.#tool === "move",
       around: () => ({
         above: [this.#controls?.settingsRow].filter(
           (element) => element !== undefined,
@@ -740,8 +741,9 @@ export class InkEditor extends Component {
   }
 
   /**
-   * Esc, which the frame sends here. A polygon or a path being placed, or a
-   * path waiting to be made ink, is dropped, and Undo brings it back;
+   * Esc, which the frame sends here. The drawing being dragged with Move goes
+   * back where the drag took hold of it. A polygon or a path being placed, or
+   * a path waiting to be made ink, is dropped, and Undo brings it back;
    * otherwise Esc closes the editor, as {@link close} does. It does nothing
    * for an event already handled, and else prevents the default.
    */
@@ -751,6 +753,15 @@ export class InkEditor extends Component {
     // Only a fresh press: a held Esc repeats, and would close the editor, or
     // ask to, right after dropping a shape that Undo could bring back.
     if (event.repeat) return;
+    // The pointer then moves nothing until it is let go. A save that ended
+    // during the drag kept the drawing where the drag showed it in the draft.
+    if (this.#session.cancelDrag()) {
+      this.#line.act(() => {
+        this.#changed();
+        this.#announce("Move canceled: the drawing is back where it was");
+      });
+      return;
+    }
     if (this.#closing || !this.#session.placing) {
       this.close();
       return;
