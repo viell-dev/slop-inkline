@@ -152,6 +152,11 @@ even one a public release; earlier pre-releases carry a suffix such as
   tooltip about to show under a resting pointer. It now redraws only when what a
   card shows changes
   ([#616](https://github.com/viell-dev/slop-inkline/issues/616)).
+- When the editor changed size, the drawing area showed blank, without its ink
+  or guides, for two frames before it was drawn again, as it was sized again a
+  frame later to the size it already had. It is now sized once, and shows blank
+  for one frame at most
+  ([#618](https://github.com/viell-dev/slop-inkline/issues/618)).
 
 ## 1.3.0 - 2026-12-08
 
