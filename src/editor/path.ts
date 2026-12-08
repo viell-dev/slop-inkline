@@ -1,7 +1,8 @@
 // The Path tool: a curve placed by its points, each a corner or a smooth point
 // with a handle, and the points along it that it is saved as. Plain state with
 // no canvas or Obsidian, so that unit tests can drive it; session.ts places a
-// path through it, and saves the finished curve as an ordinary smooth stroke.
+// path through it, and saves the finished curve as ordinary smooth strokes,
+// one for each part between two corners.
 
 import { toUnits } from "../ink/document.ts";
 
@@ -152,30 +153,43 @@ export function segmentPoints(
 
 /**
  * The points along the path through `nodes`, and with `closed` back from the
- * last to the first, in document pixels: each point of the path exactly, and
- * between them points along each curve no more than `spacing` apart, so that
- * the saved stroke follows the curve and keeps its corners.
+ * last to the first, in document pixels, in parts that end at each corner
+ * between its ends: each point of the path exactly, and between them points
+ * along each curve no more than `spacing` apart, so that the saved strokes
+ * follow the curve and keep its corners. Each part starts where the one
+ * before it ends.
+ *
+ * Each part is saved as a stroke of its own, and two meet at a corner with
+ * their round ends, as the brush leaves a corner. One smooth stroke turning
+ * sharply on a point would not: its outline is made for the way a pointer
+ * goes, and bulges and folds there (#643). A smooth point is passed through
+ * without a turn, so a curve through smooth points is one part. A part that
+ * never leaves its point, between two corners in one place, adds nothing to
+ * the parts it touches and is left out; a path that never leaves its first
+ * point is that one point.
  */
-export function pathPoints(
+export function pathParts(
   nodes: readonly PathNode[],
   closed: boolean,
   spacing: number,
-): Point[] {
+): Point[][] {
   const [first] = nodes;
   if (first === undefined) return [];
-  const points: Point[] = [{ x: first.x, y: first.y }];
-  for (let index = 1; index < nodes.length; index++) {
-    const from = nodes[index - 1];
-    const to = nodes[index];
-    if (from !== undefined && to !== undefined) {
-      points.push(...segmentPoints(from, to, spacing));
+  const route = closed && nodes.length > 1 ? [...nodes, first] : nodes;
+  const parts: Point[][] = [];
+  let part: Point[] = [{ x: first.x, y: first.y }];
+  for (let index = 1; index < route.length; index++) {
+    const from = route[index - 1];
+    const to = route[index];
+    if (from === undefined || to === undefined) continue;
+    part.push(...segmentPoints(from, to, spacing));
+    if (to.handle === undefined && index < route.length - 1) {
+      if (part.length > 1) parts.push(part);
+      part = [{ x: to.x, y: to.y }];
     }
   }
-  const last = nodes.at(-1);
-  if (closed && nodes.length > 1 && last !== undefined) {
-    points.push(...segmentPoints(last, first, spacing));
-  }
-  return points;
+  if (part.length > 1 || parts.length === 0) parts.push(part);
+  return parts;
 }
 
 /** Where the pointer is, for a path being placed. */

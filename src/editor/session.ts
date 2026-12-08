@@ -21,7 +21,7 @@ import { defaultBrushWidth } from "./brushes.ts";
 import { finerGrid, type Grid } from "./guides.ts";
 import {
   PathPlacer,
-  pathPoints,
+  pathParts,
   type PathMarks,
   type PathNode,
   type PathPointer,
@@ -962,28 +962,44 @@ export class DrawingSession {
   }
 
   /**
-   * What a path through `nodes` leaves, `closed` or not, as {@link #strokes}
-   * makes it: a stroke without a kind, as an ellipse is, through points along
-   * the curve, so that it draws as the pen would along it, with round ends.
-   * Closed, it is filled with Fill on; open, its ends that Snap put on the
-   * grid are cut with Flat ends and Snap on, as a freehand stroke's are.
+   * What a path through `nodes` leaves, `closed` or not: a stroke without a
+   * kind, as an ellipse is, along each part between two corners, as
+   * {@link pathParts} gives them, so that it draws as the pen would along
+   * each part, with round ends that join them at the corners. Closed, it is
+   * filled with Fill on, as {@link #strokes} fills a shape: a fill round the
+   * whole path, then its strokes. Open, its ends that Snap put on the grid are
+   * cut with Flat ends and Snap on, as a freehand stroke's are, measured
+   * along the whole path.
    */
   #pathStrokes(
     active: ActiveStroke,
     nodes: readonly PathNode[],
     closed: boolean,
   ): Stroke[] {
-    if (nodes.length === 0) return [];
-    const curve: ActiveStroke = { ...active, points: [], path: undefined };
-    for (const point of pathPoints(nodes, closed, curveSpacing)) {
-      this.#record(curve, point);
-    }
+    const parts = pathParts(nodes, closed, curveSpacing).map((part) => {
+      const curve: ActiveStroke = { ...active, points: [], path: undefined };
+      for (const point of part) this.#record(curve, point);
+      return curve;
+    });
+    // The whole path's points, each once: each part starts on the point the
+    // one before it ends on.
+    const whole = parts.flatMap(({ points }, index) =>
+      index === 0 ? points : points.slice(2),
+    );
     const flat = this.flatEnds && this.snap && !closed;
-    const ends = {
-      start: flat && nodes[0]?.onGrid === true,
-      end: flat && nodes.at(-1)?.onGrid === true,
-    };
-    return this.#strokes(curve, ends, closed && this.fill);
+    const last = parts.length - 1;
+    const lines = parts.map((part, index) =>
+      this.#stroke(
+        part,
+        {
+          start: index === 0 && flat && nodes[0]?.onGrid === true,
+          end: index === last && flat && nodes.at(-1)?.onGrid === true,
+        },
+        { start: whole, end: whole },
+      ),
+    );
+    if (!closed || !this.fill || whole.length < 6) return lines;
+    return [{ tool: active.tool, points: whole, kind: "fill" }, ...lines];
   }
 
   /** Where the pointer is, for a path: on the grid while snapping. */

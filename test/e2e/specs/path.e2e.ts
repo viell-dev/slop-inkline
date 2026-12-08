@@ -498,6 +498,50 @@ describe("Path", function () {
     expect(ink.redrawn).toBe(0);
   });
 
+  it("saves a stroke for each part between two corners, which meet round outside a corner and sharp inside it", async function () {
+    await openPath();
+    // Down, and then to the right: an L, its corner turning a right angle.
+    await click([0.3, 0.2], [0.3, 0.75], [0.75, 0.75], [0.75, 0.75]);
+    await waitForStatus(waiting("ended"));
+    await browser.keys("Enter");
+    await waitForFinish(false);
+    await save();
+    const [down, across, ...rest] = await savedStrokes();
+    expect(rest).toEqual([]);
+    for (const part of [down, across]) {
+      expect(part).toMatchObject({ tool: "pen", size: 384 });
+      expect(part).not.toHaveProperty("kind");
+    }
+    expect(down?.points.slice(-2)).toEqual(across?.points.slice(0, 2));
+    const corner = pixels(down).at(-1) ?? { x: 0, y: 0 };
+    const at = (dx: number, dy: number) => ({
+      x: corner.x + dx,
+      y: corner.y + dy,
+    });
+    // The brush is 24 wide. Within the right angle, 8 pixels above the
+    // line across, which one stroke turning there left without ink; and
+    // past the sharp inner corner, 15 from both lines. Outside, within the
+    // round end, 10 from the corner; and 16 from it, past the round end,
+    // which a pen's square corner would reach.
+    const ink = await savedAlpha([
+      at(15, -8),
+      at(15, -15),
+      at(-7, 7),
+      at(-11, 11),
+    ]);
+    console.log("Corner", JSON.stringify({ corner, ink }));
+    expect(ink.alpha[0]).toBeGreaterThan(250);
+    expect(ink.alpha[1]).toBe(0);
+    expect(ink.alpha[2]).toBeGreaterThan(250);
+    expect(ink.alpha[3]).toBe(0);
+    expect(ink.redrawn).toBe(0);
+    // One Undo takes back the whole path.
+    await browser.keys(["Control", "z"]);
+    await browser.waitUntil(async () => (await draftNow()) === 0, {
+      timeoutMsg: "one Undo left part of the path",
+    });
+  });
+
   it("moves points and handles while placing, takes back each step, ends on another tool, and drops on Esc, which Undo takes back", async function () {
     await openPath();
     const undo = browser.$('[data-inkline-button="undo"]');
@@ -836,11 +880,13 @@ describe("Path", function () {
       0, 0, 0,
     ]);
     expect((await marksShown([0.8, 0.3], [0.9, 0.5])).near).toEqual([0, 0]);
-    // The draft keeps it as adjusted, and nothing of the press beside it.
-    const [adjusted] = await draftStrokes(1);
-    expect(Math.max(...pixels(adjusted).map(({ y }) => y))).toBeGreaterThan(
-      Math.max(pixels(adjusted)[0]?.y ?? 0, pixels(adjusted).at(-1)?.y ?? 0) +
-        20,
+    // The draft keeps it as adjusted, a stroke for each side, which meet at
+    // the corner dragged down, and nothing of the press beside it.
+    const adjusted = (await draftStrokes(2)).map(pixels);
+    const [along = [], up = []] = adjusted;
+    expect(up[0]).toEqual(along.at(-1));
+    expect(Math.max(...adjusted.flat().map(({ y }) => y))).toBeGreaterThan(
+      Math.max(along[0]?.y ?? 0, up.at(-1)?.y ?? 0) + 20,
     );
     await saveScreenshot("path-adjusted", browser.$(".inkline-editor"));
     // Undo takes back the drag, then the ending: the next curve follows the
@@ -869,8 +915,10 @@ describe("Path", function () {
       timeoutMsg: "the controls stayed after the path was saved",
     });
     await waitForFinish(false);
-    const [saved] = await savedStrokes();
-    const points = pixels(saved);
+    // A stroke for each side between its corners.
+    const sides = await savedStrokes();
+    expect(sides).toHaveLength(3);
+    const points = sides.flatMap(pixels);
     const first = points[0] ?? { x: 0, y: 0 };
     const last = points.at(-1) ?? first;
     // From the left, along, up, and on to the right.

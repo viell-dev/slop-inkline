@@ -4,7 +4,7 @@ import {
   controls,
   cubicAt,
   dragMin,
-  pathPoints,
+  pathParts,
   segmentPoints,
   type PathNode,
   type PathPointer,
@@ -143,14 +143,42 @@ describe("the curve", () => {
     expect(segmentPoints(corner(5, 5), corner(5, 5), 1)).toEqual([]);
   });
 
-  it("goes through every point of the path, its corners exactly", () => {
+  it("goes through every point of the path, its corners exactly, in a part from each corner to the next", () => {
     const nodes = [corner(0, 0), corner(20, 0), corner(20, 20)];
-    const points = pathPoints(nodes, false, 1);
-    expect(points[0]).toEqual({ x: 0, y: 0 });
-    expect(points).toContainEqual({ x: 20, y: 0 });
-    expect(points.at(-1)).toEqual({ x: 20, y: 20 });
-    expect(points).toHaveLength(41);
-    for (const gap of gaps(points)) expect(gap).toBeLessThanOrEqual(1);
+    const parts = pathParts(nodes, false, 1);
+    expect(parts).toHaveLength(2);
+    const [across = [], down = []] = parts;
+    expect(across[0]).toEqual({ x: 0, y: 0 });
+    expect(across.at(-1)).toEqual({ x: 20, y: 0 });
+    expect(down[0]).toEqual({ x: 20, y: 0 });
+    expect(down.at(-1)).toEqual({ x: 20, y: 20 });
+    expect(across).toHaveLength(21);
+    expect(down).toHaveLength(21);
+    for (const part of parts) {
+      for (const gap of gaps(part)) expect(gap).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("passes through a smooth point in one part, and parts only at corners", () => {
+    const smooth: PathNode = {
+      x: 20,
+      y: 0,
+      handle: { x: 10, y: 10 },
+      onGrid: false,
+    };
+    const nodes = [corner(0, 0), smooth, corner(40, 20), corner(40, 40)];
+    const parts = pathParts(nodes, false, 1);
+    expect(parts.map((part) => [part[0], part.at(-1)])).toEqual([
+      [
+        { x: 0, y: 0 },
+        { x: 40, y: 20 },
+      ],
+      [
+        { x: 40, y: 20 },
+        { x: 40, y: 40 },
+      ],
+    ]);
+    expect(parts[0]).toContainEqual({ x: 20, y: 0 });
   });
 
   it("closes back to the first point, along the handles there", () => {
@@ -160,7 +188,9 @@ describe("the curve", () => {
       handle: { x: 0, y: 30 },
       onGrid: false,
     };
-    const points = pathPoints([corner(0, 0), smooth], true, 1);
+    const parts = pathParts([corner(0, 0), smooth], true, 1);
+    expect(parts).toHaveLength(1);
+    const [points = []] = parts;
     expect(points[0]).toEqual({ x: 0, y: 0 });
     expect(points.at(-1)).toEqual({ x: 0, y: 0 });
     // Out along the handle, below the line between the two, and back above.
@@ -169,10 +199,52 @@ describe("the curve", () => {
     for (const gap of gaps(points)) expect(gap).toBeLessThanOrEqual(1);
   });
 
-  it("is a single point for a single point, and nothing for none", () => {
-    expect(pathPoints([corner(3, 4)], false, 1)).toEqual([{ x: 3, y: 4 }]);
-    expect(pathPoints([corner(3, 4)], true, 1)).toEqual([{ x: 3, y: 4 }]);
-    expect(pathPoints([], false, 1)).toEqual([]);
+  it("closes a path of corners in a part for each side, back to the first point", () => {
+    const parts = pathParts(
+      [corner(0, 0), corner(30, 0), corner(0, 40)],
+      true,
+      1,
+    );
+    expect(parts.map((part) => [part[0], part.at(-1)])).toEqual([
+      [
+        { x: 0, y: 0 },
+        { x: 30, y: 0 },
+      ],
+      [
+        { x: 30, y: 0 },
+        { x: 0, y: 40 },
+      ],
+      [
+        { x: 0, y: 40 },
+        { x: 0, y: 0 },
+      ],
+    ]);
+  });
+
+  it("leaves out a part between two corners at the same place", () => {
+    const parts = pathParts(
+      [corner(0, 0), corner(10, 0), corner(10, 0), corner(10, 10)],
+      false,
+      1,
+    );
+    expect(parts.map((part) => [part[0], part.at(-1)])).toEqual([
+      [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+      ],
+      [
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+      ],
+    ]);
+  });
+
+  it("is a single point for a single point, or one clicked again, and nothing for none", () => {
+    const point = [[{ x: 3, y: 4 }]];
+    expect(pathParts([corner(3, 4)], false, 1)).toEqual(point);
+    expect(pathParts([corner(3, 4)], true, 1)).toEqual(point);
+    expect(pathParts([corner(3, 4), corner(3, 4)], false, 1)).toEqual(point);
+    expect(pathParts([], false, 1)).toEqual([]);
   });
 
   it("stays within the spacing for a curve whose handles cross", () => {
