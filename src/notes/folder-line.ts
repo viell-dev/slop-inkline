@@ -3,7 +3,7 @@
 // changes: as the window or a sidebar is resized, or as a wider symbol widens
 // the column beside it.
 
-import { ownWindow } from "../windows.ts";
+import { observeSize, ownWindow } from "../windows.ts";
 import { shortenFolderPath, type MeasureText } from "./folder-path.ts";
 
 /**
@@ -71,16 +71,15 @@ export function showFolderLine(
     attr: { [shownAttribute]: whole.text },
   });
   line.createSpan({ cls: fullClass, text: whole.full });
-  // Observed from the line's own window, which reports as that window draws
-  // (#498).
-  const observer = new (ownWindow(line).ResizeObserver)(([entry]) => {
+  // In whichever window the line is in (#604).
+  const stop = observeSize(line, (entry) => {
     // A list draws its rows again as its filter changes, which takes this
     // one out of the window.
     if (!line.isConnected) {
-      observer.disconnect();
+      stop();
       return;
     }
-    const width = entry?.contentRect.width ?? 0;
+    const width = entry.contentRect.width;
     const measure = measureIn(line);
     if (width <= 0 || measure === undefined) return;
     line.setAttribute(
@@ -88,6 +87,5 @@ export function showFolderLine(
       shortenFolderPath(path, width, measure).text,
     );
   });
-  observer.observe(line);
   return line;
 }

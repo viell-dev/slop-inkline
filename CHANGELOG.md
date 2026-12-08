@@ -11,6 +11,11 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Fixed
 
+- A long folder's path on a library card was not shortened again as the
+  library's pane was resized after its tab moved to another window, so the last
+  folder could be cut off, or folders that would fit stayed hidden. It now fits
+  in every window the library moves to
+  ([#604](https://github.com/viell-dev/slop-inkline/issues/604)).
 - Ink shows under the pointer that draws it wherever the editor's layout puts
   the drawing area. When the area's edges fell between the screen's pixels, as
   page zoom, padding from a theme or a CSS snippet, or the editor's width can
