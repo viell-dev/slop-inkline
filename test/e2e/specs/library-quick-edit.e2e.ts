@@ -505,7 +505,8 @@ async function holdIndexRead(file: string): Promise<void> {
 
 /**
  * Lets the reads {@link holdIndexRead} holds go, and returns once they have
- * read, or throws if none came.
+ * read, or throws if none came or one failed: the index keeps a file it could
+ * not read as unread.
  */
 async function letIndexReadGo(): Promise<void> {
   await browser.execute(async () => {
@@ -517,7 +518,7 @@ async function letIndexReadGo(): Promise<void> {
     }
     Reflect.apply(letGo, window, []);
     if (reads.length === 0) throw new Error("nothing read the file");
-    await Promise.allSettled(reads);
+    await Promise.all(reads);
   });
 }
 
@@ -560,13 +561,24 @@ describe("The library's rows", function () {
     await warmUpPointer();
     await watchTooltips();
     // A redraw takes the button from under the pointer, and Obsidian then
-    // shows no tooltip until the pointer moves (#616): a failure says so.
-    await browser.execute(
-      (selector) => {
-        Reflect.set(window, "inklinePointed", document.querySelector(selector));
-      },
-      `${rowOf(`${wanted}.ink.png`)} .inkline-library-insert`,
-    );
+    // shows no tooltip until the pointer moves (#616): a failure says whether
+    // the button the pointer moved onto is still there.
+    await browser.execute(() => {
+      Reflect.deleteProperty(window, "inklinePointed");
+      document.addEventListener(
+        "mousemove",
+        ({ target }) => {
+          Reflect.set(
+            window,
+            "inklinePointed",
+            target instanceof Element
+              ? target.closest(".inkline-library-insert")
+              : null,
+          );
+        },
+        { capture: true, once: true },
+      );
+    });
     const start = Date.now();
     expect(
       await pointAt((long.left + long.right) / 2, (long.top + long.bottom) / 2),
@@ -579,15 +591,22 @@ describe("The library's rows", function () {
         ),
       );
     } catch (error) {
-      const { focus, kept } = await browser.execute(() => {
+      const { focus, button } = await browser.execute(() => {
         const pointed: unknown = Reflect.get(window, "inklinePointed");
         return {
           focus: document.hasFocus(),
-          kept: pointed instanceof Element && pointed.isConnected,
+          button:
+            pointed === undefined
+              ? "no pointer move was seen"
+              : !(pointed instanceof Element)
+                ? "the pointer moved onto no ink's button"
+                : pointed.isConnected
+                  ? "the button the pointer moved onto is still there"
+                  : "the button the pointer moved onto has been redrawn",
         };
       });
       throw new Error(
-        `the tooltips were ${JSON.stringify(await tooltipsSeen())}, the window ${focus ? "had" : "lacked"} the focus, and the button pointed at was ${kept ? "still there" : "redrawn"}`,
+        `the tooltips were ${JSON.stringify(await tooltipsSeen())}, the window ${focus ? "had" : "lacked"} the focus, and ${button}`,
         { cause: error },
       );
     }
@@ -641,11 +660,11 @@ describe("The library's rows", function () {
   // A symbol that says nothing looks the same read or not, so the index
   // reading it redraws no card: a redraw would take a tooltip from under a
   // resting pointer (#616). The index reads it after its card is drawn, as on
-  // a busy machine.
+  // a busy machine. With a filter, the library says whether the index is
+  // still reading, as it draws.
   it("draw a new symbol's card once, though the index reads it after", async function () {
-    await symbolWith("b said.ink.png", { reading: ["TA"] });
     await showLibrary();
-    await waitForValues("b said.ink.png", "Reading: TA");
+    await browser.$(".inkline-library-search").setValue("plain");
     await holdIndexRead("a plain.ink.png");
     await browser.execute((selector) => {
       const list = document.querySelector(".inkline-library-list");
@@ -661,9 +680,19 @@ describe("The library's rows", function () {
     }, rowOf("a plain.ink.png"));
     await createSymbol("a plain.ink.png");
     await browser.$(rowOf("a plain.ink.png")).waitForExist();
+    const reading = browser.$(".inkline-library-status");
+    expect(await reading.isDisplayed()).toBe(true);
     await letIndexReadGo();
-    // Longer than the library waits before it shows a change.
-    await browser.pause(1000);
+    // Choosing the folder shown draws the library at once, which takes in
+    // what the index has read, until it says it has read everything.
+    await browser.waitUntil(async () => {
+      await browser.execute(() => {
+        document
+          .querySelector(".inkline-library-folder")
+          ?.dispatchEvent(new Event("change"));
+      });
+      return !(await reading.isDisplayed());
+    });
     const drawn = await browser.execute(() => {
       const watcher: unknown = Reflect.get(window, "inklineCardWatcher");
       if (watcher instanceof MutationObserver) watcher.disconnect();
