@@ -165,17 +165,40 @@ export async function tops(): Promise<{ type: string; top: number }[]> {
 }
 
 /**
- * Presses the left button twice at `point`, quickly enough to be a
- * double-click: the second click's `detail` is 2, and a `dblclick` follows it.
+ * Presses the left button twice at `point` as a double-click: the second
+ * click's `detail` is 2, and a `dblclick` follows it, however long the window
+ * takes to answer the first.
+ *
+ * The system counts a person's clicks by when they pressed, however long the
+ * window then takes to answer them. ChromeDriver counts a WebDriver action's
+ * clicks by when it sends each press, which waits until the window has
+ * answered the one before: when the first click takes most of its double-click
+ * time, about 500 ms, as opening a table's cell for editing can under load,
+ * the second arrives as a click of its own (#626). So the presses go through
+ * the DevTools protocol with the count the system would give them. The move
+ * goes through WebDriver, which keeps its own record of where the mouse is for
+ * the actions after.
+ *
+ * The clicks stay 50 ms apart once the window has answered the first, as with
+ * WebDriver: a person's second click comes later than at once, and a callout
+ * in Live Preview has shown its text by then.
  */
 export async function doubleClick(point: Point): Promise<void> {
   await browser
     .action("pointer", { parameters: { pointerType: "mouse" } })
     .move(point)
-    .down({ button: 0 })
-    .up({ button: 0 })
-    .pause(50)
-    .down({ button: 0 })
-    .up({ button: 0 })
     .perform();
+  for (const clickCount of [1, 2]) {
+    if (clickCount === 2) await browser.pause(50);
+    for (const type of ["mousePressed", "mouseReleased"]) {
+      await browser.sendCommand("Input.dispatchMouseEvent", {
+        type,
+        x: point.x,
+        y: point.y,
+        button: "left",
+        buttons: type === "mousePressed" ? 1 : 0,
+        clickCount,
+      });
+    }
+  }
 }
