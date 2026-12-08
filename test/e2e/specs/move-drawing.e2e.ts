@@ -20,6 +20,7 @@ import {
   waitForStatus,
 } from "../support/editor.ts";
 import { editFile, waitClosed } from "../support/editing.ts";
+import { saveScreenshot } from "../support/screenshots.ts";
 
 async function openEditor(): Promise<void> {
   await openAtMarker("Editor.md", "HERE");
@@ -194,6 +195,11 @@ async function fileHash(path: string): Promise<string> {
   }, path);
 }
 
+/** What a test reads of a saved record. */
+interface Saved {
+  strokes: { points: number[] }[];
+}
+
 /** Saves with Mod+S, keeping the editor open, and waits for it. */
 async function saveInPlace(): Promise<void> {
   await browser.keys(["Control", "s"]);
@@ -214,16 +220,18 @@ describe("Dragging the drawing with Move", function () {
     const [x, y] = await firstPoint();
     await chooseTool("move");
     expect(await surface().getAttribute("class")).toContain("is-moving");
-    const out: [number, number][] = [
+    const editor = browser.$(".inkline-editor");
+    await saveScreenshot("move-drag-before", editor);
+    await draw([
       [0.3, 0.3],
       [0.4, 0.45],
       [0.55, 0.6],
-    ];
-    await draw(out);
+    ]);
     const [dx, dy] = await dragDistance([0.3, 0.3], [0.55, 0.6]);
     const [x1, y1] = await firstPoint();
     expectAbout(x1 - x, dx);
     expectAbout(y1 - y, dy);
+    await saveScreenshot("move-drag-after", editor);
     // Left and up, back past where it started.
     await draw([
       [0.7, 0.7],
@@ -357,7 +365,6 @@ describe("Dragging the drawing with Move", function () {
     await saveInPlace();
     const record = await recordOf("001.ink.png");
     const bytes = await fileHash("001.ink.png");
-    type Saved = { strokes: { points: number[] }[] };
     const before = JSON.parse(record) as Saved;
     const [savedX = Number.NaN, savedY = Number.NaN] =
       before.strokes[0]?.points ?? [];
