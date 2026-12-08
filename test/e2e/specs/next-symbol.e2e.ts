@@ -10,6 +10,7 @@ import {
   pressed,
   saveOne,
   strokeCount,
+  turnOnGrid,
   waitClosed,
   zigzag,
 } from "../support/editing.ts";
@@ -99,7 +100,7 @@ describe("The editor", function () {
       await insert();
       await draw(zigzag);
       await browser.keys(["e", "3"]);
-      await browser.keys(["Shift", "g"]);
+      await turnOnGrid();
       await browser.keys(["g"]);
       await markEditor();
       await browser.keys(["Control", "Shift", "Enter"]);
@@ -107,6 +108,7 @@ describe("The editor", function () {
       expect(await pressed("erase")).toBe("true");
       expect(await brushSize()).toBe("L");
       expect(await pressed("grid")).toBe("true");
+      expect(await pressed("snap")).toBe("true");
       expect(await pressed("guides")).toBe("false");
       // It can start from a copy as the first editor could.
       expect(await browser.$('[data-inkline-button="copy"]').isExisting()).toBe(

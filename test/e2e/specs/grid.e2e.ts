@@ -8,18 +8,18 @@ import {
   editFile,
   inklineOn,
   insert,
+  turnOnGrid,
   waitClosed,
   zigzag,
 } from "../support/editing.ts";
 import {
+  clickEach,
   clickTop,
   draw,
-  drawHoldingShift,
   editorGrid,
   openAtMarker,
   recordOf,
   settledSurface,
-  shiftClick,
   startOver,
   storedDrafts,
   undoStubs,
@@ -61,15 +61,15 @@ async function storeSettings(changes: Partial<Settings>): Promise<void> {
 }
 
 /**
- * Opens the editor for a new symbol with the grid shown and the guides
- * hidden, and waits for its dots.
+ * Opens the editor for a new symbol with the grid shown, Snap on, and the
+ * guides hidden, and waits for its dots.
  */
 async function openWithGrid(): Promise<DotsShown> {
   await openAtMarker("Editor.md", "HERE");
   await browser.executeObsidianCommand("inkline:insert-symbol");
   await waitForEditor();
   await settledSurface();
-  await browser.keys(["Shift", "g"]);
+  await turnOnGrid();
   await browser.keys("g");
   return settledDots();
 }
@@ -80,12 +80,11 @@ function steps(values: readonly number[]): number[] {
 }
 
 /**
- * Taps with Shift at a fraction of the drawing area, and returns where the
- * dot went.
+ * Taps at a fraction of the drawing area, and returns where the dot went.
  */
 async function tap(x: number, y: number): Promise<{ x: number; y: number }> {
   const before = (await storedDrafts())[0]?.strokes.length ?? 0;
-  await shiftClick([x, y]);
+  await clickEach([x, y]);
   await browser.waitUntil(
     async () => ((await storedDrafts())[0]?.strokes.length ?? 0) > before,
   );
@@ -137,15 +136,15 @@ describe("The editor", function () {
   it("keeps a tap on the grid a dot, and the grid in place through a save", async function () {
     await insert();
     await settledSurface();
-    await browser.keys(["Shift", "g"]);
-    await shiftClick([0.31, 0.27]);
+    await turnOnGrid();
+    await clickEach([0.31, 0.27]);
     await browser.waitUntil(async () => (await storedDrafts()).length === 1);
     // One point: no spur out to where the pointer was and back.
     expect((await storedDrafts())[0]?.strokes[0]?.points).toHaveLength(2);
     await browser.keys(["Control", "s"]);
     await waitForStatus("Saved");
     // The same place on screen, after the save moved the drawing.
-    await shiftClick([0.31, 0.27]);
+    await clickEach([0.31, 0.27]);
     await browser.waitUntil(
       async () => (await storedDrafts())[0]?.strokes.length === 2,
     );
@@ -158,15 +157,15 @@ describe("The editor", function () {
     // Drawn before the grid is shown, so off it.
     await draw(zigzag);
     await settledSurface();
-    await browser.keys(["Shift", "g"]);
-    await shiftClick([0.62, 0.27]);
-    await shiftClick([0.7, 0.6]);
+    await turnOnGrid();
+    await clickEach([0.62, 0.27]);
+    await clickEach([0.7, 0.6]);
     await browser.keys(["Control", "Enter"]);
     await waitClosed();
     await editFile("001.ink.png");
     await settledSurface();
-    await browser.keys(["Shift", "g"]);
-    await shiftClick([0.33, 0.45]);
+    await turnOnGrid();
+    await clickEach([0.33, 0.45]);
     await saveScreenshot("editor-grid");
     const spacing = Math.round((await editorGrid()).spacing * unitsPerPixel);
     await browser.keys(["Control", "Enter"]);
@@ -190,9 +189,9 @@ describe("The editor", function () {
     await draw(zigzag);
     await browser.keys(["Control", "s"]);
     await waitForStatus("Saved");
-    await browser.keys(["Shift", "g"]);
+    await turnOnGrid();
     // One tap, which the zigzag's two ends outvote.
-    await shiftClick([0.62, 0.27]);
+    await clickEach([0.62, 0.27]);
     await browser.waitUntil(
       async () => (await storedDrafts())[0]?.strokes.length === 2,
     );
@@ -202,8 +201,8 @@ describe("The editor", function () {
     await editFile("001.ink.png");
     await clickTop("Restore");
     await settledSurface();
-    await browser.keys(["Shift", "g"]);
-    await shiftClick([0.33, 0.45]);
+    await turnOnGrid();
+    await clickEach([0.33, 0.45]);
     await browser.waitUntil(
       async () => (await storedDrafts())[0]?.strokes.length === 3,
     );
@@ -218,7 +217,7 @@ describe("The editor", function () {
     await browser.keys(["Control", "z"]);
     await browser.keys(["Control", "z"]);
     await browser.waitUntil(async () => (await storedDrafts()).length === 0);
-    await shiftClick([0.33, 0.45]);
+    await clickEach([0.33, 0.45]);
     await browser.waitUntil(
       async () => (await storedDrafts())[0]?.strokes.length === 2,
     );
@@ -290,9 +289,9 @@ describe("Grid", function () {
     }
   });
 
-  it("snaps strokes' ends with Shift to the dots it shows, with the guides hidden or shown", async function () {
+  it("snaps strokes' ends to the dots it shows, with the guides hidden or shown", async function () {
     const shown = await openWithGrid();
-    await drawHoldingShift([
+    await draw([
       [0.31, 0.27],
       [0.52, 0.41],
       [0.69, 0.73],
@@ -313,7 +312,7 @@ describe("Grid", function () {
     }
     // Showing the guides leaves the grid where it was.
     await browser.keys("g");
-    await shiftClick([0.31, 0.27]);
+    await clickEach([0.31, 0.27]);
     await browser.waitUntil(
       async () => (await storedDrafts())[0]?.strokes.length === 2,
     );
@@ -374,7 +373,7 @@ describe("Grid", function () {
       Math.round((0.35 * zoomed.across) / spacing) * spacing +
       spacing / 2;
     const fineY = ((rows[row] ?? 0) + (rows[row + 1] ?? 0)) / 2;
-    await drawHoldingShift([[0.2, 0.3], fractions(zoomed, left, fineX, fineY)]);
+    await draw([[0.2, 0.3], fractions(zoomed, left, fineX, fineY)]);
     await browser.waitUntil(
       async () => (await storedDrafts())[0]?.strokes.length === 2,
     );
@@ -418,7 +417,7 @@ describe("Grid", function () {
     const { spacing, rows } = await editorGrid();
     const xHeight = usual.lines["x-height"] ?? 0;
     await browser.keys("y");
-    await shiftClick([0.4, 0.3]);
+    await clickEach([0.4, 0.3]);
     const held = await zoom("Zoomed in");
     expect(rowsBetween(held.rows, lineBox.baseline, xHeight)).toBe(4);
     // A click where the finer grid would have a point of its own.
@@ -427,7 +426,7 @@ describe("Grid", function () {
     const x =
       (Math.round((left + 0.6 * held.across) / spacing) + 0.5) * spacing;
     const y = ((rows[row] ?? 0) + (rows[row + 1] ?? 0)) / 2;
-    await shiftClick(fractions(held, left, x, y));
+    await clickEach(fractions(held, left, x, y));
     await browser.keys("Enter");
     await browser.waitUntil(
       async () => (await storedDrafts())[0]?.strokes.length === 1,

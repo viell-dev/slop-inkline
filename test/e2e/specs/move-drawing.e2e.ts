@@ -21,7 +21,7 @@ import {
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
-import { editFile, waitClosed } from "../support/editing.ts";
+import { editFile, turnOnGrid, waitClosed } from "../support/editing.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
 async function openEditor(): Promise<void> {
@@ -403,15 +403,16 @@ describe("Dragging the drawing with Move", function () {
     await waitForPoint([x, y]);
   });
 
-  it("moves it by whole grid cells with Shift held", async function () {
+  it("moves it by whole grid cells with Snap on", async function () {
     await openEditor();
     await draw(stroke);
     const [x, y] = await firstPoint();
+    await turnOnGrid();
     await chooseTool("move");
-    await drawShifted([
-      { at: [0.3, 0.3], shift: true },
-      { at: [0.45, 0.5], shift: true },
-      { at: [0.5, 0.7], shift: true },
+    await draw([
+      [0.3, 0.3],
+      [0.45, 0.5],
+      [0.5, 0.7],
     ]);
     const { spacing } = await editorGrid();
     const [x1, y1] = await firstPoint();
@@ -420,6 +421,38 @@ describe("Dragging the drawing with Move", function () {
     expect(cells).toBeGreaterThan(0);
     expect(across).toBe(Math.round(cells * spacing));
     const down = (y1 - y) / toUnits(spacing);
+    expect(Number.isInteger(down) && down > 0).toBe(true);
+  });
+
+  it("keeps it to one direction with Shift held, with Snap off or on", async function () {
+    await openEditor();
+    await draw(stroke);
+    const [x, y] = await firstPoint();
+    await chooseTool("move");
+    // Farther across than down: only across, as far as the pointer went.
+    await drawShifted([
+      { at: [0.3, 0.3], shift: true },
+      { at: [0.45, 0.4], shift: true },
+      { at: [0.55, 0.45], shift: true },
+    ]);
+    const [dx] = await dragDistance([0.3, 0.3], [0.55, 0.45]);
+    await browser.waitUntil(async () => (await firstPoint())[0] !== x);
+    const [x1, y1] = await firstPoint();
+    expectAbout(x1 - x, dx);
+    expect(y1).toBe(y);
+    // Farther down than across, with Snap on and Shift pressed partway:
+    // only down, by whole cells.
+    await turnOnGrid();
+    await drawShifted([
+      { at: [0.5, 0.2], shift: false },
+      { at: [0.55, 0.5], shift: false },
+      { at: [0.58, 0.8], shift: true },
+    ]);
+    await browser.waitUntil(async () => (await firstPoint())[1] !== y1);
+    const [x2, y2] = await firstPoint();
+    expect(x2).toBe(x1);
+    const { spacing } = await editorGrid();
+    const down = (y2 - y1) / toUnits(spacing);
     expect(Number.isInteger(down) && down > 0).toBe(true);
   });
 

@@ -14,11 +14,13 @@ even one a public release; earlier pre-releases carry a suffix such as
 - With **Move** chosen, dragging on the drawing area moves the whole drawing
   with the pointer, both ways, where it used to do nothing
   ([#590](https://github.com/viell-dev/slop-inkline/issues/590)). It moves by
-  whole pixels of the drawing, or with Shift by whole grid cells, as Shift with
-  **Up** and **Down** does. One Undo takes back a drag, and Esc before letting
-  go puts the drawing back. While some of its ink is in the drawing area, only
-  moving it up or down changes the saved ink: a drawing dragged only across
-  saves as it was. The grid's columns go across with it.
+  whole pixels of the drawing, or with **Snap** on by whole grid cells, and with
+  Shift held only across or only up and down
+  ([#553](https://github.com/viell-dev/slop-inkline/issues/553)). One Undo takes
+  back a drag, and Esc before letting go puts the drawing back. While some of
+  its ink is in the drawing area, only moving it up or down changes the saved
+  ink: a drawing dragged only across saves as it was. The grid's columns go
+  across with it.
 
 ### Changed
 
@@ -34,13 +36,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   ([#552](https://github.com/viell-dev/slop-inkline/issues/552)). The header
   holds the symbol's name, **Readings and translations**, and **Help**. Above
   the drawing area, the general controls hold **Undo**, **Redo**, **Clear**, and
-  **Copy from**; **Guides**, **Grid**, **Flat ends**, **Zoom**, and **Fit**; and
-  **Save** and **Next** at the end. A tool column beside the drawing area holds
-  **Move**, **Draw**, **Erase**, **Ellipse**, **Polygon**, **Path**, and
-  **Trace**, one chosen at a time, and the row above the drawing area starts
-  with the chosen tool's name and holds its own settings. The status line, and a
-  hint while it is empty, are below the drawing area. In a narrow editor the
-  rows wrap. The keys are as they were, apart from the changes below:
+  **Copy from**; **Guides**, **Grid**, **Snap**, **Flat ends**, **Zoom**, and
+  **Fit**; and **Save** and **Next** at the end. A tool column beside the
+  drawing area holds **Move**, **Draw**, **Erase**, **Ellipse**, **Polygon**,
+  **Path**, and **Trace**, one chosen at a time, and the row above the drawing
+  area starts with the chosen tool's name and holds its own settings. The status
+  line, and a hint while it is empty, are below the drawing area. In a narrow
+  editor the rows wrap. The keys are as they were, apart from the changes below:
   - **Pen** and **Eraser** are now the tools **Draw** (P) and **Erase** (E),
     which draw freehand. Ellipse (O), Polygon (Y), and Path (A) are tools of
     their own: pressing a shape's key while it is chosen keeps it chosen, where
@@ -83,6 +85,21 @@ even one a public release; earlier pre-releases carry a suffix such as
     window allows. In a narrow band of window heights, the scroll bar coming and
     going used to change the drawing area's width over and over, so that the
     drawing did not match it.
+- Shift no longer puts points on the grid: the new **Snap** switch (S), beside
+  **Grid**, does ([#553](https://github.com/viell-dev/slop-inkline/issues/553)).
+  With the grid shown and Snap on, each point you place goes to the nearest dot:
+  a stroke's start and end, the end of a straight part that Shift draws, the
+  corners of an ellipse's box and of a polygon, and a path's points and handles'
+  ends. Snap is off in a new editor, **Next** keeps it, and hiding the grid
+  pauses it; with the grid hidden, its button is unavailable and S says why.
+  Shift now only keeps what you drag straight or regular, with the grid on or
+  off: a straight line with Draw and Erase, a circle with Ellipse, where with
+  the grid on it used to snap the box's corners instead, and with Move a drag
+  only across or only up and down. With Polygon and Path it does nothing. Shift
+  with the arrow keys still moves by a grid cell. **Flat ends** now needs Snap,
+  and cuts the ends that Snap put on a row. Letting go of Shift just before the
+  mouse button no longer counts as holding it, as where a point goes no longer
+  depends on Shift. Saved inks open and look as before.
 - **Editor buttons** in the settings now starts at **Icons only**, which leaves
   the most room to draw. Inkline stores every setting whenever one is changed,
   so a vault where any setting was ever changed keeps **Icons and text**, the

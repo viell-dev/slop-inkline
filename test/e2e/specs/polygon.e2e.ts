@@ -1,13 +1,13 @@
 import { browser, expect } from "@wdio/globals";
 import type { PolygonStroke, Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
-import { pressed, save } from "../support/editing.ts";
+import { pressed, save, turnOnGrid } from "../support/editing.ts";
 import {
+  clickEach,
   clickTop,
   openAtMarker,
   recordOf,
   settledSurface,
-  shiftClick,
   startOver,
   storedDrafts,
   surface,
@@ -18,17 +18,17 @@ import {
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
-/** Opens the editor for a new symbol, with Polygon on and the XL brush. */
+/**
+ * Opens the editor for a new symbol, with Polygon on and the XL brush, and
+ * the grid and Snap on if `grid` says so.
+ */
 async function openPolygon(grid: boolean): Promise<void> {
   await openAtMarker("Editor.md", "HERE");
   await browser.executeObsidianCommand("inkline:insert-symbol");
   await waitForEditor();
   await settledSurface();
   await browser.keys("4");
-  if (grid) {
-    await browser.keys(["Shift", "g"]);
-    await browser.waitUntil(async () => (await pressed("grid")) === "true");
-  }
+  if (grid) await turnOnGrid();
   await browser.keys("y");
   expect(await pressed("polygon")).toBe("true");
   expect(await pressed("draw")).toBe("false");
@@ -155,13 +155,13 @@ describe("Polygon", function () {
   });
   it("closes a rectangle on its first corner, with sharp corners in the saved image", async function () {
     await openPolygon(true);
-    await shiftClick([0.35, 0.3], [0.65, 0.3], [0.65, 0.7], [0.35, 0.7]);
+    await clickEach([0.35, 0.3], [0.65, 0.3], [0.65, 0.7], [0.35, 0.7]);
     // Nothing is committed until the shape is closed or ended, but the draft
     // keeps it as the ink it would be: open, with its four corners (#489).
     const [placing] = await draftStrokes(1);
     expect(placing?.kind).toBe("polygon");
     expect(placing?.points).toHaveLength(8);
-    await shiftClick([0.35, 0.3]);
+    await clickEach([0.35, 0.3]);
     await saveScreenshot("polygon", browser.$(".inkline-editor"));
     await browser.waitUntil(
       async () => (await storedDrafts())[0]?.strokes[0]?.points.length === 10,
@@ -272,7 +272,7 @@ describe("Polygon", function () {
     await openPolygon(true);
     // Up from one point and down to another, as the legs of an A, ended on
     // the last corner.
-    await shiftClick([0.4, 0.75], [0.5, 0.25], [0.6, 0.75], [0.6, 0.75]);
+    await clickEach([0.4, 0.75], [0.5, 0.25], [0.6, 0.75], [0.6, 0.75]);
     const [legs] = await draftStrokes(1);
     expect(legs?.kind).toBe("polygon");
     expect(legs?.points).toHaveLength(6);

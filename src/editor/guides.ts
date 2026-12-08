@@ -68,7 +68,7 @@ export function fontGuides(metrics: FontMetrics): Guide[] {
   );
 }
 
-/** The grid that Shift snaps to, in document pixels. */
+/** The grid that Snap puts points on, in document pixels. */
 export interface Grid {
   /**
    * How far apart its columns are, a whole number of units so that ends
