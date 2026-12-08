@@ -7,6 +7,8 @@
 
 import { browser, expect } from "@wdio/globals";
 import { brushSizes } from "../../../src/editor/session.ts";
+import { visibleWidth } from "../../../src/editor/view.ts";
+import { toUnits } from "../../../src/ink/document.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
 import { cursorImage, hasBrushCursor, setPageZoom } from "../support/cursor.ts";
@@ -169,28 +171,152 @@ async function inkMiddle(
 }
 
 /**
- * The surface's content box against the line box it shows, in CSS pixels:
- * the border box less the borders and padding the computed style gives.
+ * The surface's content box, the border box less the borders and padding the
+ * computed style gives, and its bitmap, in device pixels, and the line box it
+ * shows, in CSS pixels.
  */
-async function boxes(): Promise<{ content: number; lineBox: number }> {
+async function boxes(): Promise<{
+  content: { width: number; height: number };
+  bitmap: { width: number; height: number };
+  lineBox: number;
+  ratio: number;
+}> {
   return browser.execute(() => {
     const canvas = document.querySelector(".inkline-editor .inkline-surface");
     if (!(canvas instanceof HTMLCanvasElement)) throw new Error("no surface");
     const style = getComputedStyle(canvas);
-    const frame = [
-      style.borderTopWidth,
-      style.borderBottomWidth,
-      style.paddingTop,
-      style.paddingBottom,
-    ].reduce((sum, value) => sum + Number.parseFloat(value), 0);
+    const sum = (...values: string[]): number =>
+      values.reduce((total, value) => total + Number.parseFloat(value), 0);
+    const rect = canvas.getBoundingClientRect();
+    const ratio = devicePixelRatio;
     return {
-      content: canvas.getBoundingClientRect().height - frame,
+      content: {
+        width:
+          (rect.width -
+            sum(
+              style.borderLeftWidth,
+              style.borderRightWidth,
+              style.paddingLeft,
+              style.paddingRight,
+            )) *
+          ratio,
+        height:
+          (rect.height -
+            sum(
+              style.borderTopWidth,
+              style.borderBottomWidth,
+              style.paddingTop,
+              style.paddingBottom,
+            )) *
+          ratio,
+      },
+      bitmap: { width: canvas.width, height: canvas.height },
       lineBox: Number.parseFloat(
         canvas.style.getPropertyValue("--inkline-surface-height"),
       ),
+      ratio,
     };
   });
 }
+
+/**
+ * Where to put the drawing area against the screen's device pixels: how far
+ * past one its content box's top and left edges fall, as fractions of a
+ * device pixel, and the width it has room for, in device pixels up to
+ * {@link narrowing} less than the box it is in had at first.
+ */
+interface Placement {
+  readonly top: number;
+  readonly left: number;
+  readonly room: number;
+}
+
+/**
+ * Puts the drawing area where `placement` says, as a layout round it might:
+ * narrows the box it is in, then moves that box by less than a device pixel
+ * down and across, which moves the drawing area without changing its size.
+ * Returns where its content box then lies, in device pixels.
+ */
+async function place(
+  placement: Placement,
+): Promise<{ top: number; left: number; room: number }> {
+  const parts = () =>
+    browser.execute(() => {
+      const box = document.querySelector(".inkline-editor .inkline-drawing");
+      const canvas = box?.querySelector(".inkline-surface");
+      if (!(box instanceof HTMLElement && canvas instanceof HTMLElement)) {
+        throw new Error("no drawing area");
+      }
+      const style = getComputedStyle(canvas);
+      const side = (name: string): number =>
+        Number.parseFloat(style.getPropertyValue(`border-${name}-width`)) +
+        Number.parseFloat(style.getPropertyValue(`padding-${name}`));
+      const rect = canvas.getBoundingClientRect();
+      const ratio = devicePixelRatio;
+      return {
+        top: (rect.top + side("top")) * ratio,
+        left: (rect.left + side("left")) * ratio,
+        // The box has no border or padding of its own.
+        room:
+          (Number.parseFloat(getComputedStyle(box).width) -
+            side("left") -
+            side("right")) *
+          ratio,
+        across: side("left") + side("right"),
+        ratio,
+      };
+    });
+  const before = await parts();
+  const room = Math.floor(before.room) - narrowing + placement.room;
+  await browser.execute(
+    (width) => {
+      document
+        .querySelector<HTMLElement>(".inkline-editor .inkline-drawing")
+        ?.style.setProperty("width", `${String(width)}px`);
+    },
+    room / before.ratio + before.across,
+  );
+  await settledSurface();
+  await framesDrawn();
+  const narrowed = await parts();
+  const past = (at: number, want: number): number =>
+    ((((want - (at - Math.floor(at))) % 1) + 1) % 1) / narrowed.ratio;
+  await browser.execute(
+    (top, left) => {
+      const box = document.querySelector<HTMLElement>(
+        ".inkline-editor .inkline-drawing",
+      );
+      box?.style.setProperty("top", `${String(top)}px`);
+      box?.style.setProperty("left", `${String(left)}px`);
+    },
+    past(narrowed.top, placement.top),
+    past(narrowed.left, placement.left),
+  );
+  await settledSurface();
+  await framesDrawn();
+  const { top, left } = await parts();
+  return { top, left, room: narrowed.room };
+}
+
+/** How much narrower than at first a {@link Placement} can make the room. */
+const narrowing = 8;
+
+/**
+ * Placements of the drawing area between device pixels. The browser paints
+ * a box whose edges fall between them from the device pixels nearest those
+ * edges, which moved and stretched the bitmap by up to a device pixel (#602).
+ * Different widths give the line box different heights, so these put its
+ * bottom edge, as well as the top and sides, in different places against
+ * the device pixels.
+ */
+const placements: readonly Placement[] = [
+  { top: 0.95, left: 0.95, room: 2.55 },
+  { top: 0.45, left: 0.45, room: 5.9 },
+  { top: 0.55, left: 0.55, room: 3.1 },
+  { top: 0.2, left: 0.2, room: 7.4 },
+  { top: 0.8, left: 0.8, room: 4.6 },
+  { top: 0.3, left: 0.6, room: 1.2 },
+];
 
 /** Moves the mouse to `at` in the window, with no button down. */
 async function hoverAt(at: { x: number; y: number }): Promise<void> {
@@ -286,51 +412,124 @@ describe("Drawing under the pointer", function () {
         await browser.keys("f");
       }
       await settledSurface();
-      const strokes = {
-        top: { pressed: await stroke([0.3, 0.1], [0.7, 0.1]), across: true },
-        bottom: {
-          pressed: await stroke([0.3, 0.9], [0.7, 0.9]),
-          across: true,
-        },
-        left: {
-          pressed: await stroke([0.1, 0.3], [0.1, 0.7]),
-          across: false,
-        },
-        right: {
-          pressed: await stroke([0.9, 0.3], [0.9, 0.7]),
-          across: false,
-        },
-      };
-      // The brush circle shows over the surface where the pointer is.
-      await browser
-        .action("pointer", { parameters: { pointerType: "mouse" } })
-        .move({ x: 5, y: 5 })
-        .perform();
-      await framesDrawn();
-      const png = await browser.takeScreenshot();
-      await saveScreenshotData(
+      await checkEdges(
         `pointer-alignment-${String(zoom * 100)}${zoomed ? "-zoomed" : ""}${padded ? "-padded" : ""}`,
-        png,
       );
-      const errors: Record<string, number> = {};
-      for (const [edge, { pressed, across }] of Object.entries(strokes)) {
-        const pointer = across ? pressed.down.y : pressed.down.x;
-        errors[edge] = (await inkMiddle(png, pressed, across)) - pointer;
-      }
-      // Each edge with its error, so that a failure says which and by how
-      // much.
-      for (const [edge, error] of Object.entries(errors)) {
-        expect({ edge, error, within: Math.abs(error) <= tolerance }).toEqual({
-          edge,
-          error,
-          within: true,
-        });
-      }
-      // The bitmap and the pointer go by the line box: the content box,
-      // which the browser draws the bitmap into, is as tall.
-      const { content, lineBox: shown } = await boxes();
-      expect(Math.abs(content - shown)).toBeLessThan(0.05);
       if (padded) await checkBrushOnPadding();
     });
   }
+
+  // The layout puts the drawing area wherever it falls, and only some of
+  // those places moved the ink: these put it between device pixels on
+  // purpose, at whole and fractional page zoom.
+  for (const zoom of [1, 1.25, 1.5]) {
+    for (const placement of placements) {
+      const where = `top ${String(placement.top)}, left ${String(placement.left)}, room ${String(placement.room)}`;
+      it(`shows ink under the pointer at every edge, at ${String(zoom * 100)}%, between device pixels at ${where}`, async function () {
+        await setPageZoom(zoom);
+        await insert();
+        await prepare(false);
+        const placed = await place(placement);
+        console.log(`placed at ${String(zoom)}:`, placed);
+        await checkEdges(
+          `pointer-alignment-${String(zoom * 100)}-between-${String(placement.top)}-${String(placement.left)}-${String(placement.room)}`,
+        );
+      });
+    }
+  }
+
+  // Where the layout puts the drawing area on whole pixels, as it often does
+  // at 100% with no padding, the pointer is mapped as it was before the
+  // content box was made whole device pixels: from the box's corner, at the
+  // scale of its width. So strokes are recorded exactly where they were.
+  it("records strokes where it did, on a drawing area on whole pixels", async function () {
+    await insert();
+    await prepare(false);
+    await place({ top: 0, left: 0, room: narrowing });
+    const before = (await storedDrafts())[0]?.strokes.length ?? 0;
+    const presses = [
+      await stroke([0.3, 0.1], [0.7, 0.1]),
+      await stroke([0.9, 0.3], [0.9, 0.7]),
+      await stroke([0.15, 0.85], [0.6, 0.4]),
+    ];
+    const box = await browser.execute(() => {
+      const canvas = document.querySelector(".inkline-editor .inkline-surface");
+      if (!(canvas instanceof HTMLCanvasElement)) throw new Error("no surface");
+      const style = getComputedStyle(canvas);
+      const side = (name: string): number =>
+        Number.parseFloat(style.getPropertyValue(`border-${name}-width`)) +
+        Number.parseFloat(style.getPropertyValue(`padding-${name}`));
+      const rect = canvas.getBoundingClientRect();
+      return {
+        left: rect.left + side("left"),
+        top: rect.top + side("top"),
+        width: rect.width - side("left") - side("right"),
+        ratio: devicePixelRatio,
+      };
+    });
+    expect(box.ratio).toBe(1);
+    expect([box.left, box.top, box.width].every(Number.isInteger)).toBe(true);
+    // A new symbol's view shows visibleWidth pixels, from 0.
+    const scale = box.width / visibleWidth;
+    const recorded = (await storedDrafts())[0]?.strokes.slice(before) ?? [];
+    expect(recorded.map((drawn) => drawn.points.slice(0, 2))).toEqual(
+      presses.map(({ down }) => [
+        toUnits((down.x - box.left) / scale),
+        toUnits((down.y - box.top) / scale),
+      ]),
+    );
+  });
 });
+
+/**
+ * Draws a stroke near each edge of the drawing area, saves a screenshot as
+ * `name`, and checks that each stroke's ink shows under the pointer, and
+ * that the browser paints the bitmap one pixel to a device pixel.
+ */
+async function checkEdges(name: string): Promise<void> {
+  const strokes = {
+    top: { pressed: await stroke([0.3, 0.1], [0.7, 0.1]), across: true },
+    bottom: {
+      pressed: await stroke([0.3, 0.9], [0.7, 0.9]),
+      across: true,
+    },
+    left: {
+      pressed: await stroke([0.1, 0.3], [0.1, 0.7]),
+      across: false,
+    },
+    right: {
+      pressed: await stroke([0.9, 0.3], [0.9, 0.7]),
+      across: false,
+    },
+  };
+  // The brush circle shows over the surface where the pointer is.
+  await browser
+    .action("pointer", { parameters: { pointerType: "mouse" } })
+    .move({ x: 5, y: 5 })
+    .perform();
+  await framesDrawn();
+  const png = await browser.takeScreenshot();
+  await saveScreenshotData(name, png);
+  const errors: Record<string, number> = {};
+  for (const [edge, { pressed, across }] of Object.entries(strokes)) {
+    const pointer = across ? pressed.down.y : pressed.down.x;
+    errors[edge] = (await inkMiddle(png, pressed, across)) - pointer;
+  }
+  console.log(`${name}:`, errors, await boxes());
+  // Each edge with its error, so that a failure says which and by how much.
+  for (const [edge, error] of Object.entries(errors)) {
+    expect({ edge, error, within: Math.abs(error) <= tolerance }).toEqual({
+      edge,
+      error,
+      within: true,
+    });
+  }
+  // The content box, which the browser draws the bitmap into, is as many
+  // device pixels across and down as the bitmap, so that the browser neither
+  // stretches nor squashes it, and as tall as the line box it shows to half
+  // a device pixel: the border no longer takes its height (#359).
+  const { content, bitmap, lineBox: shown, ratio } = await boxes();
+  expect(Math.abs(content.width - bitmap.width)).toBeLessThan(0.02);
+  expect(Math.abs(content.height - bitmap.height)).toBeLessThan(0.02);
+  expect(Math.abs(content.height - shown * ratio)).toBeLessThanOrEqual(0.52);
+}

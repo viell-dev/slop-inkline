@@ -259,11 +259,17 @@
   /* The points and handles of a path being placed, apart from the ink. */
   --inkline-path: var(--interactive-accent);
   display: block;
-  width: 100%;
-  /* The line box's height, as the content box's, and the border and padding
-     that the border box adds to it; view.ts sets both. */
+  /* The content box, as many whole device pixels across and down as the
+     bitmap, which the browser then paints without moving or stretching it,
+     and the border and padding that the border box adds to it; view.ts sets
+     them all. */
+  width: calc(
+    var(--inkline-surface-content-width, 100%) +
+      var(--inkline-surface-frame-width, 0px)
+  );
   height: calc(
-    var(--inkline-surface-height, 288px) + var(--inkline-surface-frame, 0px)
+    var(--inkline-surface-content-height, 288px) +
+      var(--inkline-surface-frame-height, 0px)
   );
   color: var(--text-normal);
   background-color: var(--background-primary);
