@@ -252,9 +252,11 @@ Erase would, at that brush's size, with round ends.
 
 Once it is ink, a path is like any other stroke: one Undo takes all of it back,
 Erase takes away from it, and its points and handles can't be moved again. It is
-saved as an ordinary stroke along the curve, so a symbol with paths opens and
-looks the same in earlier versions of Inkline. Choose **Draw** or **Erase** to
-draw freehand; **Next** keeps Path chosen.
+saved as ordinary strokes along the curve, one for each part between two
+corners, which meet at a corner with their round ends, as the brush would leave
+it. So an ink with paths opens and looks the same in earlier versions of
+Inkline. Choose **Draw** or **Erase** to draw freehand; **Next** keeps Path
+chosen.
 
 With **Snap** on, a point or a handle's end goes on the grid as you place it: a
 point as you press, a handle's end, or a point you move, as you let go. With

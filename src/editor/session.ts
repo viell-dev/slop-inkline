@@ -991,12 +991,9 @@ export class DrawingSession {
     });
     // The whole path's points, each once: each part starts on the point the
     // one before it ends on.
-    const whole: number[] = [];
-    for (const { points } of parts) {
-      const [x, y] = points;
-      const joined = whole.at(-2) === x && whole.at(-1) === y;
-      whole.push(...(joined ? points.slice(2) : points));
-    }
+    const whole = parts.flatMap(({ points }, index) =>
+      index === 0 ? points : points.slice(2),
+    );
     const flat = this.flatEnds && this.snap && !closed;
     const last = parts.length - 1;
     const lines = parts.map((part, index) =>

@@ -3570,6 +3570,77 @@ describe("DrawingSession's paths", () => {
     }
   });
 
+  it("fills a closed path of corners round the whole path, then a stroke for each side, as one undoable step", () => {
+    const session = sessionOf(emptyDocument);
+    session.shape = "path";
+    session.fill = true;
+    click(session, 20, 20);
+    click(session, 80, 20);
+    click(session, 50, 70);
+    click(session, 20, 20);
+    expect(session.pathState).toBe("closed");
+    session.end();
+    const { strokes } = session.document;
+    expect(strokes.map(({ kind }) => kind)).toEqual([
+      "fill",
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    const [inside, ...sides] = strokes;
+    // The sides run round from the first point back to it, each from the
+    // corner where the one before it ends, and the fill goes round through
+    // all their points.
+    expect(sides.map((side) => [pixels(side)[0], pixels(side).at(-1)])).toEqual(
+      [
+        [
+          { x: 20, y: 20 },
+          { x: 80, y: 20 },
+        ],
+        [
+          { x: 80, y: 20 },
+          { x: 50, y: 70 },
+        ],
+        [
+          { x: 50, y: 70 },
+          { x: 20, y: 20 },
+        ],
+      ],
+    );
+    expect(inside?.points).toEqual(
+      sides.flatMap(({ points }, index) =>
+        index === 0 ? points : points.slice(2),
+      ),
+    );
+    expect(covers(inside?.points ?? [], 50 * 16, 35 * 16)).toBe(true);
+    session.undo();
+    expect(session.document.strokes).toEqual([]);
+  });
+
+  it("cuts only the path's two ends with Flat ends, not the corners between its parts", () => {
+    const session = sessionOf(emptyDocument);
+    session.snap = true;
+    session.flatEnds = true;
+    session.shape = "path";
+    // Down from a row, across, and up to a row: a U.
+    for (const [x, y] of [
+      [32, 64],
+      [32, 144],
+      [96, 144],
+      [96, 64],
+    ] as const) {
+      click(session, x, y, true);
+    }
+    session.end();
+    const { strokes } = session.document;
+    expect(strokes).toHaveLength(3);
+    expect(strokes.map(({ cut }) => cut)).toEqual([
+      { start: "up" },
+      undefined,
+      { end: "up" },
+    ]);
+  });
+
   it("shows the next curve to the pointer, closed on the first point, and ended on the last", () => {
     const session = sessionOf(emptyDocument);
     session.shape = "path";

@@ -455,14 +455,21 @@ must keep released files readable and looking the same, as
   ([#528](https://github.com/viell-dev/slop-inkline/issues/528))
   ([polygon.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/polygon.e2e.ts)).
 - A path placed with the mouse and the keys, of corners clicked and smooth
-  points dragged out, on the grid with Snap and off it, is saved as one stroke
+  points dragged out, on the grid with Snap and off it, is saved as strokes
   without a kind through points along its curve no more than a pixel apart, from
-  its first point to its last exactly, and its saved pixels show ink along the
-  curve and none on the straight line between its ends, matching a redraw of its
-  record. While it is placed, the next curve follows the pointer after a drag as
-  after a click, and pointing at the first point shows the filled shape a click
-  there makes; Undo takes back a point and a drag, and a point and a handle's
-  end dragged move the curve. Enter or a click on the last point ends it, and a
+  its first point to its last exactly, one for each part between two corners, so
+  that a curve through smooth points is one stroke. Its saved pixels show ink
+  along the curve and none on the straight line between its ends, and at a
+  corner, ink round outside it and sharp inside it, as the brush leaves a
+  corner, matching a redraw of its record; at the thinnest, middle, and thickest
+  brushes, the ink around a corner covers what lies within half the brush of the
+  lines meeting there, and nothing further, to within a quarter of a pixel
+  ([#643](https://github.com/viell-dev/slop-inkline/issues/643))
+  ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
+  While it is placed, the next curve follows the pointer after a drag as after a
+  click, and pointing at the first point shows the filled shape a click there
+  makes; Undo takes back a point and a drag, and a point and a handle's end
+  dragged move the curve. Enter or a click on the last point ends it, and a
   click on its first point closes it, filled with **Toggle fill**, and it is not
   ink yet: no curve follows the pointer, its controls stay, and the status line
   says how to finish it, again at a press beside it, which places and draws

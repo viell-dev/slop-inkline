@@ -27,6 +27,17 @@ even one a public release; earlier pre-releases carry a suffix such as
   **Symbol folder** finds them under their new names. Every setting keeps its
   stored value.
 
+### Fixed
+
+- A path no longer bends strangely at its corners. Its ink had lumps outside a
+  sharp corner and a notch or fillet inside one, as it was saved as one stroke
+  turning there. It is now saved as a stroke for each part between two corners,
+  which meet round outside the corner and sharp inside it, as the brush would
+  leave it. A curve through smooth points is one stroke, as before, and one Undo
+  still takes back the whole path. An ink with paths still opens and looks the
+  same in earlier versions. A path already saved keeps its bends: draw it again
+  to remove them ([#643](https://github.com/viell-dev/slop-inkline/issues/643)).
+
 ## 1.3.1 - 2026-12-08
 
 This is the second alpha of 1.4.0, the next public release. The drawing editor

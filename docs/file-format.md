@@ -746,12 +746,17 @@ stroke drawn freehand. Pen strokes, and an eraser's ellipses and polygons, are
 saved as before, and all such strokes draw as they did.
 
 A path, which Inkline's Path tool places as cubic Bézier curves between points a
-person places, is saved as a stroke without a kind, as an ellipse is: through
-each of those points exactly, and points along the curves between them no more
-than a pixel apart. Flat ends cuts its ends as it cuts a freehand stroke's, and
-nothing of its curves is kept but those points. A path closed on its first point
-with Toggle fill on is two strokes, as a filled ellipse is: a stroke of kind
-`"fill"` through the same points, and then the line.
+person places, is saved as strokes without a kind, as an ellipse is, one for
+each part between two of its corners, the points where it may turn sharply:
+through each of those points exactly, and points along the curves between them
+no more than a pixel apart. The parts meet at a corner with their round ends,
+since a smooth stroke's outline, made for the way a pointer goes, bulges and
+folds where it turns sharply on a point. Flat ends cuts the path's two ends as
+it cuts a freehand stroke's, and nothing of its curves is kept but those points.
+A path closed on its first point with Toggle fill on is also filled, as a filled
+ellipse is: a stroke of kind `"fill"` through the points of the whole path comes
+first, and then the parts. Inkline 1.3.1 and earlier saved a path as one stroke,
+turning at its corners.
 
 Inkline fills a polygon's shape in one path, though not as its pieces: it fills
 the outlines around them, which go round the wedge on the outer side of each
