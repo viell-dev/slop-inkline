@@ -143,7 +143,16 @@ async function build(): Promise<Build> {
       });
       longestSearchMs = Math.max(longestSearchMs, performance.now() - before);
       searches++;
-      if (Array.isArray(shown) && shown.length > 0) break;
+      // An ink, not the offer to draw a new one under a name no ink has.
+      const inks = Array.isArray(shown)
+        ? shown.filter(
+            (row: unknown) =>
+              typeof row !== "object" ||
+              row === null ||
+              Reflect.get(row, "offer") !== "new",
+          )
+        : [];
+      if (inks.length > 0) break;
       await new Promise((resolve) => window.setTimeout(resolve, 100));
     }
     const totalMs = performance.now() - started;

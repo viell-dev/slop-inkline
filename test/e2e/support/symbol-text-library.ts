@@ -61,15 +61,20 @@ export async function waitForClosedForm(): Promise<void> {
     .waitForExist({ reverse: true });
 }
 
-/** What the open list shows: each row's name, and why it is there. */
+/**
+ * What the open list shows: each ink's name, and why it is there. The insert
+ * trigger's offer to draw a new ink is no ink, and is left out.
+ */
 export async function rows(): Promise<{ name: string; why: string }[]> {
   return browser.execute(() =>
-    Array.from(activeDocument.querySelectorAll(".suggestion-item")).map(
-      (item) => ({
-        name: item.querySelector(".inkline-suggestion-name")?.textContent ?? "",
-        why: item.querySelector(".inkline-values")?.textContent ?? "",
-      }),
-    ),
+    Array.from(
+      activeDocument.querySelectorAll(
+        ".suggestion-item:not(.inkline-suggestion-offer)",
+      ),
+    ).map((item) => ({
+      name: item.querySelector(".inkline-suggestion-name")?.textContent ?? "",
+      why: item.querySelector(".inkline-values")?.textContent ?? "",
+    })),
   );
 }
 
