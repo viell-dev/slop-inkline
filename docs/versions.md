@@ -10,8 +10,10 @@ version menu at the top of every page leads to each of them:
   [`/next/`](https://viell-dev.github.io/slop-inkline/next/). It describes the
   repository's `main` branch: what the pre-releases are built from, and changes
   that are in no release yet.
-- **Earlier releases**, from 1.2 on, keep a guide under their series once a
-  later public release replaces them, as `/1.2/` for 1.2.
+- **Earlier releases**, from 1.0 on, keep a guide under their series once a
+  later public release replaces them, as `/1.0/` for 1.0. A pre-release has no
+  guide of its own: the development version's describes it while it is made, and
+  its public release's afterwards, as 1.2's does for 1.1.0 to 1.1.4.
 
 A banner at the top of the development version's pages and of an earlier
 release's says what they describe, and links to the latest release's guide.
@@ -29,17 +31,21 @@ The guide lives in `docs/`, beside the code it describes, so each branch's guide
 describes that branch's code. The development version's is built from `main`.
 Each public release series has a branch of its own, `release/<series>`, made
 from the tag of its first public release, as `release/1.2` from `1.2.0`, and the
-guide to that series is built from it. Tags never move, so the branch is where
-corrections to a release's guide go. A ruleset protects every `release/` branch
-as it protects `main`: changes arrive by pull request, with the same required
-checks.
+guide to that series is built from it. A later release of the series, such as a
+fix, is merged into the branch once it is published. Tags never move, so the
+branch is where corrections to a release's guide go. A ruleset protects every
+`release/` branch as it protects `main`: changes arrive by pull request, with
+the same required checks.
 
 ## Corrections
 
-A correction to the latest release's guide goes in a pull request to its series
-branch, and deploys once CI passes on the branch after the merge. If the
-development version's guide says the same, the correction goes to `main` as
-well. Neither needs a new release or a moved tag.
+Every version's guide on this site can still be corrected after its release. A
+correction, such as replacing a picture that should not be there, goes in a pull
+request to the branch the guide is built from: the series branch for the latest
+release's guide or an earlier release's, and `main` for the development
+version's. It deploys once CI passes on that branch after the merge, with no new
+release and no moved tag. Where another version's guide has the same text or
+picture, it is corrected there too, in a pull request to that guide's branch.
 
 ## Copies of the file format
 
@@ -63,10 +69,11 @@ on `main` builds every version of the guide from its own branch and deploys them
 together. The latest release's guide comes from the series branch of the newest
 public release on GitHub, each earlier series' from its own, and the development
 version's from `main`. It refuses a series branch whose `manifest.json` does not
-name its series' newest public release, and waits while the latest release's
-branch names one that is prepared but not published yet. After the deployment,
-it reads every version back and fails unless each of its pages names, in its
-head and its footer, the commit it was built from.
+name its series' newest public release, as one that a newer release of its
+series has not been merged into yet, and waits while the latest release's branch
+names one that is prepared but not published yet. After the deployment, it reads
+every version back and fails unless each of its pages names, in its head and its
+footer, the commit it was built from.
 
 It runs when `main` changes, when CI passes on a series branch after a merge,
 and on request. It has permission to deploy Pages only: it cannot push code,
