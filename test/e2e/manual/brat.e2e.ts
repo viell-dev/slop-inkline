@@ -283,6 +283,26 @@ async function keptDrafts(): Promise<number> {
 }
 
 /**
+ * The brush size the editor shows: in its size list, or, in a release from
+ * before the list, by its pressed size button. This checks published
+ * releases, which may have either.
+ */
+async function shownSize(): Promise<string> {
+  return browser.execute(() => {
+    const list = activeDocument.querySelector(
+      ".inkline-editor .inkline-size select:not([aria-hidden])",
+    );
+    if (list?.instanceOf(HTMLSelectElement) === true) {
+      return list.selectedOptions[0]?.text ?? "";
+    }
+    const pressed = activeDocument.querySelector(
+      '.inkline-editor [data-inkline-button^="size-"][aria-pressed="true"]',
+    );
+    return pressed?.textContent.trim() ?? "";
+  });
+}
+
+/**
  * Checks the drawing, note and preference, then edits with what was saved:
  * the strokes, or, from a release before the final format, the picture.
  */
@@ -301,11 +321,7 @@ async function expectKept(kept: Kept, stage: string): Promise<void> {
   } else {
     await waitForStatus(noStrokes);
   }
-  expect(
-    await browser
-      .$('[data-inkline-button="size-3"]')
-      .getAttribute("aria-pressed"),
-  ).toBe("true");
+  expect(await shownSize()).toBe("XL");
   await saveScreenshot(`brat-${stage}`);
   await browser.keys("Escape");
   await browser.$(".inkline-editor").waitForExist({ reverse: true });

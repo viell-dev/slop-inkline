@@ -91,6 +91,11 @@ export interface SurfaceHost {
   /** How much taller the editor is than it shows, so that it would scroll. */
   overflow(): number;
   /**
+   * Whether the tool chosen draws: a press on the drawing area draws, or
+   * else, unless it moves the picture, does nothing, as with Move and Trace.
+   */
+  draws(): boolean;
+  /**
    * What changes height with what it says, above the drawing area and below
    * the line of text under it.
    */
@@ -385,6 +390,12 @@ export class EditorSurface {
       this.#pressedAt = { clientX, clientY, ...point(event) };
     };
     canvas.addEventListener("pointerdown", (event) => {
+      // A tool that draws nothing takes the focus for its keys, and no more.
+      if (!picture.moving && !host.draws()) {
+        event.preventDefault();
+        canvas.focus({ preventScroll: true });
+        return;
+      }
       if (!this.#gate.down(event)) return;
       // Before the press empties the status line, which would move the
       // drawing under it.
@@ -857,11 +868,14 @@ export class EditorSurface {
   };
 
   /**
-   * Shows whether dragging moves the picture, rather than drawing, and the
-   * brush cursor as the tool now draws.
+   * Shows whether dragging moves the picture, draws, or does nothing, and
+   * the brush cursor as the tool now draws.
    */
   showPointer(): void {
-    this.#view.canvas.toggleClass("is-moving", this.#options.picture.moving);
+    const { canvas } = this.#view;
+    const { moving } = this.#options.picture;
+    canvas.toggleClass("is-moving", moving);
+    canvas.toggleClass("is-idle", !moving && !this.#options.host.draws());
     this.#updateCursor();
   }
 
@@ -881,7 +895,7 @@ export class EditorSurface {
     const hover = this.#hover;
     const { session, picture } = this.#options;
     const canvas = view.canvas;
-    if (hover === undefined || picture.moving) {
+    if (hover === undefined || picture.moving || !this.#options.host.draws()) {
       cursor.hide();
       canvas.removeClass("has-brush-cursor");
       return;

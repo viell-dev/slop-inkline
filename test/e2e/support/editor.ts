@@ -342,6 +342,36 @@ export async function hoverShifted({ at, shift }: ShiftedPoint): Promise<void> {
 }
 
 /**
+ * Chooses `tool` in the editor's tool column by its button, as a click does,
+ * and waits for the column to show it chosen: one of `move`, `draw`, `erase`,
+ * `ellipse`, `polygon`, `path`, or `trace`.
+ */
+export async function chooseTool(tool: string): Promise<void> {
+  const button = browser.$(`.inkline-editor [data-inkline-button="${tool}"]`);
+  await button.click();
+  await browser.waitUntil(
+    async () => (await button.getAttribute("aria-pressed")) === "true",
+    { timeoutMsg: `${tool} was not chosen` },
+  );
+}
+
+/**
+ * Turns the chosen shape's Toggle erase on or off by its button, as a click
+ * does, and waits for it to show so: the shape then takes ink away, or adds
+ * it again.
+ */
+export async function toggleErase(on = true): Promise<void> {
+  const button = browser.$('.inkline-editor [data-inkline-button="erasing"]');
+  if ((await button.getAttribute("aria-pressed")) !== String(on)) {
+    await button.click();
+  }
+  await browser.waitUntil(
+    async () => (await button.getAttribute("aria-pressed")) === String(on),
+    { timeoutMsg: `Toggle erase did not turn ${on ? "on" : "off"}` },
+  );
+}
+
+/**
  * Waits for the editor's status line to say `text`, failing with what it last
  * said.
  */

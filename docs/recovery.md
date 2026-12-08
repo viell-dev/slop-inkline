@@ -320,8 +320,8 @@ or a file is renamed.
 
 A `.ink.png` file that holds no strokes opens as a picture to draw over, and the
 editor's status line says so. Its pixels become the symbol's base layer, at
-their own resolution, scaled in proportion to the line's height, and the pen and
-eraser act on it. Its transparency, or for an opaque picture its darkness,
+their own resolution, scaled in proportion to the line's height, and Draw and
+Erase act on it. Its transparency, or for an opaque picture its darkness,
 becomes the ink, in the text's colour like any other. Saving one stores strokes
 again from then on. Until then the file stays as it was.
 

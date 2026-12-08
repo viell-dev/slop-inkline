@@ -6,6 +6,7 @@ import {
   startOver,
   surface,
   waitForEditor,
+  waitForStatus,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
@@ -171,7 +172,7 @@ describe("Brush cursor contrast", function () {
         }),
       );
     }, "#1e1e1e");
-    await browser.$('[data-inkline-button="move"]').waitForEnabled();
+    await waitForStatus("Tracing over the picture");
     const point = await browser.execute(() => {
       const canvas = document.querySelector(".inkline-surface");
       if (!(canvas instanceof HTMLCanvasElement)) throw new Error("no surface");

@@ -3,7 +3,7 @@ import type { Stroke } from "../../../src/format/record.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
 import { cursorImage, hasBrushCursor } from "../support/cursor.ts";
-import { insert } from "../support/editing.ts";
+import { brushSize, insert } from "../support/editing.ts";
 import { settledDots } from "../support/grid.ts";
 import { pointAt, warmUpPointer } from "../support/hover.ts";
 import {
@@ -16,11 +16,15 @@ import {
   storedDrafts,
   surface,
   symbolFiles,
+  toggleErase,
   waitForNext,
   waitForStatus,
 } from "../support/editor.ts";
 import { boxOf } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+
+/** The Draw button's tooltip, which is its accessible name. */
+const drawTooltip = "Draw: add ink freehand (P)";
 
 /** The texts of the tooltips Obsidian shows now. */
 async function tooltips(): Promise<string[]> {
@@ -119,12 +123,15 @@ describe("Editor feedback", function () {
     // A button's tooltip shows, after Obsidian's delay in this run, which
     // says how long to wait for one that should not.
     await warmUpPointer();
-    const pen = await boxOf('[data-inkline-button="pen"]');
+    const button = await boxOf('[data-inkline-button="draw"]');
     const start = Date.now();
-    await pointAt((pen.left + pen.right) / 2, (pen.top + pen.bottom) / 2);
+    await pointAt(
+      (button.left + button.right) / 2,
+      (button.top + button.bottom) / 2,
+    );
     await browser.waitUntil(
-      async () => (await tooltips()).includes("Pen (P)"),
-      { timeoutMsg: "the Pen button showed no tooltip" },
+      async () => (await tooltips()).includes(drawTooltip),
+      { timeoutMsg: "the Draw button showed no tooltip" },
     );
     const patience = Math.max(1500, 3 * (Date.now() - start));
     const area = await boxOf(".inkline-editor .inkline-surface");
@@ -132,8 +139,10 @@ describe("Editor feedback", function () {
       await pointAt((area.left + area.right) / 2, (area.top + area.bottom) / 2),
     ).toContain("inkline-surface");
     await browser.pause(patience);
-    // The Pen button's own can still be going as the pointer leaves.
-    expect((await tooltips()).filter((text) => text !== "Pen (P)")).toEqual([]);
+    // The Draw button's own can still be going as the pointer leaves.
+    expect((await tooltips()).filter((text) => text !== drawTooltip)).toEqual(
+      [],
+    );
   });
 
   it("shows the brush footprint without adding it to the drawing", async function () {
@@ -150,7 +159,7 @@ describe("Editor feedback", function () {
     await browser.keys("e");
     await browser.waitUntil(hasBrushCursor);
     expect((await cursorImage()).bitmap).toBe(small.bitmap);
-    await browser.$('[data-inkline-button="pen"]').moveTo();
+    await browser.$('[data-inkline-button="draw"]').moveTo();
     await browser.waitUntil(async () => !(await hasBrushCursor()));
     expect(
       await browser.$(".inkline-brush-cursor").getCSSProperty("display"),
@@ -333,7 +342,7 @@ describe("Editor feedback", function () {
     await browser.keys("e");
     await browser.keys("4");
     await browser.keys("p");
-    expect(await pressedStates("size-0")).toEqual({ "size-0": "true" });
+    expect(await brushSize()).toBe("S");
     // The grid shown and the guides hidden, so that only the grid's dots are
     // on the edges that settledDots reads.
     await browser.keys(["Shift", "g"]);
@@ -361,27 +370,29 @@ describe("Editor feedback", function () {
     expect(await savedKinds("001.ink.png")).toEqual(["fill", undefined]);
     expect(
       await pressedStates(
-        "pen",
-        "eraser",
-        "size-0",
+        "draw",
+        "erase",
         "ellipse",
         "polygon",
+        "erasing",
         "fill",
         "grid",
         "guides",
         "zoom",
       ),
     ).toEqual({
-      pen: "true",
-      eraser: "false",
-      "size-0": "true",
+      draw: "false",
+      erase: "false",
       ellipse: "true",
       polygon: "false",
+      erasing: "false",
       fill: "true",
       grid: "true",
       guides: "false",
       zoom: "true",
     });
+    // The ellipse draws with the pen's size.
+    expect(await brushSize()).toBe("S");
     expect(
       Math.abs((await settledSurface()).height - zoomed.height),
     ).toBeLessThan(2);
@@ -401,8 +412,10 @@ describe("Editor feedback", function () {
       expect(Math.abs(step - spacing / 2)).toBeLessThanOrEqual(1 / dots.factor);
     }
     await browser.keys("e");
-    expect(await pressedStates("size-3")).toEqual({ "size-3": "true" });
-    await browser.keys("p");
+    expect(await brushSize()).toBe("XL");
+    // Ellipse again, which kept its Toggle fill.
+    await browser.keys("o");
+    expect(await pressedStates("fill")).toEqual({ fill: "true" });
     // It draws a filled ellipse, and saves a second symbol.
     await draw([
       [0.4, 0.6],
@@ -416,14 +429,14 @@ describe("Editor feedback", function () {
     expect(await savedKinds(second)).toEqual(["fill", undefined]);
   });
 
-  it("starts the next symbol with a polygon's tools: the eraser, the grid and Flat ends", async function () {
+  it("starts the next symbol with a polygon's tools: its Toggle erase, the grid and Flat ends", async function () {
     await insert();
     await browser.keys(["Shift", "g"]);
     await browser.keys("t");
     expect(await pressedStates("flat-ends")).toEqual({ "flat-ends": "true" });
     await browser.keys("y");
     // A line of the pen, as Next saves no new symbol that has only the
-    // eraser's strokes, ended on its last corner; then the eraser.
+    // eraser's strokes, ended on its last corner; then Toggle erase.
     for (const point of [
       [0.2, 0.2],
       [0.2, 0.7],
@@ -431,29 +444,31 @@ describe("Editor feedback", function () {
     ] as const) {
       await draw([point]);
     }
-    await browser.keys("e");
+    await toggleErase();
     await goOn();
     expect(
       await pressedStates(
-        "pen",
-        "eraser",
+        "draw",
+        "erase",
         "ellipse",
         "polygon",
+        "erasing",
         "grid",
         "flat-ends",
       ),
     ).toEqual({
-      pen: "false",
-      eraser: "true",
+      draw: "false",
+      erase: "false",
       ellipse: "false",
       polygon: "true",
+      erasing: "true",
       grid: "true",
       "flat-ends": "false",
     });
     const flatEnds = browser.$('[data-inkline-button="flat-ends"]');
     expect(await flatEnds.isEnabled()).toBe(false);
     // Freehand again, Flat ends is on, as it was.
-    await browser.keys("y");
+    await browser.keys("p");
     expect(await pressedStates("polygon", "flat-ends")).toEqual({
       polygon: "false",
       "flat-ends": "true",

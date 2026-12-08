@@ -3,11 +3,13 @@ import { brushSizes } from "../../../src/editor/session.ts";
 import { loadModules } from "../support/browser.ts";
 import { cursorImage, hasBrushCursor, setPageZoom } from "../support/cursor.ts";
 import {
+  chooseTool,
   drawAndHold,
   openAtMarker,
   startOver,
   surface,
   waitForEditor,
+  waitForStatus,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
@@ -258,7 +260,9 @@ describe("Fixed brush bitmap", function () {
         }),
       );
     });
-    const move = browser.$('[data-inkline-button="move"]');
+    await waitForStatus("Tracing over the picture");
+    await chooseTool("trace");
+    const move = browser.$('[data-inkline-button="move-picture"]');
     await move.waitForEnabled();
     await move.click();
     await surface().moveTo();

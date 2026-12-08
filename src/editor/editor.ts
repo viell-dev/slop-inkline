@@ -1,10 +1,11 @@
 // The editor: a drawing session and its surface, with its controls, saving,
 // drafts, and the question before unsaved work is closed, put together in a
 // frame that is not its own: modal.ts shows it in a modal. controls.ts makes
-// the buttons and keys, which run the commands this implements, surface.ts
-// holds the drawing area, which the pointer draws on, picture.ts holds the
-// picture to trace over and Make ink, and keeping.ts keeps the drawing safe:
-// drafts, the symbol's file, and saving.
+// the buttons and keys, which run the commands this implements, tools.ts says
+// what each tool in the tool column draws with, surface.ts holds the drawing
+// area, which the pointer draws on, picture.ts holds the picture to trace
+// over and Make ink, and keeping.ts keeps the drawing safe: drafts, the
+// symbol's file, and saving.
 
 import {
   Component,
@@ -49,7 +50,7 @@ import {
   type Question,
 } from "./keeping.ts";
 import { StatusLine } from "./status.ts";
-import { DrawingSession, type Shape } from "./session.ts";
+import { DrawingSession } from "./session.ts";
 import type { GuideName } from "./guides.ts";
 import {
   pictureIn,
@@ -59,6 +60,15 @@ import {
 } from "./picture.ts";
 import { isPicturePath, openLinkPath } from "./reference.ts";
 import { EditorSurface, type SurfaceHost, type ViewWaits } from "./surface.ts";
+import {
+  brushOf,
+  drawingOf,
+  isShapeTool,
+  startingShapes,
+  withToggles,
+  type EditorTool,
+  type ShapeSettings,
+} from "./tools.ts";
 import { surfaceWidth, type InkView } from "./view.ts";
 import { markNotice } from "../notices.ts";
 
@@ -74,7 +84,14 @@ export interface SymbolCopy {
 
 /** The tools chosen in an editor, which the next one starts with. */
 export interface EditorTools {
-  readonly tool: Tool;
+  /** The tool chosen; Next keeps it, and a new editor starts with Draw. */
+  readonly tool?: EditorTool;
+  /**
+   * Each shape's own toggles; Next keeps them, and a new editor's shapes draw,
+   * unfilled.
+   */
+  readonly shapes?: ShapeSettings;
+  /** The brush size that both the pen and the eraser start with. */
   readonly sizeIndex: number;
   /** Both tools' sizes when continuing with Next. */
   readonly sizes?: Readonly<Record<Tool, number>>;
@@ -84,10 +101,6 @@ export interface EditorTools {
   readonly guides: boolean;
   /** Whether the drawing is magnified; Next keeps it so. */
   readonly magnified?: boolean;
-  /** What the pointer draws; Next keeps it, and a new editor draws freehand. */
-  readonly shape?: Shape;
-  /** Whether shapes are filled; Next keeps it, and a new editor does not fill. */
-  readonly fill?: boolean;
   /** Whether the text fields show; Next keeps them, and a new editor hides them. */
   readonly textShown?: boolean;
   /**
@@ -143,7 +156,7 @@ export interface EditorOptions extends KeepingOptions {
    * out; {@link defaultGridCells} when undefined.
    */
   readonly gridCells?: () => number;
-  /** What the buttons show, as the editor opens; icons and text if undefined. */
+  /** What the buttons show, as the editor opens; icons only if undefined. */
   readonly buttonLabels?: ButtonLabels;
   /**
    * Asks which symbol to start from and opens it, for a new symbol drawn as
@@ -245,6 +258,12 @@ export class InkEditor extends Component {
   #closing = false;
   #status: HTMLElement | undefined;
   /**
+   * The status line and the quiet hint below it, which says what the tool
+   * chosen is for while the status line says nothing.
+   */
+  #messages: HTMLElement | undefined;
+  #hint: HTMLElement | undefined;
+  /**
    * What the status line says, which whatever the person does replaces, and
    * empties when it has nothing to say, as status.ts explains.
    */
@@ -259,8 +278,12 @@ export class InkEditor extends Component {
   /** The picture to trace over, and Make ink. */
   readonly #tracing: PictureTracing;
   readonly #questions = new Set<Modal>();
-  /** The buttons, the picture's and Make ink's bars, and the keys. */
+  /** The buttons, the tool column, the settings rows, and the keys. */
   #controls: EditorControls | undefined;
+  /** The tool chosen in the tool column. */
+  #tool: EditorTool = "draw";
+  /** Each shape's own toggles, which the session draws with while chosen. */
+  #shapes: ShapeSettings = startingShapes;
 
   constructor(app: App, frame: EditorFrame, options: EditorOptions) {
     super();
@@ -269,10 +292,9 @@ export class InkEditor extends Component {
     this.#options = options;
     this.#session = new DrawingSession(options.document);
     if (options.tools !== undefined) {
-      const { tool, sizeIndex, grid, guides } = options.tools;
-      this.#session.tool = tool;
-      this.#session.shape = options.tools.shape ?? "free";
-      this.#session.fill = options.tools.fill === true;
+      const { sizeIndex, grid, guides } = options.tools;
+      this.#tool = options.tools.tool ?? "draw";
+      this.#shapes = options.tools.shapes ?? startingShapes;
       Object.assign(
         this.#session.sizes,
         options.tools.sizes ?? {
@@ -284,6 +306,7 @@ export class InkEditor extends Component {
       this.#session.flatEnds = options.tools.flatEnds === true;
       this.#guidesShown = guides;
     }
+    this.#drawWithTool();
     this.#tracing = new PictureTracing(this.#tracingHost());
     this.#keeping = new Keeping(options, {
       host: this.#keepingHost(),
@@ -319,24 +342,38 @@ export class InkEditor extends Component {
     frame.element.addClass("inkline-editor");
     this.#addNameField();
     this.#addTextFields();
-    const controls = new EditorControls(frame.contentEl, {
-      commands: this.#commands(),
-      line: this.#line,
-      labels: this.#options.buttonLabels ?? "both",
-      offers: {
-        copyFrom: this.#options.copyFrom !== undefined,
-        next: this.#options.next !== undefined,
-      },
+    // The general controls and the tool's rows above the drawing, and the
+    // tool column beside it and the line of text and messages below it.
+    const rows = frame.contentEl.createDiv({ cls: "inkline-control-rows" });
+    const workspace = frame.contentEl.createDiv({ cls: "inkline-workspace" });
+    const column = workspace.createDiv({
+      cls: "inkline-tools",
+      attr: { role: "group", "aria-label": "Tools" },
     });
+    const main = workspace.createDiv({ cls: "inkline-main" });
+    const draftId = this.#keeping.draftId;
+    const controls = new EditorControls(
+      { header: frame.titleEl, above: rows, column },
+      {
+        commands: this.#commands(),
+        line: this.#line,
+        labels: this.#options.buttonLabels ?? "icons",
+        offers: {
+          copyFrom: this.#options.copyFrom !== undefined,
+          next: this.#options.next !== undefined,
+        },
+        idFor: (name) => `inkline-${name}-${draftId}`,
+      },
+    );
     this.#controls = controls;
     this.registerDomEvent(frame.element.doc, "paste", this.#paste);
 
-    const surface = new EditorSurface(frame.contentEl, {
+    const surface = new EditorSurface(main, {
       host: this.#surfaceHost(),
       session: this.#session,
       line: this.#line,
       picture: this.#tracing,
-      labelId: `inkline-drawing-${this.#keeping.draftId}`,
+      labelId: `inkline-drawing-${draftId}`,
       width: surfaceWidth(this.#options.width ?? 0),
       center: this.#options.center,
       magnified: this.#options.tools?.magnified === true,
@@ -345,12 +382,18 @@ export class InkEditor extends Component {
     });
     this.#surface = surface;
     this.#watchFile();
-    this.#status = frame.contentEl.createDiv({
+    // What the person did says itself through the live status line; the
+    // hint, which says what the tool chosen is for, waits beside it, unread,
+    // and shows only while the status line is empty.
+    const messages = main.createDiv({ cls: "inkline-messages" });
+    this.#status = messages.createDiv({
       cls: "inkline-status",
       attr: { "aria-live": "polite" },
     });
+    this.#hint = messages.createDiv({ cls: "inkline-hint" });
+    this.#messages = messages;
     if (this.#options.picture === true) this.#announce(noStrokes);
-    this.#saveWait = frame.contentEl.createDiv({
+    this.#saveWait = main.createDiv({
       cls: "inkline-save-wait",
       attr: { role: "alert" },
     });
@@ -373,17 +416,11 @@ export class InkEditor extends Component {
   /** What the editor's buttons and keys do, for its controls to call. */
   #commands(): EditorCommands {
     return {
-      setTool: (tool) => {
-        this.#setTool(tool);
+      selectTool: (tool) => {
+        this.#selectTool(tool);
       },
-      toggleEllipse: () => {
-        this.#toggleEllipse();
-      },
-      togglePolygon: () => {
-        this.#togglePolygon();
-      },
-      togglePath: () => {
-        this.#togglePath();
+      toggleErase: () => {
+        this.#toggleErase();
       },
       finishPath: () => {
         this.#finishPath();
@@ -434,10 +471,16 @@ export class InkEditor extends Component {
         this.#controls?.choosePicture();
       },
       trace: (file) => void this.#tracing.trace(file),
+      // Move picture and Make ink are Trace's, and choose it, once there is
+      // a picture; without one, they say what to do first.
       toggleMove: () => {
+        if (this.#tracing.picture !== undefined) this.#selectTool("trace");
         this.#tracing.toggleMove();
       },
       toggleConvert: () => {
+        if (!this.#tracing.inkOpen && this.#tracing.picture !== undefined) {
+          this.#selectTool("trace");
+        }
         this.#tracing.toggleConvert();
       },
       removePicture: () => {
@@ -475,6 +518,8 @@ export class InkEditor extends Component {
       arrowKey: (name, shift) => this.#arrowKey(name, shift),
       movingPicture: () =>
         this.#tracing.moving && this.#tracing.picture !== undefined,
+      scalingPicture: () =>
+        this.#tool === "trace" && this.#tracing.picture !== undefined,
       nudgePicture: (dx, dy, byCell) => {
         if (this.#tracing.picture === undefined) return;
         // One grid spacing, as the grid is laid out now.
@@ -578,11 +623,12 @@ export class InkEditor extends Component {
       },
       ended: () => this.#ended(),
       overflow: () => this.#frame.overflow(),
+      draws: () => drawingOf(this.#tool, this.#shapes) !== undefined,
       around: () => ({
-        above: [this.#controls?.pictureBar].filter(
+        above: [this.#controls?.settingsRow].filter(
           (element) => element !== undefined,
         ),
-        below: [this.#status, this.#saveWait].filter(
+        below: [this.#messages, this.#saveWait].filter(
           (element) => element !== undefined,
         ),
       }),
@@ -1146,10 +1192,10 @@ export class InkEditor extends Component {
 
   /**
    * Whether strokes drawn now can end flat: freehand strokes and paths, on
-   * the grid.
+   * the grid, as Draw, Erase, and Path draw.
    */
   get #canEndFlat(): boolean {
-    const { shape } = this.#session;
+    const shape = drawingOf(this.#tool, this.#shapes)?.shape;
     return this.#session.snap && (shape === "free" || shape === "path");
   }
 
@@ -1162,7 +1208,7 @@ export class InkEditor extends Component {
   #toggleFlatEnds(): void {
     if (!this.#canEndFlat) {
       this.#announce(
-        "Flat ends is for freehand strokes and paths on the grid; turn on Grid first, without Ellipse or Polygon",
+        "Flat ends is for freehand strokes and paths on the grid; turn on Grid first, with Draw, Erase, or Path",
       );
       return;
     }
@@ -1172,47 +1218,111 @@ export class InkEditor extends Component {
     this.#placedChanged();
   }
 
-  /** Switches between drawing ellipses and drawing as the pointer goes. */
-  #toggleEllipse(): void {
-    this.#switchShape("ellipse");
-  }
-
-  /** Switches between placing polygons and drawing as the pointer goes. */
-  #togglePolygon(): void {
-    this.#switchShape("polygon");
-  }
-
-  /** Switches between placing paths and drawing as the pointer goes. */
-  #togglePath(): void {
-    this.#switchShape("path");
-  }
-
   /**
-   * Draws `shape`, or as the pointer goes if it is already chosen. A polygon
-   * or path being placed ends where it is first; a stroke being dragged
-   * keeps the shape it has.
+   * Chooses `tool` in the tool column, as its button and key do; choosing it
+   * again leaves it chosen. A polygon or path being placed ends where it is
+   * first, as choosing another tool leaves it; a stroke being dragged keeps
+   * the shape it has, so a tool that draws another shape is not chosen while
+   * it is dragged, as a shape was not, while one that draws the same, as
+   * Erase while Draw drags, is: the stroke keeps its own brush. Leaving Trace
+   * stops moving the picture and closes Make ink, making no ink.
    */
-  #switchShape(shape: Shape): void {
-    if (this.#session.drawing && !this.#session.placing) return;
+  #selectTool(tool: EditorTool): void {
+    if (tool === this.#tool) return;
+    const session = this.#session;
+    const drawing = drawingOf(tool, this.#shapes);
+    if (
+      session.drawing &&
+      !session.placing &&
+      drawing !== undefined &&
+      drawing.shape !== session.shape
+    ) {
+      return;
+    }
     this.#endPlacing();
-    this.#session.shape = this.#session.shape === shape ? "free" : shape;
-    this.#tracing.stopMoving();
+    if (this.#tool === "trace") this.#leaveTrace();
+    this.#tool = tool;
+    this.#drawWithTool();
     this.#updateButtons();
+    this.#render();
   }
 
   /**
-   * Fills the shapes drawn from now on, or does not. Only Ellipse, Polygon,
-   * and Path fill, so the button is off while drawing freehand, and the key
-   * says so.
+   * Gives the session what the tool chosen draws with, if it draws: the pen
+   * or the eraser, the shape, and its fill. Move and Trace leave it as it
+   * was, as nothing draws while they are chosen.
+   */
+  #drawWithTool(): void {
+    const drawing = drawingOf(this.#tool, this.#shapes);
+    if (drawing === undefined) return;
+    this.#session.tool = drawing.tool;
+    this.#session.shape = drawing.shape;
+    this.#session.fill = drawing.fill;
+  }
+
+  /**
+   * Stops moving the picture, and closes Make ink, making no ink, as Trace
+   * is left: what Trace does with the picture is done in Trace alone, and
+   * the picture stays to draw over. Make ink asked to open or close while
+   * the pointer is pressed stays as it is.
+   */
+  #leaveTrace(): void {
+    this.#tracing.stopMoving();
+    if (this.#tracing.inkOpen) this.#tracing.toggleConvert();
+  }
+
+  /**
+   * Chooses the tool of a polygon or a path that Undo brought back to be
+   * placed, as Move or Trace, which leave a dropped one to Undo, may be
+   * chosen meanwhile; the session placed it with that tool's toggles, which
+   * they leave as they were.
+   */
+  #choosePlacedTool(): void {
+    const placed = this.#placedShape;
+    if (placed === undefined || this.#tool === placed) return;
+    if (this.#tool === "trace") this.#leaveTrace();
+    this.#tool = placed;
+  }
+
+  /**
+   * Makes the shape chosen erase, or draw again, from now on: a polygon or a
+   * path being placed takes the eraser or the pen at once, as it took the
+   * tool chosen before. Only shapes have the toggle, so the button shows only
+   * in their rows, and anything else says so.
+   */
+  #toggleErase(): void {
+    const tool = this.#tool;
+    if (!isShapeTool(tool)) {
+      this.#announce(
+        "Toggle erase is for Ellipse, Polygon, and Path; choose one first",
+      );
+      return;
+    }
+    const erase = !this.#shapes[tool].erase;
+    this.#shapes = withToggles(this.#shapes, tool, { erase });
+    this.#session.tool = erase ? "eraser" : "pen";
+    this.#session.rebrush();
+    this.#updateButtons();
+    this.#render();
+    this.#placedChanged();
+  }
+
+  /**
+   * Fills the shape chosen from now on, or does not. Only Ellipse, Polygon,
+   * and Path fill, each by its own toggle, so the button shows only in their
+   * rows, and the key says so elsewhere.
    */
   #toggleFill(): void {
-    if (this.#session.shape === "free") {
+    const tool = this.#tool;
+    if (!isShapeTool(tool)) {
       this.#announce(
         "Toggle fill is for Ellipse, Polygon, and Path; choose one first",
       );
       return;
     }
-    this.#session.fill = !this.#session.fill;
+    const fill = !this.#shapes[tool].fill;
+    this.#shapes = withToggles(this.#shapes, tool, { fill });
+    this.#session.fill = fill;
     this.#updateButtons();
     this.#render();
     this.#placedChanged();
@@ -1254,17 +1364,19 @@ export class InkEditor extends Component {
     this.#render();
   }
 
-  #setTool(tool: "pen" | "eraser"): void {
-    this.#session.tool = tool;
-    this.#session.rebrush();
-    this.#tracing.stopMoving();
-    this.#updateButtons();
-    this.#render();
-    this.#placedChanged();
-  }
-
+  /**
+   * Sets the brush size of the tool chosen: the pen's or the eraser's, as
+   * {@link brushOf} says. Move and Trace draw nothing, so the key says so.
+   */
   #setSize(index: number): void {
-    this.#session.sizeIndex = index;
+    const brush = brushOf(this.#tool, this.#shapes);
+    if (brush === undefined) {
+      this.#announce(
+        "Brush sizes are for Draw, Erase, and the shapes; choose one first",
+      );
+      return;
+    }
+    this.#session.sizes[brush] = index;
     this.#session.rebrush();
     this.#updateButtons();
     this.#render();
@@ -1292,6 +1404,7 @@ export class InkEditor extends Component {
       return;
     }
     if (!this.#session.undo()) return;
+    this.#choosePlacedTool();
     this.#changed();
     this.#pathWaits();
   }
@@ -1316,10 +1429,10 @@ export class InkEditor extends Component {
   #updateButtons(): void {
     const tracing = this.#tracing;
     const { strokes, base } = this.#session.document;
+    const brush = brushOf(this.#tool, this.#shapes);
     const states = buttonStates({
-      tool: this.#session.tool,
-      shape: this.#session.shape,
-      fill: this.#session.fill,
+      tool: this.#tool,
+      shapes: this.#shapes,
       moving: tracing.moving,
       picture: tracing.picture !== undefined,
       converting: tracing.converting,
@@ -1330,7 +1443,7 @@ export class InkEditor extends Component {
       canEndFlat: this.#canEndFlat,
       flatEnds: this.#session.flatEnds,
       zoomed: this.#surface?.zoomed === true,
-      sizeIndex: this.#session.sizeIndex,
+      sizeIndex: brush === undefined ? undefined : this.#session.sizes[brush],
       canUndo: this.#session.canUndo,
       canRedo: this.#session.canRedo,
       placing: this.#session.placing,
@@ -1338,11 +1451,14 @@ export class InkEditor extends Component {
       empty: strokes.length === 0 && base === undefined,
       saving: this.#keeping.saving,
     });
-    this.#controls?.show({
+    const lost = this.#controls?.show({
       ...states,
       convertBar: this.#surface?.barHeld ?? states.convertBar,
     });
+    this.#hint?.setText(states.hint);
     this.#surface?.showPointer();
+    // A control that went out of sight with the focus left it nowhere.
+    if (lost === true) this.#refocus();
   }
 
   /** A short guide available without leaving a drawing. */
@@ -1457,20 +1573,19 @@ export class InkEditor extends Component {
     const next = this.#options.next;
     if (next === undefined) return;
     void this.#keeping.saveAndNext(() => {
-      const { tool, sizeIndex, snap } = this.#session;
+      const { sizeIndex, snap } = this.#session;
       const picture = this.#tracing.handOver();
       const textShown = this.#textStrip?.isShown() === true;
       this.#finish();
       next({
-        tool,
+        tool: this.#tool,
+        shapes: this.#shapes,
         sizeIndex,
         sizes: { ...this.#session.sizes },
         grid: snap,
         flatEnds: this.#session.flatEnds,
         guides: this.#guidesShown,
         magnified: this.#surface?.zoomed === true,
-        shape: this.#session.shape,
-        fill: this.#session.fill,
         textShown,
         ...(picture === undefined ? {} : { picture }),
       });

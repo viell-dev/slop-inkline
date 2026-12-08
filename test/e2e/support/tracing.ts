@@ -112,16 +112,23 @@ export async function pastePicture(
   await browser.keys(["Control", "v"]);
 }
 
-/** The words next to the picture's buttons. */
+/**
+ * What the quiet hint below the drawing says of the picture, shown or not:
+ * it waits while the status line says something.
+ */
 export async function pictureHint(): Promise<string> {
-  return browser.$(".inkline-picture-hint").getText();
+  return browser.execute(
+    () =>
+      activeDocument.querySelector(".inkline-editor .inkline-hint")
+        ?.textContent ?? "",
+  );
 }
 
-/** What the editor says, and the picture's hint, while Make ink is open. */
+/** What the editor says, and the hint, while Make ink is open. */
 export const making =
   "Making ink of the picture: set the threshold, then Apply.";
 
-/** Whether Make ink's bar, with its threshold, shows. */
+/** Whether Make ink's row, with its threshold, shows. */
 export async function inkShown(): Promise<boolean> {
   return browser.$(".inkline-editor .inkline-convert").isDisplayed();
 }

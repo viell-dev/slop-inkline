@@ -212,7 +212,6 @@ export async function eraseFilledEllipse(
     10,
   );
   const strokes = await draftStrokes();
-  await browser.keys(["o"]);
   await browser.keys(["e"]);
   if (zoom) {
     await browser.keys(["z"]);

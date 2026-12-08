@@ -23,6 +23,9 @@ const note = "List.md";
 /** A symbol narrower than a list's column, so that it shows where it sits. */
 const narrow = "dot";
 
+/** What the editor's Draw button says when pointed at. */
+const drawTooltip = "Draw: add ink freehand (P)";
+
 /** A list of symbols, and how to show it. */
 interface List {
   readonly name: string;
@@ -483,12 +486,15 @@ for (const language of ["en", "he"] as const) {
       await openAtMarker(note, "HERE");
       await browser.executeObsidianCommand("inkline:insert-symbol");
       await waitForEditor();
+      await expectInOrder(".inkline-tool-name", "Draw:");
+      // Trace's row starts with its name and hints at what to do.
+      await browser.$('[data-inkline-button="trace"]').click();
       await saveScreenshot(`${language}-editor`);
+      await expectInOrder(".inkline-tool-name", "Trace:");
       await expectInOrder(
-        ".inkline-picture-hint",
+        ".inkline-hint",
         "Paste, drop, or choose a picture to trace over it.",
       );
-      await expectInOrder(".inkline-picture", "Choose picture…");
       await expectInOrder(".inkline-preview", "in it.");
       // The preview's symbol is between the words around it.
       const [withEnd] = await charBoxes(".inkline-preview", "with ", [-2]);
@@ -499,10 +505,11 @@ for (const language of ["en", "he"] as const) {
       }
       expect(ink.left).toBeGreaterThanOrEqual(withEnd.right - 0.5);
       expect(ink.right).toBeLessThanOrEqual(inStart.left + 0.5);
-      // The layout is still mirrored: the pen is the first tool, at the
-      // start, and the preview line stays at the start of its space.
-      const pen = await boxOf('[data-inkline-button="pen"]');
-      const eraser = await boxOf('[data-inkline-button="eraser"]');
+      // The layout is still mirrored: the tool column is at the start,
+      // before the drawing, and the preview line stays at the start of its
+      // space.
+      const column = await boxOf(".inkline-tools");
+      const drawing = await boxOf(".inkline-main");
       const line = await boxOf(".inkline-preview");
       const [lineStart] = await charBoxes(".inkline-preview", "A line", [0]);
       const [lineEnd] = await charBoxes(".inkline-preview", " in it.", [-1]);
@@ -510,10 +517,10 @@ for (const language of ["en", "he"] as const) {
         throw new Error("no preview text");
       }
       if (rtl) {
-        expect(pen.left).toBeGreaterThan(eraser.right);
+        expect(column.left).toBeGreaterThanOrEqual(drawing.right);
         expect(Math.abs(line.right - lineEnd.right)).toBeLessThan(1.5);
       } else {
-        expect(pen.right).toBeLessThan(eraser.left);
+        expect(column.right).toBeLessThanOrEqual(drawing.left);
         expect(Math.abs(lineStart.left - line.left)).toBeLessThan(1.5);
       }
       // And in the editor's Help.
@@ -577,16 +584,16 @@ for (const language of ["en", "he"] as const) {
       measured["another notice"] = await inOrder(".notice", other);
       await saveScreenshot(`${language}-notices`);
       await closeNotices();
-      // A tooltip of Inkline's, on the editor's pen button. Obsidian's
+      // A tooltip of Inkline's, on the editor's Draw button. Obsidian's
       // stylesheet says to lay tooltips out from the right too, but they
       // keep their order there, Inkline's and others' alike, so Inkline
       // leaves them as they are: these check that they stay so.
       await browser.executeObsidianCommand("inkline:insert-symbol");
       await waitForEditor();
       await warmUpPointer();
-      await showTooltip('[data-inkline-button="pen"]', "Pen (P)");
+      await showTooltip('[data-inkline-button="draw"]', drawTooltip);
       await saveScreenshot(`${language}-tooltip`);
-      measured["Inkline's tooltip"] = await inOrder(".tooltip", "Pen (P)");
+      measured["Inkline's tooltip"] = await inOrder(".tooltip", drawTooltip);
       const directions = await browser.execute(() => {
         const tooltip = document.querySelector(".tooltip");
         return tooltip === null ? "" : getComputedStyle(tooltip).direction;

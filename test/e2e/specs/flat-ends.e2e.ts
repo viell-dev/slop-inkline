@@ -288,8 +288,6 @@ async function eraserOverInk(): Promise<[Place, Place, Place, Place]> {
     [0.08, 0.1],
     [0.62, 0.97],
   ]);
-  await browser.keys("b");
-  await browser.keys("o");
   await browser.keys("e");
   await browser.keys("4");
   await browser.keys("t");

@@ -11,6 +11,7 @@ import {
   startOver,
   storedDrafts,
   surface,
+  toggleErase,
   waitForEditor,
   waitForStatus,
   waitForTop,
@@ -30,7 +31,8 @@ async function openPolygon(grid: boolean): Promise<void> {
   }
   await browser.keys("y");
   expect(await pressed("polygon")).toBe("true");
-  expect(await pressed("pen")).toBe("true");
+  expect(await pressed("draw")).toBe("false");
+  expect(await pressed("erasing")).toBe("false");
 }
 
 /**
@@ -284,7 +286,7 @@ describe("Polygon", function () {
 
   it("shows an eraser shape while it is placed, and nothing of it after", async function () {
     await openPolygon(false);
-    await browser.keys("e");
+    await toggleErase();
     /** Pixels of the surface that aren't its usual ones, away from the guides. */
     const tinted = async (): Promise<number> =>
       browser.execute(() => {
@@ -320,10 +322,10 @@ describe("Polygon", function () {
     });
   });
 
-  it("takes the eraser chosen while placing", async function () {
+  it("takes Toggle erase turned on while placing", async function () {
     await openPolygon(false);
     await clickSurfacePoints([0.3, 0.3]);
-    await browser.keys("e");
+    await toggleErase();
     await clickSurfacePoints([0.6, 0.6], [0.6, 0.6]);
     const [erased] = await draftStrokes(1);
     expect(erased?.tool).toBe("eraser");

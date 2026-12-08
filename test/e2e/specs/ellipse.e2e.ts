@@ -88,7 +88,9 @@ describe("Ellipse", function () {
     await openEditor();
     await browser.keys("o");
     expect(await pressed("ellipse")).toBe("true");
-    expect(await pressed("pen")).toBe("true");
+    expect(await pressed("draw")).toBe("false");
+    // It draws, rather than erases, until its Toggle erase is on.
+    expect(await pressed("erasing")).toBe("false");
     await draw([
       [0.3, 0.3],
       [0.45, 0.4],
@@ -106,9 +108,13 @@ describe("Ellipse", function () {
     const expected = (0.3 * width) / (0.4 * height);
     const ratio = (shape.right - shape.left) / (shape.bottom - shape.top);
     expect(Math.abs(ratio / expected - 1)).toBeLessThan(0.05);
-    // O again draws freehand.
+    // O again keeps Ellipse, which draws another.
     await browser.keys("o");
+    expect(await pressed("ellipse")).toBe("true");
+    // Draw (P) draws freehand.
+    await browser.keys("p");
     expect(await pressed("ellipse")).toBe("false");
+    expect(await pressed("draw")).toBe("true");
     await draw([
       [0.2, 0.5],
       [0.25, 0.6],

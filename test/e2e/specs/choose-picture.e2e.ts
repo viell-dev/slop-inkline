@@ -6,6 +6,7 @@ import { obsidianPage } from "wdio-obsidian-service";
 import { encodePng } from "../../support/png.ts";
 import { loadModules } from "../support/browser.ts";
 import {
+  chooseTool,
   draw,
   openAtMarker,
   settledSurface,
@@ -41,7 +42,7 @@ async function chooseFromFileInput(
     const view = doc.defaultView;
     if (view === null) throw new Error("no window");
     const input = doc.querySelector(
-      '.inkline-editor .inkline-picture input[type="file"]',
+      '.inkline-editor .inkline-tool-settings input[type="file"]',
     );
     if (input?.instanceOf(HTMLInputElement) !== true) {
       throw new Error("no file chooser");
@@ -74,7 +75,7 @@ async function chooseVaultFile(path: string): Promise<void> {
     const view = doc.defaultView;
     if (view === null) throw new Error("no window");
     const input = doc.querySelector(
-      '.inkline-editor .inkline-picture input[type="file"]',
+      '.inkline-editor .inkline-tool-settings input[type="file"]',
     );
     if (input?.instanceOf(HTMLInputElement) !== true) {
       throw new Error("no file chooser");
@@ -146,12 +147,12 @@ async function focusChooseButton(): Promise<void> {
     button.focus();
   });
 }
-/** Whether the picture bar's Move button can be used, as with a picture. */
+/** Whether Trace's Move picture can be used, as with a picture. */
 async function canMove(): Promise<boolean> {
   return browser.execute(
     () =>
       activeDocument
-        .querySelector('[data-inkline-button="move"]')
+        .querySelector('[data-inkline-button="move-picture"]')
         ?.hasAttribute("disabled") === false,
   );
 }
@@ -172,12 +173,15 @@ describe("Choose picture", function () {
   });
   it("opens the system's file dialog from its button, and says so in its hint", async function () {
     await openEditor();
-    const hint = await browser.$(".inkline-picture-hint").getText();
+    // Trace's row holds it, and the hint below the drawing says what it is
+    // for while there is no picture.
+    await chooseTool("trace");
+    const hint = await browser.$(".inkline-editor .inkline-hint").getText();
     expect(hint).toBe("Paste, drop, or choose a picture to trace over it.");
     // The dialog itself is the system's; the button asks the chooser for it.
     await browser.execute(() => {
       const input = activeDocument.querySelector(
-        '.inkline-editor .inkline-picture input[type="file"]',
+        '.inkline-editor .inkline-tool-settings input[type="file"]',
       );
       if (input?.instanceOf(HTMLInputElement) !== true) {
         throw new Error("no file chooser");
@@ -187,9 +191,8 @@ describe("Choose picture", function () {
       };
     });
     const button = browser.$('[data-inkline-button="choose"]');
-    expect(await button.getText()).toBe("Choose picture…");
-    expect(await button.getAttribute("aria-label")).toContain(
-      "open a picture file to trace over",
+    expect(await button.getAttribute("aria-label")).toBe(
+      "Choose picture…: open a picture file to trace over",
     );
     await button.click();
     expect(
@@ -199,7 +202,7 @@ describe("Choose picture", function () {
     ).toBe("image/*");
     // The chooser is hidden, and out of the Tab order.
     const chooser = browser.$(
-      '.inkline-editor .inkline-picture input[type="file"]',
+      '.inkline-editor .inkline-tool-settings input[type="file"]',
     );
     expect(await chooser.isDisplayed()).toBe(false);
     expect(await chooser.getAttribute("tabindex")).toBe("-1");
@@ -258,7 +261,7 @@ describe("Choose picture", function () {
       const before = await files();
       await openEditor();
       await browser
-        .$('.inkline-editor .inkline-picture input[type="file"]')
+        .$('.inkline-editor .inkline-tool-settings input[type="file"]')
         .addValue(file);
       await waitForStatus("Tracing over the picture");
       await browser.waitUntil(async () => (await pictureColoursShown()).red);
@@ -316,6 +319,7 @@ describe("Choose picture", function () {
       [0.6, 0.6],
     ]);
     await browser.waitUntil(async () => (await storedDrafts()).length === 1);
+    await chooseTool("trace");
     await focusChooseButton();
     await chooseFromFileInput("red");
     await browser.waitUntil(surfaceFocused);
@@ -326,7 +330,7 @@ describe("Choose picture", function () {
     await browser.execute(() => {
       const view = activeDocument.defaultView;
       const input = activeDocument.querySelector(
-        '.inkline-editor .inkline-picture input[type="file"]',
+        '.inkline-editor .inkline-tool-settings input[type="file"]',
       );
       if (view === null || input === null) throw new Error("no file chooser");
       input.dispatchEvent(new view.Event("cancel"));

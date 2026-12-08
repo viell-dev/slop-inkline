@@ -117,8 +117,8 @@ must keep released files readable and looking the same, as
   picture in its own editor, shows where its ink was, to two device pixels (the
   same file). A pasted or dropped picture shows at its own size about the middle
   of a capital, and an inscription wider than the drawing area comes whole; with
-  **Move** on, the wheel scales the picture about its middle with the pointer
-  away from it, a notch by about a twentieth, as + and − do
+  **Move picture** on, the wheel scales the picture about its middle with the
+  pointer away from it, a notch by about a twentieth, as + and − do
   ([tracing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tracing.e2e.ts),
   [journey.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/journey.e2e.ts),
   with the arithmetic in
@@ -210,12 +210,26 @@ must keep released files readable and looking the same, as
 
 ### The editor shows what its tools do
 
-- The brush circle follows the nominal tool size and drawing-area scale. Pen and
-  Eraser keep separate sizes, including through **Next**. The close button stays
-  clear of the name field, and the drawing area's accessible name produces no
-  hover tooltip, for three times as long as a button's tooltip took to show, at
-  least 1.5 s
+- The brush circle follows the nominal tool size and drawing-area scale. Draw
+  and Erase keep separate sizes, including through **Next**, and each shape
+  takes Draw's, or Erase's with Toggle erase on. The close button stays clear of
+  the name field, and the drawing area's accessible name produces no hover
+  tooltip, for three times as long as a button's tooltip took to show, at least
+  1.5 s
   ([editor-feedback.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/editor-feedback.e2e.ts)).
+- The tool column holds one chosen tool, beside the drawing area, and the
+  settings row above it starts with that tool's name and shows its own buttons
+  and no others: Up and Down for Move, the brush size for Draw, Erase, and the
+  shapes, each shape's own Toggle erase and Toggle fill, Finish path for Path,
+  and Trace's picture buttons, with Make ink's row below while it is open. The
+  brush size's list and slider show the size of the brush the tool chosen draws
+  with. The status line and the hint below the drawing area take turns, and the
+  hint is not announced. Under each of Icons only, Icons and text, and Text
+  only, every button keeps its name and tooltip, shows its icon or name as
+  chosen, and stays inside an editor 420 pixels wide, its rows wrapping
+  ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts)).
+  Which tool draws what, with which brush, is pinned in
+  [tools.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/tools.test.ts).
 - Each font line is drawn in its own colour from the theme's CSS custom
   property, in light and dark themes, read back from the drawing area's pixels;
   turning a line off in the settings removes only that line, and G hides and
@@ -241,10 +255,10 @@ must keep released files readable and looking the same, as
   the drag keeps Make ink from opening behind it, or closes it there as asked
   while the question keeps the focus, and Save there makes no ink (the same
   file, [#427](https://github.com/viell-dev/slop-inkline/issues/427)). With
-  **Move** on, **Make ink** or **Zoom** pressed while the picture is dragged,
-  and a picture pasted during the drag that closes Make ink, leave the drawing
-  area where it was until the release; then Make ink opens where the drag left
-  the picture, Zoom zooms, and Make ink's row goes
+  **Move picture** on, **Make ink** or **Zoom** pressed while the picture is
+  dragged, and a picture pasted during the drag that closes Make ink, leave the
+  drawing area where it was until the release; then Make ink opens where the
+  drag left the picture, Zoom zooms, and Make ink's row goes
   ([tracing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tracing.e2e.ts),
   [#444](https://github.com/viell-dev/slop-inkline/issues/444)). With Obsidian's
   page zoom set to 125%, the editor moved and the window told it was resized, or
@@ -947,7 +961,7 @@ must keep released files readable and looking the same, as
   the preview's symbol stays between its words, and in Hebrew the editor's
   layout is still mirrored and its text on the right
   ([right-to-left.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/right-to-left.e2e.ts)).
-  A toolbar button's tooltip, a symbol's name as its tooltip, and another
+  An editor button's tooltip, a symbol's name as its tooltip, and another
   plugin's tooltip keep their closing bracket at the end in Hebrew too. In
   Hebrew, Inkline's notice keeps its full stop at the end, while another
   plugin's English notice still puts it at the start, and in English both keep

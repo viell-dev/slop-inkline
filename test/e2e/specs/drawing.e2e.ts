@@ -107,7 +107,7 @@ describe("The editor", function () {
       expect(await nameField()).toMatchObject({ value: "" });
       expect(
         await browser
-          .$('[data-inkline-button="eraser"]')
+          .$('[data-inkline-button="erase"]')
           .getAttribute("aria-pressed"),
       ).toBe("true");
       // Choosing the name field before that first frame must stay a choice.
@@ -124,7 +124,7 @@ describe("The editor", function () {
     expect(await nameField()).toMatchObject({ value: "gatep" });
     expect(
       await browser
-        .$('[data-inkline-button="eraser"]')
+        .$('[data-inkline-button="erase"]')
         .getAttribute("aria-pressed"),
     ).toBe("true");
   });
@@ -161,6 +161,7 @@ describe("The editor", function () {
           drop: () => undefined,
           ended: () => false,
           overflow: () => 0,
+          draws: () => true,
           around: () => ({ above: [], below: [] }),
           convertBarShown: () => undefined,
           watchCss: () => () => undefined,
@@ -522,7 +523,7 @@ describe("The editor", function () {
       field.focus();
     });
     await browser.keys(["e", "2", "3", "Backspace"]);
-    const eraser = browser.$('[data-inkline-button="eraser"]');
+    const eraser = browser.$('[data-inkline-button="erase"]');
     expect(await eraser.getAttribute("aria-pressed")).toBe("false");
     expect(
       await browser.execute(() => {

@@ -13,6 +13,7 @@ import {
   startOver,
   storedDrafts,
   surface,
+  toggleErase,
   waitForEditor,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
@@ -351,15 +352,16 @@ describe("Fill", function () {
       [0.2, 0.85],
       [0.2, 0.15],
     );
-    await browser.keys("e");
-    await browser.keys("4");
     await browser.keys("o");
-    // Fill stays on for Ellipse.
-    expect(await pressed("fill")).toBe("true");
+    // Ellipse keeps its own fill, which is still off: the polygon's is its
+    // own.
+    expect(await pressed("fill")).toBe("false");
+    // The eraser's XL brush, which an erasing shape takes.
+    await toggleErase();
+    await browser.keys("4");
     // The same ellipse unfilled first, to compare the hole with.
     const from = [0.42, 0.3] as const;
     const to = [0.58, 0.7] as const;
-    await browser.keys("b");
     await drag(from, to);
     const [, , ring] = await draftStrokes(3);
     expect(ring?.tool).toBe("eraser");

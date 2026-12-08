@@ -555,23 +555,28 @@ an enlarged look, and then press `"here"`.
 **Tools.** Use what the editor offers, as someone who has read `docs/drawing.md`
 would: the brush sizes, Shift for straight lines, the grid, Flat ends, Zoom, the
 shape tools, the Path tool, Toggle fill (`B`) for solid shapes (it works once a
-shape tool is chosen), the Eraser to cut a gap, Clear (`Delete`) to start the
-drawing again. Say which you chose for a symbol, and why.
+shape tool is chosen), Erase to cut a gap, Clear (`Delete`) to start the drawing
+again. Say which you chose for a symbol, and why.
 
-- **Ellipse** (`O`), **Polygon** (`Y`), and **Path** (`A`) are switches. A shape
-  tool stays on after its shape is drawn, and through Next, until you press its
-  key again; that key brings the freehand pen back. **Pen** (`P`) and **Eraser**
-  (`E`) only choose between drawing and erasing, and leave the shape tool on. A
-  stroke sent while Polygon is on is not a stroke: its two ends become corners
-  of a polygon. The `Tool` line of `geometry --table` names what is on, as
-  `pen, polygon` or `pen, freehand`. Before a freehand stroke that follows a
-  shape, press the shape's key, and see in the look that the stroke came out as
-  one.
-- Pen and Eraser each keep a brush size of their own. A size key sets the size
-  of the tool that is chosen then, so choose the tool first and its size after.
+- The tool column holds one chosen tool. **Draw** (`P`) and **Erase** (`E`) draw
+  freehand; **Ellipse** (`O`), **Polygon** (`Y`), and **Path** (`A`) draw their
+  shapes. A shape tool stays chosen after its shape is drawn, and through Next,
+  until you choose another. A stroke sent while Polygon is chosen is not a
+  stroke: its two ends become corners of a polygon. Each shape keeps its own
+  Toggle fill and Toggle erase, in its settings row above the drawing; with
+  Toggle erase on, the shape takes ink away. The `Tool` line of
+  `geometry --table` names the brush and the shape, as `pen, polygon` or
+  `eraser, freehand`. Before a freehand stroke that follows a shape, press `P`
+  or `E`, and see in the look that the stroke came out as one. A release from
+  before the tool column has **Pen** (`P`) and **Eraser** (`E`) instead, which
+  choose between drawing and erasing and leave a shape tool on, and there a
+  shape's key turns it off again.
+- Draw and the shapes that add ink share one brush size, and Erase and the
+  shapes that take ink away share another. A size key sets the size of the brush
+  the chosen tool uses, so choose the tool first and its size after.
 - After Zoom (`Z`), press `F` and look: Zoom enlarges the middle of the view,
   and a symbol drawn at the left can be outside it until Fit brings it back.
-- A solid shape filled by scribbling with the Pen must be checked in an enlarged
+- A solid shape filled by scribbling with Draw must be checked in an enlarged
   look for slivers left open.
 - A part broader than the thickest brush is a filled shape, not a stroke: choose
   a shape tool, turn Toggle fill on, and take the thinnest brush, so that the
@@ -621,15 +626,15 @@ only: the ends of a level stroke stay round. Shapes are never cut, so a polygon
 still reaches half a brush past its corners.
 
 **From one attempt to the next.** An editor opened with the command starts over:
-the grid off, the freehand pen, Toggle fill off, and Pen and Eraser at the brush
-of the settings. **Next** (`Mod+Shift+Enter`) saves the symbol, puts it in the
-note, and opens an editor for the following one that keeps the grid, Flat ends,
-the shape tool, Toggle fill, Zoom, each tool's brush, and whichever of Pen and
-Eraser was chosen: after an attempt that ended with the Eraser, press `P` before
-you draw. So a switch that is not as you left it was most likely reset by an
-editor opened with the command, or pressed twice. Read the hand's log before you
-report it as a fault of Inkline. When the following attempt wants the same
-tools, end with Next, and begin the following attempt in the same command:
+the grid off, Draw chosen, every shape's Toggle fill and Toggle erase off, and
+both brushes at the size of the settings. **Next** (`Mod+Shift+Enter`) saves the
+symbol, puts it in the note, and opens an editor for the following one that
+keeps the grid, Flat ends, the tool chosen, each shape's toggles, Zoom, and each
+brush's size: after an attempt that ended with Erase, press `P` before you draw.
+So a switch that is not as you left it was most likely reset by an editor opened
+with the command, or pressed twice. Read the hand's log before you report it as
+a fault of Inkline. When the following attempt wants the same tools, end with
+Next, and begin the following attempt in the same command:
 
 ```json
 [

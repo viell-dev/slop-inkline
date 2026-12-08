@@ -80,7 +80,8 @@ describe("withSetting", () => {
         withSetting(defaultSettings, "gridCells", gridCells, sizes)?.gridCells,
       ).toBe(gridCells);
     }
-    expect(defaultSettings.buttonLabels).toBe("both");
+    // Icons only by default, after 1.2.0, as it leaves the most room to draw.
+    expect(defaultSettings.buttonLabels).toBe("icons");
     for (const buttonLabels of ["both", "icons", "text"]) {
       expect(
         withSetting(defaultSettings, "buttonLabels", buttonLabels, sizes)
@@ -141,7 +142,8 @@ describe("readSettings", () => {
       symbolFolder: "Notes/Signs",
       brushSize: 2,
       gridCells: 8,
-      buttonLabels: "icons",
+      // As stored before Icons only was the default: a stored choice stays.
+      buttonLabels: "both",
       guides: false,
       ascenderGuide: true,
       capHeightGuide: false,

@@ -2,6 +2,7 @@ import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { defaultSettings } from "../../../src/settings.ts";
 import { loadModules } from "../support/browser.ts";
+import { brushSize } from "../support/editing.ts";
 import {
   createSymbol,
   draw,
@@ -137,7 +138,7 @@ describe("Inkline settings", function () {
     expect(await settingItem("Symbol size").$("input").getValue()).toBe("100");
     expect(await settingItem("Grid size").$("input").getValue()).toBe("5");
     expect(await settingItem("Editor buttons").$(dropdown).getValue()).toBe(
-      "both",
+      "icons",
     );
     // Pen pressure was removed with pen-device support (#101).
     expect(await settingItem("Pen pressure").isExisting()).toBe(false);
@@ -216,21 +217,24 @@ describe("Inkline settings", function () {
   it("stores Editor buttons from its dropdown and applies it to a new editor", async function () {
     await openSettings();
     const select = settingItem("Editor buttons").$(dropdown);
-    expect(await select.getValue()).toBe("both");
+    // Icons only, by default.
+    expect(await select.getValue()).toBe("icons");
     const choices = await select
       .$$("option")
       .map(async (option) => option.getText());
     expect(choices).toEqual(["Icons and text", "Icons only", "Text only"]);
-    await select.selectByAttribute("value", "icons");
-    await waitForStored({ buttonLabels: "icons" });
+    await select.selectByAttribute("value", "text");
+    await waitForStored({ buttonLabels: "text" });
     await closeSettings();
     await openAtMarker("Editor.md", "HERE");
     await browser.executeObsidianCommand("inkline:insert-symbol");
     await waitForEditor();
-    const pen = browser.$('[data-inkline-button="pen"]');
-    expect(await pen.$(".inkline-button-icon svg").isExisting()).toBe(true);
-    expect((await pen.getText()).trim()).toBe("");
-    expect(await pen.getAttribute("aria-label")).toBe("Pen (P)");
+    const draw = browser.$('[data-inkline-button="draw"]');
+    expect(await draw.$(".inkline-button-icon").isExisting()).toBe(false);
+    expect((await draw.getText()).trim()).toBe("Draw");
+    expect(await draw.getAttribute("aria-label")).toBe(
+      "Draw: add ink freehand (P)",
+    );
   });
 
   it("keeps drawing defaults across reload and applies them to a new editor", async function () {
@@ -245,11 +249,7 @@ describe("Inkline settings", function () {
     await browser.executeObsidianCommand("inkline:insert-symbol");
     await waitForEditor();
     await settledSurface();
-    expect(
-      await browser
-        .$('[data-inkline-button="size-3"]')
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(await brushSize()).toBe("XL");
     expect(
       await browser
         .$('[data-inkline-button="guides"]')

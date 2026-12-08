@@ -1,9 +1,14 @@
 import { browser } from "@wdio/globals";
+import { ringDiameter } from "./ring.ts";
 import { framesDrawn } from "./waits.ts";
 
-/** Read the cursor's actual bitmap through the host canvas, not a screenshot. */
+/**
+ * Read the cursor's actual bitmap through the host canvas, not a screenshot,
+ * and its ring's diameter in CSS pixels, from the bitmap alone
+ * ({@link ringDiameter}).
+ */
 export async function cursorImage() {
-  return browser.execute(() => {
+  const image = await browser.execute(() => {
     const surface = document.querySelector(".inkline-surface");
     const canvas = document.querySelector(".inkline-brush-cursor");
     if (surface === null || !(canvas instanceof HTMLCanvasElement))
@@ -11,32 +16,20 @@ export async function cursorImage() {
     const ctx = canvas.getContext("2d");
     if (ctx === null) throw new Error("no context");
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2;
-    const ratio = devicePixelRatio;
-    const centre = (start: number, end: number): number => {
-      let sum = 0;
-      let weight = 0;
-      for (let x = start; x < end; x++) {
-        const at = (cy * canvas.width + x) * 4;
-        // The ring's coverage is independent of its adaptive black/white RGB.
-        const amount = (pixels[at + 3] ?? 0) / 255;
-        sum += (x + 0.5) * amount;
-        weight += amount;
-      }
-      return sum / weight;
-    };
-    const gap = Math.ceil(3 * ratio);
     return {
       css: getComputedStyle(surface).cursor,
       bitmap: canvas.toDataURL(),
       width: canvas.width,
       height: canvas.height,
-      hotspot: [cx, cy],
-      diameter: (centre(cx + gap, canvas.width) - centre(0, cx - gap)) / ratio,
+      hotspot: [canvas.width / 2, canvas.height / 2],
+      ratio: devicePixelRatio,
       pixels: [...pixels],
     };
   });
+  return {
+    ...image,
+    diameter: ringDiameter(image.pixels, image.width, image.ratio),
+  };
 }
 
 export async function hasBrushCursor(): Promise<boolean> {

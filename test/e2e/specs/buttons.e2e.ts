@@ -1,17 +1,32 @@
 import { browser, expect } from "@wdio/globals";
-import { buttonIcons, type ButtonLabels } from "../../../src/editor/buttons.ts";
-import { loadModules } from "../support/browser.ts";
-import { insert } from "../support/editing.ts";
 import {
+  buttonIcons,
+  moveHint,
+  pictureHints,
+  type ButtonLabels,
+} from "../../../src/editor/buttons.ts";
+import { loadModules } from "../support/browser.ts";
+import { setPageZoom } from "../support/cursor.ts";
+import { brushSize, chooseBrushSize, insert } from "../support/editing.ts";
+import {
+  chooseTool,
   draw,
   openAtMarker,
+  settledSurface,
   startOver,
   surface,
+  toggleErase,
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
 import { warmUpPointer } from "../support/hover.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { framesDrawn } from "../support/waits.ts";
+import {
+  pastePicture,
+  pictureHint,
+  waitForPicture,
+} from "../support/tracing.ts";
 
 /** One of the editor's buttons, as it is shown and named. */
 interface Shown {
@@ -20,11 +35,18 @@ interface Shown {
   readonly label: string;
   /** Its visible text, without the icon. */
   readonly text: string;
+  /** Whether it shows at all: the tool chosen shows its own. */
+  readonly displayed: boolean;
+  /** Whether it has an icon, shown or not. */
+  readonly hasIcon: boolean;
   /** Whether it shows an icon: drawn, visible, and stroked. */
   readonly icon: boolean;
   /** The colour of the icon's stroke, which should be the button's own. */
   readonly iconColour: string | undefined;
   readonly colour: string;
+  readonly background: string;
+  /** Its outline's style, which shows a pressed button or the tool chosen. */
+  readonly outline: string;
   /** Its place, relative to the editor's content. */
   readonly left: number;
   readonly right: number;
@@ -38,45 +60,62 @@ interface Shown {
  * of what buttons show changes, fails.
  */
 const usual: Readonly<Record<string, string>> = {
-  pen: "Pen (P)",
-  eraser: "Eraser (E)",
-  ellipse:
-    "Ellipse: drag across a box to draw an ellipse with the pen or the eraser; hold Shift for a circle, or with the grid on to snap to it (O)",
-  polygon:
-    "Polygon: click each corner of a shape with straight sides; click the first corner again to close it, or the last to end it; hold Shift to snap a corner to the grid (Y)",
-  path: "Path: place a curve by its points: click for a corner, or drag for a smooth point and its handles; drag a point or a handle's end to move it; click the first point to close the path, or the last to end it, and Finish path makes it ink; hold Shift to snap to the grid (A)",
-  fill: "Toggle fill: while on, Ellipse, and Polygon or Path closed on its first point, draw solid shapes, with the pen or the eraser; it doesn't fill what is already drawn (B)",
-  finish:
-    "Finish path: make the path ink as it is, ended or still being placed; Enter first ends a path being placed, for adjusting (Enter)",
-  "size-0": "Brush size S (1)",
-  "size-1": "Brush size M (2)",
-  "size-2": "Brush size L (3)",
-  "size-3": "Brush size XL (4)",
+  help: "Help",
   undo: "Undo (Mod+Z)",
   redo: "Redo (Mod+Shift+Z)",
   clear: "Clear (Delete)",
+  copy: "Copy from: start from a copy of another symbol (V)",
+  guides: "Guides (G)",
+  grid: "Grid: show a grid of dots as a guide; hold Shift while drawing to snap to it (Shift+G)",
+  "flat-ends":
+    "Flat ends: with the grid on, ends of strokes drawn with Draw or Erase, and of paths, that Shift puts on a row, coming in at 45° or steeper, stop flush with it, rather than rounding past it (T)",
+  zoom: "Zoom: a taller view of the drawing, up to twice as large, with twice as many grid cells each way; its scroll bar moves along it, and so do the wheel and the left and right arrow keys while Move picture is off (Z)",
+  fit: "Fit: centre the drawing in the view, and out of Zoom show all of it if it is wider; the drawing itself stays as it is (F)",
+  save: "Save (Mod+Enter)",
+  next: "Next: save and draw the next one (Mod+Shift+Enter)",
+  move: "Move: move the whole drawing, with Up and Down or the up and down arrow keys",
+  draw: "Draw: add ink freehand (P)",
+  erase: "Erase: take ink away freehand (E)",
+  ellipse:
+    "Ellipse: drag across a box to draw an ellipse; hold Shift for a circle, or with the grid on to snap to it (O)",
+  polygon:
+    "Polygon: click each corner of a shape with straight sides; click the first corner again to close it, or the last to end it; hold Shift to snap a corner to the grid (Y)",
+  path: "Path: place a curve by its points: click for a corner, or drag for a smooth point and its handles; drag a point or a handle's end to move it; click the first point to close the path, or the last to end it, and Finish path makes it ink; hold Shift to snap to the grid (A)",
+  trace:
+    "Trace: choose a picture to trace over, move and scale it, or make ink of it",
   "move-up":
     "Up: move the whole drawing up a pixel, or with Shift a grid cell's width (ArrowUp)",
   "move-down":
     "Down: move the whole drawing down a pixel, or with Shift a grid cell's width (ArrowDown)",
-  guides: "Guides (G)",
-  grid: "Grid: show a grid of dots as a guide; hold Shift while drawing to snap to it (Shift+G)",
-  "flat-ends":
-    "Flat ends: with the grid on, ends of freehand strokes and paths that Shift puts on a row, coming in at 45° or steeper, stop flush with it, rather than rounding past it (T)",
-  copy: "Copy from: start from a copy of another symbol (V)",
-  fit: "Fit: centre the drawing in the view, and out of Zoom show all of it if it is wider; the drawing itself stays as it is (F)",
-  zoom: "Zoom: a taller view of the drawing, up to twice as large, with twice as many grid cells each way; its scroll bar moves along it, and so do the wheel and the left and right arrow keys while Move is off (Z)",
-  save: "Save (Mod+Enter)",
-  next: "Next: save and draw the next one (Mod+Shift+Enter)",
-  help: "Help",
+  erasing:
+    "Toggle erase: while on, this shape takes ink away rather than adding it; each shape keeps its own",
+  fill: "Toggle fill: while on, this shape is drawn solid: an ellipse, and a polygon or path closed on its first point; each shape keeps its own, and it doesn't fill what is already drawn (B)",
+  finish:
+    "Finish path: make the path ink as it is, ended or still being placed; Enter first ends a path being placed, for adjusting (Enter)",
   choose: "Choose picture…: open a picture file to trace over",
-  move: "Move: drag the picture or use the arrow keys; the wheel or + and − scale it about its middle (M)",
+  "move-picture":
+    "Move picture: drag the picture or use the arrow keys; the wheel scales it about its middle (M)",
+  "picture-larger":
+    "Scale up: make the picture a step larger, about its middle (+)",
+  "picture-smaller":
+    "Scale down: make the picture a step smaller, about its middle (-)",
   ink: "Make ink: turn the picture into the symbol's ink, by a threshold (I)",
   remove: "Remove picture",
   light: "Light ink: the ink is lighter than the ground around it",
   apply: "Apply",
   cancel: "Cancel",
 };
+
+/** The tools, in the column's order. */
+const tools = [
+  "move",
+  "draw",
+  "erase",
+  "ellipse",
+  "polygon",
+  "path",
+  "trace",
+] as const;
 
 /**
  * Chooses `buttonLabels` for the setting, as its dropdown in Inkline's
@@ -123,7 +162,7 @@ async function openEditor(): Promise<void> {
   await waitForEditor();
 }
 
-/** Every button the editor has, the hidden bar Make ink opens included. */
+/** Every button the editor has, those the tool chosen hides included. */
 async function shownButtons(): Promise<Shown[]> {
   return browser.execute(() => {
     const editor = activeDocument.querySelector(".inkline-editor");
@@ -146,6 +185,8 @@ async function shownButtons(): Promise<Shown[]> {
           id: button.dataset.inklineButton ?? "",
           label: button.getAttribute("aria-label") ?? "",
           text: button.textContent.trim(),
+          displayed: button.getClientRects().length > 0,
+          hasIcon: svg !== null,
           icon:
             drawn !== undefined &&
             drawn.width > 0 &&
@@ -158,6 +199,8 @@ async function shownButtons(): Promise<Shown[]> {
           // would leave different from the button's.
           iconColour: stroke?.stroke,
           colour: getComputedStyle(button).color,
+          background: getComputedStyle(button).backgroundColor,
+          outline: getComputedStyle(button).outlineStyle,
           left: rect.left - box.left,
           right: rect.right - box.left,
           top: rect.top - box.top,
@@ -167,24 +210,76 @@ async function shownButtons(): Promise<Shown[]> {
   });
 }
 
-/** The buttons of the toolbar and the picture's bar, which are shown. */
-function visible(buttons: Shown[]): Shown[] {
-  const converting = new Set(["light", "apply", "cancel"]);
-  return buttons.filter((button) => !converting.has(button.id));
-}
-
 /** Each button's accessible name, by its id. */
 function labels(buttons: Shown[]): Record<string, string> {
   return Object.fromEntries(buttons.map((button) => [button.id, button.label]));
 }
 
-/** The rows the toolbar's buttons take: how many distinct tops they have. */
-async function toolbarRows(): Promise<number> {
+/** A box, relative to the viewport. */
+interface Edges {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/** The general controls' groups, in the order the page has them. */
+async function generalGroups(): Promise<
+  { readonly name: string; readonly box: Edges }[]
+> {
+  return browser.execute(() =>
+    [
+      ...activeDocument.querySelectorAll(
+        ".inkline-editor .inkline-controls > .inkline-group",
+      ),
+    ].map((group) => {
+      const { left, right, top, bottom } = group.getBoundingClientRect();
+      return {
+        name: group.getAttribute("data-inkline-group") ?? "",
+        box: { left, right, top, bottom },
+      };
+    }),
+  );
+}
+
+/** Where `selector`'s element is, in the editor. */
+async function edgesOf(selector: string): Promise<Edges> {
+  return browser.execute((wanted) => {
+    const element = activeDocument.querySelector(`.inkline-editor ${wanted}`);
+    if (element === null) throw new Error(`no ${wanted}`);
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    return { left, right, top, bottom };
+  }, selector);
+}
+
+/**
+ * The settings row as it shows: the tool's name that starts it, whether the
+ * brush size shows, and the buttons it shows, in order.
+ */
+async function settingsRow(): Promise<{
+  readonly name: string;
+  readonly named: boolean;
+  readonly size: boolean;
+  readonly buttons: readonly string[];
+}> {
   return browser.execute(() => {
-    const tops = [
-      ...activeDocument.querySelectorAll(".inkline-toolbar button"),
-    ].map((button) => Math.round(button.getBoundingClientRect().top));
-    return new Set(tops).size;
+    const row = activeDocument.querySelector(
+      ".inkline-editor .inkline-tool-settings",
+    );
+    const name = row?.querySelector(".inkline-tool-name");
+    const size = row?.querySelector(".inkline-size");
+    if (!row || !name || !size) throw new Error("no settings row");
+    return {
+      name: name.textContent,
+      // The row is a group that its name names.
+      named:
+        row.getAttribute("role") === "group" &&
+        row.getAttribute("aria-labelledby") === name.id,
+      size: size.getClientRects().length > 0,
+      buttons: [...row.querySelectorAll("[data-inkline-button]")]
+        .filter((button) => button.getClientRects().length > 0)
+        .map((button) => button.getAttribute("data-inkline-button") ?? ""),
+    };
   });
 }
 
@@ -255,6 +350,30 @@ async function setAccent(colour: string): Promise<void> {
   }, colour);
 }
 
+/** Shows Obsidian's tooltip over the button `id`, and waits for `text`. */
+async function tooltip(id: string, text: string): Promise<void> {
+  const button = await browser.$(`[data-inkline-button="${id}"]`).getElement();
+  let step = 0;
+  await browser.waitUntil(
+    async () => {
+      // Obsidian shows a mouse no tooltip until it has seen it move twice
+      // (#270), so each look moves it again, within the button.
+      step++;
+      await browser
+        .action("pointer", { parameters: { pointerType: "mouse" } })
+        .move({ origin: button, x: step % 2 === 0 ? -2 : 2, y: 0 })
+        .perform();
+      return (
+        (await browser.execute(
+          () => document.querySelector(".tooltip")?.textContent ?? "",
+        )) === text
+      );
+    },
+    { timeoutMsg: `no tooltip "${text}"` },
+  );
+  await surface().moveTo();
+}
+
 describe("The editor", function () {
   before(async function () {
     await loadModules();
@@ -265,81 +384,54 @@ describe("The editor", function () {
     await warmUpPointer();
   });
 
-  it("names each button with its text and shortcut, shows that on hover, and marks the current tool", async function () {
+  it("names each button with its text and shortcut, shows that on hover, and marks the tool chosen", async function () {
     await insert();
     const state = await browser.execute(() => {
       const button = (id: string): HTMLElement | null =>
         document.querySelector(`[data-inkline-button="${id}"]`);
       return {
-        pen: button("pen")?.getAttribute("aria-pressed"),
-        eraser: button("eraser")?.getAttribute("aria-pressed"),
+        draw: button("draw")?.getAttribute("aria-pressed"),
+        erase: button("erase")?.getAttribute("aria-pressed"),
         undo: button("undo")?.hasAttribute("disabled"),
         focused: document.activeElement?.classList.contains("inkline-surface"),
       };
     });
     expect(state).toEqual({
-      pen: "true",
-      eraser: "false",
+      draw: "true",
+      erase: "false",
       undo: true,
       focused: true,
     });
-    const buttons = await browser.execute(() =>
-      [...document.querySelectorAll("[data-inkline-button]")].map((button) => ({
-        id: button.getAttribute("data-inkline-button") ?? "",
-        text: button.textContent,
-        name: button.getAttribute("aria-label") ?? "",
-      })),
-    );
+    const buttons = await shownButtons();
     expect(buttons.length).toBeGreaterThan(10);
-    for (const { text, name } of buttons) {
-      expect(name.toLowerCase()).toContain(text.toLowerCase());
+    for (const { text, label } of buttons) {
+      expect(label.toLowerCase()).toContain(text.toLowerCase());
     }
     // A button's name is its tooltip, which Obsidian shows from it: with a
     // description, a label of its own, or neither, and the shortcut after.
-    const names = Object.fromEntries(buttons.map(({ id, name }) => [id, name]));
-    expect(names).toMatchObject({
-      copy: "Copy from: start from a copy of another symbol (V)",
-      "size-0": "Brush size S (1)",
-      pen: "Pen (P)",
-      next: "Next: save and draw the next one (Mod+Shift+Enter)",
-      grid: "Grid: show a grid of dots as a guide; hold Shift while drawing to snap to it (Shift+G)",
-      fit: "Fit: centre the drawing in the view, and out of Zoom show all of it if it is wider; the drawing itself stays as it is (F)",
-    });
-    const tooltip = async (id: string, text: string): Promise<void> => {
-      const button = await browser
-        .$(`[data-inkline-button="${id}"]`)
-        .getElement();
-      let step = 0;
-      await browser.waitUntil(
-        async () => {
-          // Obsidian shows a mouse no tooltip until it has seen it move twice
-          // (#270), so each look moves it again, within the button.
-          step++;
-          await browser
-            .action("pointer", { parameters: { pointerType: "mouse" } })
-            .move({ origin: button, x: step % 2 === 0 ? -2 : 2, y: 0 })
-            .perform();
-          return (
-            (await browser.execute(
-              () => document.querySelector(".tooltip")?.textContent ?? "",
-            )) === text
-          );
-        },
-        { timeoutMsg: `no tooltip "${text}"` },
-      );
-      await surface().moveTo();
-    };
-    await tooltip("copy", "Copy from: start from a copy of another symbol (V)");
-    await tooltip("size-0", "Brush size S (1)");
-    // Both save, so both look it.
-    for (const id of ["save", "next"]) {
-      expect(
-        await browser.$(`[data-inkline-button="${id}"]`).getAttribute("class"),
-      ).toContain("mod-cta");
-    }
+    expect(labels(buttons)).toEqual(usual);
+    await tooltip("copy", usual.copy ?? "");
+    await tooltip("draw", usual.draw ?? "");
+    // A tool with no key of its own.
+    await tooltip("trace", usual.trace ?? "");
+    // Save is the one to press; Next saves too, but is not marked so.
+    expect(
+      await browser.$('[data-inkline-button="save"]').getAttribute("class"),
+    ).toContain("mod-cta");
+    expect(
+      await browser.$('[data-inkline-button="next"]').getAttribute("class"),
+    ).not.toContain("mod-cta");
+    // One tool is chosen at a time.
     await browser.keys(["e"]);
-    const eraser = browser.$('[data-inkline-button="eraser"]');
-    expect(await eraser.getAttribute("aria-pressed")).toBe("true");
+    const erase = browser.$('[data-inkline-button="erase"]');
+    await browser.waitUntil(
+      async () => (await erase.getAttribute("aria-pressed")) === "true",
+    );
+    expect(
+      await browser
+        .$('[data-inkline-button="draw"]')
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
   });
 
   // What each button shows is buttonStates's to say, which buttons.test.ts
@@ -349,8 +441,9 @@ describe("The editor", function () {
   it("shows each switch's state on its button as it changes, and says why one is off", async function () {
     await insert();
     /**
-     * Each button's `aria-pressed`, or "-", and whether it is on or off, or
-     * "missing" for a button the editor does not have.
+     * Each button's `aria-pressed`, or "-", and whether it is on or off;
+     * "hidden" for one the tool chosen does not show, and "missing" for a
+     * button the editor does not have.
      */
     const shown = (ids: readonly string[]): Promise<Record<string, string>> =>
       browser.execute(
@@ -361,6 +454,7 @@ describe("The editor", function () {
                 `[data-inkline-button="${id}"]`,
               );
               if (button === null) return [id, "missing"];
+              if (button.getClientRects().length === 0) return [id, "hidden"];
               const pressed = button.getAttribute("aria-pressed") ?? "-";
               const off = button.hasAttribute("disabled");
               return [id, `${pressed} ${off ? "off" : "on"}`];
@@ -381,56 +475,519 @@ describe("The editor", function () {
         { timeoutMsg: `buttons show ${JSON.stringify(last)}` },
       );
     };
-    // A new editor's: the pen, freehand, with no grid and no picture.
+    // A new editor's: Draw, with no grid and no picture, and nothing of the
+    // other tools' rows.
     await showing({
-      pen: "true on",
+      move: "false on",
+      draw: "true on",
+      erase: "false on",
       ellipse: "false on",
       polygon: "false on",
       path: "false on",
-      fill: "false off",
-      finish: "- off",
+      trace: "false on",
+      "move-up": "hidden",
+      erasing: "hidden",
+      fill: "hidden",
+      finish: "hidden",
+      choose: "hidden",
+      "move-picture": "hidden",
+      ink: "hidden",
+      remove: "hidden",
       grid: "false on",
       "flat-ends": "false off",
-      move: "false off",
-      remove: "- off",
-      ink: "false off",
       undo: "- off",
       redo: "- off",
       save: "- on",
     });
-    // The key of a switch that is off says why, and changes nothing.
+    // The key of a switch that is off, or not the tool's, says why, and
+    // changes nothing.
     await browser.keys("b");
-    await waitForStatus("Toggle fill is for Ellipse, Polygon, and Path");
+    await waitForStatus(
+      "Toggle fill is for Ellipse, Polygon, and Path; choose one first",
+    );
     await browser.keys("t");
     await waitForStatus(
       "Flat ends is for freehand strokes and paths on the grid",
     );
-    await showing({ fill: "false off", "flat-ends": "false off" });
-    // A shape turns Toggle fill on, which its button then switches.
+    await showing({ fill: "hidden", "flat-ends": "false off" });
+    // A shape shows its own toggles, which its buttons switch.
     await browser.keys("o");
-    await showing({ ellipse: "true on", fill: "false on" });
+    await showing({
+      draw: "false on",
+      ellipse: "true on",
+      erasing: "false on",
+      fill: "false on",
+      finish: "hidden",
+    });
     await browser.$('[data-inkline-button="fill"]').click();
-    await showing({ fill: "true on" });
+    await toggleErase();
+    await showing({ fill: "true on", erasing: "true on" });
+    // Each shape keeps its own.
+    await browser.keys("y");
+    await showing({
+      ellipse: "false on",
+      polygon: "true on",
+      erasing: "false on",
+      fill: "false on",
+    });
+    await browser.keys("o");
+    await showing({ ellipse: "true on", erasing: "true on", fill: "true on" });
     // The grid turns Flat ends on, for freehand strokes and paths alone.
     await browser.keys(["Shift", "g"]);
     await showing({ grid: "true on", "flat-ends": "false off" });
-    await browser.keys("o");
+    await browser.keys("p");
     await showing({
-      ellipse: "false on",
-      fill: "false off",
+      draw: "true on",
+      erasing: "hidden",
+      fill: "hidden",
       "flat-ends": "false on",
     });
     await browser.keys("t");
     await showing({ "flat-ends": "true on" });
     await browser.keys("y");
     await showing({ polygon: "true on", "flat-ends": "false off" });
-    // A path keeps it, as it cuts a path's ends as it cuts a freehand one's.
+    // A path keeps it, as it cuts a path's ends as it cuts a freehand one's,
+    // and shows Finish path.
     await browser.keys("a");
     await showing({
       polygon: "false on",
       path: "true on",
       "flat-ends": "true on",
+      finish: "- off",
     });
+    // Trace's row, with nothing to move, scale, make ink of, or remove.
+    await chooseTool("trace");
+    await showing({
+      finish: "hidden",
+      choose: "- on",
+      "move-picture": "false off",
+      "picture-larger": "- off",
+      "picture-smaller": "- off",
+      ink: "false off",
+      remove: "- off",
+    });
+    // Move's row, with nothing to move.
+    await chooseTool("move");
+    await showing({
+      choose: "hidden",
+      "move-up": "- off",
+      "move-down": "- off",
+    });
+  });
+
+  it("shows the tool chosen's own settings row, named for it, beside the tool column", async function () {
+    await insert();
+    // The column: each tool below the one before, at the drawing's start.
+    const column = await shownButtons();
+    const placed = tools.map((tool) => column.find(({ id }) => id === tool));
+    for (const [index, button] of placed.entries()) {
+      expect(button?.displayed).toBe(true);
+      const before = placed[index - 1];
+      if (before !== undefined) {
+        expect(button?.top).toBeGreaterThan(before.top);
+        expect(button?.left).toBeCloseTo(before.left, 0);
+      }
+    }
+    expect((await edgesOf(".inkline-tools")).right).toBeLessThanOrEqual(
+      (await edgesOf(".inkline-main")).left,
+    );
+    const rows: Record<string, unknown> = {};
+    const hints: Record<string, string> = {};
+    for (const tool of tools) {
+      await chooseTool(tool);
+      rows[tool] = await settingsRow();
+      hints[tool] = await pictureHint();
+      await saveScreenshot(
+        `buttons-row-${tool}`,
+        browser.$(".inkline-editor .inkline-tool-settings"),
+      );
+    }
+    expect(rows).toEqual({
+      move: {
+        name: "Move:",
+        named: true,
+        size: false,
+        buttons: ["move-up", "move-down"],
+      },
+      draw: { name: "Draw:", named: true, size: true, buttons: [] },
+      erase: { name: "Erase:", named: true, size: true, buttons: [] },
+      ellipse: {
+        name: "Ellipse:",
+        named: true,
+        size: true,
+        buttons: ["erasing", "fill"],
+      },
+      polygon: {
+        name: "Polygon:",
+        named: true,
+        size: true,
+        buttons: ["erasing", "fill"],
+      },
+      path: {
+        name: "Path:",
+        named: true,
+        size: true,
+        buttons: ["erasing", "fill", "finish"],
+      },
+      trace: {
+        name: "Trace:",
+        named: true,
+        size: false,
+        buttons: [
+          "choose",
+          "move-picture",
+          "picture-larger",
+          "picture-smaller",
+          "ink",
+          "remove",
+        ],
+      },
+    });
+    // The hint says what Move and Trace are for; the others need none.
+    expect(hints).toEqual({
+      move: moveHint,
+      draw: "",
+      erase: "",
+      ellipse: "",
+      polygon: "",
+      path: "",
+      trace: pictureHints.none,
+    });
+  });
+
+  it("shows the size of the brush that the tool chosen draws with, in its list and on its slider", async function () {
+    await insert();
+    /** The slider's value, as the size's index. */
+    const slider = async (): Promise<string> =>
+      browser.$(".inkline-editor .inkline-size input[type=range]").getValue();
+    // Draw and the shapes that add ink share the pen's size; Erase and the
+    // shapes that take it away share the eraser's.
+    await chooseBrushSize("XL");
+    expect(await slider()).toBe("3");
+    await chooseTool("erase");
+    expect(await brushSize()).toBe("M");
+    await chooseTool("ellipse");
+    expect(await brushSize()).toBe("XL");
+    await toggleErase();
+    await browser.waitUntil(async () => (await brushSize()) === "M");
+    expect(await slider()).toBe("1");
+    // The slider sets it too, by the keyboard, and the list follows it.
+    await browser.execute(() => {
+      const range = activeDocument.querySelector(
+        ".inkline-editor .inkline-size input[type=range]",
+      );
+      if (range?.instanceOf(HTMLElement) !== true) throw new Error("none");
+      range.focus();
+    });
+    await browser.keys(["ArrowRight"]);
+    await browser.waitUntil(async () => (await brushSize()) === "L");
+    expect(
+      await browser
+        .$(".inkline-editor .inkline-size input[type=range]")
+        .getAttribute("aria-valuetext"),
+    ).toBe("L");
+    await chooseTool("erase");
+    expect(await brushSize()).toBe("L");
+    await chooseTool("draw");
+    expect(await brushSize()).toBe("XL");
+    // The keys set it as before.
+    await browser.keys(["1"]);
+    await browser.waitUntil(async () => (await brushSize()) === "S");
+    // Move and Trace draw nothing, so have no size, and a size key says so.
+    await chooseTool("trace");
+    await browser.keys(["2"]);
+    await waitForStatus(
+      "Brush sizes are for Draw, Erase, and the shapes; choose one first",
+    );
+    await chooseTool("draw");
+    expect(await brushSize()).toBe("S");
+  });
+
+  it("shows Trace's rows: the picture's own, and Make ink's while it is open", async function () {
+    await insert();
+    await pastePicture("red", 40);
+    await waitForStatus("Tracing over the picture");
+    const placed = await waitForPicture((box) => box !== undefined);
+    if (placed === undefined) throw new Error("no picture");
+    const width = (box: Edges | undefined): number =>
+      box === undefined ? 0 : box.right - box.left;
+    // Pasting leaves the tool as it was; the picture shows in every tool.
+    expect(
+      await browser
+        .$('[data-inkline-button="draw"]')
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    await chooseTool("trace");
+    expect(await pictureHint()).toBe(pictureHints.tracing);
+    for (const id of [
+      "move-picture",
+      "picture-larger",
+      "picture-smaller",
+      "ink",
+      "remove",
+    ]) {
+      expect(await browser.$(`[data-inkline-button="${id}"]`).isEnabled()).toBe(
+        true,
+      );
+    }
+    // Scale up and Scale down, and their keys, work in Trace without Move
+    // picture.
+    await browser.$('[data-inkline-button="picture-larger"]').click();
+    const larger = await waitForPicture(
+      (box) => width(box) > width(placed) + 1,
+    );
+    await browser.keys(["-"]);
+    await waitForPicture((box) => width(box) < width(larger) - 1);
+    await browser.keys(["-"]);
+    const smaller = await waitForPicture(
+      (box) => width(box) < width(placed) - 1,
+    );
+    // Outside Trace, + chooses nothing and scales nothing.
+    await chooseTool("draw");
+    await browser.keys(["+"]);
+    await browser.pause(200);
+    expect(width(await waitForPicture(() => true))).toBeCloseTo(
+      width(smaller),
+      0,
+    );
+    // Move picture, by its key, chooses Trace, and leaving Trace stops it.
+    await browser.keys(["m"]);
+    const movePicture = browser.$('[data-inkline-button="move-picture"]');
+    await browser.waitUntil(
+      async () => (await movePicture.getAttribute("aria-pressed")) === "true",
+    );
+    expect(
+      await browser
+        .$('[data-inkline-button="trace"]')
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    await chooseTool("draw");
+    expect(await movePicture.getAttribute("aria-pressed")).toBe("false");
+    // Make ink, by its key, chooses Trace and opens its row below Trace's.
+    await browser.keys(["i"]);
+    const convert = browser.$(".inkline-editor .inkline-convert");
+    await convert.waitForDisplayed();
+    expect(await pictureHint()).toBe(pictureHints.making);
+    const convertRow = await browser.execute(() => {
+      const row = activeDocument.querySelector(
+        ".inkline-editor .inkline-convert",
+      );
+      const name = row?.querySelector(".inkline-tool-name");
+      if (!row || !name) throw new Error("no Make ink row");
+      return {
+        name: name.textContent,
+        named: row.getAttribute("aria-labelledby") === name.id,
+        threshold:
+          row.querySelector("label")?.textContent.startsWith("Threshold") ===
+            true && row.querySelector("label input[type=range]") !== null,
+        buttons: [...row.querySelectorAll("[data-inkline-button]")].map(
+          (button) => button.getAttribute("data-inkline-button") ?? "",
+        ),
+      };
+    });
+    expect(convertRow).toEqual({
+      name: "Make ink:",
+      named: true,
+      threshold: true,
+      buttons: ["light", "apply", "cancel"],
+    });
+    expect((await edgesOf(".inkline-convert")).top).toBeGreaterThanOrEqual(
+      (await edgesOf(".inkline-tool-settings")).bottom,
+    );
+    await saveScreenshot("buttons-make-ink", browser.$(".inkline-editor"));
+    // Leaving Trace closes it, making no ink.
+    await chooseTool("draw");
+    await waitForStatus("No ink made");
+    expect(await convert.isDisplayed()).toBe(false);
+  });
+
+  it("says what happens below the drawing, the hint giving way to the status", async function () {
+    await insert();
+    const messages = await edgesOf(".inkline-messages");
+    expect(messages.top).toBeGreaterThanOrEqual(
+      (await edgesOf(".inkline-surface")).bottom,
+    );
+    // The status speaks; the hint is there to read, and is not announced.
+    expect(
+      await browser
+        .$(".inkline-editor .inkline-status")
+        .getAttribute("aria-live"),
+    ).toBe("polite");
+    expect(
+      await browser
+        .$(".inkline-editor .inkline-hint")
+        .getAttribute("aria-live"),
+    ).toBeNull();
+    await chooseTool("trace");
+    const hint = browser.$(".inkline-editor .inkline-hint");
+    await hint.waitForDisplayed();
+    expect(await hint.getText()).toBe(pictureHints.none);
+    await browser.keys("b");
+    await waitForStatus("Toggle fill is for Ellipse, Polygon, and Path");
+    expect(await hint.isDisplayed()).toBe(false);
+    await saveScreenshot("buttons-messages", browser.$(".inkline-editor"));
+    // Another action that says nothing empties the status, and the hint
+    // shows again.
+    await browser.keys("g");
+    await hint.waitForDisplayed();
+    expect(await browser.$(".inkline-editor .inkline-status").getText()).toBe(
+      "",
+    );
+  });
+
+  // The modal scrolls when the editor is taller than the window allows. Its
+  // scroll bar took the drawing area's width, which made it shorter, which
+  // could take the scroll bar away again: in a band of window heights, the
+  // drawing area flipped between two widths, never drawn for the one it had.
+  it("keeps the drawing area's width when the editor scrolls", async function () {
+    await insert();
+    await settledSurface();
+    const widths = async () =>
+      browser.execute(() => {
+        const editor = activeDocument.querySelector(".inkline-editor");
+        const canvas = activeDocument.querySelector(
+          ".inkline-editor .inkline-surface",
+        );
+        if (
+          editor?.instanceOf(HTMLElement) !== true ||
+          canvas?.instanceOf(HTMLCanvasElement) !== true
+        ) {
+          throw new Error("no editor");
+        }
+        return {
+          width: canvas.clientWidth,
+          // How far the bitmap is from the width it shows at.
+          drawnOff: Math.abs(
+            canvas.width - canvas.clientWidth * devicePixelRatio,
+          ),
+          scrolls: editor.scrollHeight > editor.clientHeight,
+        };
+      });
+    const before = await widths();
+    expect(before.scrolls).toBe(false);
+    // Just shorter than the editor, within the band, as a window can be.
+    await browser.execute(() => {
+      const editor = activeDocument.querySelector(".inkline-editor");
+      if (editor?.instanceOf(HTMLElement) !== true) throw new Error("none");
+      editor.setCssProps({
+        "max-height": `${String(editor.offsetHeight - 3)}px`,
+      });
+    });
+    await framesDrawn();
+    await settledSurface();
+    const scrolled = await widths();
+    expect(scrolled.width).toBe(before.width);
+    expect(scrolled.drawnOff).toBeLessThanOrEqual(1);
+    expect(scrolled.scrolls).toBe(true);
+    // Many frames later, still.
+    for (let frame = 0; frame < 10; frame++) await framesDrawn();
+    expect(await widths()).toEqual(scrolled);
+  });
+
+  it("fills the room beside the tool column, to a device pixel, and settles", async function () {
+    await insert();
+    try {
+      for (const zoom of [1, 1.25, 1.5]) {
+        await setPageZoom(zoom);
+        // The editor's own width, and widths between CSS pixels, which put
+        // the room between device pixels.
+        for (const width of [undefined, 721.5, 480.25]) {
+          await browser.execute((value) => {
+            const editor = activeDocument.querySelector(".inkline-editor");
+            if (editor?.instanceOf(HTMLElement) !== true)
+              throw new Error("none");
+            editor.style.width = value === null ? "" : `${String(value)}px`;
+          }, width ?? null);
+          await framesDrawn();
+          await settledSurface();
+          const where = `zoom ${String(zoom)}, width ${String(width)}`;
+          const layout = await browser.execute(async () => {
+            const find = (selector: string): HTMLElement => {
+              const found = activeDocument.querySelector(
+                `.inkline-editor ${selector}`,
+              );
+              if (found?.instanceOf(HTMLElement) !== true) {
+                throw new Error(`no ${selector}`);
+              }
+              return found;
+            };
+            const workspace = find(".inkline-workspace");
+            const tools = find(".inkline-tools");
+            const drawing = find(".inkline-drawing");
+            const canvas = find(".inkline-surface");
+            if (!canvas.instanceOf(HTMLCanvasElement)) throw new Error("none");
+            const ratio = devicePixelRatio;
+            const box = (element: HTMLElement) =>
+              element.getBoundingClientRect();
+            const style = getComputedStyle(canvas);
+            const sides = (start: string, end: string) =>
+              Number.parseFloat(style.getPropertyValue(start)) +
+              Number.parseFloat(style.getPropertyValue(end));
+            const frameWidth =
+              sides("border-left-width", "border-right-width") +
+              sides("padding-left", "padding-right");
+            const frameHeight =
+              sides("border-top-width", "border-bottom-width") +
+              sides("padding-top", "padding-bottom");
+            const room = box(drawing).width - frameWidth;
+            const content = box(canvas).width - frameWidth;
+            // What the view writes to the surface each time it resizes it.
+            let resized = 0;
+            const watch = new MutationObserver(() => resized++);
+            watch.observe(canvas, { attributes: true });
+            for (let frame = 0; frame < 10; frame++) {
+              await new Promise((done) => requestAnimationFrame(done));
+            }
+            watch.disconnect();
+            return {
+              // Where the drawing column starts, after the tool column and
+              // the grid's gap, and where it ends, at the workspace's end.
+              start:
+                box(drawing).left -
+                box(tools).right -
+                Number.parseFloat(getComputedStyle(workspace).columnGap),
+              end:
+                box(workspace).right -
+                Number.parseFloat(getComputedStyle(workspace).paddingRight) -
+                box(drawing).right,
+              // How much narrower the content box is than its room, in device
+              // pixels.
+              short: (room - content) * ratio,
+              columns: canvas.width - content * ratio,
+              rows: canvas.height - (box(canvas).height - frameHeight) * ratio,
+              resized,
+            };
+          });
+          expect({ where, start: Math.abs(layout.start) < 0.02 }).toEqual({
+            where,
+            start: true,
+          });
+          expect({ where, end: Math.abs(layout.end) < 0.02 }).toEqual({
+            where,
+            end: true,
+          });
+          // Up to a sixty-fourth over, as Chromium lays boxes out in 64ths.
+          expect({
+            where,
+            short: layout.short > -0.05 && layout.short < 1,
+          }).toEqual({ where, short: true });
+          expect({ where, columns: Math.abs(layout.columns) < 0.05 }).toEqual({
+            where,
+            columns: true,
+          });
+          expect({ where, rows: Math.abs(layout.rows) < 0.05 }).toEqual({
+            where,
+            rows: true,
+          });
+          expect({ where, resized: layout.resized }).toEqual({
+            where,
+            resized: 0,
+          });
+        }
+      }
+    } finally {
+      await setPageZoom(1);
+    }
   });
 });
 
@@ -454,112 +1011,48 @@ describe("Editor buttons", function () {
     }, theme);
   });
   after(async function () {
-    await storeLabels("both");
+    await storeLabels("icons");
   });
 
-  it("spaces the toolbar's rows as a row that wraps is spaced", async function () {
-    await openEditor();
-    const spacing = await browser.execute(() => {
-      const rows = [
-        ...activeDocument.querySelectorAll<HTMLElement>(
-          ".inkline-editor .inkline-toolbar",
-        ),
-      ];
-      const first = rows[0];
-      if (first === undefined) throw new Error("no toolbar");
-      const wrap = parseFloat(getComputedStyle(first).rowGap);
-      const gaps = rows
-        .slice(1)
-        .map(
-          (row, index) =>
-            row.getBoundingClientRect().top -
-            (rows[index]?.getBoundingClientRect().bottom ?? Number.NaN),
-        );
-      const last = rows.at(-1);
-      // What follows it on the screen: the picture's bar is there, hidden.
-      let after = last?.nextElementSibling;
-      while (
-        after instanceof HTMLElement &&
-        after.getClientRects().length === 0
-      ) {
-        after = after.nextElementSibling;
-      }
-      return {
-        wrap,
-        gaps,
-        after:
-          last === undefined || !(after instanceof HTMLElement)
-            ? undefined
-            : after.getBoundingClientRect().top -
-              last.getBoundingClientRect().bottom,
-        bottom: last === undefined ? "" : getComputedStyle(last).marginBottom,
-      };
-    });
-    // Three rows: tools, history, and the view and its buttons.
-    expect(spacing.gaps).toHaveLength(2);
-    expect(spacing.wrap).toBeGreaterThan(0);
-    for (const gap of spacing.gaps) expect(gap).toBeCloseTo(spacing.wrap, 1);
-    // The last row keeps its own, larger space to what follows it.
-    expect(spacing.bottom).not.toBe(`${String(spacing.wrap)}px`);
-    expect(spacing.after).toBeGreaterThan(spacing.wrap);
-  });
-
-  it("shows each button's icon beside its text by default", async function () {
-    await storeLabels("both");
-    await openEditor();
-    const buttons = await shownButtons();
-    const withIcons = buttons.filter((button) => button.icon);
-    // Every button with an icon in the table, and only those, shows it.
-    expect(withIcons.map((button) => button.id).sort()).toEqual(
-      Object.keys(buttonIcons).sort(),
-    );
-    for (const button of buttons) {
-      expect(button.text).not.toBe("");
-      if (button.icon) expect(button.iconColour).toBe(button.colour);
-    }
-    expect(buttons.find((button) => button.id === "pen")?.label).toBe(
-      "Pen (P)",
-    );
-    expect(buttons.find((button) => button.id === "size-0")?.text).toBe("S");
-    expect(labels(buttons)).toEqual(usual);
-    await saveScreenshot("buttons-both", browser.$(".inkline-editor"));
-  });
-
-  it("shows only icons, keeping names, shortcuts, states and keys", async function () {
-    const rowsBefore = await (async () => {
-      await storeLabels("both");
-      await openEditor();
-      const rows = await toolbarRows();
-      await startOver();
-      return rows;
-    })();
+  it("shows only icons by default, keeping names, shortcuts, states and keys", async function () {
     await storeLabels("icons");
     await openEditor();
     const buttons = await shownButtons();
     expect(labels(buttons)).toEqual(usual);
     for (const button of buttons) {
       if (button.id in buttonIcons) {
-        expect(button.icon).toBe(true);
+        expect(button.hasIcon).toBe(true);
         expect(button.text).toBe("");
-        expect(button.iconColour).toBe(button.colour);
+        if (button.displayed) {
+          expect(button.icon).toBe(true);
+          expect(button.iconColour).toBe(button.colour);
+        }
       } else {
-        expect(button.icon).toBe(false);
+        expect(button.hasIcon).toBe(false);
         expect(button.text).not.toBe("");
       }
     }
-    // Each of the toolbar's three rows fits at the usual width.
-    expect(await toolbarRows()).toBe(3);
-    expect(rowsBefore).toBeGreaterThanOrEqual(3);
-    // The pen is chosen, and Undo has nothing to undo.
-    const pen = browser.$('[data-inkline-button="pen"]');
+    // The general controls: what changes the history, the view, then
+    // saving, on one line at the usual width, Save and Next at the end.
+    const groups = await generalGroups();
+    expect(groups.map(({ name }) => name)).toEqual(["history", "view", "save"]);
+    const [history, view, save] = groups.map(({ box }) => box);
+    expect(view?.top).toBeCloseTo(history?.top ?? Number.NaN, 0);
+    expect(save?.top).toBeCloseTo(history?.top ?? Number.NaN, 0);
+    const content = await edgesOf(".modal-content");
+    expect(content.right - (save?.right ?? 0)).toBeLessThan(40);
+    // Draw is chosen, and Undo has nothing to undo.
+    const drawButton = browser.$('[data-inkline-button="draw"]');
     const undo = browser.$('[data-inkline-button="undo"]');
-    expect(await pen.getAttribute("aria-pressed")).toBe("true");
+    expect(await drawButton.getAttribute("aria-pressed")).toBe("true");
     expect(await undo.isEnabled()).toBe(false);
-    const pressed = await shownButtons();
-    const penShown = pressed.find((button) => button.id === "pen");
-    const eraserShown = pressed.find((button) => button.id === "eraser");
-    expect(penShown?.iconColour).toBe(penShown?.colour);
-    expect(penShown?.colour).not.toBe(eraserShown?.colour);
+    const chosen = buttons.find((button) => button.id === "draw");
+    const other = buttons.find((button) => button.id === "erase");
+    // The tool chosen shows a tint and an outline, its icon in its colour.
+    expect(chosen?.iconColour).toBe(chosen?.colour);
+    expect(chosen?.background).not.toBe(other?.background);
+    expect(chosen?.outline).toBe("solid");
+    expect(other?.outline).not.toBe("solid");
     await draw([
       [0.3, 0.5],
       [0.7, 0.5],
@@ -567,20 +1060,20 @@ describe("Editor buttons", function () {
     await browser.waitUntil(async () => undo.isEnabled());
     // The keyboard reaches and presses a button that shows only its icon.
     await browser.execute(() => {
-      const eraser = activeDocument.querySelector(
-        '[data-inkline-button="eraser"]',
+      const erase = activeDocument.querySelector(
+        '[data-inkline-button="erase"]',
       );
-      if (eraser?.instanceOf(HTMLElement) !== true) throw new Error("none");
-      eraser.focus();
+      if (erase?.instanceOf(HTMLElement) !== true) throw new Error("none");
+      erase.focus();
     });
     await browser.keys([" "]);
     await browser.waitUntil(
       async () =>
         (await browser
-          .$('[data-inkline-button="eraser"]')
+          .$('[data-inkline-button="erase"]')
           .getAttribute("aria-pressed")) === "true",
     );
-    expect(await pen.getAttribute("aria-pressed")).toBe("false");
+    expect(await drawButton.getAttribute("aria-pressed")).toBe("false");
     // Pointing at it shows its name and shortcut.
     await browser.$('[data-inkline-button="zoom"]').moveTo();
     await browser
@@ -591,22 +1084,60 @@ describe("Editor buttons", function () {
       async () => (await browser.$(".tooltip").getText()) !== "",
     );
     expect(await browser.$(".tooltip").getText()).toBe(usual.zoom);
+    await surface().moveTo();
     await saveScreenshot("buttons-icons", browser.$(".inkline-editor"));
+    // Each tool's row shows its icons as well.
+    for (const tool of ["path", "trace", "move"]) {
+      await chooseTool(tool);
+      for (const button of await shownButtons()) {
+        if (button.displayed && button.id in buttonIcons) {
+          expect(button.icon).toBe(true);
+        }
+      }
+    }
   });
 
-  it("shows only text when chosen, as before icons", async function () {
-    await storeLabels("text");
-    await openEditor();
-    const buttons = await shownButtons();
-    expect(labels(buttons)).toEqual(usual);
-    for (const button of buttons) {
-      expect(button.icon).toBe(false);
-      expect(button.text).not.toBe("");
-    }
-    expect(
-      await browser.$(".inkline-editor .inkline-button-icon").isExisting(),
-    ).toBe(false);
-  });
+  for (const choice of ["both", "text"] as const) {
+    it(`shows ${choice === "both" ? "each button's icon beside its text" : "only text"} when chosen`, async function () {
+      await storeLabels(choice);
+      await openEditor();
+      const buttons = await shownButtons();
+      expect(labels(buttons)).toEqual(usual);
+      for (const button of buttons) {
+        expect(button.text).not.toBe("");
+        expect(button.hasIcon).toBe(
+          choice === "both" && button.id in buttonIcons,
+        );
+        if (button.displayed && button.hasIcon) {
+          expect(button.icon).toBe(true);
+          expect(button.iconColour).toBe(button.colour);
+        }
+      }
+      // The view's group on a line of its own, below the history and
+      // saving, as the page has it, so that Tab follows what shows.
+      const groups = await generalGroups();
+      expect(groups.map(({ name }) => name)).toEqual([
+        "history",
+        "save",
+        "view",
+      ]);
+      const [history, save, view] = groups.map(({ box }) => box);
+      expect(view?.top).toBeGreaterThanOrEqual(
+        Math.max(history?.bottom ?? 0, save?.bottom ?? 0) - 0.5,
+      );
+      // The tool column shows names, its buttons as wide as the widest.
+      const column = buttons.filter(({ id }) =>
+        (tools as readonly string[]).includes(id),
+      );
+      for (const button of column) {
+        expect(button.right - button.left).toBeCloseTo(
+          (column[0]?.right ?? 0) - (column[0]?.left ?? 0),
+          0,
+        );
+      }
+      await saveScreenshot(`buttons-${choice}`, browser.$(".inkline-editor"));
+    });
+  }
 
   it("keeps a pressed button's text readable on the accent, in both themes", async function () {
     await storeLabels("both");
@@ -623,15 +1154,14 @@ describe("Editor buttons", function () {
             document.body.addClass(wanted);
           }, name);
           const pressed = await pressedColours();
-          // The pen, the M brush and Guides start pressed.
+          // Guides and Draw start pressed.
           expect(pressed.map((button) => button.id)).toEqual([
-            "pen",
-            "size-1",
             "guides",
+            "draw",
           ]);
           for (const button of pressed) {
-            // The mix, not the plain accent that is only a fallback for a
-            // browser that cannot read it: every supported one can.
+            // A tint of the accent, not the accent itself, which Save
+            // shows.
             expect(button.background).not.toEqual(button.accent);
             const ratio = contrast(button.text, button.background);
             measured.push(
@@ -647,8 +1177,8 @@ describe("Editor buttons", function () {
     }
   });
 
-  for (const choice of ["both", "icons"] as const) {
-    it(`keeps every button in a narrow editor in the dark theme: ${choice}`, async function () {
+  for (const choice of ["icons", "both", "text"] as const) {
+    it(`keeps every button in a narrow editor in the dark theme, wrapping its rows: ${choice}`, async function () {
       await storeLabels(choice);
       await browser.execute(() => {
         document.body.removeClass("theme-light");
@@ -660,23 +1190,48 @@ describe("Editor buttons", function () {
         if (editor?.instanceOf(HTMLElement) !== true) throw new Error("none");
         editor.setCssProps({ width: "420px" });
       });
-      const width = await browser.execute(() => {
-        const content = activeDocument.querySelector(
-          ".inkline-editor .modal-content",
+      // The tools with the most in their rows.
+      for (const tool of ["path", "trace"]) {
+        await chooseTool(tool);
+        const fits = await browser.execute(() => {
+          const content = activeDocument.querySelector(
+            ".inkline-editor .modal-content",
+          );
+          if (!content) throw new Error("no editor");
+          return {
+            width: content.getBoundingClientRect().width,
+            overflow: content.scrollWidth - content.clientWidth,
+          };
+        });
+        expect(fits.overflow).toBeLessThanOrEqual(0);
+        for (const button of await shownButtons()) {
+          if (!button.displayed || button.id === "help") continue;
+          expect(button.left).toBeGreaterThanOrEqual(0);
+          expect(button.right).toBeLessThanOrEqual(fits.width + 0.5);
+          if (button.icon) expect(button.iconColour).toBe(button.colour);
+        }
+        // The header's buttons keep their text inside them, and the name
+        // field gives way to them.
+        const header = await browser.execute(() =>
+          Array.from(
+            activeDocument.querySelectorAll(
+              ".inkline-editor .modal-title button",
+            ),
+            (button) => button.scrollWidth - button.clientWidth,
+          ),
         );
-        if (!content) throw new Error("no editor");
-        return content.getBoundingClientRect().width;
-      });
-      const buttons = visible(await shownButtons());
-      for (const button of buttons) {
-        expect(button.left).toBeGreaterThanOrEqual(0);
-        expect(button.right).toBeLessThanOrEqual(width + 0.5);
-        if (button.icon) expect(button.iconColour).toBe(button.colour);
+        expect(header.length).toBeGreaterThanOrEqual(2);
+        for (const overflow of header) expect(overflow).toBeLessThanOrEqual(0);
+        // The column stays beside the drawing, which keeps some width.
+        const column = await edgesOf(".inkline-tools");
+        const main = await edgesOf(".inkline-main");
+        expect(column.right).toBeLessThanOrEqual(main.left);
+        expect(main.right - main.left).toBeGreaterThan(100);
+        await saveScreenshot(
+          `buttons-narrow-dark-${choice}-${tool}`,
+          browser.$(".inkline-editor"),
+        );
       }
-      await saveScreenshot(
-        `buttons-narrow-dark-${choice}`,
-        browser.$(".inkline-editor"),
-      );
     });
   }
 });

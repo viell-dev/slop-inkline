@@ -113,6 +113,36 @@ export async function pressed(button: string): Promise<string | null> {
     .getAttribute("aria-pressed");
 }
 
+/**
+ * The brush size that the size list in the settings row shows, by its name:
+ * S, M, L, or XL. The list keeps the last size it showed while a tool that
+ * draws nothing hides it.
+ */
+export async function brushSize(): Promise<string> {
+  return browser.execute(() => {
+    const list = activeDocument.querySelector(
+      ".inkline-editor .inkline-size select:not([aria-hidden])",
+    );
+    if (list?.instanceOf(HTMLSelectElement) !== true) {
+      throw new Error("no size list");
+    }
+    return list.selectedOptions[0]?.text ?? "";
+  });
+}
+
+/**
+ * Chooses the brush size `label`, S, M, L, or XL, in the settings row's size
+ * list, as a person does with the pointer.
+ */
+export async function chooseBrushSize(label: string): Promise<void> {
+  await browser
+    .$(".inkline-editor .inkline-size select:not([aria-hidden])")
+    .selectByVisibleText(label);
+  await browser.waitUntil(async () => (await brushSize()) === label, {
+    timeoutMsg: `the size list did not show ${label}`,
+  });
+}
+
 /** Chooses a symbol in the open choice of symbols, by typing its name. */
 export async function chooseSymbol(name: string): Promise<void> {
   await browser.$(".prompt-input").waitForDisplayed();

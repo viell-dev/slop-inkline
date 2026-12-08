@@ -1,7 +1,15 @@
 /* Inkline's styles. Released with main.js and manifest.json. */
 
+/*
+ * The scroll bar the modal shows when the editor is taller than the window
+ * allows keeps a place of its own. Taking its width from the drawing area made
+ * the drawing area shorter, which could put the editor back within the window,
+ * which took the scroll bar away again: in a narrow band of window heights,
+ * the drawing area never settled at the width it was drawn for.
+ */
 .inkline-editor {
   width: min(960px, 92vw);
+  scrollbar-gutter: stable;
 }
 
 /* Obsidian's close control sits over the header's end. */
@@ -25,8 +33,13 @@
   font: inherit;
 }
 
+/*
+ * It keeps its width, up to half the title's, and the name field gives way:
+ * what it says while empty does not shorten, and what it shows of the
+ * readings and translations ends in an ellipsis.
+ */
 .inkline-text-toggle {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   display: flex;
   gap: var(--size-4-3);
   min-width: 0;
@@ -125,83 +138,145 @@
   font-weight: var(--font-semibold);
 }
 
-.inkline-toolbar {
+/*
+ * The general controls above the drawing, in groups that wrap by themselves
+ * and as whole groups: Undo to Copy from, the view, and Save and Next at the
+ * end of the line. With icons only, the view's group shares the line and
+ * wraps within it first; with text, it takes a line of its own below, as
+ * controls.ts orders the groups.
+ */
+.inkline-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--size-4-2);
+  margin-bottom: var(--size-4-2);
+}
+
+.inkline-group {
   display: flex;
   flex-wrap: wrap;
   gap: var(--size-4-2);
-  margin-bottom: var(--size-4-3);
+}
+
+.inkline-controls [data-inkline-group="history"] {
+  flex: 1 1 0;
+}
+
+.inkline-controls [data-inkline-group="save"] {
+  margin-inline-start: auto;
+  padding-inline-start: var(--size-4-2);
+  border-inline-start: 1px solid var(--background-modifier-border);
+}
+
+.inkline-controls[data-inkline-labels="icons"] [data-inkline-group="history"] {
+  flex: 0 1 auto;
+}
+
+/* At least three icons wide, so that it wraps within before it moves down. */
+.inkline-controls[data-inkline-labels="icons"] [data-inkline-group="view"] {
+  flex: 1 1 0;
+  min-width: calc(
+    3 * (var(--icon-s) + 2 * var(--size-4-2)) + 3 * var(--size-4-2)
+  );
+  padding-inline-start: var(--size-4-2);
+  border-inline-start: 1px solid var(--background-modifier-border);
+}
+
+.inkline-controls:not([data-inkline-labels="icons"])
+  [data-inkline-group="view"] {
+  flex: 1 1 100%;
+  padding-top: var(--size-4-2);
+  border-top: 1px solid var(--background-modifier-border);
 }
 
 /*
- * The toolbar's rows sit as close together as a row that wraps does: the
- * next row's margin takes the difference off, whether the two margins
- * collapse, as between these blocks, or add up.
+ * The settings row of the tool chosen, which starts with its name, and Make
+ * ink's row below it while that is open.
  */
-.inkline-toolbar + .inkline-toolbar {
-  margin-top: calc(var(--size-4-2) - var(--size-4-3));
-}
-
-/*
- * A picture to trace over: Move, Make ink, Remove picture, and what is being
- * traced; then, while making ink, the threshold and what applies it.
- */
-.inkline-picture,
+.inkline-tool-settings,
 .inkline-convert {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--size-4-2);
-  margin-bottom: var(--size-4-3);
+  min-height: calc(var(--input-height) + 2 * var(--size-4-2));
+  padding-block: var(--size-4-2);
+  border-top: 1px solid var(--background-modifier-border);
 }
 
-.inkline-picture-hint {
-  color: var(--text-muted);
+.inkline-convert {
+  border-top-style: dashed;
+}
+
+.inkline-tool-name {
   font-size: var(--font-ui-small);
 }
 
+.inkline-size,
 .inkline-convert label {
   display: flex;
   align-items: center;
   gap: var(--size-4-2);
+  font-size: var(--font-ui-small);
 }
 
 /*
- * A pressed button: the accent, moved a third of the way from the text on it,
- * Obsidian's --text-on-accent, white or black as the accent is dark or light,
- * so that the text reads at 4.5:1 or better on Obsidian's accents. The colour
- * is relative in srgb, whose channels run from 0 to 1 in every Chromium these
- * Obsidian versions use; rgb()'s ran from 0 to 1 in Chromium 120 and from 0 to
- * 255 later. The plain accent is the fallback where relative colours are not
- * understood.
+ * The size's slider shows the name that the list beside it already shows, as
+ * Obsidian shows every slider's value from 1.13.
  */
-.inkline-toolbar button[aria-pressed="true"],
-.inkline-picture button[aria-pressed="true"],
-.inkline-convert button[aria-pressed="true"] {
+.inkline-size .slider-value {
+  display: none;
+}
+
+.inkline-threshold-value {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The tool column beside the drawing, its buttons as wide as the widest, and
+ * the drawing, its line of text, and the messages beside it.
+ */
+.inkline-workspace {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: var(--size-4-2);
+  padding-top: var(--size-4-2);
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.inkline-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-1);
+}
+
+.inkline-tools button.inkline-with-icon,
+.inkline-tools button:not(.inkline-icon-only) {
+  justify-content: flex-start;
+}
+
+.inkline-main {
+  min-width: 0;
+}
+
+/*
+ * A pressed button, or the tool chosen: a tint of the accent, with its
+ * outline, and the theme's own text, so that it stays apart from Save and
+ * Apply, which take the accent whole. An outline, as a border would change
+ * its size, and box-shadow is the focus ring's.
+ */
+.inkline-editor button[aria-pressed="true"] {
   background-color: color-mix(
     in srgb,
-    var(--interactive-accent) 65%,
-    color(from var(--text-on-accent) srgb calc(1 - r) calc(1 - g) calc(1 - b))
+    var(--interactive-accent) 18%,
+    var(--background-primary)
   );
-  color: var(--text-on-accent);
-}
-
-/*
- * The test is the colour above with plain colours for its variables, as a
- * declaration with var() always passes: so the fallback applies exactly
- * where a browser would drop that declaration.
- */
-@supports not (
-  background-color: color-mix(
-      in srgb,
-      red 65%,
-      color(from white srgb calc(1 - r) calc(1 - g) calc(1 - b))
-    )
-) {
-  .inkline-toolbar button[aria-pressed="true"],
-  .inkline-picture button[aria-pressed="true"],
-  .inkline-convert button[aria-pressed="true"] {
-    background-color: var(--interactive-accent);
-  }
+  color: var(--text-normal);
+  outline: 1px solid var(--interactive-accent);
+  outline-offset: -1px;
 }
 
 /*
@@ -224,7 +299,7 @@
   display: flex;
 }
 
-.inkline-button-icon .svg-icon {
+.inkline-button-icon svg {
   width: var(--icon-s);
   height: var(--icon-s);
 }
@@ -293,6 +368,11 @@
 /* Hide the system pointer only while a complete replacement is visible. */
 .inkline-surface.has-brush-cursor {
   cursor: none;
+}
+
+/* A tool that draws nothing, as Move and Trace without Move picture. */
+.inkline-surface.is-idle {
+  cursor: default;
 }
 
 /* Dragging moves the picture to trace over, rather than drawing. */
@@ -390,11 +470,20 @@
   object-position: 0 75%;
 }
 
-.inkline-status {
+/*
+ * The messages below the line of text, on a line kept for them: what the
+ * status line says of what was done, or else the quiet hint, which says what
+ * the tool chosen is for. Longer messages wrap.
+ */
+.inkline-messages {
   min-height: 1.5em;
   margin-top: var(--size-4-2);
   color: var(--text-muted);
   font-size: var(--font-ui-small);
+}
+
+.inkline-status:not(:empty) + .inkline-hint {
+  display: none;
 }
 
 /*
@@ -575,7 +664,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
  */
 .mod-rtl
   :is(.inkline-editor, .inkline-help, .inkline-library)
-  :is(p, li, h2, div, span, label) {
+  :is(p, li, h2, div, span, label, strong) {
   unicode-bidi: plaintext;
   text-align: right;
 }
@@ -1112,7 +1201,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 }
 
 /*
- * The picture's row above the drawing area, and the lines below it, keep
+ * The settings row above the drawing area, and the lines below it, keep
  * their height while the pointer is pressed on it, as surface.ts sets it, so
  * that a message that grows or empties there does not move the drawing under
  * the pointer in the editor, which Obsidian keeps in the middle of the window

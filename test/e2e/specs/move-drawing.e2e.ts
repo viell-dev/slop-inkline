@@ -2,6 +2,7 @@ import { browser, expect } from "@wdio/globals";
 import { unitsPerPixel } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
 import {
+  chooseTool,
   draw,
   editorGrid,
   openAtMarker,
@@ -64,14 +65,25 @@ describe("Moving the drawing", function () {
     );
     await browser.keys(["Control", "z"]);
     await waitForY(start);
+    // The keys move it in Move too, where a press on the surface draws
+    // nothing.
+    await chooseTool("move");
+    await browser.keys(["ArrowUp"]);
+    await waitForY(start - unitsPerPixel);
   });
 
-  it("moves it with the buttons, and keeps it there through a save", async function () {
+  it("moves it with Move's buttons, and keeps it there through a save", async function () {
     await openEditor();
+    // Up and Down are in Move's settings row, and do nothing to no drawing.
+    await chooseTool("move");
     const up = browser.$('[data-inkline-button="move-up"]');
+    await up.waitForDisplayed();
     expect(await up.isEnabled()).toBe(false);
+    await chooseTool("draw");
+    expect(await up.isDisplayed()).toBe(false);
     await draw(stroke);
     const start = await firstY();
+    await chooseTool("move");
     await browser.waitUntil(async () => await up.isEnabled());
     await up.click();
     await up.click();

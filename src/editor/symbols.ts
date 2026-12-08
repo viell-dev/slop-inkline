@@ -347,12 +347,11 @@ export function insertExistingSymbol(
 }
 
 /**
- * The tools an editor starts with when it follows no other: the pen, with
- * the brush and guides the settings choose, and no grid.
+ * The tools an editor starts with when it follows no other: Draw, with the
+ * brush and guides the settings choose, and no grid.
  */
 function startingTools(settings: Settings): EditorTools {
   return {
-    tool: "pen",
     sizeIndex: settings.brushSize,
     grid: false,
     guides: settings.guides,
