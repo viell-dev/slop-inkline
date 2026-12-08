@@ -137,6 +137,26 @@ export interface EditorTools {
  */
 const nudge = 1;
 
+/**
+ * Keeps on `element`, as `--inkline-scrollbar-gutter`, the width of the place
+ * that its styles keep for its scroll bar, which the modal's padding gives
+ * back (styles.css). The place is the scroll bar's own width, which the
+ * system, the theme, and Obsidian's Native scrollbars setting choose, and
+ * which CSS cannot read. It is measured once, as the editor opens and before
+ * anything is laid out in it, so that the drawing area is sized only once.
+ */
+function keepScrollbarGutter(element: HTMLElement): void {
+  const style = element.win.getComputedStyle(element);
+  const gutter =
+    element.offsetWidth -
+    element.clientWidth -
+    (Number.parseFloat(style.borderLeftWidth) || 0) -
+    (Number.parseFloat(style.borderRightWidth) || 0);
+  element.setCssProps({
+    "--inkline-scrollbar-gutter": `${String(Math.max(0, gutter))}px`,
+  });
+}
+
 /** What the status line says of a file opened from its pixels, and why. */
 const noStrokes =
   "Opened as a picture to draw over, as this file holds no strokes: inks saved before Inkline 0.9.2 open this way";
@@ -381,6 +401,7 @@ export class InkEditor extends Component {
     const frame = this.#frame;
     // What the editor's styles go by, in any frame.
     frame.element.addClass("inkline-editor");
+    keepScrollbarGutter(frame.element);
     this.#addNameField();
     this.#addTextFields();
     // The general controls and the tool's rows above the drawing, and the

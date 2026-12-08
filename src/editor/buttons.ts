@@ -635,14 +635,22 @@ export const buttonIcons: Readonly<Record<string, string>> = {
 };
 
 /**
+ * The buttons that show their icon alone under every choice: Help, a square
+ * beside Obsidian's close button in the header, as the owner asked (#641).
+ */
+const iconAlways: ReadonlySet<string> = new Set(["help"]);
+
+/**
  * What a button shows under `labels`: the icon, if it has one and the choice
  * shows icons, and the text, unless the choice shows icons only and it has
- * one. A button without an icon shows its text under every choice.
+ * one. A button without an icon shows its text under every choice, and one
+ * of {@link iconAlways} its icon alone.
  */
 export function buttonFace(
   id: string,
   labels: ButtonLabels,
 ): { readonly icon: string | undefined; readonly text: boolean } {
+  if (iconAlways.has(id)) return { icon: buttonIcons[id], text: false };
   const icon = labels === "text" ? undefined : buttonIcons[id];
   return { icon, text: icon === undefined || labels === "both" };
 }
