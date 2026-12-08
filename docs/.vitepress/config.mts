@@ -20,6 +20,7 @@ import {
 import type { ThemeConfig } from "./theme/versions.ts";
 
 const repository = "https://github.com/viell-dev/slop-inkline";
+const releaseNoteVersions = ["1.4", "1.2", "1.1", "1.0"] as const;
 
 function gitCommit(): string {
   try {
@@ -115,6 +116,15 @@ export default defineConfig<ThemeConfig>({
           { text: "Known limits", link: "/limits" },
           { text: "Problems and reports", link: "/troubleshooting" },
         ],
+      },
+      {
+        text: "What's new",
+        link: `/whats-new-${releaseNoteVersions[0]}`,
+        collapsed: true,
+        items: releaseNoteVersions.map((version) => ({
+          text: `What's new in ${version}`,
+          link: `/whats-new-${version}`,
+        })),
       },
       {
         text: "Reference",

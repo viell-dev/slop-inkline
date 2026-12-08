@@ -11,6 +11,10 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Added
 
+- The user guide has a **What's new** section with highlights and update
+  guidance for each release series
+  ([#622](https://github.com/viell-dev/slop-inkline/issues/622)).
+
 - The insert trigger's list offers to draw a new ink when no ink has the name
   typed after the trigger
   ([#543](https://github.com/viell-dev/slop-inkline/issues/543)). Its last row,
