@@ -19,7 +19,7 @@ import {
 import { saveScreenshot } from "../support/screenshots.ts";
 
 /**
- * Opens the editor for a new symbol, with Polygon on and the XL brush, and
+ * Opens the editor for a new symbol, with Polygon on and the brush at 24, and
  * the grid and Snap on if `grid` says so.
  */
 async function openPolygon(grid: boolean): Promise<void> {
@@ -306,7 +306,7 @@ describe("Polygon", function () {
       });
     const before = await tinted();
     await clickSurfacePoints([0.3, 0.4], [0.6, 0.4]);
-    // The XL brush's side, 24 document pixels wide, in red over no ink.
+    // The brush's side, 24 document pixels wide, in red over no ink.
     await browser.waitUntil(async () => (await tinted()) > before + 500, {
       timeoutMsg: "no sign of the shape being placed",
     });
@@ -333,7 +333,7 @@ describe("Polygon", function () {
   });
 
   it("inks a corner solid where its pieces meet, at every brush size and turn", async function () {
-    // A corner at each turn, facing two ways, with each brush from S to XL:
+    // A corner at each turn, facing two ways, with the widths the keys choose, 6 to 24:
     // drawn as saving draws it, and as the editor shows it, enlarged.
     const corners: PolygonStroke[] = [];
     for (const size of [96, 192, 288, 384]) {

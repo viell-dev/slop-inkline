@@ -221,7 +221,7 @@ describe("Brush sizes beside text", function () {
 
   // The widths of the four sizes before the scale, which the keys 1 to 4
   // choose: S, M, L, and XL, 6, 12, 18, and 24 drawing pixels.
-  it("draws M about as heavy as regular text, L near bold, S finer and XL heavier", async function () {
+  it("draws 12 about as heavy as regular text, 18 near bold, 6 finer and 24 heavier", async function () {
     await openEditor();
     const fonts = await fontStems();
     // One upright stroke a size, with the mouse, so with no pressure.
@@ -247,14 +247,14 @@ describe("Brush sizes beside text", function () {
     const [s = 0, m = 0, l = 0, xl = 0] = widths;
     // The editor's own font, and the others only where the host has them.
     for (const { regular, bold } of fonts.filter((font) => font.installed)) {
-      // S about half the weight of text, for fine detail.
+      // 6 about half the weight of text, for fine detail.
       expect(s).toBeLessThanOrEqual(regular * 0.6);
-      // M within 15% of regular text's stems.
+      // 12 within 15% of regular text's stems.
       expect(Math.abs(m - regular)).toBeLessThanOrEqual(regular * 0.15);
-      // L well above regular, and no more than a little above bold.
+      // 18 well above regular, and no more than a little above bold.
       expect(l).toBeGreaterThanOrEqual(regular * 1.3);
       expect(l).toBeLessThanOrEqual(bold * 1.1);
-      // XL at least about as heavy as bold.
+      // 24 at least about as heavy as bold.
       expect(xl).toBeGreaterThanOrEqual(bold * 0.95);
     }
   });

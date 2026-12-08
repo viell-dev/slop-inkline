@@ -52,7 +52,7 @@ async function colourMarks(): Promise<void> {
 }
 
 /**
- * Opens the editor for a new symbol with the XL brush and Path on, and with
+ * Opens the editor for a new symbol with the brush at 24 and Path on, and with
  * the grid and Snap on if `grid` says so.
  */
 async function openPath(grid = false): Promise<void> {

@@ -106,27 +106,27 @@ describe("The eraser", function () {
   });
 
   it("keeps the edge it leaves along a curve where it is", async function () {
-    expectSteady((await erase("edge-arc", "XL", false)).numbers);
+    expectSteady((await erase("edge-arc", "24", false)).numbers);
   });
 
   it("keeps the edge it leaves rounding a corner where it is", async function () {
-    expectSteady((await erase("inner-arc", "L", false)).numbers);
+    expectSteady((await erase("inner-arc", "18", false)).numbers);
   });
 
   it("keeps the edge it leaves where it is, zoomed in", async function () {
-    expectSteady((await erase("inner-arc", "XL", true)).numbers);
+    expectSteady((await erase("inner-arc", "24", true)).numbers);
   });
 
   it("takes away exactly its brush's width across an edge", async function () {
-    expectSteady((await erase("across", "M", false)).numbers);
+    expectSteady((await erase("across", "12", false)).numbers);
   });
 
   it("takes away exactly its brush's width where it turns back", async function () {
-    expectSteady((await erase("turning back", "L", false)).numbers);
+    expectSteady((await erase("turning back", "18", false)).numbers);
   });
 
   it("leaves the ink a loop goes round, and saves what it showed", async function () {
-    const { numbers } = await erase("loop", "M", false, [island, onLoop]);
+    const { numbers } = await erase("loop", "12", false, [island, onLoop]);
     expectSteady(numbers);
     const [middle, ring] = numbers.kept;
     expect(middle?.before).toBeGreaterThanOrEqual(192);

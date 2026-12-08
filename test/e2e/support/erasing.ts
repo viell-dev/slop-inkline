@@ -64,12 +64,12 @@ export const paths = {
 
 export type PathName = keyof typeof paths;
 
-/** Each size's key and its diameter in document pixels. */
+/** Each key's width, by its name, and its diameter in document pixels. */
 export const sizes = [
-  { key: "1", label: "S", diameter: 6 },
-  { key: "2", label: "M", diameter: 12 },
-  { key: "3", label: "L", diameter: 18 },
-  { key: "4", label: "XL", diameter: 24 },
+  { key: "1", label: "6", diameter: 6 },
+  { key: "2", label: "12", diameter: 12 },
+  { key: "3", label: "18", diameter: 18 },
+  { key: "4", label: "24", diameter: 24 },
 ] as const;
 
 /** CSS pixels between the pointer's moves, slowly and quickly. */

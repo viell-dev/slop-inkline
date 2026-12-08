@@ -2004,7 +2004,7 @@ describe("DrawingSession's cuts", () => {
   });
 
   it("saves just the area it shows, however its drag ends, and whatever Shift does with the pointer still", () => {
-    // XL with Snap on and Flat ends off: freehand down and across, then
+    // Width 24 with Snap on and Flat ends off: freehand down and across, then
     // with Shift to near the grid point (144, 64), which it goes to. The
     // release where the pointer is, with Shift held or let go, Next, and a
     // lost capture all save what was shown.
@@ -2264,7 +2264,7 @@ describe("DrawingSession's cuts", () => {
 
   describe("shows what letting go or Next saves, as what it depends on changes with the pointer still", () => {
     /**
-     * An XL eraser, with Snap on unless `grid` says not, and Flat ends
+     * An eraser 24 wide, with Snap on unless `grid` says not, and Flat ends
      * off, drawn freehand from (32, 176) across to (144, 176), then with
      * Shift, or without as `shift` says, up to `last`, near the grid point
      * (144, 64).
