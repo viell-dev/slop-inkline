@@ -73,7 +73,7 @@ function liveView(
  * not say, so this looks for the cell's own editor, an editor in one of the
  * wrappers Obsidian gives a table's cells, which goes once the cell closes.
  */
-function editingCell(view: MarkdownView): boolean {
+export function editingCell(view: MarkdownView): boolean {
   return (
     view.contentEl.querySelector(".table-cell-wrapper .cm-content") !== null
   );
