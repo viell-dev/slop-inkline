@@ -313,13 +313,25 @@ const wordPattern = /[\p{L}\p{N}\p{M}]+/gu;
 /** A mark of any kind, which counts as no letter of its own. */
 const anyMark = /\p{M}/u;
 
+/** A decimal digit. */
+const digit = /\p{Nd}/u;
+
+/**
+ * Whether `at` in `text` is between two digits, where no piece starts or ends:
+ * a number is typed and found whole, so that `ta4242` is never `ta42` and the
+ * `42` that starts `4299`, as in a vault of numbered names.
+ */
+function insideNumber(text: string, at: number): boolean {
+  return digit.test(text[at - 1] ?? "") && digit.test(text[at] ?? "");
+}
+
 /** What to look for in pieces, from what was typed, as `preparePieces` gives it. */
 export interface PieceQuery {
   readonly query: TextQuery;
   /**
    * The letters before each place in the needle where a piece may start or
    * end, by its index: not inside a character, nor before a mark, which stays
-   * with its letter.
+   * with its letter, nor inside a number.
    */
   readonly letters: readonly (number | undefined)[];
   /**
@@ -341,11 +353,9 @@ export function preparePieces(query: TextQuery): PieceQuery | undefined {
   let at = 0;
   let count = 0;
   for (const char of needle) {
-    if (anyMark.test(char)) {
-      letters[at] = undefined;
-    } else {
-      count++;
-    }
+    const mark = anyMark.test(char);
+    if (mark || insideNumber(needle, at)) letters[at] = undefined;
+    if (!mark) count++;
     at += char.length;
     letters[at] = count;
   }
@@ -441,9 +451,10 @@ function wordsOf(source: Source): Word[] {
 
 /**
  * Where in `word` `piece` is found whole, as a piece may be: at its start
- * with at least two letters, or past its start with at least three, and
- * never stopping between a letter and its mark. At the start where it is
- * found there, and otherwise at its first place.
+ * with at least two letters, or past its start with at least three, never
+ * stopping between a letter and its mark, and never starting or ending
+ * inside a number. At the start where it is found there, and otherwise at
+ * its first place.
  */
 function placeIn(word: Word, piece: Piece): Placement | undefined {
   const placed = (at: number): Placement => ({
@@ -456,8 +467,10 @@ function placeIn(word: Word, piece: Piece): Placement | undefined {
     at !== -1;
     at = word.key.indexOf(piece.text, at + 1)
   ) {
-    letterMark.lastIndex = at + piece.text.length;
+    const end = at + piece.text.length;
+    letterMark.lastIndex = end;
     if (letterMark.test(word.key)) continue;
+    if (insideNumber(word.key, at) || insideNumber(word.key, end)) continue;
     if (at === 0 && piece.letters >= startLetters) return placed(at);
     if (at > 0 && piece.letters >= insideLetters) return placed(at);
   }

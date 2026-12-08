@@ -17,9 +17,9 @@ even one a public release; earlier pre-releases carry a suffix such as
   a space, two or three pieces each match the start of a word, with two letters
   or more, or the inside of one, with three or more, in the name and one reading
   or translation, so `;;nounsing` finds an ink translated _Singular Abstract
-  Noun Marker_. These matches come after the others, which keep their order.
-  Each row shows the letters that matched in bold, in its name and in the value
-  it was found by.
+  Noun Marker_. A number is matched whole, never split between pieces. These
+  matches come after the others, which keep their order. Each row shows the
+  letters that matched in bold, in its name and in the value it was found by.
 
 ### Changed
 

@@ -171,6 +171,25 @@ describe("matching by pieces", () => {
     expect(match("toばな", "x", ["tower ばな"])).toMatchObject({ pieces: 2 });
   });
 
+  it("finds a number whole, never a part of one", () => {
+    // Numbered names: `ta42` and the `42` that starts `4299` are no match.
+    expect(match("ta4242", "glyph 4299", [], ["TA4299"])).toBeUndefined();
+    expect(match("glyph4242", "glyph 4299")).toBeUndefined();
+    expect(match("4242", "glyph 4299", [], ["4224"])).toBeUndefined();
+    // Nor is a number that ends inside a longer one.
+    expect(match("abc424", "x", ["abc 4249"])).toBeUndefined();
+    // A whole number is a piece like any other.
+    expect(match("ta4242", "glyph 4242", [], ["TA4299"])).toMatchObject({
+      pieces: 2,
+      starts: 2,
+    });
+    expect(match("glyph4242", "glyph 4242")).toMatchObject({ inName: 2 });
+    // Inside a word, a number still starts and ends where the digits do.
+    expect(match("4242ta", "x", ["vol4242 tall"])).toMatchObject({
+      pieces: 2,
+    });
+  });
+
   it("finds pieces in any script", () => {
     expect(match("ᚠᚢ塔門", "x", ["塔門 ᚠᚢᚦ"])).toMatchObject({ pieces: 2 });
     expect(match("שלוםtow", "x", ["tower שלום"])).toMatchObject({

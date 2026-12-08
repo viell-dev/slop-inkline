@@ -212,7 +212,9 @@ named `san` with the translation _Singular Abstract Noun Marker_:
 These come after every other match: those of fewer pieces first, then those with
 more pieces at the start of a word, then those with more in the name. A word is
 a run of letters and digits, so a space, a hyphen, or other punctuation ends it,
-and a script written without spaces is one word until one of those. Accents
+and a script written without spaces is one word until one of those. A number is
+never split: a piece holds all of its digits or none, so `;;glyph4242` finds an
+ink named `glyph 4242` but not one named `glyph 4299` by `42` and `42`. Accents
 count as in other matches. Text longer than 32 characters is not split.
 
 Each row shows the letters that matched in bold, in its name and in the reading
