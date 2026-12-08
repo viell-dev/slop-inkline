@@ -110,7 +110,7 @@ export class InklineSettingTab extends PluginSettingTab {
       },
       {
         name: "Brush size",
-        desc: "The starting size for both Pen and Eraser, as the brush's width in drawing pixels. Next keeps each tool's chosen size.",
+        desc: "The size every tool starts with in a new editor, as the brush's width in drawing pixels. Next keeps the sizes chosen.",
         control: {
           type: "dropdown",
           key: "brushWidth",
@@ -118,6 +118,16 @@ export class InklineSettingTab extends PluginSettingTab {
           options: Object.fromEntries(
             brushWidths.map((width) => [String(width), String(width)]),
           ),
+        },
+      },
+      {
+        name: "Shared brush size",
+        desc: "Draw, Erase, and the shapes use one brush size, so changing it in one tool changes it in all. Turn this off to have each tool keep its own size.",
+        aliases: ["sync", "same size"],
+        control: {
+          type: "toggle",
+          key: "sharedBrushSize",
+          defaultValue: defaultSettings.sharedBrushSize,
         },
       },
       {

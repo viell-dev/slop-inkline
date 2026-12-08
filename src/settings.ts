@@ -37,6 +37,11 @@ export interface Settings {
    * that going back to such a version finds the size chosen there.
    */
   readonly brushSize: number;
+  /**
+   * Whether the editor's tools share one brush width, so that setting it in
+   * one sets it in all, or each keeps its own.
+   */
+  readonly sharedBrushSize: boolean;
   /** How many grid cells span the font's x-height in the editor. */
   readonly gridCells: number;
   /** What the editor's buttons show: icons, text, or both. */
@@ -61,6 +66,7 @@ export const defaultSettings: Settings = {
   symbolFolder: "",
   brushWidth: defaultBrushWidth,
   brushSize: 1,
+  sharedBrushSize: true,
   gridCells: defaultGridCells,
   buttonLabels: "icons",
   guides: true,
@@ -121,6 +127,7 @@ export const settingKeys: readonly SettingKey[] = [
   "symbolFolder",
   "brushWidth",
   "brushSize",
+  "sharedBrushSize",
   "gridCells",
   "buttonLabels",
   "guides",
@@ -191,6 +198,7 @@ export function withSetting(
         value % symbolScaleRange.step === 0
         ? { ...settings, symbolScale: value }
         : undefined;
+    case "sharedBrushSize":
     case "guides":
     case "ascenderGuide":
     case "capHeightGuide":

@@ -321,15 +321,15 @@ the same.
 3. **Decide, for the script**, and write each choice and its reason in
    `<out>/settings.md` before you change anything. Keeping a default is a choice
    too.
-   - **Brush size**: the size each editor starts with, for the pen and for the
-     eraser. The table's `Brush weight` line gives each brush's width as a share
-     of the ink's height, at `letter` and at `line`. It is the same measure as
-     the weight in your contracts, so the brush whose number is nearest draws
-     lines about as thick as the example's. The two sizes seldom want the same
-     brush, since a `line` copy is nearly twice as tall: set the brush of the
-     size you will draw most, and change it in the editor for the other. The
-     weight of a solid block chooses no brush: such a script is drawn with
-     filled shapes, which want the thinnest brush at both sizes, as step 4 says.
+   - **Brush size**: the size each editor starts with, for every tool. The
+     table's `Brush weight` line gives each brush's width as a share of the
+     ink's height, at `letter` and at `line`. It is the same measure as the
+     weight in your contracts, so the brush whose number is nearest draws lines
+     about as thick as the example's. The two sizes seldom want the same brush,
+     since a `line` copy is nearly twice as tall: set the brush of the size you
+     will draw most, and change it in the editor for the other. The weight of a
+     solid block chooses no brush: such a script is drawn with filled shapes,
+     which want the thinnest brush at both sizes, as step 4 says.
    - **Grid size**: how many cells span the x-height, from 2 to 10. More cells
      suit a script of many small parts.
    - **Guides**: which of the font's lines show. The grid's rows pass through
@@ -572,9 +572,11 @@ start the drawing again. Say which you chose for a symbol, and why.
   before the tool column has **Pen** (`P`) and **Eraser** (`E`) instead, which
   choose between drawing and erasing and leave a shape tool on, and there a
   shape's key turns it off again.
-- Draw and the shapes that add ink share one brush size, and Erase and the
-  shapes that take ink away share another. A size key sets the size of the brush
-  the chosen tool uses, so choose the tool first and its size after.
+- With **Shared brush size** on, the default, every tool uses one brush size,
+  and a size key sets it for all of them. With it off, each tool keeps its own,
+  so choose the tool first and its size after. A release before it has two
+  sizes: Draw and the shapes that add ink share one, and Erase and the shapes
+  that take ink away share another.
 - After Zoom (`Z`), press `F` and look: Zoom enlarges the middle of the view,
   and a symbol drawn at the left can be outside it until Fit brings it back.
 - A solid shape filled by scribbling with Draw must be checked in an enlarged
@@ -632,14 +634,15 @@ still reaches half a brush past its corners.
 
 **From one attempt to the next.** An editor opened with the command starts over:
 the grid and Snap off, Draw chosen, every shape's Toggle fill and Toggle erase
-off, and both brushes at the size of the settings. **Next** (`Mod+Shift+Enter`)
-saves the symbol, puts it in the note, and opens an editor for the following one
-that keeps the grid, Snap, Flat ends, the tool chosen, each shape's toggles,
-Zoom, and each brush's size: after an attempt that ended with Erase, press `P`
-before you draw. So a switch that is not as you left it was most likely reset by
-an editor opened with the command, or pressed twice. Read the hand's log before
-you report it as a fault of Inkline. When the following attempt wants the same
-tools, end with Next, and begin the following attempt in the same command:
+off, and every tool's brush at the size of the settings. **Next**
+(`Mod+Shift+Enter`) saves the symbol, puts it in the note, and opens an editor
+for the following one that keeps the grid, Snap, Flat ends, the tool chosen,
+each shape's toggles, Zoom, and each brush's size: after an attempt that ended
+with Erase, press `P` before you draw. So a switch that is not as you left it
+was most likely reset by an editor opened with the command, or pressed twice.
+Read the hand's log before you report it as a fault of Inkline. When the
+following attempt wants the same tools, end with Next, and begin the following
+attempt in the same command:
 
 ```json
 [

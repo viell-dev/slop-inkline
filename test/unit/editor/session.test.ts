@@ -22,14 +22,13 @@ import { emptyDocument, type InkDocument } from "../../../src/ink/document.ts";
 import { smoothShape } from "../../../src/ink/outline.ts";
 
 /**
- * A session over `document` with both brushes 12 wide, the width of the old
- * M, which these tests' sizes and distances were worked out for. The width a
- * new session starts with is the editor's default, tested on its own.
+ * A session over `document` with its brush 12 wide, the width of the old M,
+ * which these tests' sizes and distances were worked out for. The width a new
+ * session starts with is the editor's default, tested on its own.
  */
 function sessionOf(document: InkDocument): DrawingSession {
   const session = new DrawingSession(document);
-  session.widths.pen = legacyBrushWidths[1] ?? 12;
-  session.widths.eraser = legacyBrushWidths[1] ?? 12;
+  session.width = legacyBrushWidths[1] ?? 12;
   return session;
 }
 
@@ -63,26 +62,20 @@ function covers(points: readonly number[], x: number, y: number): boolean {
 }
 
 describe("DrawingSession", () => {
-  it("starts both brushes at the default width", () => {
-    const session = new DrawingSession(emptyDocument);
-    expect(session.width).toBe(defaultBrushWidth);
-    session.tool = "eraser";
-    expect(session.width).toBe(defaultBrushWidth);
+  it("starts the brush at the default width", () => {
+    expect(new DrawingSession(emptyDocument).width).toBe(defaultBrushWidth);
   });
 
-  it("remembers each tool's size, and draws with the chosen tool's", () => {
+  it("draws with the width it is given, with the pen or the eraser", () => {
+    // The editor gives it the width of the tool chosen, as tools.ts says.
     const session = sessionOf(emptyDocument);
     session.width = 6;
-    session.tool = "eraser";
-    expect(session.width).toBe(12);
-    session.width = 24;
-    session.tool = "pen";
-    expect(session.width).toBe(6);
     session.begin({ x: 0, y: 0 });
     expect(drawn(session)).toMatchObject({ tool: "pen", size: 96 });
     session.end();
     session.tool = "eraser";
-    expect(session.width).toBe(24);
+    expect(session.width).toBe(6);
+    session.width = 24;
     session.begin({ x: 0, y: 0 });
     expect(drawn(session)).toMatchObject({ tool: "eraser", kind: "fill" });
     expect(session.activeSize).toBe(384);

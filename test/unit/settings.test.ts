@@ -68,6 +68,11 @@ describe("withSetting", () => {
       "",
     );
     expect(withSetting(defaultSettings, "guides", false)?.guides).toBe(false);
+    // The tools share one brush size unless it is turned off (#605).
+    expect(defaultSettings.sharedBrushSize).toBe(true);
+    expect(
+      withSetting(defaultSettings, "sharedBrushSize", false)?.sharedBrushSize,
+    ).toBe(false);
     expect(withSetting(defaultSettings, "textColor", false)?.textColor).toBe(
       false,
     );
@@ -117,6 +122,8 @@ describe("withSetting", () => {
       ["guides", 1],
       ["capHeightGuide", "no"],
       ["textColor", "false"],
+      ["sharedBrushSize", "false"],
+      ["sharedBrushSize", 0],
       ["symbolScale", 0],
       ["symbolScale", 45],
       ["symbolScale", 405],
@@ -153,6 +160,7 @@ describe("readSettings", () => {
       symbolFolder: "Notes/Signs",
       brushWidth: 14,
       brushSize: 2,
+      sharedBrushSize: false,
       gridCells: 8,
       // As stored before Icons only was the default: a stored choice stays.
       buttonLabels: "both",
@@ -260,6 +268,9 @@ describe("readSettings", () => {
         brushSize: 1,
         brushWidth: 12,
       });
+      // Neither stores Shared brush size, which they did not have, so the
+      // tools share one, the default (#605).
+      expect(readSettings(JSON.parse(text)).sharedBrushSize).toBe(true);
     },
   );
 

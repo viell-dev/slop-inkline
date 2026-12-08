@@ -334,6 +334,11 @@ describe("the documentation", () => {
     expect(settings).toContain(
       `| ${String(defaultSettings.brushWidth)} drawing pixels `,
     );
+    expect(settings).toMatch(
+      defaultSettings.sharedBrushSize
+        ? /\| Shared brush size +\| On /
+        : /\| Shared brush size +\| Off /,
+    );
     expect(page("notes.md")).toContain(`\`${defaultSettings.trigger}\``);
     expect(page("start.md")).toContain(`\`${defaultSettings.trigger}\``);
     expect(source("README.md")).toContain(`\`${defaultSettings.trigger}`);

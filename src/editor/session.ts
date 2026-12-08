@@ -538,13 +538,10 @@ export class DrawingSession {
    */
   fill = false;
   /**
-   * Each tool's brush width, in drawing pixels, which it keeps for the life
-   * of the session.
+   * The brush width, in drawing pixels, that the pen or the eraser draws
+   * with; the editor sets it for the tool chosen, as tools.ts says.
    */
-  readonly widths: Record<Tool, number> = {
-    pen: defaultBrushWidth,
-    eraser: defaultBrushWidth,
-  };
+  width = defaultBrushWidth;
 
   /** What dragging draws, with the pen or the eraser. */
   get shape(): Shape {
@@ -560,14 +557,6 @@ export class DrawingSession {
     this.#shape = shape;
   }
 
-  /** The current tool's brush width, in drawing pixels. */
-  get width(): number {
-    return this.widths[this.tool];
-  }
-
-  set width(width: number) {
-    this.widths[this.tool] = width;
-  }
   /**
    * How near a press must be to the mark of a path's point, other than its
    * first or last, or of a handle's end, to take hold of it, in document
@@ -733,14 +722,9 @@ export class DrawingSession {
     return this.#saved;
   }
 
-  /** The stroke size for the current brush, in units. */
+  /** The stroke size for the current brush, in units: its diameter. */
   get size(): number {
-    return this.sizeFor(this.tool);
-  }
-
-  /** The nominal diameter for a tool's brush width, in units. */
-  sizeFor(tool: Tool): number {
-    return toUnits(this.widths[tool]);
+    return toUnits(this.width);
   }
 
   get canUndo(): boolean {

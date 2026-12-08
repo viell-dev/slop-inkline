@@ -3,8 +3,9 @@ import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { obsidianPage } from "wdio-obsidian-service";
 import { defaultSettings, symbolScaleRange } from "../../../src/settings.ts";
 import { loadModules } from "../support/browser.ts";
-import { brushSize } from "../support/editing.ts";
+import { brushSize, chooseBrushSize } from "../support/editing.ts";
 import {
+  chooseTool,
   createSymbol,
   draw,
   guideRows,
@@ -165,6 +166,7 @@ describe("Inkline settings", function () {
     expect(await settingItem("Pen pressure").isExisting()).toBe(false);
     for (const name of [
       "Text color",
+      "Shared brush size",
       "Show in a new editor",
       "Ascender line",
       "Cap height line",
@@ -262,6 +264,27 @@ describe("Inkline settings", function () {
     await browser.executeObsidianCommand("inkline:insert-symbol");
     await waitForEditor();
     expect(await brushSize()).toBe("9");
+  });
+
+  it("stores Shared brush size from its toggle, and keeps it across reload", async function () {
+    await openSettings();
+    const shared = settingItem("Shared brush size");
+    await shared.scrollIntoView();
+    await saveScreenshot("settings-shared-brush-size", shared);
+    await clickSettingToggle("Shared brush size");
+    await waitForStored({ sharedBrushSize: false });
+    await closeSettings();
+    await obsidianPage.disablePlugin("inkline");
+    await obsidianPage.enablePlugin("inkline");
+    await openAtMarker("Editor.md", "HERE");
+    await browser.executeObsidianCommand("inkline:insert-symbol");
+    await waitForEditor();
+    // Off, a width chosen for Draw is Draw's alone.
+    await chooseBrushSize("16");
+    await chooseTool("erase");
+    expect(await brushSize()).toBe(String(defaultBrushWidth));
+    await chooseTool("draw");
+    expect(await brushSize()).toBe("16");
   });
 
   it("stores Editor buttons from its dropdown and applies it to a new editor", async function () {

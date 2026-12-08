@@ -210,10 +210,10 @@ must keep released files readable and looking the same, as
 
 ### The editor shows what its tools do
 
-- The brush circle follows the nominal tool size and drawing-area scale. Draw
-  and Erase keep separate sizes, including through **Next**, and each shape
-  takes Draw's, or Erase's with Toggle erase on. The close button stays clear of
-  the name field, and the drawing area's accessible name produces no hover
+- The brush circle follows the nominal tool size and drawing-area scale. With
+  **Shared brush size** off, each tool keeps its own size, including through
+  **Next**, a shape's whether it draws or erases. The close button stays clear
+  of the name field, and the drawing area's accessible name produces no hover
   tooltip, for three times as long as a button's tooltip took to show, at least
   1.5 s
   ([editor-feedback.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/editor-feedback.e2e.ts)).
@@ -396,8 +396,11 @@ must keep released files readable and looking the same, as
   number, and Esc, put the width back without closing the editor, and the
   editor's keys type in the field while it has the focus. The list beside it
   holds the scale's widths with the current one checked, and works from the
-  pointer and the keyboard, and the slider steps along the scale. Draw and Erase
-  keep their own widths
+  pointer and the keyboard, and the slider steps along the scale. With **Shared
+  brush size** on, a width set in one tool is every tool's, and turned off, each
+  tool keeps its own. An open editor keeps the setting it opened with; turned
+  off, the next editor's tools start from the shared width, and turned on, the
+  width of the tool used last, also with Move or Trace chosen
   ([brush-size.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/brush-size.e2e.ts)).
   Unit tests pin the scale, the nearest width to any number, and that each width
   is recorded exactly, in sixteenths of a drawing pixel
