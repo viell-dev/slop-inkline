@@ -173,6 +173,11 @@ function usesOf(app: App, path: string): SymbolUses {
  * while it still holds that, and writes it whole (#425), rather than leave it
  * for good and take another name, or refuse the name typed. A file that took
  * its place meanwhile, as one a sync tool brought, is left as it is (#560).
+ *
+ * `ready` runs once each path is found, after the waits that finding it
+ * takes and just before it is claimed and the file made, and throws to
+ * refuse the save: a check of the vault that one of those waits could
+ * outdate belongs there.
  */
 async function makeNewSymbol(
   host: EditorHost,
@@ -181,11 +186,13 @@ async function makeNewSymbol(
   claimed: (path: string, left?: string) => void,
   buffer: ArrayBuffer,
   told: SaveWait,
+  ready: () => void = () => undefined,
 ): Promise<TFile> {
   const { app } = host;
   for (let tries = 1; ; tries++) {
     const path = await pathFor();
     stillAlive(host.unloaded);
+    ready();
     claimed(path);
     try {
       return await watchSave(
@@ -524,14 +531,19 @@ function newSymbol(
       if (made === undefined) {
         // Offered as a name no ink had, so one that an ink in another folder
         // has by now is refused as well; a file a cut-short save of its own
-        // left at the claim's path is not another ink.
-        if (
-          offered !== undefined &&
-          name.kind === "name" &&
-          sameInkName(name.name, offered)
-        ) {
-          claimNameInVault(app.vault.getFiles(), name.name, claim?.path);
-        }
+        // left at the claim's path is not another ink. Checked before the
+        // path is found, which can make folders, and again once it is, as an
+        // ink can arrive while that waits.
+        const claimOffered = (): void => {
+          if (
+            offered !== undefined &&
+            name.kind === "name" &&
+            sameInkName(name.name, offered)
+          ) {
+            claimNameInVault(app.vault.getFiles(), name.name, claim?.path);
+          }
+        };
+        claimOffered();
         const file = await makeNewSymbol(
           host,
           () =>
@@ -548,6 +560,7 @@ function newSymbol(
           },
           toBuffer(bytes),
           wait.told,
+          claimOffered,
         );
         made = { file, fingerprint, previous: undefined };
         holds(fingerprint);
