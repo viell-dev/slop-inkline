@@ -21,7 +21,12 @@ import {
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
-import { editFile, turnOnGrid, waitClosed } from "../support/editing.ts";
+import {
+  editFile,
+  pressed,
+  turnOnGrid,
+  waitClosed,
+} from "../support/editing.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
 async function openEditor(): Promise<void> {
@@ -47,6 +52,21 @@ async function waitForY(y: number): Promise<void> {
   });
 }
 
+/**
+ * Presses `keys` to turn the switch `id`, such as Grid or Snap, to `on`, and
+ * waits until its button shows it.
+ */
+async function toggleTo(
+  id: string,
+  keys: string | string[],
+  on: boolean,
+): Promise<void> {
+  await browser.keys(keys);
+  await browser.waitUntil(async () => (await pressed(id)) === String(on), {
+    timeoutMsg: `${id} is not ${on ? "on" : "off"}`,
+  });
+}
+
 const stroke: readonly [number, number][] = [
   [0.4, 0.4],
   [0.6, 0.6],
@@ -59,7 +79,7 @@ describe("Moving the drawing", function () {
   beforeEach(async function () {
     await startOver();
   });
-  it("moves it a pixel with the arrow keys and a cell with Shift, and undoes them together", async function () {
+  it("moves it a pixel with the arrow keys, with Shift as without, and undoes them together", async function () {
     await openEditor();
     await draw(stroke);
     const start = await firstY();
@@ -69,11 +89,8 @@ describe("Moving the drawing", function () {
     await waitForY(start - 3 * unitsPerPixel);
     await browser.keys(["ArrowDown"]);
     await waitForY(start - 2 * unitsPerPixel);
-    const { spacing } = await editorGrid();
     await browser.keys(["Shift", "ArrowDown"]);
-    await waitForY(
-      start - 2 * unitsPerPixel + Math.round(spacing * unitsPerPixel),
-    );
+    await waitForY(start - unitsPerPixel);
     await browser.keys(["Control", "z"]);
     await waitForY(start);
     // The keys move it in Move too, where a press on the surface draws
@@ -109,6 +126,38 @@ describe("Moving the drawing", function () {
       strokes: { points: number[] }[];
     };
     expect(record.strokes[0]?.points[1]).toBe(start - unitsPerPixel);
+  });
+
+  it("steps a grid cell with Snap on and the grid shown, and a pixel otherwise", async function () {
+    await openEditor();
+    await draw(stroke);
+    const start = await firstY();
+    // The grid shown, with Snap off: a pixel.
+    await turnOnGrid(false);
+    await browser.keys(["ArrowDown"]);
+    await waitForY(start + unitsPerPixel);
+    // Snap on: a cell, with the keys, with Shift as without, and the buttons.
+    await toggleTo("snap", "s", true);
+    const cell = toUnits((await editorGrid()).spacing);
+    expect(cell).toBeGreaterThan(unitsPerPixel);
+    await browser.keys(["ArrowDown"]);
+    await waitForY(start + unitsPerPixel + cell);
+    await browser.keys(["Shift", "ArrowUp"]);
+    await waitForY(start + unitsPerPixel);
+    await chooseTool("move");
+    await browser.$('[data-inkline-button="move-down"]').click();
+    await waitForY(start + unitsPerPixel + cell);
+    await saveScreenshot("move-step-snap", browser.$(".inkline-editor"));
+    // The grid hidden pauses Snap: a pixel again.
+    await toggleTo("grid", ["Shift", "g"], false);
+    await browser.$('[data-inkline-button="move-up"]').click();
+    await waitForY(start + cell);
+    await browser.keys(["Shift", "ArrowUp"]);
+    await waitForY(start + cell - unitsPerPixel);
+    // And shown again, Snap comes back.
+    await toggleTo("grid", ["Shift", "g"], true);
+    await browser.keys(["ArrowUp"]);
+    await waitForY(start - unitsPerPixel);
   });
 
   it("leaves the arrow keys to the name field", async function () {
@@ -424,36 +473,62 @@ describe("Dragging the drawing with Move", function () {
     expect(Number.isInteger(down) && down > 0).toBe(true);
   });
 
-  it("keeps it to one direction with Shift held, with Snap off or on", async function () {
+  it("moves it both ways with Shift held, by cells only with Snap on and the grid shown", async function () {
     await openEditor();
     await draw(stroke);
     const [x, y] = await firstPoint();
     await chooseTool("move");
-    // Farther across than down: only across, as far as the pointer went.
+    // Shift held throughout: as far as the pointer went, both ways.
     await drawShifted([
       { at: [0.3, 0.3], shift: true },
       { at: [0.45, 0.4], shift: true },
       { at: [0.55, 0.45], shift: true },
     ]);
-    const [dx] = await dragDistance([0.3, 0.3], [0.55, 0.45]);
+    const [dx, dy] = await dragDistance([0.3, 0.3], [0.55, 0.45]);
     await browser.waitUntil(async () => (await firstPoint())[0] !== x);
     const [x1, y1] = await firstPoint();
     expectAbout(x1 - x, dx);
-    expect(y1).toBe(y);
-    // Farther down than across, with Snap on and Shift pressed partway:
-    // only down, by whole cells.
-    await turnOnGrid();
-    await drawShifted([
-      { at: [0.5, 0.2], shift: false },
-      { at: [0.55, 0.5], shift: false },
-      { at: [0.58, 0.8], shift: true },
+    expectAbout(y1 - y, dy);
+    // The grid shown with Snap off: still as far as the pointer went.
+    await turnOnGrid(false);
+    await draw([
+      [0.6, 0.6],
+      [0.45, 0.5],
+      [0.35, 0.4],
     ]);
-    await browser.waitUntil(async () => (await firstPoint())[1] !== y1);
+    const [backX, backY] = await dragDistance([0.6, 0.6], [0.35, 0.4]);
+    await browser.waitUntil(async () => (await firstPoint())[0] !== x1);
     const [x2, y2] = await firstPoint();
-    expect(x2).toBe(x1);
+    expectAbout(x2 - x1, backX);
+    expectAbout(y2 - y1, backY);
+    // Snap on, with Shift pressed partway: whole cells, both ways.
+    await toggleTo("snap", "s", true);
     const { spacing } = await editorGrid();
-    const down = (y2 - y1) / toUnits(spacing);
+    await drawShifted([
+      { at: [0.3, 0.2], shift: false },
+      { at: [0.45, 0.5], shift: false },
+      { at: [0.6, 0.8], shift: true },
+    ]);
+    await browser.waitUntil(async () => (await firstPoint())[1] !== y2);
+    const [x3, y3] = await firstPoint();
+    const across = (x3 - x2) / unitsPerPixel;
+    const cells = Math.round(across / spacing);
+    expect(cells).toBeGreaterThan(0);
+    expect(across).toBe(Math.round(cells * spacing));
+    const down = (y3 - y2) / toUnits(spacing);
     expect(Number.isInteger(down) && down > 0).toBe(true);
+    // The grid hidden pauses Snap: as far as the pointer went again.
+    await toggleTo("grid", ["Shift", "g"], false);
+    await draw([
+      [0.6, 0.7],
+      [0.5, 0.5],
+      [0.4, 0.35],
+    ]);
+    const [lastX, lastY] = await dragDistance([0.6, 0.7], [0.4, 0.35]);
+    await browser.waitUntil(async () => (await firstPoint())[0] !== x3);
+    const [x4, y4] = await firstPoint();
+    expectAbout(x4 - x3, lastX);
+    expectAbout(y4 - y3, lastY);
   });
 
   it("drags it with a pen or a finger as with a mouse", async function () {

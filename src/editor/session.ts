@@ -100,35 +100,17 @@ interface StraightAnchor {
   readonly length: number;
 }
 
-/** How Move's drag keeps to the grid and to one direction. */
-export interface DragRules {
-  /** The grid's spacing, to move by whole cells, as Snap does. */
-  readonly cell?: number | undefined;
-  /** Whether it moves only across or only up and down, as Shift does. */
-  readonly oneAxis?: boolean;
-}
-
 /**
  * How far Move's drag moves the drawing when the pointer has moved `dx` and
  * `dy` document pixels from where it was pressed: to the nearest whole pixel
  * each way, or with `cell`, the grid's spacing, by the nearest whole number
- * of cells, as Shift with Up and Down moves it. With `oneAxis`, only the way
- * the pointer has gone farther counts, across where the two are equal, so
- * that the drawing moves straight across or straight up or down. Whole
- * pixels across keep a save's pixels and record what they were, as a save
- * crops on whole pixels, and they keep a base layer on its pixels both ways.
- * A cell down is as many units as Up and Down move it, and a cell across the
- * nearest whole pixel.
+ * of cells. Whole pixels across keep a save's pixels and record what they
+ * were, as a save crops on whole pixels, and they keep a base layer on its
+ * pixels both ways. A cell down is as many units as Up and Down move it while
+ * snapping ({@link DrawingSession.moveStep}), and a cell across the nearest
+ * whole pixel.
  */
-export function dragOffset(
-  dx: number,
-  dy: number,
-  { cell, oneAxis = false }: DragRules = {},
-): DragOffset {
-  if (oneAxis) {
-    if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
-    else dx = 0;
-  }
+export function dragOffset(dx: number, dy: number, cell?: number): DragOffset {
   // Adding 0 makes the -0 that rounding a small negative number gives 0.
   if (cell === undefined) {
     return {
@@ -495,7 +477,7 @@ export class DrawingSession {
   /**
    * Whether Shift is down now, as the last pointer event or {@link holdShift}
    * said: for a move that the pointer did not report, as {@link follow}
-   * takes, and for Move's drag, which it keeps to one direction.
+   * takes.
    */
   #shiftNow = false;
   /**
@@ -570,7 +552,8 @@ export class DrawingSession {
    * every point the pointer places, a stroke's start and end, the end of a
    * straight part, an ellipse's corners, a polygon's corners, and a path's
    * points and handles' ends, goes to the grid point nearest it, and Move's
-   * drag goes by whole cells. Shift has nothing to do with it.
+   * drag, and Up and Down ({@link moveStep}), go by whole cells. Shift has
+   * nothing to do with it.
    */
   #snap = false;
   /**
@@ -705,6 +688,15 @@ export class DrawingSession {
     else if (this.#anchor !== undefined) {
       this.#drawSegment(active, this.#anchor, at);
     }
+  }
+
+  /**
+   * How far Up and Down move the drawing, in units, for
+   * {@link moveDrawing}: a grid cell's width while snapping, in Zoom the
+   * finer grid's, as Move's drag goes, and else a pixel.
+   */
+  get moveStep(): number {
+    return toUnits(this.#snap ? this.grid.spacing : 1);
   }
 
   /** Where `point` goes: on the grid while snapping, and else where it is. */
@@ -1539,13 +1531,10 @@ export class DrawingSession {
 
   /**
    * Takes Shift as pressed or let go, with the pointer still, as a key event
-   * says: for a move the pointer does not report ({@link follow}), and for
-   * whether Move's drag keeps to one direction, which it does at once.
-   * Returns whether that changed what shows.
+   * says, for a move the pointer does not report ({@link follow}).
    */
-  holdShift(down: boolean): boolean {
+  holdShift(down: boolean): void {
     this.#shiftNow = down;
-    return this.#drag !== undefined && this.#placeDrag(this.#drag);
   }
 
   /**
@@ -1621,14 +1610,14 @@ export class DrawingSession {
 
   /**
    * Takes hold of the whole drawing to drag it with Move, from `at`, where
-   * the pointer is pressed, with Shift down as `shift` says. Until
-   * {@link endDrag} or {@link cancelDrag}, the drawing is shown where
-   * {@link dragTo} takes it, and nothing else changes it: what would, waits,
-   * as for a stroke being drawn, and what ends a stroke first, as a save
-   * does, ends the drag ({@link end}). Returns whether there was a drawing
-   * to take: not while a stroke is being drawn or a shape placed.
+   * the pointer is pressed. Until {@link endDrag} or {@link cancelDrag}, the
+   * drawing is shown where {@link dragTo} takes it, and nothing else changes
+   * it: what would, waits, as for a stroke being drawn, and what ends a
+   * stroke first, as a save does, ends the drag ({@link end}). Returns
+   * whether there was a drawing to take: not while a stroke is being drawn or
+   * a shape placed.
    */
-  startDrag(at: InputPoint, shift = false): boolean {
+  startDrag(at: InputPoint): boolean {
     const { document } = this;
     if (
       this.#active !== undefined ||
@@ -1637,7 +1626,6 @@ export class DrawingSession {
     ) {
       return false;
     }
-    this.#shiftNow = shift;
     this.#drag = {
       from: document,
       gridOrigin: this.gridOrigin,
@@ -1652,30 +1640,25 @@ export class DrawingSession {
   /**
    * Moves the drawing being dragged as far as the pointer, now at `to`, has
    * moved from where it was pressed, as {@link dragOffset} says: by grid
-   * cells while snapping, and only across or only up and down while `shift`
-   * says Shift is down. Returns whether the drawing moved.
+   * cells while snapping. Shift changes nothing. Returns whether the drawing
+   * moved.
    */
-  dragTo(to: InputPoint, shift = false): boolean {
+  dragTo(to: InputPoint): boolean {
     const drag = this.#drag;
     if (drag === undefined) return false;
-    this.#shiftNow = shift;
     drag.at = to;
     return this.#placeDrag(drag);
   }
 
   /**
    * Moves the drawing being dragged to where the pointer last was, by cells
-   * while snapping, and in one direction while Shift is down now. Returns
-   * whether it moved.
+   * while snapping. Returns whether it moved.
    */
   #placeDrag(drag: DrawingDrag): boolean {
     const { dxPixels, dyUnits } = dragOffset(
       drag.at.x - drag.start.x,
       drag.at.y - drag.start.y,
-      {
-        cell: this.snap ? this.grid.spacing : undefined,
-        oneAxis: this.#shiftNow,
-      },
+      this.snap ? this.grid.spacing : undefined,
     );
     const { offset } = drag;
     if (dxPixels === offset.dxPixels && dyUnits === offset.dyUnits) {

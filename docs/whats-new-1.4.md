@@ -51,15 +51,16 @@ the editor. A path's corners are round outside and sharp inside, without the
 bends a sharp turn used to leave in its ink.
 
 - **Use Shift for straight or regular shapes.** Hold it to draw or erase a
-  straight line, make a circle with **Ellipse**, or keep a **Move** drag
-  horizontal or vertical.
+  straight line, or make a circle with **Ellipse**.
 - **Use Snap to line up with the grid.** Show **Grid** and turn on **Snap** (S)
   to put points on grid dots. **Flat ends** uses snapped ends. See
   [Straight lines and the grid](./drawing.md#straight-lines-and-the-grid).
 - **Drag with Move to reposition the whole drawing.** Turn on **Snap** to move
-  by grid cells. Undo takes back the drag. Up and down change where the symbol
-  sits relative to the text baseline. A sideways drag repositions the drawing in
-  the editor. See [Move the drawing](./drawing.md#move-the-drawing).
+  by grid cells, as **Up** and **Down** and the up and down arrow keys then do
+  too. Shift no longer makes them move by a grid cell. Undo takes back the drag.
+  Up and down change where the symbol sits relative to the text baseline. A
+  sideways drag repositions the drawing in the editor. See
+  [Move the drawing](./drawing.md#move-the-drawing).
 - **Choose a numbered brush width.** The four sizes are now 13 widths in drawing
   pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24. Type one in
   **Size**, choose it from the list beside it, or move the slider; the keys 1 to

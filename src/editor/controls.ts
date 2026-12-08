@@ -436,9 +436,9 @@ export class EditorControls {
       .setTooltip(
         shortcut === undefined ? name : `${name} (${keyText(shortcut)})`,
       )
-      .onClick((event) => {
+      .onClick(() => {
         this.#options.line.act(() => {
-          control.run(this.#options.commands, event.shiftKey);
+          control.run(this.#options.commands);
         });
       });
     const face = buttonFace(id, this.#options.labels);
@@ -554,7 +554,7 @@ export class EditorControls {
           [...modifiers],
           name,
           () => {
-            control.run(editor, modifiers.includes("Shift"));
+            control.run(editor);
           },
           control.anywhere !== true,
         );
