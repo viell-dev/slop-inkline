@@ -44,9 +44,13 @@ async function surfaceOrigin(): Promise<{
     const canvas = document.querySelector(".inkline-editor .inkline-surface");
     if (!(canvas instanceof HTMLCanvasElement)) throw new Error("no surface");
     const rect = canvas.getBoundingClientRect();
+    // The drawing starts where the browser paints the content box, on the
+    // device pixel nearest its corner.
+    const snap = (at: number): number =>
+      Math.round(at * devicePixelRatio) / devicePixelRatio;
     return {
-      left: rect.left + canvas.clientLeft,
-      top: rect.top + canvas.clientTop,
+      left: snap(rect.left + canvas.clientLeft),
+      top: snap(rect.top + canvas.clientTop),
       scale: canvas.clientWidth / 576,
       border: canvas.clientLeft,
     };
