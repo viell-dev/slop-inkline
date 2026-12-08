@@ -1011,14 +1011,17 @@ must keep released files readable and looking the same, as
   other beside them, or from 200% side by side under the folder, as the real
   setting switches them at 200%, keeps them through 400%, and switches back at
   195%. So it is in the stored colour, and beside a picture that will not load.
-  The filters stay put while the cards scroll under them, with a shadow once
-  they do. A card stays where it is as Uses and Details open and close, by mouse
-  and keyboard. A deep folder's path shortens in stages to fit as the card
-  narrows, never more than it must, the top folder shows as _Top folder_ in its
-  own style, and a long name, in a right-to-left script as well, is cut off at
-  its end. From a card a symbol inserts, the filter finds it, Uses opens a note,
-  Details edits its readings and translations and renames it, and the card goes
-  with its deleted file
+  Below 200%, a sidebar too narrow for one line puts Uses and Details side by
+  side in a row of their own under the name and folder, and the default sidebar
+  keeps one line from the first frame the library shows, and as the library
+  redraws behind another tab. The filters stay put while the cards scroll under
+  them, with a shadow once they do. A card stays where it is as Uses and Details
+  open and close, by mouse and keyboard. A deep folder's path shortens in stages
+  to fit as the card narrows, never more than it must, the top folder shows as
+  _Top folder_ in its own style, and a long name, in a right-to-left script as
+  well, is cut off at its end. From a card a symbol inserts, the filter finds
+  it, Uses opens a note, Details edits its readings and translations and renames
+  it, and the card goes with its deleted file
   ([library-cards.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-cards.e2e.ts)).
 - Renaming on a library card: links follow, PNG bytes stay identical, names in
   other scripts work, errors keep the entered name for retry, a deleted and
