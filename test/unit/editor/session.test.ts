@@ -13,6 +13,7 @@ import {
   gridOriginOf,
   plainGrid,
   snapToGrid,
+  splitStroke,
   type InputPoint,
 } from "../../../src/editor/session.ts";
 import { finerGrid, fontGrid, type Grid } from "../../../src/editor/guides.ts";
@@ -63,6 +64,120 @@ function covers(points: readonly number[], x: number, y: number): boolean {
     }
   }
   return turns !== 0;
+}
+
+/** A stroke's points, in pixels. */
+function pixels(stroke: Stroke | undefined): InputPoint[] {
+  const points = stroke?.points ?? [];
+  const out: InputPoint[] = [];
+  for (let index = 0; index + 1 < points.length; index += 2) {
+    out.push({
+      x: (points[index] ?? 0) / 16,
+      y: (points[index + 1] ?? 0) / 16,
+    });
+  }
+  return out;
+}
+
+/** Corners in document pixels, joined by straight lines. */
+type Corners = readonly (readonly [number, number])[];
+
+/**
+ * A V, an L, a gentle turn, and an N, by their corners, which the tests of
+ * corners draw with Path's clicks and with Draw's straight parts.
+ */
+const cornerShapes: readonly Corners[] = [
+  [
+    [20, 150],
+    [50, 40],
+    [80, 150],
+  ],
+  [
+    [110, 40],
+    [110, 150],
+    [190, 150],
+  ],
+  [
+    [220, 150],
+    [250, 60],
+    [320, 30],
+  ],
+  [
+    [350, 150],
+    [350, 40],
+    [420, 150],
+    [420, 40],
+  ],
+];
+
+/** How far (x, y) is from the nearest of the lines between `corners`. */
+function awayFromLines(x: number, y: number, corners: Corners): number {
+  let nearest = Infinity;
+  for (let index = 1; index < corners.length; index++) {
+    const [x0, y0] = corners[index - 1] ?? [0, 0];
+    const [x1, y1] = corners[index] ?? [0, 0];
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const t = Math.min(
+      1,
+      Math.max(0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)),
+    );
+    nearest = Math.min(nearest, Math.hypot(x - x0 - t * dx, y - y0 - t * dy));
+  }
+  return nearest;
+}
+
+/**
+ * The points around each corner between the ends of `corners` that
+ * `strokes`, smooth strokes `width` wide, ink wrongly: points nearer the
+ * lines than half the brush's width that they leave without ink, and points
+ * further that they ink, more than a quarter of a pixel either way, on a grid
+ * of half pixels. One stroke turning at a corner bulges and folds by pixels
+ * there. Each stroke's outline is taken as straight edges; the renderer draws
+ * curves through their midpoints, which the end-to-end tests check in saved
+ * pixels.
+ */
+function inkedWrongAtCorners(
+  strokes: readonly Stroke[],
+  corners: Corners,
+  width: number,
+): string[] {
+  const outlines = strokes.map((stroke) => {
+    if (stroke.kind !== undefined) throw new Error("not smooth");
+    expect(stroke.size).toBe(width * 16);
+    const shape = smoothShape(stroke);
+    return shape.kind === "smooth" ? shape.outline.flat() : [];
+  });
+  const half = width / 2;
+  const wrong: string[] = [];
+  for (const [cx, cy] of corners.slice(1, -1)) {
+    for (let x = cx - 3 * half; x <= cx + 3 * half; x += 0.5) {
+      for (let y = cy - 3 * half; y <= cy + 3 * half; y += 0.5) {
+        const off = awayFromLines(x, y, corners) - half;
+        if (Math.abs(off) <= 0.25) continue;
+        const inked = outlines.some((outline) => covers(outline, x, y));
+        if (inked !== off < 0) wrong.push(`(${String(x)}, ${String(y)})`);
+      }
+    }
+  }
+  return wrong;
+}
+
+/**
+ * Draws `corners` in one stroke with Draw: pressed on the first, then to
+ * each of the others with Shift down, let go of Shift there with the pointer
+ * still, and let go of the button on the last, as the review of #646 drew a
+ * V.
+ */
+function drawStraightParts(session: DrawingSession, corners: Corners): void {
+  const [first, ...rest] = corners.map(([x, y]) => ({ x, y }));
+  if (first === undefined) return;
+  session.begin(first);
+  for (const corner of rest) {
+    session.extend([corner], true);
+    session.extend([corner], false);
+  }
+  session.end(rest.at(-1) ?? first);
 }
 
 describe("DrawingSession", () => {
@@ -338,18 +453,24 @@ describe("DrawingSession", () => {
       ],
       true,
     );
-    const points = drawn(session)?.points ?? [];
+    // Freehand to (4, 0), then straight down to (4, 8) only, a stroke of its
+    // own from where the freehand one ends.
+    const [freehand, straight, ...more] = session.activeStrokes;
+    expect(more).toEqual([]);
+    expect(freehand?.points).toEqual([0, 0, 32, 0, 64, 0]);
+    const points = straight?.points ?? [];
     const xs = points.filter((_, index) => index % 2 === 0);
     const ys = points.filter((_, index) => index % 2 === 1);
-    // Freehand to (4, 0), then straight down to (4, 8) only.
-    expect(xs.slice(0, 3)).toEqual([0, 32, 64]);
-    expect(xs.slice(2).every((x) => x === 64)).toBe(true);
+    expect(xs.every((x) => x === 64)).toBe(true);
+    expect(ys[0]).toBe(0);
     expect(ys.at(-1)).toBe(128);
     expect(Math.max(...ys)).toBe(128);
     // Freehand again once it stops, from where the segment ended.
     session.extend([{ x: 6, y: 8 }]);
     session.end();
-    expect(session.document.strokes[0]?.points.slice(-2)).toEqual([96, 128]);
+    const parts = session.document.strokes;
+    expect(parts).toHaveLength(3);
+    expect(parts[2]?.points).toEqual([64, 128, 96, 128]);
   });
 
   it("ends a stroke that is straight at its release, straight", () => {
@@ -360,6 +481,195 @@ describe("DrawingSession", () => {
     const points = session.document.strokes[0]?.points ?? [];
     expect(points.filter((_, index) => index % 2 === 0)).toEqual([0, 0, 0, 0]);
     expect(points.slice(-2)).toEqual([0, 96]);
+  });
+
+  it("saves a stroke for each straight part that Shift draws, which their round ends join as the brush would", () => {
+    // A V, an L, a gentle turn, and an N, each drawn in one stroke with Shift
+    // pressed for each straight part and let go at its corner, the button
+    // held throughout, at the thinnest brush, at 12, and at the thickest, as
+    // #646's test of Path draws them with clicks. The check is against each
+    // stroke's outline taken as straight edges; the renderer draws curves
+    // through their midpoints, which drawing.e2e.ts checks in saved pixels.
+    for (const width of [6, 12, 24]) {
+      for (const corners of cornerShapes) {
+        const session = sessionOf(emptyDocument);
+        session.width = width;
+        drawStraightParts(session, corners);
+        const { strokes } = session.document;
+        expect(strokes).toHaveLength(corners.length - 1);
+        const wrong = inkedWrongAtCorners(strokes, corners, width);
+        expect(wrong, `${String(width)}: ${corners.join(" ")}`).toEqual([]);
+        // One step of Undo takes back the whole stroke.
+        session.undo();
+        expect(session.document.strokes).toEqual([]);
+      }
+    }
+  });
+
+  it("saves the freehand way between two straight parts as a stroke of its own, and a freehand stroke's own turns as they are", () => {
+    const session = sessionOf(emptyDocument);
+    // Straight up, freehand along a little, and straight down.
+    session.begin({ x: 20, y: 150 });
+    session.extend([{ x: 50, y: 40 }], true);
+    session.extend([
+      { x: 60, y: 45 },
+      { x: 70, y: 40 },
+    ]);
+    session.extend([{ x: 100, y: 150 }], true);
+    session.end({ x: 100, y: 150 });
+    const parts = session.document.strokes.map(pixels);
+    expect(parts.map((part) => [part[0], part.at(-1)])).toEqual([
+      [
+        { x: 20, y: 150 },
+        { x: 50, y: 40 },
+      ],
+      [
+        { x: 50, y: 40 },
+        { x: 70, y: 40 },
+      ],
+      [
+        { x: 70, y: 40 },
+        { x: 100, y: 150 },
+      ],
+    ]);
+    expect(parts[1]).toContainEqual({ x: 60, y: 45 });
+    // A V drawn freehand turns in one stroke, as the pointer went, and so
+    // does a line drawn straight with Shift from its start.
+    session.begin({ x: 120, y: 150 });
+    session.extend([{ x: 150, y: 40 }]);
+    session.extend([{ x: 180, y: 150 }]);
+    session.end({ x: 180, y: 150 });
+    session.begin({ x: 200, y: 150 });
+    session.extend([{ x: 230, y: 40 }], true);
+    session.end({ x: 230, y: 40 });
+    expect(session.document.strokes).toHaveLength(5);
+    // Each drawing is one step of Undo.
+    session.undo();
+    session.undo();
+    expect(session.document.strokes).toHaveLength(3);
+    session.undo();
+    expect(session.document.strokes).toEqual([]);
+  });
+
+  it("shows the straight parts being drawn as the strokes letting go would save", () => {
+    const session = sessionOf(emptyDocument);
+    session.begin({ x: 20, y: 150 });
+    session.extend([{ x: 50, y: 40 }], true);
+    session.extend([{ x: 50, y: 40 }]);
+    session.extend([{ x: 80, y: 150 }], true);
+    const shown = structuredClone([...session.activeStrokes]);
+    expect(shown).toHaveLength(2);
+    session.end({ x: 80, y: 150 });
+    expect(session.document.strokes).toEqual(shown);
+  });
+
+  it("cuts only the two ends of a stroke drawn in straight parts with Flat ends, not the corners between them", () => {
+    const session = sessionOf(emptyDocument);
+    session.snap = true;
+    session.flatEnds = true;
+    // Down from a row, across, and up to a row: a U.
+    drawStraightParts(session, [
+      [32, 64],
+      [32, 144],
+      [96, 144],
+      [96, 64],
+    ]);
+    expect(session.document.strokes.map(({ cut }) => cut)).toEqual([
+      { start: "up" },
+      undefined,
+      { end: "up" },
+    ]);
+    // A triangle back to the grid point it started on has no end to cut, as
+    // one stroke round it had none.
+    drawStraightParts(session, [
+      [160, 64],
+      [160, 144],
+      [224, 144],
+      [160, 64],
+    ]);
+    const triangle = session.document.strokes.slice(3);
+    expect(triangle).toHaveLength(3);
+    expect(triangle.map(({ cut }) => cut)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it("splits an eraser's smooth stroke at its straight parts as the pen's, and leaves its sweep whole", () => {
+    const corners: Corners = [
+      [32, 64],
+      [32, 144],
+      [96, 144],
+    ];
+    // Flat ends and Snap on make a smooth stroke, which Flat ends can cut.
+    const smooth = sessionOf(emptyDocument);
+    smooth.tool = "eraser";
+    smooth.snap = true;
+    smooth.flatEnds = true;
+    drawStraightParts(smooth, corners);
+    expect(smooth.document.strokes).toHaveLength(2);
+    expect(
+      smooth.document.strokes.map(({ tool, kind }) => [tool, kind]),
+    ).toEqual([
+      ["eraser", undefined],
+      ["eraser", undefined],
+    ]);
+    // A sweep takes away exactly what the brush passes over, round each
+    // turn, so it stays one stroke.
+    const sweep = sessionOf(emptyDocument);
+    sweep.tool = "eraser";
+    drawStraightParts(sweep, corners);
+    expect(sweep.document.strokes).toHaveLength(1);
+    expect(sweep.document.strokes[0]?.kind).toBe("fill");
+  });
+
+  it("splits a smooth stroke at its joins, giving its cut start to the first part and its cut end to the last", () => {
+    const stroke: Stroke = {
+      tool: "pen",
+      size: 192,
+      points: [0, 0, 16, 0, 32, 0, 32, 16, 32, 32, 48, 32],
+      cut: { start: "up", end: "down" },
+    };
+    expect(splitStroke(stroke, [4, 8])).toEqual([
+      {
+        tool: "pen",
+        size: 192,
+        points: [0, 0, 16, 0, 32, 0],
+        cut: { start: "up" },
+      },
+      { tool: "pen", size: 192, points: [32, 0, 32, 16, 32, 32] },
+      {
+        tool: "pen",
+        size: 192,
+        points: [32, 32, 48, 32],
+        cut: { end: "down" },
+      },
+    ]);
+    // Joins at its ends, repeated, or out of order are passed over.
+    expect(splitStroke(stroke, [0, 4, 4, 2, 10])).toEqual([
+      {
+        tool: "pen",
+        size: 192,
+        points: [0, 0, 16, 0, 32, 0],
+        cut: { start: "up" },
+      },
+      {
+        tool: "pen",
+        size: 192,
+        points: [32, 0, 32, 16, 32, 32, 48, 32],
+        cut: { end: "down" },
+      },
+    ]);
+    expect(splitStroke(stroke, [])).toEqual([stroke]);
+    expect(splitStroke(stroke, [10])).toEqual([stroke]);
+    // Only a smooth stroke has parts.
+    const fill: Stroke = {
+      tool: "eraser",
+      kind: "fill",
+      points: stroke.points,
+    };
+    expect(splitStroke(fill, [4])).toEqual([fill]);
   });
 
   it("starts and ends strokes on the grid while snapping", () => {
@@ -1149,10 +1459,15 @@ describe("DrawingSession while snapping", () => {
     session.snap = true;
     return session;
   };
-  /** The first and last point of the session's latest stroke, in pixels. */
-  const ends = (session: DrawingSession): number[] => {
-    const points = session.document.strokes.at(-1)?.points ?? [];
-    return [points[0], points[1], points.at(-2), points.at(-1)].map(
+  /**
+   * The first and last point of the session's latest stroke, in pixels, or
+   * of the latest `parts` strokes, as a stroke with straight parts is saved.
+   */
+  const ends = (session: DrawingSession, parts = 1): number[] => {
+    const { strokes } = session.document;
+    const first = strokes.at(-parts)?.points ?? [];
+    const last = strokes.at(-1)?.points ?? [];
+    return [first[0], first[1], last.at(-2), last.at(-1)].map(
       (value) => (value ?? 0) / 16,
     );
   };
@@ -1207,13 +1522,17 @@ describe("DrawingSession while snapping", () => {
     session.begin({ x: 7, y: 9 });
     session.extend([{ x: 21, y: 9 }]);
     session.extend([{ x: 41, y: 71 }], true);
-    const points = drawn(session)?.points ?? [];
-    // Freehand to where Shift came, then straight from there to a grid point.
-    expect(points.slice(0, 2)).toEqual([0, 16 * 16]);
-    expect(points).toContain(21 * 16);
-    expect(points.slice(-2)).toEqual([48 * 16, 64 * 16]);
+    // Freehand to where Shift came, then straight from there to a grid point,
+    // a stroke of its own.
+    const [freehand, straight, ...more] = session.activeStrokes;
+    expect(more).toEqual([]);
+    expect(freehand?.points.slice(0, 2)).toEqual([0, 16 * 16]);
+    expect(freehand?.points.slice(-2)).toEqual([21 * 16, 9 * 16]);
+    expect(straight?.points.slice(0, 2)).toEqual([21 * 16, 9 * 16]);
+    expect(straight?.points.slice(-2)).toEqual([48 * 16, 64 * 16]);
     session.end({ x: 41, y: 71 });
-    expect(ends(session)).toEqual([0, 16, 48, 64]);
+    expect(session.document.strokes).toHaveLength(2);
+    expect(ends(session, 2)).toEqual([0, 16, 48, 64]);
   });
 
   it("keeps a straight part when Shift goes part way, goes on freehand, and ends on the grid", () => {
@@ -1221,13 +1540,17 @@ describe("DrawingSession while snapping", () => {
     session.begin({ x: 7, y: 9 }, true);
     session.extend([{ x: 41, y: 9 }], true);
     session.extend([{ x: 45, y: 13 }]);
-    const points = drawn(session)?.points ?? [];
-    // Along the row to the grid point, then on to the pointer.
-    expect(points.slice(0, 2)).toEqual([0, 16 * 16]);
-    expect(points).toContain(48 * 16);
-    expect(points.slice(-2)).toEqual([45 * 16, 13 * 16]);
+    // Along the row to the grid point, then on to the pointer, a stroke of
+    // its own.
+    const [straight, freehand, ...more] = session.activeStrokes;
+    expect(more).toEqual([]);
+    expect(straight?.points.slice(0, 2)).toEqual([0, 16 * 16]);
+    expect(straight?.points.slice(-2)).toEqual([48 * 16, 16 * 16]);
+    expect(freehand?.points.slice(0, 2)).toEqual([48 * 16, 16 * 16]);
+    expect(freehand?.points.slice(-2)).toEqual([45 * 16, 13 * 16]);
     session.end({ x: 45, y: 13 });
-    expect(ends(session)).toEqual([0, 16, 48, 16]);
+    expect(session.document.strokes).toHaveLength(2);
+    expect(ends(session, 2)).toEqual([0, 16, 48, 16]);
   });
 
   it("ends on the release's grid point however Shift and the button are let go", () => {
@@ -1241,12 +1564,14 @@ describe("DrawingSession while snapping", () => {
     session.begin({ x: 7, y: 9 }, true);
     session.end({ x: 7, y: 9 });
     expect(session.document.strokes.at(-1)?.points).toEqual([0, 256]);
-    // Shift up with a move since, however small.
+    // Shift up with a move since, however small, which goes on freehand from
+    // the straight part's end, and back to it.
     session.begin({ x: 7, y: 9 }, true);
     session.extend([{ x: 41, y: 71 }], true);
     session.extend([{ x: 41.5, y: 71 }]);
     session.end({ x: 41.5, y: 71 });
-    expect(ends(session)).toEqual([0, 16, 48, 64]);
+    expect(ends(session, 2)).toEqual([0, 16, 48, 64]);
+    expect(ends(session)).toEqual([48, 64, 48, 64]);
   });
 
   it("puts each end on the grid as Snap is when it is placed", () => {
@@ -1654,8 +1979,11 @@ describe("DrawingSession's cuts", () => {
       Array.from({ length: 20 }, (_, step) => along(step * 2 + 2)),
     );
     session.extend([along(50), along(60)], true);
-    expect(drawn(session)?.cut?.start).toBe("down");
+    // The straight part is a stroke of its own, and the start is the first's.
+    expect(session.activeStrokes).toHaveLength(2);
+    expect(session.activeStrokes[0]?.cut?.start).toBe("down");
     session.end(along(60));
+    expect(session.document.strokes).toHaveLength(2);
     expect(session.document.strokes[0]?.cut?.start).toBe("down");
   });
 
@@ -3383,19 +3711,6 @@ describe("DrawingSession's paths", () => {
     session.end(to);
   };
 
-  /** A stroke's points, in pixels. */
-  const pixels = (stroke: Stroke | undefined): InputPoint[] => {
-    const points = stroke?.points ?? [];
-    const out: InputPoint[] = [];
-    for (let index = 0; index + 1 < points.length; index += 2) {
-      out.push({
-        x: (points[index] ?? 0) / 16,
-        y: (points[index + 1] ?? 0) / 16,
-      });
-    }
-    return out;
-  };
-
   /**
    * A quarter circle of radius 50 about (100, 100), from (50, 100) up and
    * round to (100, 50): its start dragged upwards, its end to the right,
@@ -3496,53 +3811,8 @@ describe("DrawingSession's paths", () => {
     // thinnest brush, at 12, and at the thickest. The check is against each
     // stroke's outline taken as straight edges; the renderer draws curves
     // through their midpoints, which path.e2e.ts checks in saved pixels.
-    const shapes: (readonly (readonly [number, number])[])[] = [
-      [
-        [20, 150],
-        [50, 40],
-        [80, 150],
-      ],
-      [
-        [110, 40],
-        [110, 150],
-        [190, 150],
-      ],
-      [
-        [220, 150],
-        [250, 60],
-        [320, 30],
-      ],
-      [
-        [350, 150],
-        [350, 40],
-        [420, 150],
-        [420, 40],
-      ],
-    ];
-    const away = (
-      x: number,
-      y: number,
-      corners: readonly (readonly [number, number])[],
-    ): number => {
-      let nearest = Infinity;
-      for (let index = 1; index < corners.length; index++) {
-        const [x0, y0] = corners[index - 1] ?? [0, 0];
-        const [x1, y1] = corners[index] ?? [0, 0];
-        const dx = x1 - x0;
-        const dy = y1 - y0;
-        const t = Math.min(
-          1,
-          Math.max(0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)),
-        );
-        nearest = Math.min(
-          nearest,
-          Math.hypot(x - x0 - t * dx, y - y0 - t * dy),
-        );
-      }
-      return nearest;
-    };
     for (const width of [6, 12, 24]) {
-      for (const corners of shapes) {
+      for (const corners of cornerShapes) {
         const session = sessionOf(emptyDocument);
         session.shape = "path";
         session.width = width;
@@ -3551,27 +3821,7 @@ describe("DrawingSession's paths", () => {
         const { strokes } = session.document;
         expect(strokes).toHaveLength(corners.length - 1);
         expect(session.canUndo).toBe(true);
-        const outlines = strokes.map((stroke) => {
-          if (stroke.kind !== undefined) throw new Error("not smooth");
-          expect(stroke.size).toBe(width * 16);
-          const shape = smoothShape(stroke);
-          return shape.kind === "smooth" ? shape.outline.flat() : [];
-        });
-        // Around each corner, the ink covers what is nearer the lines than
-        // the brush's half width, and nothing further, to within a quarter
-        // of a pixel: one stroke turning there bulged and folded by pixels.
-        const half = width / 2;
-        const wrong: string[] = [];
-        for (const [cx, cy] of corners.slice(1, -1)) {
-          for (let x = cx - 3 * half; x <= cx + 3 * half; x += 0.5) {
-            for (let y = cy - 3 * half; y <= cy + 3 * half; y += 0.5) {
-              const off = away(x, y, corners) - half;
-              if (Math.abs(off) <= 0.25) continue;
-              const inked = outlines.some((outline) => covers(outline, x, y));
-              if (inked !== off < 0) wrong.push(`(${String(x)}, ${String(y)})`);
-            }
-          }
-        }
+        const wrong = inkedWrongAtCorners(strokes, corners, width);
         expect(wrong, `${String(width)}: ${corners.join(" ")}`).toEqual([]);
         session.undo();
         expect(session.document.strokes).toEqual([]);

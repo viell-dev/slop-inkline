@@ -249,6 +249,49 @@ export function gridCuts(
   };
 }
 
+/**
+ * `stroke` as a stroke for each of its parts, if it is a smooth stroke:
+ * `joins` are where one part ends and the next starts, each the index in its
+ * points of that point's `x`. Each part has the stroke's tool and size, and
+ * its points from one join to the next, both included, so that it starts on
+ * the point the part before it ends on, and their round ends meet there as
+ * the brush leaves a corner. One smooth stroke turning sharply on a point
+ * would not: its outline is made for the way a pointer goes, and bulges and
+ * folds there (#647). The stroke's cut start goes with the first part and its
+ * cut end with the last, so that a corner between parts is never cut. A join
+ * not between the stroke's ends, or not after the one before, is passed
+ * over, so that each part leaves its first point. Any other stroke, and a
+ * stroke with no joins, stays as it is.
+ */
+export function splitStroke(
+  stroke: Stroke,
+  joins: readonly number[],
+): Stroke[] {
+  if (stroke.kind !== undefined) return [stroke];
+  const { tool, size, points, cut } = stroke;
+  const last = points.length - 2;
+  const bounds = [0];
+  for (const at of joins) {
+    if (at > (bounds.at(-1) ?? 0) && at < last) bounds.push(at);
+  }
+  if (bounds.length === 1) return [stroke];
+  bounds.push(last);
+  const final = bounds.length - 2;
+  return bounds.slice(1).map((end, index) => {
+    const part = { tool, size, points: points.slice(bounds[index], end + 2) };
+    const start = index === 0 ? cut?.start : undefined;
+    const stop = index === final ? cut?.end : undefined;
+    if (start === undefined && stop === undefined) return part;
+    return {
+      ...part,
+      cut: {
+        ...(start === undefined ? {} : { start }),
+        ...(stop === undefined ? {} : { end: stop }),
+      },
+    };
+  });
+}
+
 /** `x`, in pixels, moved by whole spacings to within the first one. */
 function withinSpacing(x: number, spacing: number): number {
   return ((x % spacing) + spacing) % spacing;
@@ -464,6 +507,13 @@ export class DrawingSession {
   #last: InputPoint | undefined;
   /** Where a straight segment of the stroke being drawn starts. */
   #anchor: StraightAnchor | undefined;
+  /**
+   * Where each straight part of the stroke being drawn starts and ends
+   * between its ends, in order: the index in its points of each such point's
+   * `x`. The stroke is saved as a stroke for each part between two of them,
+   * as {@link splitStroke} says.
+   */
+  #joins: number[] = [];
   /** Where an ellipse being drawn started: one corner of its box. */
   #corner: InputPoint | undefined;
   /** Whether the ellipse being drawn is a circle, as Shift makes it. */
@@ -818,8 +868,9 @@ export class DrawingSession {
   }
 
   /**
-   * The strokes being drawn, as they would be committed now: one, or a
-   * filled shape's two. None while nothing is being drawn. A stroke is cut at
+   * The strokes being drawn, as they would be committed now: one, a filled
+   * shape's two, or a stroke for each part of one that Shift drew straight
+   * parts in. None while nothing is being drawn. A stroke is cut at
    * its start if that is on the grid, and its end comes to the grid only as
    * it is let go; but an eraser's sweep is just what {@link end} commits,
    * with the pointer let go where it is. A polygon or a path being placed is
@@ -841,7 +892,7 @@ export class DrawingSession {
         { start: active.onGrid, end: false },
         this.#corner !== undefined && this.fill,
         { start: this.#straightStart ? undefined : this.#path() },
-      );
+      ).flatMap((stroke) => splitStroke(stroke, this.#joins));
     }
     // A polygon shows what a click where the pointer is would make: a side
     // to its next corner; or closed, on its first corner; or ended, on its
@@ -883,8 +934,9 @@ export class DrawingSession {
    * {@link end} to push and an eraser's preview to show. They follow from
    * these alone:
    *
-   * - the points drawn so far, the straight segment Shift is drawing, and
-   *   the way the pointer went, which measures a cut end;
+   * - the points drawn so far, where each straight part that Shift drew
+   *   starts and ends, the straight segment Shift is drawing, and the way the
+   *   pointer went, which measures a cut end;
    * - `release`, and the last point the pointer moved to;
    * - Snap: whether it is on, and the grid point it puts the end on, from a
    *   grid that one laid out while drawing replaces only at the end;
@@ -896,6 +948,11 @@ export class DrawingSession {
    * without a release to the grid point nearest the last point; a straight
    * segment runs to it, and the end is cut with Flat ends. Otherwise it goes
    * to the release. As in 1.0.1, which made them by drawing the end on.
+   *
+   * A smooth stroke with straight parts is a stroke for each part between
+   * where one starts or ends, as {@link splitStroke} makes them, with the
+   * cuts of the whole stroke on its two ends; an eraser's sweep, which takes
+   * away exactly what the brush passes over, round each turn, stays whole.
    */
   #ending(active: ActiveStroke, release: InputPoint | undefined): Stroke[] {
     if (active.points.length === 0) return [];
@@ -937,7 +994,7 @@ export class DrawingSession {
         start: this.#straightStart ? undefined : pointer,
         end: straight ? undefined : pointer,
       },
-    );
+    ).flatMap((stroke) => splitStroke(stroke, this.#joins));
   }
 
   /**
@@ -1107,6 +1164,7 @@ export class DrawingSession {
     };
     this.#last = undefined;
     this.#anchor = undefined;
+    this.#joins = [];
     this.#corner = ellipse ? start : undefined;
     this.#circle = false;
     this.#starting = polygon;
@@ -1136,6 +1194,7 @@ export class DrawingSession {
     this.#next = point;
     this.#last = undefined;
     this.#anchor = undefined;
+    this.#joins = [];
     this.#corner = undefined;
     this.#pointer = [];
     this.#at = point;
@@ -1160,8 +1219,10 @@ export class DrawingSession {
    * {@link maxGap} and skipping exact repeats. While `shift` says Shift is
    * down, the stroke runs straight from where it was when that began to the
    * latest point, which goes to the grid while snapping; what it drew before
-   * stays as it is, and so does the segment once Shift is up. An ellipse is a
-   * circle while Shift is down.
+   * stays as it is, and so does the segment once Shift is up. Each straight
+   * part starts and ends a part of the stroke that is saved as a stroke of
+   * its own, as {@link #ending} says. An ellipse is a circle while Shift is
+   * down.
    */
   extend(points: readonly InputPoint[], shift = false): void {
     const active = this.#active;
@@ -1205,6 +1266,8 @@ export class DrawingSession {
       this.#at = point;
       this.#left = true;
       if (!shift) {
+        // A straight part ends where the pointer goes on freehand.
+        if (this.#anchor !== undefined) this.#join(active);
         this.#anchor = undefined;
         if (measured) this.#pointer.push(toUnits(point.x), toUnits(point.y));
         this.#pointerStraight = false;
@@ -1218,12 +1281,24 @@ export class DrawingSession {
         this.#pointer.push(toUnits(point.x), toUnits(point.y));
       }
       this.#pointerStraight = true;
+      if (this.#anchor === undefined) this.#join(active);
       const anchor = (this.#anchor ??= {
         point: this.#last ?? point,
         length: active.points.length,
       });
       this.#drawSegment(active, anchor, point);
     }
+  }
+
+  /**
+   * Takes the last of `active`'s points as where a part of it ends and the
+   * next starts, as where a straight part starts or ends: not its first
+   * point, which starts it, nor one already taken, as when one straight part
+   * ends where the next starts.
+   */
+  #join(active: ActiveStroke): void {
+    const at = active.points.length - 2;
+    if (at > 0 && this.#joins.at(-1) !== at) this.#joins.push(at);
   }
 
   /**
@@ -1305,8 +1380,8 @@ export class DrawingSession {
     points.push(x, y);
   }
   /**
-   * Commits the stroke being drawn, or a filled shape's two, as one undoable
-   * step, ending it at `release`, where the pointer was let go, when that is
+   * Commits the stroke being drawn, a filled shape's two, or the parts of a
+   * stroke with straight parts, as one undoable step, ending it at `release`, where the pointer was let go, when that is
    * known. A polygon being placed takes a release as a corner, and commits
    * only when that closes or ends it; without a release, it commits with the
    * corners it has, as when saving. A path takes a release as its point, its
@@ -1362,6 +1437,7 @@ export class DrawingSession {
     this.#active = undefined;
     this.#at = undefined;
     this.#anchor = undefined;
+    this.#joins = [];
     this.#corner = undefined;
     this.#next = undefined;
     this.#starting = false;
@@ -1522,6 +1598,7 @@ export class DrawingSession {
     this.#active = undefined;
     this.#at = undefined;
     this.#anchor = undefined;
+    this.#joins = [];
     this.#corner = undefined;
     this.#next = undefined;
     this.#starting = false;
