@@ -78,19 +78,31 @@ a notice says why. [Known limits](./limits.md#the-full-editor) lists the rest.
 
 **Inkline: Create new ink** opens a new ink in the editor that **Default editor
 mode** chooses, to draw symbols ahead of time, such as a whole alphabet, before
-any note uses them. **Create new ink in full editor** and **Create new ink in
-quick editor** open the editor they name instead. Each is offered with or
-without a note open, and none inserts the ink anywhere: the first save creates
-its file, and the editor goes on as that ink's, as **Edit ink** would open it.
-The full editor's tab takes the ink's name, and the quick editor has no
-**Next**.
+any note uses them. The pencil button in Obsidian's ribbon, **Create new ink**,
+does the same. **Create new ink in full editor** and **Create new ink in quick
+editor** open the editor they name instead. Each is offered with or without a
+note open, and none inserts the ink anywhere: the first save creates its file,
+says in a notice which folder it went in, and the editor goes on as that ink's,
+as **Edit ink** would open it. The full editor's tab takes the ink's name, and
+the quick editor has no **Next**.
+
+To create one in a particular folder, right-click the folder in the file
+explorer and choose **New ink**, beside **New note** and **New canvas**. It
+opens a new ink in the editor **Default editor mode** chooses, saved in that
+folder whatever the **Ink folder** setting says.
+
+Obsidian places the ribbon's buttons. Drag the pencil to move it among them. To
+hide it, right-click an empty part of the ribbon and choose **Create new ink**,
+which clears its check mark; choose it again to show it. The command works with
+the button hidden too.
 
 A new ink is named as any other is, by the name you give it or the next free
-number. It is saved in the **Ink folder** from the [settings](./settings.md),
-when one is set. Otherwise it goes where Obsidian puts a new attachment of the
-file that was active when the editor opened, under **Default location for new
-attachments** in Obsidian's **Files and links** settings, and with no file
-active, where an attachment of a note in the vault's top folder would go.
+number. Unless it came from a folder's **New ink**, it is saved in the **Ink
+folder** from the [settings](./settings.md), when one is set. Otherwise it goes
+where Obsidian puts a new attachment of the file that was active when the editor
+opened, under **Default location for new attachments** in Obsidian's **Files and
+links** settings, and with no file active, where an attachment of a note in the
+vault's top folder would go.
 
 Closing the full editor's tab before the first save keeps the drawing as a
 draft, as for any ink. **Recover drafts** lists it under the note that was

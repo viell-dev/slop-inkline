@@ -1221,6 +1221,12 @@ must keep released files readable and looking the same, as
   in a folder given over that; the **Edit ink** commands for each editor are
   offered only on an embed and open the editor they name
   ([create.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/create.e2e.ts)).
+- The ribbon's pencil, named **Create new ink**, opens either editor as
+  **Default editor mode** says and never inserts; **New ink** sits with
+  Obsidian's New items in a folder's menu in the file explorer, not in a file's,
+  and saves in that folder, nested ones too, over the Ink folder and the active
+  note; the first save names its folder in a notice
+  ([create-entries.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/create-entries.e2e.ts)).
 
 ### The keyboard reaches everything but drawing
 

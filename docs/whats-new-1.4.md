@@ -149,10 +149,12 @@ mode** in the settings chooses which one **Edit ink** opens, the full editor by
 default.
 
 To draw inks ahead of time, such as a whole alphabet before any note uses it,
-run **Inkline: Create new ink**. It opens a new ink in the same default editor
-and saves it without inserting it anywhere, with or without a note open. The
-**Create new ink** and **Edit ink** commands each have a version for the full
-editor and one for the quick editor, to give a hotkey of its own. See
+run **Inkline: Create new ink**, or click the pencil in Obsidian's ribbon. It
+opens a new ink in the same default editor and saves it without inserting it
+anywhere, with or without a note open. **New ink** in a folder's menu in the
+file explorer does the same, saving the ink in that folder. The **Create new
+ink** and **Edit ink** commands each have a version for the full editor and one
+for the quick editor, to give a hotkey of its own. See
 [The full editor and the quick editor](./drawing.md#the-full-editor-and-the-quick-editor).
 
 **Edit ink** now comes first in an ink's menu. A click on an ink in the file

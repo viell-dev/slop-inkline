@@ -40,6 +40,7 @@ import {
 import {
   createdFile,
   folderOf,
+  folderText,
   listDrafts,
   listedDetail,
   listedName,
@@ -1393,7 +1394,8 @@ export async function createSymbol(
 /**
  * The options of an editor for a new ink that no note inserts, as
  * {@link createSymbol} opens, and the full editor opens again from its draft,
- * as `request` says, at startup or after a move to another window.
+ * as `request` says, at startup or after a move to another window. Its first
+ * save says in a notice where it made the file.
  */
 export function newInkEditor(
   host: EditorHost,
@@ -1401,6 +1403,7 @@ export function newInkEditor(
   request: NewInkRequest = {},
 ): EditorOptions {
   const { first, resume, tools, made } = request;
+  let told = false;
   return standaloneOptions(host, {
     target: { kind: "new", note: place.note },
     note: place.note,
@@ -1414,7 +1417,20 @@ export function newInkEditor(
       first !== undefined && resume === true
         ? { first, resume, exact: true }
         : { taken: host.tabDrafts },
-    ...(made === undefined ? {} : { made }),
+    made: (file) => {
+      // Said once, as the first save makes the file: nothing else in either
+      // editor says which folder it went in, and the quick editor closes as
+      // it saves.
+      if (!told) {
+        told = true;
+        markNotice(
+          new Notice(
+            `Saved ${file.name} in ${folderText(folderOf(file.path))}.`,
+          ),
+        );
+      }
+      made?.(file);
+    },
   });
 }
 

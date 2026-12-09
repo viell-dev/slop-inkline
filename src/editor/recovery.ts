@@ -248,8 +248,8 @@ export function listedDetail(listed: Listed, keptAt: string): string {
     : `${kept} Its file was deleted or moved: opens its unsaved changes as a new ink.`;
 }
 
-/** A folder as a question names it. */
-function folderText(folder: string): string {
+/** A folder as a question or a notice names it. */
+export function folderText(folder: string): string {
   return folder === "" ? "the vault's top folder" : folder;
 }
 
