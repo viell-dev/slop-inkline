@@ -93,7 +93,12 @@ describe("The installed plugin", function () {
     // Not the repository's manifest.json, which a pre-release never reaches.
     expect(loaded.version).toBe(packageJson.version);
     expect([...loaded.ids].sort()).toEqual([
+      "inkline:create-symbol",
+      "inkline:create-symbol-in-modal",
+      "inkline:create-symbol-in-tab",
       "inkline:edit-symbol-at-cursor",
+      "inkline:edit-symbol-at-cursor-in-modal",
+      "inkline:edit-symbol-at-cursor-in-tab",
       "inkline:insert-existing-symbol",
       "inkline:insert-symbol",
       "inkline:recover-drafts",
