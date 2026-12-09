@@ -37,14 +37,16 @@ settings. The first save tells you which folder the ink went in. See [creating
 an ink without inserting it][create-ink].
 
 By default, these actions open the **full editor** in a tab. Put it in a split
-or a popout window to draw beside your notes. Both editors fit the drawing to
-the room they have, down as well as across, so a short window or a split stacked
-top and bottom shows the whole drawing area without scrolling. You can keep
-several inks open at once, each with its own Undo history. **Save** keeps the
-tab open. Closing the tab keeps unsaved changes as a draft, and Obsidian reopens
-editors that were still open when you quit. If the drawing changed on disk in
-the meantime, Inkline asks before restoring the draft. See [the full editor and
-the quick editor][editor-modes].
+or a popout window to draw beside your notes. You can keep several inks open at
+once, each with its own Undo history. **Save** keeps the tab open. Closing the
+tab keeps unsaved changes as a draft, and Obsidian reopens editors that were
+still open when you quit. If the drawing changed on disk in the meantime,
+Inkline asks before restoring the draft. See [the full editor and the quick
+editor][editor-modes].
+
+Both editors fit the drawing to the room they have, down as well as across, so a
+short window or a split stacked top and bottom shows the whole drawing area
+without scrolling.
 
 ## Open an ink you already have
 

@@ -60,9 +60,10 @@ window or pane leaves room for: then it is as tall as the room allows and
 narrower, keeping its shape, so that the controls and the whole drawing area
 show without scrolling, in a short window or in a split stacked top and bottom.
 The controls keep their size. Only a window or pane too short for the controls
-themselves scrolls the editor: about SMALLEST_FULL pixels tall for the full
-editor's pane, and SMALLEST_QUICK for a window holding the quick editor, with
-Obsidian's default theme and font size.
+themselves scrolls the editor. With Obsidian's default theme and font size, and
+**Readings and translations** closed, that is below about 410 pixels of room in
+the full editor's tab, or a window about 470 pixels tall for the quick editor;
+the drawing area is then about 170 pixels tall.
 
 **Edit ink**, from an ink's menu, the library, or the command, opens the editor
 that **Default editor mode** in the [settings](./settings.md#editor) chooses:
@@ -525,26 +526,30 @@ for fine detail; it grows no taller than leaves the editor's controls in view,
 in its tab or over the note, and shows more width instead. Without Zoom, the
 drawing area is a third as tall as it is wide, so Zoom has room to show the
 drawing twice as large when the editor has room for one more drawing area below
-the first, and less in a shorter window or pane. Where the room has already made
-the drawing area narrower, Zoom cannot make the drawing larger: it widens the
-drawing area to the editor's width, showing more of the drawing at the same
-size. The wheel, or the left and right arrow keys, move along the drawing,
-unless **Move picture** is on, when they scale and move the picture, and **Fit**
-centres it while staying zoomed. **Next** keeps the zoom for the following
-symbol. Zooming changes only the view: the symbol is the same size in notes, and
-the brushes stay the same size against it. Pressed while you draw a stroke, a
-shape, a polygon's corner, or a path's point or handle, Zoom waits until you let
-go, so that what you draw ends where it shows; pressed twice meanwhile, it
-leaves the view as it is. Fit pressed while you draw waits the same way. Moving
-along with the wheel or the left and right arrow keys while you draw takes what
-you draw with it, on to where the pointer is in the drawing as the view moves,
-so a long stroke can go on past the edge of the view. If the window or the
-editor changes size while you draw a stroke or a shape, or Obsidian's page zoom
-changes (Ctrl+= and Ctrl+−), and that moves the drawing under the pointer, the
-stroke or shape ends where it showed, and the rest of the drag draws nothing; a
-polygon's corner or a path's point or handle being pressed then goes where you
-let go, as ever. Opening or closing **Readings and translations** while you draw
-counts as a change to the editor's size.
+the first, and less in a shorter window or pane. The wheel, or the left and
+right arrow keys, move along the drawing, unless **Move picture** is on, when
+they scale and move the picture, and **Fit** centres it while staying zoomed.
+**Next** keeps the zoom for the following symbol. Zooming changes only the view:
+the symbol is the same size in notes, and the brushes stay the same size against
+it. Pressed while you draw a stroke, a shape, a polygon's corner, or a path's
+point or handle, Zoom waits until you let go, so that what you draw ends where
+it shows; pressed twice meanwhile, it leaves the view as it is. Fit pressed
+while you draw waits the same way. Moving along with the wheel or the left and
+right arrow keys while you draw takes what you draw with it, on to where the
+pointer is in the drawing as the view moves, so a long stroke can go on past the
+edge of the view. If the window or the editor changes size while you draw a
+stroke or a shape, or Obsidian's page zoom changes (Ctrl+= and Ctrl+−), and that
+moves the drawing under the pointer, the stroke or shape ends where it showed,
+and the rest of the drag draws nothing; a polygon's corner or a path's point or
+handle being pressed then goes where you let go, as ever. Opening or closing
+**Readings and translations** while you draw counts as a change to the editor's
+size.
+
+In a window or pane too short for the usual view at the editor's full width, the
+drawing area is already as tall as the room allows, so Zoom cannot show the
+drawing larger: it widens the drawing area to the editor's width instead,
+showing more of the drawing at about the same size, a little shorter to make
+room for its scroll bar.
 
 Zoom magnifies about the middle of the view, unless that would show none of the
 drawing, or cut off part of a drawing that the zoomed view has room for, as with

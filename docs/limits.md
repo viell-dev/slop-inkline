@@ -110,11 +110,12 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   note, saved where such an ink goes. Its own tab keeps the folder, at startup
   too. Move the ink into the folder after saving it.
 - **A window or pane shorter than the editor's controls scrolls.** The drawing
-  area shrinks to fit the room down as well as across, but no further than the
-  tool column beside it, so below about SMALLEST_FULL pixels for the full
-  editor's pane, or SMALLEST_QUICK for a window holding the quick editor, the
-  editor scrolls. Make the window or pane taller, or hide the text fields, to
-  see all of it at once.
+  area shrinks to fit the room down as well as across, but no shorter than the
+  tool column beside it, so the editor scrolls in less than about 410 pixels of
+  room in the full editor's tab, or a window shorter than about 470 pixels for
+  the quick editor, with Obsidian's default theme and font size. Make the window
+  or pane taller, or close **Readings and translations**, to see all of it at
+  once.
 
 ## Shapes
 
