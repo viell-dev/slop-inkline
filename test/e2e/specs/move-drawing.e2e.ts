@@ -150,13 +150,13 @@ describe("Moving the drawing", function () {
     await waitForY(start + unitsPerPixel + cell);
     await saveScreenshot("move-step-snap", browser.$(".inkline-editor"));
     // The grid hidden pauses Snap: a pixel again.
-    await toggleTo("grid", ["Shift", "g"], false);
+    await toggleTo("grid", "g", false);
     await browser.$('[data-inkline-button="move-up"]').click();
     await waitForY(start + cell);
     await browser.keys(["Shift", "ArrowUp"]);
     await waitForY(start + cell - unitsPerPixel);
     // And shown again, Snap comes back.
-    await toggleTo("grid", ["Shift", "g"], true);
+    await toggleTo("grid", "g", true);
     await browser.keys(["ArrowUp"]);
     await waitForY(start - unitsPerPixel);
   });
@@ -476,7 +476,7 @@ describe("Dragging the drawing with Move", function () {
     await openEditor();
     await turnOnGrid();
     // The guides hidden, so that only the dots show where they are read.
-    await browser.keys("g");
+    await browser.keys(["Shift", "g"]);
     await draw(stroke);
     const { spacing } = await editorGrid();
     // Cells that aren't whole pixels, which a move by whole pixels would
@@ -565,7 +565,7 @@ describe("Dragging the drawing with Move", function () {
     const down = (y3 - y2) / toUnits(spacing);
     expect(Number.isInteger(down) && down > 0).toBe(true);
     // The grid hidden pauses Snap: as far as the pointer went again.
-    await toggleTo("grid", ["Shift", "g"], false);
+    await toggleTo("grid", "g", false);
     await draw([
       [0.6, 0.7],
       [0.5, 0.5],

@@ -1,9 +1,10 @@
 // The editor's controls: Help in its header; the general controls above the
 // drawing; the tool column beside it; the settings row of the tool chosen,
-// with the brush size's field, list, and slider, and Trace's file chooser; the row
-// that makes ink of the picture; and the keys, made from the table of
-// controls in buttons.ts, so that a button and its keys run the same
-// command; and Help, the quick start. The controls call only the editor's
+// with the brush size's field, list, and slider, and Trace's file chooser; the
+// row of the picture's arrows, while Move picture is on; the row that makes
+// ink of the picture; and the keys, made from the table of controls in
+// buttons.ts, so that a button and its keys run the same command; and Help,
+// the quick start. The controls call only the editor's
 // commands, which editor.ts implements, and show what the editor says the
 // buttons show.
 
@@ -12,6 +13,7 @@ import {
   ButtonComponent,
   Menu,
   Modal,
+  Platform,
   removeIcon,
   setIcon,
   SliderComponent,
@@ -34,9 +36,10 @@ import {
   type ButtonLabels,
   type ButtonStates,
   type Control,
+  type ArrowKey,
   type ControlGroup,
   type EditorCommands,
-  type PictureKey,
+  type ScopeChord,
 } from "./buttons.ts";
 import { keepsArrows, typing } from "./focus.ts";
 import type { StatusLine } from "./status.ts";
@@ -88,6 +91,41 @@ export interface ControlPlaces {
   readonly column: HTMLElement;
 }
 
+/**
+ * Whether keys are named as on a Mac's keyboard, Cmd for Mod, rather than
+ * Ctrl, as on Windows and Linux.
+ */
+const mac = Platform.isMacOS;
+
+/** The arrow keys, each of which one of the picture's arrows has too. */
+const arrowKeys: readonly ArrowKey[] = [
+  contextualKeys.moveUp,
+  contextualKeys.moveDown,
+  contextualKeys.moveLeft,
+  contextualKeys.moveRight,
+];
+
+/** `chord`'s name in the scope's handlers, one for each chord. */
+function chordName({ modifiers, key }: ScopeChord): string {
+  return [...modifiers, key].join("+");
+}
+
+/**
+ * The name of the chord that `event` typed, as {@link chordName} names a
+ * sign's: the modifiers held, in the order `scopeChords` gives them, and the
+ * key typed. Meta, which no sign's chord holds, is named so that none
+ * matches.
+ */
+function typedName(event: KeyboardEvent): string {
+  const held = [
+    event.ctrlKey ? "Ctrl" : "",
+    event.altKey ? "Alt" : "",
+    event.metaKey ? "Meta" : "",
+    event.shiftKey ? "Shift" : "",
+  ].filter((name) => name !== "");
+  return [...held, event.key].join("+");
+}
+
 /** `record`'s own entry for `id`, and not one it inherits, if it has one. */
 function own(
   record: Readonly<Record<string, boolean>>,
@@ -136,6 +174,8 @@ export class EditorControls {
   /** Whether the list of widths is open, which then takes the keys. */
   #sizesOpen = false;
   readonly #chooser: HTMLInputElement;
+  /** The row of the picture's arrows, while Move picture is on. */
+  readonly #arrowsRow: HTMLElement;
   readonly #convertBar: HTMLElement;
   readonly #threshold: HTMLInputElement;
   readonly #thresholdValue: HTMLElement;
@@ -281,6 +321,21 @@ export class EditorControls {
       }
       this.#addButton(group.el, control);
     }
+    // The picture's arrows, in a row of their own below Trace's, while Move
+    // picture is on, so that Trace's row keeps its width (#552).
+    const arrowsRow = places.above.createDiv({
+      cls: "inkline-picture-arrows",
+      attr: { role: "group", "aria-labelledby": idFor("arrows-name") },
+    });
+    arrowsRow.hide();
+    arrowsRow.createEl("strong", {
+      cls: "inkline-tool-name",
+      text: `${controls.find(({ id }) => id === "move-picture")?.text ?? ""}:`,
+      attr: { id: idFor("arrows-name") },
+    });
+    for (const control of this.#offered("arrows")) {
+      this.#addButton(arrowsRow, control);
+    }
     // What turns the picture into ink, while Make ink is open.
     const convertBar = places.above.createDiv({
       cls: "inkline-convert",
@@ -323,6 +378,7 @@ export class EditorControls {
     this.#sizeList = sizeList;
     this.#sizeSlider = sizeSlider;
     this.#chooser = chooser;
+    this.#arrowsRow = arrowsRow;
     this.#convertBar = convertBar;
     this.#threshold = threshold;
     this.#thresholdValue = thresholdValue;
@@ -428,7 +484,7 @@ export class EditorControls {
    * settings choose. Obsidian shows a button's `aria-label` as its tooltip,
    * so that one attribute is its name and its tooltip under every choice:
    * its label, which holds the text, then any description, then its first
-   * key.
+   * key, named as this system's keyboard names it.
    */
   #addButton(parent: HTMLElement, control: Control): void {
     const { id, text, label = text, description } = control;
@@ -436,7 +492,7 @@ export class EditorControls {
     const [shortcut] = control.keys;
     const button = new ButtonComponent(parent)
       .setTooltip(
-        shortcut === undefined ? name : `${name} (${keyText(shortcut)})`,
+        shortcut === undefined ? name : `${name} (${keyText(shortcut, mac)})`,
       )
       .onClick(() => {
         this.#options.line.act(() => {
@@ -474,7 +530,11 @@ export class EditorControls {
    * a letter is registered as a capital, and matches on a layout that types
    * another alphabet, as a Russian one, by the key in its place on an English
    * one. A key that types a sign, as + or ?, takes Shift on some layouts and
-   * not others, so it is registered with Shift and without.
+   * not others, or Alt Gr, or Option on a Mac, so it is registered with each
+   * and without. Its handler takes only the key that types it: Obsidian
+   * also matches the name of a key's code, which on many layouts names a
+   * key that types something else, as both Å and ¨ on a Swedish one give the
+   * code of ] on Linux, and ´ and Å those of [ and ] on Windows (#673).
    */
   registerKeys(scope: Scope): void {
     const { commands: editor, line } = this.#options;
@@ -488,68 +548,77 @@ export class EditorControls {
       contextualKeys.finish,
       (event) => !line.actIf(() => editor.endShape(event.repeat)),
     );
-    // While moving the picture, the arrow keys move it; otherwise they keep
-    // what they do.
-    const picture = (
-      modifiers: "Shift"[],
-      name: PictureKey,
-      action: () => void,
-    ): void => {
-      scope.register(modifiers, name, () => {
-        // Otherwise a magnified view moves along the drawing, as Obsidian's
-        // scope runs only the first handler for a key.
-        if (!editor.movingPicture()) {
-          return !line.actIf(() => editor.arrowKey(name, modifiers.length > 0));
-        }
-        // A text field, or a slider, keeps its own keys.
-        if (keepsArrows(activeDocument.activeElement)) return true;
-        line.act(action);
-        return false;
-      });
-    };
-    for (const [modifiers, byCell] of [
-      [[], false],
-      // With Shift, by a grid cell's width.
-      [["Shift"], true],
-    ] as const) {
-      const by = (dx: -1 | 0 | 1, dy: -1 | 0 | 1) => () => {
-        editor.nudgePicture(dx, dy, byCell);
-      };
-      picture([...modifiers], "ArrowLeft", by(-1, 0));
-      picture([...modifiers], "ArrowRight", by(1, 0));
-      picture([...modifiers], contextualKeys.moveUp, by(0, -1));
-      picture([...modifiers], contextualKeys.moveDown, by(0, 1));
+    // While moving the picture, the arrow keys move it, as its arrows do;
+    // otherwise they move the drawing, or a magnified view along it, as the
+    // editor says, since Obsidian's scope runs only the first handler for a
+    // key. Shift changes nothing, and is taken with them, so that a Shift
+    // still held after drawing a straight line moves as without.
+    for (const name of arrowKeys) {
+      const arrow = controls.find(
+        ({ row, keys }) =>
+          row === "arrows" && keys.some(({ key }) => key === name),
+      );
+      for (const modifiers of [[], ["Shift" as const]]) {
+        scope.register(modifiers, name, () => {
+          if (!editor.movingPicture() || arrow === undefined) {
+            return !line.actIf(() =>
+              editor.arrowKey(name, modifiers.length > 0),
+            );
+          }
+          // A text field, or a slider, keeps its own keys.
+          if (keepsArrows(activeDocument.activeElement)) return true;
+          line.act(() => {
+            arrow.run(editor);
+          });
+          return false;
+        });
+      }
     }
     // Then each control's keys, the controls that share one together, as
-    // + and − do, for the tools each has them in.
+    // + and − do, for the tools each has them in. A sign goes by the sign
+    // typed alone (#673): Obsidian's scope also matches a key whose key
+    // code it names so, as it names Å's on a Swedish layout ], and runs only
+    // the first handler that matches, even one that declines. So the signs
+    // share one handler that matches every key, registered before theirs,
+    // which declines a key that is no sign's by returning nothing, letting
+    // the scope go on to the others.
+    const signs = new Map<string, Control[]>();
     const shared = new Map<string, Control[]>();
+    const run = (sharing: readonly Control[]): boolean => {
+      const tool = editor.chosenTool();
+      const control = sharing.find(
+        ({ keysFor }) => keysFor?.includes(tool) ?? true,
+      );
+      if (control === undefined) return true;
+      if (control.anywhere !== true && typing(activeDocument.activeElement)) {
+        return true;
+      }
+      line.act(() => {
+        control.run(editor);
+      });
+      return false;
+    };
+    scope.register(null, null, (event) => {
+      const sharing = signs.get(typedName(event));
+      return sharing === undefined ? undefined : run(sharing);
+    });
     for (const control of controls) {
       if (control.keysApart === true || !this.#offers(control)) continue;
       for (const chord of control.keys) {
-        for (const variant of scopeChords(chord)) {
-          const name = keyText(variant);
-          const sharing = shared.get(name);
-          if (sharing === undefined) {
-            shared.set(name, [control]);
-            scope.register([...variant.modifiers], variant.key, () => {
-              const tool = editor.chosenTool();
-              const control = shared
-                .get(name)
-                ?.find(({ keysFor }) => keysFor?.includes(tool) ?? true);
-              if (control === undefined) return true;
-              if (
-                control.anywhere !== true &&
-                typing(activeDocument.activeElement)
-              ) {
-                return true;
-              }
-              line.act(() => {
-                control.run(editor);
-              });
-              return false;
-            });
-          } else if (!sharing.includes(control)) {
-            sharing.push(control);
+        for (const variant of scopeChords(chord, mac)) {
+          const name = chordName(variant);
+          const byName = variant.typed === true ? signs : shared;
+          const sharing = byName.get(name);
+          if (sharing !== undefined) {
+            if (!sharing.includes(control)) sharing.push(control);
+            continue;
+          }
+          const sharers = [control];
+          byName.set(name, sharers);
+          if (variant.typed !== true) {
+            scope.register([...variant.modifiers], variant.key, () =>
+              run(sharers),
+            );
           }
         }
       }
@@ -597,6 +666,7 @@ export class EditorControls {
       }
       this.#sizeSlider.sliderEl.setAttribute("aria-valuetext", String(width));
     }
+    toggle(this.#arrowsRow, states.arrowsRow);
     toggle(this.#convertBar, states.convertBar);
     if (states.threshold !== undefined) {
       this.#threshold.value = String(states.threshold);
@@ -645,10 +715,7 @@ export function openHelp(app: App, hooks: HelpHooks): void {
   content.createEl("p", { text: quickStart.intro });
   const opens = controls.find(({ id }) => id === "help")?.keys ?? [];
   content.createEl("p", {
-    text: [
-      "Mod is Ctrl on Windows and Linux, or Cmd on macOS.",
-      ...opens.map((key) => `${keyText(key)} opens this help.`),
-    ].join(" "),
+    text: opens.map((key) => `${keyText(key, mac)} opens this help.`).join(" "),
   });
   for (const { heading, entries } of quickStart.sections) {
     const section = content.createEl("section");
@@ -665,7 +732,7 @@ export function openHelp(app: App, hooks: HelpHooks): void {
         action.createEl("strong", { text });
         for (const key of keys) {
           action.appendText(" ");
-          action.createEl("kbd", { text: keyText(key) });
+          action.createEl("kbd", { text: keyText(key, mac) });
         }
         item.appendText(" ");
       }

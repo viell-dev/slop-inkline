@@ -101,7 +101,7 @@ describe("The editor", function () {
       await draw(zigzag);
       await browser.keys(["e", "]"]);
       await turnOnGrid();
-      await browser.keys(["g"]);
+      await browser.keys(["Shift", "g"]);
       await markEditor();
       await browser.keys(["Control", "Shift", "Enter"]);
       await waitForNext(1);

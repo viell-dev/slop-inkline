@@ -199,9 +199,9 @@ export async function eraseFilledEllipse(
 ): Promise<{ view: View; strokes: number }> {
   await insert();
   await settledSurface();
-  await browser.keys(["g"]);
+  await browser.keys(["Shift", "g"]);
   await browser.keys(["o"]);
-  await browser.keys(["b"]);
+  await browser.keys(["Shift", "b"]);
   const plain = await view();
   const corner = (x: number, y: number) => ({
     x: Math.round(plain.left + (x - plain.originX) * plain.scale),

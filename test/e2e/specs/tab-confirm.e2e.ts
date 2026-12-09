@@ -61,7 +61,7 @@ describe("Tab chooses the highlighted ink in the lists", function () {
 
     // The instructions at the foot mention Tab beside Enter.
     const foot = await browser.$(".suggestion-container .prompt-instructions");
-    expect(await foot.getText()).toContain("↵ or Tab");
+    expect(await foot.getText()).toContain("↵ or ⇥");
     const box = await browser.execute(() => {
       const el = activeDocument.querySelector(".suggestion-container");
       if (el === null) throw new Error("no suggestion container");

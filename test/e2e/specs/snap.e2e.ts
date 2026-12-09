@@ -197,11 +197,11 @@ describe("Snap", function () {
     const near = { x: 12.3 * grid.spacing, y: (grid.rows[6] ?? 0) + 2 };
     await draw([fractions(near)]);
     // Hiding the grid pauses Snap, which comes back with the grid.
-    await browser.keys(["Shift", "g"]);
+    await browser.keys("g");
     await browser.waitUntil(async () => (await pressed("grid")) === "false");
     expect(await pressed("snap")).toBe("false");
     await draw([fractions(near)]);
-    await browser.keys(["Shift", "g"]);
+    await browser.keys("g");
     await browser.waitUntil(async () => (await pressed("snap")) === "true");
     await draw([fractions(near)]);
     await saveScreenshot("snap-clicks", browser.$(".inkline-editor"));

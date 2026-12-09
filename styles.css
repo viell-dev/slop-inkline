@@ -267,10 +267,12 @@
 }
 
 /*
- * The settings row of the tool chosen, which starts with its name, and Make
- * ink's row below it while that is open.
+ * The settings row of the tool chosen, which starts with its name; the row of
+ * the picture's arrows below Trace's while Move picture is on; and Make ink's
+ * row below them while that is open.
  */
 .inkline-tool-settings,
+.inkline-picture-arrows,
 .inkline-convert {
   display: flex;
   flex-wrap: wrap;
@@ -281,6 +283,7 @@
   border-top: 1px solid var(--background-modifier-border);
 }
 
+.inkline-picture-arrows,
 .inkline-convert {
   border-top-style: dashed;
 }

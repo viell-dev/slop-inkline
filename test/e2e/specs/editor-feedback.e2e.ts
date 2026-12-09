@@ -30,6 +30,9 @@ import { boxOf } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
 
+/** How Help names the key that Obsidian calls Mod (#673). */
+const ctrl = process.platform === "darwin" ? "Cmd" : "Ctrl";
+
 /** The Draw button's tooltip, which is its accessible name. */
 const drawTooltip = "Draw: add ink freehand (D)";
 
@@ -312,7 +315,7 @@ describe("Editor feedback", function () {
       "Save your ink",
     ]);
     expect(await help.$("kbd=P").isExisting()).toBe(true);
-    expect(await help.$("kbd=Mod+S").isExisting()).toBe(true);
+    expect(await help.$(`kbd=${ctrl}+S`).isExisting()).toBe(true);
     const usual = (await help.getSize()).width;
     for (const theme of ["light", "dark"]) {
       for (const narrow of [false, true]) {
@@ -405,12 +408,12 @@ describe("Editor feedback", function () {
     expect(await brushSize()).toBe("6");
     // The grid shown and the guides hidden, so that only the grid's dots are
     // on the edges that settledDots reads.
-    await browser.keys(["Shift", "g"]);
     await browser.keys("g");
+    await browser.keys(["Shift", "g"]);
     // Ellipse's 18.
     await browser.keys("o");
     await stepBrushSize(18);
-    await browser.keys("b");
+    await browser.keys(["Shift", "b"]);
     const usual = await settledSurface();
     await browser.keys("z");
     await waitForStatus("Zoomed in");
@@ -496,7 +499,7 @@ describe("Editor feedback", function () {
   it("starts the next symbol with a polygon's tools: its Toggle erase, the grid, Snap and Flat ends", async function () {
     await insert();
     await turnOnGrid();
-    await browser.keys(["Shift", "f"]);
+    await browser.keys("f");
     expect(await pressedStates("flat-ends")).toEqual({ "flat-ends": "true" });
     await browser.keys("l");
     // A line of the pen, as Next saves no new symbol that has only the

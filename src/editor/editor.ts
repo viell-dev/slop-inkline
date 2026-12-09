@@ -11,6 +11,7 @@ import {
   Component,
   ConfirmationModal,
   Notice,
+  Platform,
   type App,
   type Modal,
   type Scope,
@@ -35,9 +36,11 @@ import {
 import { defaultBrushWidth, steppedBrushWidth } from "./brushes.ts";
 import {
   buttonStates,
+  controls,
+  keyText,
   type ButtonLabels,
+  type ArrowKey,
   type EditorCommands,
-  type PictureKey,
 } from "./buttons.ts";
 import { EditorControls, openHelp } from "./controls.ts";
 import { keepsArrows, typing } from "./focus.ts";
@@ -130,12 +133,6 @@ export interface EditorTools {
    */
   readonly picture?: TracedPicture;
 }
-
-/**
- * How far the arrow keys move a picture, in document pixels; with Shift
- * held, they move it one grid spacing.
- */
-const nudge = 1;
 
 /**
  * Keeps on `element`, as `--inkline-scrollbar-gutter`, the width of the place
@@ -547,8 +544,8 @@ export class InkEditor extends Component {
       takeBack: () => {
         this.#takeBack();
       },
-      moveDrawing: (direction) => {
-        this.#moveDrawing(direction);
+      moveDrawing: (dx, dy) => {
+        this.#moveDrawing(dx, dy);
       },
       toggleGuides: () => {
         this.#toggleGuides();
@@ -633,11 +630,8 @@ export class InkEditor extends Component {
       movingPicture: () =>
         this.#tracing.moving && this.#tracing.picture !== undefined,
       chosenTool: () => this.#tool,
-      nudgePicture: (dx, dy, byCell) => {
-        if (this.#tracing.picture === undefined) return;
-        // One grid spacing, as the grid is laid out now.
-        const step = byCell ? this.#session.grid.spacing : nudge;
-        this.#tracing.move(dx * step, dy * step);
+      nudgePicture: (dx, dy) => {
+        this.#tracing.nudge(dx, dy);
       },
       scalePictureStep: (larger) => {
         this.#tracing.scaleStep(larger);
@@ -776,6 +770,8 @@ export class InkEditor extends Component {
       endPlacing: () => {
         this.#endPlacing();
       },
+      // As Move's step, the grid's spacing as it is laid out now.
+      cell: () => (this.#session.snap ? this.#session.grid.spacing : undefined),
       refocus: () => {
         this.#refocus();
       },
@@ -1230,15 +1226,16 @@ export class InkEditor extends Component {
 
   /**
    * What an arrow key does when no picture is being moved, unless a field
-   * has the focus: the up and down keys move the drawing, with `shift` as
-   * without, unless ink is being made of a picture; and the left and right
-   * ones, without `shift`, move a magnified view along it. Returns whether it
-   * did anything.
+   * has the focus, with `shift` as without, unless ink is being made of a
+   * picture: the up and down keys move the drawing, whatever the tool; the
+   * left and right ones move it across while Move is chosen, as its Left and
+   * Right do, and with another tool, without `shift`, move a magnified view
+   * along it, as they did with every tool before Move had them (#658).
+   * Returns whether it did anything.
    */
-  #arrowKey(name: PictureKey, shift: boolean): boolean {
-    const direction =
-      name === "ArrowUp" ? -1 : name === "ArrowDown" ? 1 : undefined;
-    if (direction === undefined) {
+  #arrowKey(name: ArrowKey, shift: boolean): boolean {
+    const across = name === "ArrowLeft" || name === "ArrowRight";
+    if (across && this.#tool !== "move") {
       return !shift && this.#surface?.panKey(name) === true;
     }
     if (
@@ -1247,22 +1244,24 @@ export class InkEditor extends Component {
     ) {
       return false;
     }
-    this.#moveDrawing(direction);
+    if (across) this.#moveDrawing(name === "ArrowLeft" ? -1 : 1, 0);
+    else this.#moveDrawing(0, name === "ArrowUp" ? -1 : 1);
     return true;
   }
 
   /**
-   * Moves the whole drawing up or down by a pixel, or by a grid cell's width
-   * while Snap puts points on the grid shown, as Move's drag goes. Not while
-   * a save is running: it has read the drawing, and a move in the same undo
-   * step as that one would leave no way back to what was saved.
+   * Moves the whole drawing a step each way asked, a pixel, or a grid cell's
+   * width while Snap puts points on the grid shown, as Move's drag goes. Not
+   * while a save is running: it has read the drawing, and a move in the same
+   * undo step as that one would leave no way back to what was saved.
    */
-  #moveDrawing(direction: -1 | 1): void {
+  #moveDrawing(dx: -1 | 0 | 1, dy: -1 | 0 | 1): void {
     if (this.#tracing.converting !== undefined || this.#keeping.saving) {
       return;
     }
     const session = this.#session;
-    if (session.moveDrawing(direction * session.moveStep)) this.#changed();
+    const step = session.moveStep;
+    if (session.moveDrawing(dx * step, dy * step)) this.#changed();
   }
 
   /**
@@ -1340,6 +1339,7 @@ export class InkEditor extends Component {
    */
   #snapChanged(): void {
     this.#session.snap = this.#gridShown && this.#snapOn;
+    this.#tracing.dragAgain();
     this.#updateButtons();
     this.#render();
     this.#placedChanged();
@@ -1614,8 +1614,9 @@ export class InkEditor extends Component {
       this.#undo();
       return;
     }
+    const [clear] = controls.find(({ id }) => id === "clear")?.keys ?? [];
     this.#announce(
-      "Delete takes back a point while you place a polygon or path; to clear the drawing, use Clear or Mod+Delete",
+      `Delete takes back a point while you place a polygon or path; to clear the drawing, use Clear${clear === undefined ? "" : ` or ${keyText(clear, Platform.isMacOS)}`}`,
     );
   }
 

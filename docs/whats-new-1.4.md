@@ -95,11 +95,12 @@ editor.
   [Straight lines and the grid](./drawing.md#straight-lines-and-the-grid).
 - **Drag with Move to reposition the whole drawing.** A drag moves in both
   directions, even with Shift held. With **Grid** visible and **Snap** on,
-  dragging, **Up** and **Down**, and the up and down arrow keys move by grid
-  cells. The grid stays visibly still during a snapped drag, including in Zoom.
-  With Snap off, a drag moves by drawing pixels and the grid's columns follow.
-  Undo takes back the drag. Up and down change where the symbol sits relative to
-  the text baseline. See [Move the drawing](./drawing.md#move-the-drawing).
+  dragging, **Up**, **Down**, **Left**, and **Right**, and the arrow keys move
+  by grid cells. The grid stays visibly still during a snapped drag, including
+  in Zoom. With Snap off, a drag moves by drawing pixels and the grid's columns
+  follow. Undo takes back the drag. Up and down change where the symbol sits
+  relative to the text baseline. See
+  [Move the drawing](./drawing.md#move-the-drawing).
 - **Choose a numbered brush width.** The four sizes are now 13 widths in drawing
   pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24. Type one in
   **Size**, choose it from the list beside it, or move the slider; − and + step
@@ -117,24 +118,39 @@ editor.
 ## New keys in the editor
 
 The same keys work in both editors. In the full editor, they work while its tab
-is active. Mod means Ctrl, or Cmd on macOS. Some familiar keys have moved.
+is active. Tooltips and **Help** name Ctrl as Cmd on macOS, as this page names
+it Ctrl. Some familiar keys have moved.
 
-| Was                | Now                        | For                      |
-| ------------------ | -------------------------- | ------------------------ |
-| P                  | D                          | **Draw**                 |
-| A                  | P                          | **Path**                 |
-| Y                  | L                          | **Polygon**              |
-| V                  | C                          | **Copy from**            |
-| T                  | Shift+F                    | **Flat ends**            |
-| Delete / Backspace | Mod+Delete / Mod+Backspace | **Clear**                |
-| 1 to 4             | − and +, or [ and ]        | Thinner or thicker brush |
+| Was                | Now                          | For                      |
+| ------------------ | ---------------------------- | ------------------------ |
+| P                  | D                            | **Draw**                 |
+| A                  | P                            | **Path**                 |
+| Y                  | L                            | **Polygon**              |
+| V                  | C                            | **Copy from**            |
+| T                  | F                            | **Flat ends**            |
+| F                  | Shift+F                      | **Fit**                  |
+| G                  | Shift+G                      | **Guides**               |
+| Shift+G            | G                            | **Grid**                 |
+| B                  | Shift+B                      | **Toggle fill**          |
+| Delete / Backspace | Ctrl+Delete / Ctrl+Backspace | **Clear**                |
+| 1 to 4             | − and +, or [ and ]          | Thinner or thicker brush |
 
 **Move** is V, **Trace** is T, **Toggle erase** is Shift+E, and **Help** is ?.
 Delete and Backspace take back the last corner or point of a polygon or path you
 are placing. With nothing being placed, they tell you which keys clear the
-drawing. In **Trace**, − and + scale the picture. The letter keys also work on
-layouts that type another alphabet. See
+drawing. In **Trace**, − and + scale the picture. With **Move** chosen, the left
+and right arrow keys move the drawing, as its new **Left** and **Right** do;
+with another tool, they still move along a zoomed drawing. The letter keys also
+work on layouts that type another alphabet, and [ and ] work on any layout that
+types them, such as with Alt Gr. See
 [the editor's keys](./keyboard.md#the-editor-s-keys).
+
+While **Move picture** is on, a row below Trace's holds **Up**, **Down**,
+**Left**, and **Right**, which move the picture as the arrow keys do. Dragging
+the picture and those arrows go by whole grid cells with **Snap** on and the
+grid shown, and by whole drawing pixels otherwise, as **Move** does. Shift with
+an arrow key no longer moves the picture by a grid cell. See
+[Trace over a picture](./drawing.md#trace-over-a-picture).
 
 ## Find and reuse inks
 

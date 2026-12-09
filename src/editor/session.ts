@@ -746,7 +746,7 @@ export class DrawingSession {
   }
 
   /**
-   * How far Up and Down move the drawing, in units, for
+   * How far Move's buttons and the arrow keys move the drawing, in units, for
    * {@link moveDrawing}: a grid cell's width while snapping, in Zoom the
    * finer grid's, as Move's drag goes, and else a pixel.
    */
@@ -1668,12 +1668,14 @@ export class DrawingSession {
   }
 
   /**
-   * Moves the whole drawing up or down by `dyUnits`, as one undoable step
-   * with the moves just before it, so that one undo takes back a key held
-   * down. Returns whether there was a drawing to move: a stroke being drawn,
-   * or the drawing being dragged, keeps everything.
+   * Moves the whole drawing by `dxUnits` across and `dyUnits` down, as one
+   * undoable step with the moves just before it, so that one undo takes back
+   * a key held down. The grid's columns go across with it, as they do with
+   * Move's drag ({@link endDrag}). Returns whether there was a drawing to
+   * move: a stroke being drawn, or the drawing being dragged, keeps
+   * everything.
    */
-  moveDrawing(dyUnits: number): boolean {
+  moveDrawing(dxUnits: number, dyUnits: number): boolean {
     const { document } = this;
     if (
       this.#active !== undefined ||
@@ -1682,8 +1684,11 @@ export class DrawingSession {
     ) {
       return false;
     }
-    const moved = moveDocumentInUnits(document, 0, dyUnits);
-    const state = { document: moved, gridOrigin: this.gridOrigin };
+    const moved = moveDocumentInUnits(document, dxUnits, dyUnits);
+    const state = {
+      document: moved,
+      gridOrigin: this.gridOrigin + dxUnits / unitsPerPixel,
+    };
     if (document === this.#moved) this.#history.amend(state);
     else this.#history.push(state);
     this.#moved = moved;

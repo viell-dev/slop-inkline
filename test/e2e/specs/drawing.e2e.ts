@@ -559,7 +559,7 @@ describe("The editor", function () {
     await browser.waitUntil(async () => (await storedDrafts()).length === 1);
     const before = (await storedDrafts())[0]?.strokes[0]?.points ?? [];
     const centre = ((before[0] ?? 0) + (before.at(-2) ?? 0)) / 2 / 16;
-    await browser.keys(["f"]);
+    await browser.keys(["Shift", "f"]);
     // The surface shows the drawing in its middle now.
     await browser.waitUntil(async () =>
       browser.execute(() => {

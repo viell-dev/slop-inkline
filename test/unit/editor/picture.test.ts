@@ -51,7 +51,11 @@ function editor(
 ) {
   const said: string[] = [];
   const calls: string[] = [];
-  const state = { held: false, ended: false };
+  const state: { held: boolean; ended: boolean; cell: number | undefined } = {
+    held: false,
+    ended: false,
+    cell: undefined,
+  };
   const call = (name: string) => (): void => {
     calls.push(name);
   };
@@ -66,6 +70,7 @@ function editor(
     requestRender: call("render"),
     updateControls: call("controls"),
     endPlacing: call("endPlacing"),
+    cell: () => state.cell,
     refocus: call("refocus"),
     focusThreshold: call("focusThreshold"),
     focusAfterApply: (open) => {
@@ -126,13 +131,53 @@ describe("PictureTracing", () => {
     expect(tracing.picture?.placement).toEqual(saved);
   });
 
+  it("drags the picture by whole pixels, or by whole cells while snapping, as Move drags the drawing (#658)", () => {
+    const { tracing, state } = editor();
+    tracing.takeOver(carried(), 0);
+    const placed = tracing.picture?.placement;
+    if (placed === undefined) throw new Error("no picture");
+    tracing.startDrag({ x: 5, y: 5 });
+    tracing.dragTo({ x: 6.4, y: 4.4 });
+    expect(tracing.picture?.placement).toEqual(movePicture(placed, 1, -1));
+    // Snap turned on during the drag places it again, by cells of 4.
+    state.cell = 4;
+    tracing.dragAgain();
+    expect(tracing.picture?.placement).toEqual(placed);
+    tracing.dragTo({ x: 7.1, y: 5 });
+    expect(tracing.picture?.placement).toEqual(movePicture(placed, 4, 0));
+    tracing.dragTo({ x: 2, y: -3 });
+    expect(tracing.picture?.placement).toEqual(movePicture(placed, -4, -8));
+    // And off again, by whole pixels from where the drag started.
+    state.cell = undefined;
+    tracing.dragAgain();
+    expect(tracing.picture?.placement).toEqual(movePicture(placed, -3, -8));
+    tracing.endDrag();
+    tracing.dragAgain();
+    expect(tracing.picture?.placement).toEqual(movePicture(placed, -3, -8));
+  });
+
+  it("moves the picture a pixel each way asked, or a cell while snapping", () => {
+    const { tracing, state } = editor();
+    tracing.takeOver(carried(), 0);
+    const placed = tracing.picture?.placement;
+    if (placed === undefined) throw new Error("no picture");
+    tracing.nudge(1, 0);
+    tracing.nudge(0, -1);
+    expect(tracing.picture?.placement).toEqual(movePicture(placed, 1, -1));
+    state.cell = 2.5;
+    tracing.nudge(-1, 0);
+    tracing.nudge(0, 1);
+    expect(tracing.picture?.placement.x).toBeCloseTo(placed.x - 1.5, 9);
+    expect(tracing.picture?.placement.y).toBeCloseTo(placed.y + 1.5, 9);
+  });
+
   it("moves, and scales about its middle by a factor or a step", () => {
     const { tracing, calls } = editor();
     tracing.takeOver(carried(), 0);
     const placed = tracing.picture?.placement;
     if (placed === undefined) throw new Error("no picture");
-    tracing.move(3, -2);
-    const moved = movePicture(placed, 3, -2);
+    tracing.nudge(1, -1);
+    const moved = movePicture(placed, 1, -1);
     expect(tracing.picture?.placement).toEqual(moved);
     // The wheel's factor, about the middle of the 40 × 20 picture.
     tracing.scaleBy(2);
@@ -156,7 +201,7 @@ describe("PictureTracing", () => {
     expect(said).toEqual([
       "Paste, drop, or choose a picture first, to move it",
     ]);
-    tracing.move(1, 1);
+    tracing.nudge(1, 1);
     tracing.scaleStep(true);
     expect(calls).toEqual([]);
     tracing.takeOver(carried(), 0);

@@ -38,9 +38,9 @@ keeps the focus in the library for the next symbol.
 **Details** opens a symbol's name, readings, and translations on its card, with
 the name selected, and Tab moves on through the readings, translations,
 **Save**, and **Cancel**. Enter in the name saves; in the readings or
-translations it starts another value. Mod+Enter saves from any field, and Esc
-cancels. Afterward focus returns to the symbol's Details button, or to the
-filter if the symbol no longer shows.
+translations it starts another value. Ctrl+Enter, or Cmd+Enter on macOS, saves
+from any field, and Esc cancels. Afterward focus returns to the symbol's Details
+button, or to the filter if the symbol no longer shows.
 
 The card's symbol and **Details** buttons stay above the fields, so Shift+Tab
 from the name reaches **Details** and then the symbol; the card's **Uses** waits
@@ -58,26 +58,30 @@ from there.
 
 ## The editor's keys
 
-Mod is Ctrl, or Cmd on macOS. Each button's tooltip shows its key, and **Help**
-lists them all. The keys that would also type, the single keys, undo and redo,
-and Clear, give way to a text field that has the focus, such as the name field;
-the saving keys work anywhere in the editor.
+This guide writes the keys as Windows and Linux name them: on macOS, press Cmd
+where it says Ctrl. Each button's tooltip shows its key, and **Help** lists them
+all, as your system names them. The keys that would also type, the single keys,
+undo and redo, and Clear, give way to a text field that has the focus, such as
+the name field; the saving keys work anywhere in the editor.
 
 Each tool has one letter, its name's where it can: **D**raw, **E**rase,
 **P**ath, **T**race, and Ellipse's O. Move takes V and Polygon L, as many
-drawing apps have them for moving and for straight lines. A switch that shares
-its letter with another control takes Shift with it: Grid beside Guides, Flat
-ends beside Fit, and Toggle erase beside Erase. Shift does nothing else to a
+drawing apps have them for moving and for straight lines. Of two controls that
+share a letter, one takes it alone and the other takes Shift with it: Grid and
+Guides, Flat ends and Fit, and Erase and Toggle erase. Toggle fill takes Shift
+too, beside Toggle erase in a shape's settings. Shift does nothing else to a
 key; held while drawing, it keeps a line straight or an ellipse round. The keys
 are the same in the quick editor and the full editor, and none is one of
-Obsidian's own shortcuts, other than Mod+S, which saves in both, and Mod+Enter,
-which in a note opens a link. The editor's keys are fixed: Obsidian's **Settings
-→ Hotkeys** changes Inkline's commands, not them.
+Obsidian's own shortcuts, other than Ctrl+S, which saves in both, and
+Ctrl+Enter, which in a note opens a link. The editor's keys are fixed:
+Obsidian's **Settings → Hotkeys** changes Inkline's commands, not them.
 
 A letter works on any keyboard layout, by the key that types it on an English
-one where the layout types another alphabet. On a layout that types −, +, or ?
-only with Shift, hold Shift as for typing them; [ and ] work on layouts that
-type them without another key.
+one where the layout types another alphabet. The signs −, +, ?, [, and ] go by
+the sign that a key types: hold Shift, Alt Gr, or Option on a Mac, as for typing
+them, as Alt Gr+8 and Alt Gr+9 type [ and ] on a Swedish keyboard. A key that
+types something else where an English keyboard has a sign, as Å and ¨ do there,
+does nothing.
 
 The drawing area has focus as soon as the editor opens, so a shortcut works
 immediately. The full editor's keys work while its tab is the active one, and
@@ -86,64 +90,69 @@ and keys. Select the name field to type a name; Enter returns to drawing. So
 does **Keep drawing**, by its button or Esc, in the question that closing with
 unsaved changes asks, even after Esc in a field.
 
-| Key                          | Button       | What it does                                                  |
-| ---------------------------- | ------------ | ------------------------------------------------------------- |
-| V                            | Move         | Drag the whole drawing, or move it with Up and Down.          |
-| D                            | Draw         | Add ink freehand.                                             |
-| E                            | Erase        | Take ink away freehand.                                       |
-| O                            | Ellipse      | Draw ellipses by dragging.                                    |
-| L                            | Polygon      | Draw shapes by clicking their corners.                        |
-| P                            | Path         | Draw curves by their points.                                  |
-| T                            | Trace        | Trace over a picture, and move, scale, or make ink of it.     |
-| Shift+E                      | Toggle erase | Make the shape chosen take ink away, or add it again.         |
-| B                            | Toggle fill  | Fill the shape chosen: ellipses, closed polygons and paths.   |
-| Enter                        | Finish path  | End a shape being placed, or finish a path.                   |
-| Delete, or Backspace         |              | Take back the last corner or point of a shape being placed.   |
-| -, or [                      |              | Make the brush a width thinner; in Trace, `-` scales instead. |
-| +, or ]                      |              | Make the brush a width thicker; in Trace, `+` scales instead. |
-| Mod+Z                        | Undo         | Undo the last change, or the last point placed.               |
-| Mod+Shift+Z, or Mod+Y        | Redo         | Redo it.                                                      |
-| Mod+Delete, or Mod+Backspace | Clear        | Clear the drawing; Undo brings it back.                       |
-| C                            | Copy from    | Start a new ink from a copy of another.                       |
-| G                            | Guides       | Show or hide the guides.                                      |
-| Shift+G                      | Grid         | Show or hide the grid of dots.                                |
-| S                            | Snap         | Place points on the grid while it shows, or freely.           |
-| Shift+F                      | Flat ends    | End strokes that Snap put on the grid flat, or round.         |
-| Z                            | Zoom         | Show the drawing up to twice as large, or as usual.           |
-| F                            | Fit          | Center the drawing; out of Zoom, show a wide one whole.       |
-| Shift, held while drawing    |              | Draw a straight line or a circle.                             |
-| ArrowUp                      | Up           | Move the drawing up a pixel; with Snap, a grid cell.          |
-| ArrowDown                    | Down         | Move it down the same way.                                    |
-| M                            | Move picture | Move and scale the picture being traced, or stop.             |
-| +                            | Scale up     | In Trace, make the picture a step larger.                     |
-| -                            | Scale down   | In Trace, make the picture a step smaller.                    |
-| I                            | Make ink     | Turn the picture being traced into ink.                       |
-| Mod+Enter                    | Save         | Save, and close the quick editor.                             |
-| Mod+S                        |              | Save and keep drawing.                                        |
-| Mod+Shift+Enter              | Next         | Save, insert, and start the symbol that follows.              |
-| ?                            | Help         | Open the quick reference.                                     |
-| Esc                          |              | Drop a shape, or else close the quick editor.                 |
+| Key                            | Button                | What it does                                                  |
+| ------------------------------ | --------------------- | ------------------------------------------------------------- |
+| V                              | Move                  | Drag the whole drawing, or move it with its arrows.           |
+| D                              | Draw                  | Add ink freehand.                                             |
+| E                              | Erase                 | Take ink away freehand.                                       |
+| O                              | Ellipse               | Draw ellipses by dragging.                                    |
+| L                              | Polygon               | Draw shapes by clicking their corners.                        |
+| P                              | Path                  | Draw curves by their points.                                  |
+| T                              | Trace                 | Trace over a picture, and move, scale, or make ink of it.     |
+| Shift+E                        | Toggle erase          | Make the shape chosen take ink away, or add it again.         |
+| Shift+B                        | Toggle fill           | Fill the shape chosen: ellipses, closed polygons and paths.   |
+| Enter                          | Finish path           | End a shape being placed, or finish a path.                   |
+| Delete, or Backspace           |                       | Take back the last corner or point of a shape being placed.   |
+| -, or [                        |                       | Make the brush a width thinner; in Trace, `-` scales instead. |
+| +, or ]                        |                       | Make the brush a width thicker; in Trace, `+` scales instead. |
+| Ctrl+Z                         | Undo                  | Undo the last change, or the last point placed.               |
+| Ctrl+Shift+Z, or Ctrl+Y        | Redo                  | Redo it.                                                      |
+| Ctrl+Delete, or Ctrl+Backspace | Clear                 | Clear the drawing; Undo brings it back.                       |
+| C                              | Copy from             | Start a new ink from a copy of another.                       |
+| Shift+G                        | Guides                | Show or hide the guides.                                      |
+| G                              | Grid                  | Show or hide the grid of dots.                                |
+| S                              | Snap                  | Place points on the grid while it shows, or freely.           |
+| F                              | Flat ends             | End strokes that Snap put on the grid flat, or round.         |
+| Z                              | Zoom                  | Show the drawing up to twice as large, or as usual.           |
+| Shift+F                        | Fit                   | Center the drawing; out of Zoom, show a wide one whole.       |
+| Shift, held while drawing      |                       | Draw a straight line or a circle.                             |
+| ↑                              | Up                    | Move the drawing up a pixel; with Snap, a grid cell.          |
+| ↓                              | Down                  | Move it down the same way.                                    |
+| ←                              | Left                  | With Move chosen, move it left the same way.                  |
+| →                              | Right                 | With Move chosen, move it right the same way.                 |
+| M                              | Move picture          | Move and scale the picture being traced, or stop.             |
+| +                              | Scale up              | In Trace, make the picture a step larger.                     |
+| -                              | Scale down            | In Trace, make the picture a step smaller.                    |
+| ↑, ↓, ←, →                     | Up, Down, Left, Right | While Move picture is on, move the picture the same way.      |
+| I                              | Make ink              | Turn the picture being traced into ink.                       |
+| Ctrl+Enter                     | Save                  | Save, and close the quick editor.                             |
+| Ctrl+S                         |                       | Save and keep drawing.                                        |
+| Ctrl+Shift+Enter               | Next                  | Save, insert, and start the symbol that follows.              |
+| ?                              | Help                  | Open the quick reference.                                     |
+| Esc                            |                       | Drop a shape, or else close the quick editor.                 |
 
 Shift held while drawing keeps what you drag straight or regular, with the grid
 on or off: a straight line with Draw and Erase, and a circle with Ellipse. It
 does nothing to a polygon's corners, a path's points, or the drawing moved with
 **Move**. **Snap** puts what you place on the grid instead: a stroke's start and
 end, an ellipse's or a polygon's corners, and a path's points and handles' ends;
-and it moves the drawing by whole grid cells, dragged with Move or with Up and
-Down. It needs the grid shown, and hiding the grid pauses it.
+and it moves the drawing and a picture by whole grid cells, dragged or with
+their arrows. It needs the grid shown, and hiding the grid pauses it.
 [Drawing](./drawing.md#straight-lines-and-the-grid) says what each does at each
 moment. Esc before you let go of a drag with Move puts the drawing back where it
 was.
 
 Closing the quick editor with unsaved changes asks first; the full editor's tab
 closes as other tabs do, keeping them as a draft. While **Move picture** is on,
-the arrow keys move the picture, with Shift by one column of the grid, and while
+the arrow keys move the picture, as its arrows below Trace's row do, and while
 **Trace** is chosen, + and − scale it. Otherwise, the up and down arrow keys
-move the drawing, whichever tool is chosen, and while **Zoom** is on, the left
-and right arrow keys, and the wheel, move along it. Tab goes from the name field
-to the button that shows the readings and translations; Enter or Space on it
-opens their fields and moves there, where Enter starts another value. A second
-press closes them and returns to the drawing.
+move the drawing, whichever tool is chosen, and the left and right ones move it
+across while **Move** is chosen. With another tool, while **Zoom** is on, the
+left and right arrow keys move along the drawing, as the wheel and the scroll
+bar do. Tab goes from the name field to the button that shows the readings and
+translations; Enter or Space on it opens their fields and moves there, where
+Enter starts another value. A second press closes them and returns to the
+drawing.
 
 A polygon or a path being placed, or a path waiting for **Finish path**, is an
 unsaved change too, so the close button and a click outside leave it as it is
@@ -167,7 +176,8 @@ own: Tab reaches them, and Enter or Space presses them. M and I choose Trace
 when there is a picture.
 
 **Zoom** also shows the grid with twice as many cells each way, so while it is
-on, Shift with an arrow key moves the picture by a column of that finer grid.
+on, with **Snap**, the arrows move the drawing or the picture by a cell of that
+finer grid.
 
 The **Help** button opens a quick reference with shortcuts. Esc closes Help and
 returns focus to the drawing area.
@@ -179,9 +189,9 @@ returns focus to the drawing area.
   The tool column's buttons say which tool is chosen; Toggle erase, Toggle fill,
   Guides, Grid, Snap, Flat ends, Zoom, Move picture, Make ink, and Light ink say
   whether they are on. The settings row is a group named for the tool chosen,
-  and Make ink's row is named too. The brush size's field and slider say the
-  width in drawing pixels, and the button beside the field says whether its list
-  is open.
+  and the row of the picture's arrows and Make ink's row are named too. The
+  brush size's field and slider say the width in drawing pixels, and the button
+  beside the field says whether its list is open.
 - The drawing area keeps its accessible name without a hover tooltip.
 - The library's list of symbols and its Details form keep their names for screen
   readers without showing a tooltip where the pointer rests.

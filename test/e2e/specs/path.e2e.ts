@@ -821,7 +821,7 @@ describe("Path", function () {
     await browser.keys("Enter");
     await waitForStatus(waiting("ended"));
     // Something else said in the status line meanwhile.
-    await browser.keys(["Shift", "f"]);
+    await browser.keys("f");
     await waitForStatus("Flat ends is for freehand strokes and paths");
     // A press away from its points and handles places nothing, and says how
     // to finish the path again; a drag there draws nothing.
@@ -893,7 +893,7 @@ describe("Path", function () {
 
   it("closes on its first point, filled with Toggle fill, moves its points once closed, and one Undo takes it back", async function () {
     await openPath();
-    await browser.keys("b");
+    await browser.keys(["Shift", "b"]);
     await browser.waitUntil(async () => (await pressed("fill")) === "true");
     // A corner, and a smooth point whose handle points up: the curve comes
     // in to it from below, and leaves it upwards, round to the first point.
@@ -997,7 +997,7 @@ describe("Path", function () {
       const kept = await draftStrokes(1);
       for (const [how, dismiss] of Object.entries(dismissals)) {
         // Something else said first, so that what Keep drawing says shows.
-        await browser.keys(["Shift", "f"]);
+        await browser.keys("f");
         await waitForStatus("Flat ends is for freehand strokes and paths");
         await dismiss();
         await waitForTop("Keep drawing");
@@ -1062,7 +1062,7 @@ describe("Path", function () {
     await openPath();
     // A filled ellipse of the pen to erase from.
     await browser.keys("o");
-    await browser.keys("b");
+    await browser.keys(["Shift", "b"]);
     await browser.waitUntil(async () => (await pressed("fill")) === "true");
     await draw([
       [0.15, 0.1],
@@ -1135,7 +1135,7 @@ describe("Path", function () {
 
   it("puts its points on the grid with Snap, and cuts its ends flat there with Flat ends", async function () {
     await openPath(true);
-    await browser.keys(["Shift", "f"]);
+    await browser.keys("f");
     await browser.waitUntil(
       async () => (await pressed("flat-ends")) === "true",
     );

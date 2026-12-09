@@ -1106,9 +1106,9 @@ describe("DrawingSession's moveDrawing", () => {
   it("moves the drawing, taking moves in a row as one step", () => {
     const session = withStroke();
     const before = session.document;
-    expect(session.moveDrawing(-16)).toBe(true);
-    session.moveDrawing(-16);
-    session.moveDrawing(16 * 3);
+    expect(session.moveDrawing(0, -16)).toBe(true);
+    session.moveDrawing(0, -16);
+    session.moveDrawing(0, 16 * 3);
     const ys = session.document.strokes[0]?.points.filter(
       (_, index) => index % 2 === 1,
     );
@@ -1122,11 +1122,11 @@ describe("DrawingSession's moveDrawing", () => {
 
   it("makes a new step after anything else", () => {
     const session = withStroke();
-    session.moveDrawing(16);
+    session.moveDrawing(0, 16);
     session.begin({ x: 50, y: 20 });
     session.end({ x: 60, y: 40 });
     const drawn = session.document;
-    session.moveDrawing(16);
+    session.moveDrawing(0, 16);
     session.undo();
     expect(session.document).toBe(drawn);
   });
@@ -1134,11 +1134,11 @@ describe("DrawingSession's moveDrawing", () => {
   it("starts a new step after a save, so that Undo stops at what was saved", () => {
     // From the independent review of #139.
     const session = withStroke();
-    session.moveDrawing(16);
-    session.moveDrawing(16);
+    session.moveDrawing(0, 16);
+    session.moveDrawing(0, 16);
     const saved = session.document;
     session.markSaved(saved);
-    session.moveDrawing(16);
+    session.moveDrawing(0, 16);
     expect(session.dirty).toBe(true);
     session.undo();
     expect(session.document).toBe(saved);
@@ -1149,21 +1149,21 @@ describe("DrawingSession's moveDrawing", () => {
 
   it("starts a new step after Undo and Redo, or a save that moves the drawing", () => {
     const session = withStroke();
-    session.moveDrawing(16);
+    session.moveDrawing(0, 16);
     session.begin({ x: 50, y: 20 });
     session.end({ x: 60, y: 40 });
     session.undo();
     const moved = session.document;
-    session.moveDrawing(16);
+    session.moveDrawing(0, 16);
     session.undo();
     expect(session.document).toBe(moved);
     session.redo();
     const again = session.document;
-    session.moveDrawing(16);
+    session.moveDrawing(0, 16);
     session.undo();
     expect(session.document).toBe(again);
     session.rebase(0);
-    session.moveDrawing(16);
+    session.moveDrawing(0, 16);
     session.undo();
     expect(session.document).toBe(again);
   });
@@ -1177,7 +1177,7 @@ describe("DrawingSession's moveDrawing", () => {
     expect(session.moveStep).toBe(toUnits(spacing));
     // As far down as Move's drag goes for one cell.
     expect(session.moveStep).toBe(dragOffset(0, spacing, spacing).dyUnits);
-    session.moveDrawing(session.moveStep);
+    session.moveDrawing(0, session.moveStep);
     expect(session.document.strokes[0]?.points[1]).toBe(
       20 * 16 + toUnits(spacing),
     );
@@ -1191,19 +1191,42 @@ describe("DrawingSession's moveDrawing", () => {
     const session = withStroke();
     session.snap = true;
     const origin = session.gridOrigin;
-    session.moveDrawing(32);
+    session.moveDrawing(0, 32);
     expect(session.gridOrigin).toBe(origin);
     session.undo();
     expect(session.gridOrigin).toBe(origin);
   });
 
+  it("moves across too, taking the grid's columns with it, as Move's drag does", () => {
+    const session = withStroke();
+    session.snap = true;
+    const origin = session.gridOrigin;
+    const step = session.moveStep;
+    expect(session.moveDrawing(step, 0)).toBe(true);
+    session.moveDrawing(step, 0);
+    expect(session.document.strokes[0]?.points[0]).toBe(10 * 16 + 2 * step);
+    expect(session.document.strokes[0]?.points[1]).toBe(20 * 16);
+    // By whole cells, the columns land on columns, so the grid stays put.
+    expect(session.gridOrigin).toBeCloseTo(origin, 9);
+    session.snap = false;
+    session.moveDrawing(-16, 0);
+    const { spacing } = session.grid;
+    expect(session.gridOrigin).toBeCloseTo(
+      (((origin - 1) % spacing) + spacing) % spacing,
+      9,
+    );
+    // Moves in a row, across and down, are one step.
+    session.undo();
+    expect(session.document.strokes[0]?.points[0]).toBe(10 * 16);
+  });
+
   it("moves nothing while drawing, or with nothing drawn", () => {
     const empty = sessionOf(emptyDocument);
-    expect(empty.moveDrawing(16)).toBe(false);
+    expect(empty.moveDrawing(0, 16)).toBe(false);
     expect(empty.canUndo).toBe(false);
     const session = withStroke();
     session.begin({ x: 50, y: 20 });
-    expect(session.moveDrawing(16)).toBe(false);
+    expect(session.moveDrawing(0, 16)).toBe(false);
   });
 });
 
@@ -1439,13 +1462,13 @@ describe("DrawingSession's drag", () => {
 
   it("is a step of its own, apart from Up and Down before or after it", () => {
     const session = withStroke();
-    session.moveDrawing(16);
+    session.moveDrawing(0, 16);
     const up = session.document;
     session.startDrag({ x: 0, y: 0 });
     session.dragTo({ x: 4, y: 0 });
     session.endDrag();
     const dragged = session.document;
-    session.moveDrawing(16);
+    session.moveDrawing(0, 16);
     session.undo();
     expect(session.document).toBe(dragged);
     session.undo();
@@ -1499,7 +1522,7 @@ describe("DrawingSession's drag", () => {
     session.startDrag({ x: 0, y: 0 });
     session.dragTo({ x: 0, y: 3 });
     const shown = session.document;
-    expect(session.moveDrawing(16)).toBe(false);
+    expect(session.moveDrawing(0, 16)).toBe(false);
     session.clear();
     session.replace(emptyDocument);
     expect(session.redo()).toBe(false);
@@ -2845,7 +2868,7 @@ describe("DrawingSession's cuts", () => {
     session.extend([{ x: 30, y: 60 }]);
     session.end();
     const [before] = session.document.strokes;
-    session.moveDrawing(32);
+    session.moveDrawing(0, 32);
     const [after] = session.document.strokes;
     expect(after?.points).toEqual(
       before?.points.map((value, at) => (at % 2 === 1 ? value + 32 : value)),
@@ -4551,7 +4574,7 @@ describe("DrawingSession's shapes being placed, as drafts keep them and Esc drop
       [
         "a move of the drawing",
         (session) => {
-          session.moveDrawing(16);
+          session.moveDrawing(0, 16);
         },
       ],
       [

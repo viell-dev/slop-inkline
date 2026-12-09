@@ -53,8 +53,11 @@ export interface EditorCommands {
    * being placed, as Undo does then; otherwise says how to clear.
    */
   takeBack(): void;
-  /** Moves the drawing up or down, by a pixel, or a cell while snapping. */
-  moveDrawing(direction: -1 | 1): void;
+  /**
+   * Moves the whole drawing a step each way asked: a pixel, or a grid cell's
+   * width while Snap puts points on the grid shown.
+   */
+  moveDrawing(dx: -1 | 0 | 1, dy: -1 | 0 | 1): void;
   toggleGuides(): void;
   toggleGrid(): void;
   /** Turns Snap on or off, which puts points on the grid while it shows. */
@@ -92,25 +95,29 @@ export interface EditorCommands {
   endShape(repeats: boolean): boolean;
   /**
    * What `name`, an arrow key, does while no picture is moving, with Shift
-   * held or not. Returns whether it did anything.
+   * held or not: it moves the drawing as Move's buttons do, or a magnified
+   * view along the drawing. Returns whether it did anything.
    */
-  arrowKey(name: PictureKey, shift: boolean): boolean;
+  arrowKey(name: ArrowKey, shift: boolean): boolean;
   /** Whether Move picture is on, with a picture to move. */
   movingPicture(): boolean;
   /** The tool chosen, which decides what a key of {@link Control.keysFor} does. */
   chosenTool(): EditorTool;
-  /** Moves the picture a pixel, or with `byCell` a cell, each way asked. */
-  nudgePicture(dx: -1 | 0 | 1, dy: -1 | 0 | 1, byCell: boolean): void;
+  /**
+   * Moves the picture a step each way asked, as Move moves the drawing: a
+   * pixel, or a grid cell's width while Snap puts points on the grid shown.
+   */
+  nudgePicture(dx: -1 | 0 | 1, dy: -1 | 0 | 1): void;
   /** Scales the picture a step, `larger` or smaller, about its middle. */
   scalePictureStep(larger: boolean): void;
   /** Puts the focus back on the drawing area. */
   refocus(): void;
 }
 
-/** The keys that move the picture, while Move picture is on. */
-export type PictureKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
+/** The arrow keys, which move the drawing, a magnified view, or the picture. */
+export type ArrowKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 
-/** A key, and the modifiers held with it, as Obsidian's `Scope` takes them. */
+/** A key, and the modifiers held with it, as the editor's table has them. */
 export interface Chord {
   readonly modifiers: readonly ("Mod" | "Shift")[];
   readonly key: string;
@@ -126,38 +133,92 @@ export const contextualKeys = {
   finish: "Enter",
   moveUp: "ArrowUp",
   moveDown: "ArrowDown",
+  moveLeft: "ArrowLeft",
+  moveRight: "ArrowRight",
 } as const;
 
-/** How a tooltip and the guide write `chord`: P, Shift+G, or Mod+Shift+Z. */
-export function keyText({ modifiers, key }: Chord): string {
-  return [...modifiers, key.length === 1 ? key.toUpperCase() : key].join("+");
+/** How a key is written, where its name is not the key itself. */
+const keyNames: Readonly<Record<string, string>> = {
+  // As Obsidian writes them in its hotkeys, and the lists in their hints.
+  ArrowUp: "↑",
+  ArrowDown: "↓",
+  ArrowLeft: "←",
+  ArrowRight: "→",
+};
+
+/**
+ * How a tooltip, Help, and the guide write `chord`: P, Shift+G, ↑, or
+ * Ctrl+Shift+Z, with Mod named as the keyboard of the system names it,
+ * Cmd on macOS (`mac`) and Ctrl elsewhere. The guide, for every system,
+ * writes Ctrl.
+ */
+export function keyText({ modifiers, key }: Chord, mac: boolean): string {
+  const held = modifiers.map((modifier) =>
+    modifier === "Mod" ? (mac ? "Cmd" : "Ctrl") : modifier,
+  );
+  const name = Object.hasOwn(keyNames, key)
+    ? keyNames[key]
+    : key.length === 1
+      ? key.toUpperCase()
+      : key;
+  return [...held, name].join("+");
+}
+
+/**
+ * A chord as the editor gives it to Obsidian's scope, with the modifiers the
+ * scope names, and whether it matches only the key that types `key`.
+ */
+export interface ScopeChord {
+  readonly modifiers: readonly ("Mod" | "Shift" | "Ctrl" | "Alt")[];
+  readonly key: string;
+  /**
+   * Whether the chord is for the sign that the key types, and not for a key
+   * whose key code Obsidian also names so, as `EditorControls.registerKeys`
+   * says.
+   */
+  readonly typed?: true;
 }
 
 /**
  * The chords that the editor gives Obsidian's scope for `chord`, which match
  * the key on every layout that has it, as `EditorControls.registerKeys` says:
  * a letter as a capital, the name of its key code; and a sign pressed alone,
- * with Shift and without, and + also as =, the same key without Shift on an
- * English layout.
+ * by the sign typed, with whatever a layout holds to type it: nothing,
+ * Shift, or Alt Gr, which is Ctrl and Alt on Windows (and on Linux, where
+ * it is neither, the sign alone matches), or Option, which is Alt, on macOS
+ * (`mac`), each also with Shift; and + also as =, the same key without
+ * Shift on an English layout.
  */
-export function scopeChords({ modifiers, key }: Chord): Chord[] {
-  if (/^[a-z0-9]$/i.test(key)) return [chord(key.toUpperCase(), ...modifiers)];
-  if (key.length > 1 || modifiers.length > 0) return [chord(key, ...modifiers)];
-  return (key === "+" ? ["+", "="] : [key]).flatMap((typed) => [
-    chord(typed),
-    chord(typed, "Shift"),
-  ]);
+export function scopeChords(
+  { modifiers, key }: Chord,
+  mac: boolean,
+): ScopeChord[] {
+  if (/^[a-z0-9]$/i.test(key)) {
+    return [{ modifiers, key: key.toUpperCase() }];
+  }
+  if (key.length > 1 || modifiers.length > 0) return [{ modifiers, key }];
+  const altGr: ScopeChord["modifiers"] = mac ? ["Alt"] : ["Ctrl", "Alt"];
+  const helds: readonly ScopeChord["modifiers"][] = [
+    [],
+    ["Shift"],
+    altGr,
+    [...altGr, "Shift"],
+  ];
+  return (key === "+" ? ["+", "="] : [key]).flatMap((typed) =>
+    helds.map((held) => ({ modifiers: held, key: typed, typed: true })),
+  );
 }
 
 /**
  * Where the editor puts a button: in its header, beside the symbol's name;
  * in the general controls above the drawing, in one of their groups; in the
  * tool column beside the drawing; in the settings row of the tool chosen,
- * which starts with its name; or in Make ink's row, while Make ink is open.
+ * which starts with its name; in the row of arrows below Trace's settings,
+ * while Move picture is on; or in Make ink's row, while Make ink is open.
  * The keys row has shortcuts with no button of their own.
  */
 export type ControlRow =
-  "header" | "general" | "tools" | "settings" | "convert" | "keys";
+  "header" | "general" | "tools" | "settings" | "arrows" | "convert" | "keys";
 
 /**
  * A group of buttons that stay together in their row: in the general
@@ -194,9 +255,10 @@ export interface Control {
   /**
    * Whether its keys do more than the button, so that the controls give
    * each of them one handler of its own and do not register them as this
-   * control's: the arrow keys also move the picture while Move picture is on
-   * and a magnified view along the drawing, + and − scale the picture only
-   * while Trace has one, and Enter also ends a shape being placed.
+   * control's: the arrow keys move the drawing, or the picture while Move
+   * picture is on, or a magnified view along the drawing, + and − scale the
+   * picture only while Trace has one, and Enter also ends a shape being
+   * placed.
    */
   readonly keysApart?: true;
   /** What the editor needs to offer it, as only a new symbol's offers these. */
@@ -281,7 +343,7 @@ export const controls: readonly Control[] = [
     row: "general",
     group: "view",
     text: "Guides",
-    keys: [chord("g")],
+    keys: [chord("g", "Shift")],
     run: (editor) => {
       editor.toggleGuides();
     },
@@ -292,7 +354,7 @@ export const controls: readonly Control[] = [
     group: "view",
     text: "Grid",
     description: "show a grid of dots as a guide, for Snap to put points on",
-    keys: [chord("g", "Shift")],
+    keys: [chord("g")],
     run: (editor) => {
       editor.toggleGrid();
     },
@@ -303,7 +365,7 @@ export const controls: readonly Control[] = [
     group: "view",
     text: "Snap",
     description:
-      "with the grid on, put each point you place on the nearest dot: the ends of strokes, the corners of shapes, and the points and handles of paths; Move, dragged or with Up and Down, goes by whole grid cells",
+      "with the grid on, put each point you place on the nearest dot: the ends of strokes, the corners of shapes, and the points and handles of paths; Move and Move picture, dragged or with their arrows, go by whole grid cells",
     keys: [chord("s")],
     run: (editor) => {
       editor.toggleSnap();
@@ -316,7 +378,7 @@ export const controls: readonly Control[] = [
     text: "Flat ends",
     description:
       "with Snap on, ends of strokes drawn with Draw or Erase, and of paths, that Snap puts on a row, coming in at 45° or steeper, stop flush with it, rather than rounding past it",
-    keys: [chord("f", "Shift")],
+    keys: [chord("f")],
     run: (editor) => {
       editor.toggleFlatEnds();
     },
@@ -327,7 +389,7 @@ export const controls: readonly Control[] = [
     group: "view",
     text: "Zoom",
     description:
-      "a taller view of the drawing, up to twice as large, with twice as many grid cells each way; its scroll bar moves along it, and so do the wheel and the left and right arrow keys while Move picture is off",
+      "a taller view of the drawing, up to twice as large, with twice as many grid cells each way; its scroll bar and the wheel move along it, and so do the left and right arrow keys with a tool other than Move while Move picture is off",
     keys: [chord("z")],
     run: (editor) => {
       editor.toggleZoom();
@@ -340,7 +402,7 @@ export const controls: readonly Control[] = [
     text: "Fit",
     description:
       "center the drawing in the view, and out of Zoom show all of it if it is wider; the drawing itself stays as it is",
-    keys: [chord("f")],
+    keys: [chord("f", "Shift")],
     run: (editor) => {
       editor.fit();
     },
@@ -375,7 +437,7 @@ export const controls: readonly Control[] = [
     row: "tools",
     text: "Move",
     description:
-      "drag the whole drawing anywhere, or move it with Up and Down or the up and down arrow keys; with Snap on, it goes by whole grid cells",
+      "drag the whole drawing anywhere, or move it with Up, Down, Left, and Right or the arrow keys; with Snap on, it goes by whole grid cells",
     keys: [chord("v")],
     run: (editor) => {
       editor.selectTool("move");
@@ -455,7 +517,7 @@ export const controls: readonly Control[] = [
     keys: [chord(contextualKeys.moveUp)],
     keysApart: true,
     run: (editor) => {
-      editor.moveDrawing(-1);
+      editor.moveDrawing(0, -1);
     },
   },
   {
@@ -468,7 +530,33 @@ export const controls: readonly Control[] = [
     keys: [chord(contextualKeys.moveDown)],
     keysApart: true,
     run: (editor) => {
-      editor.moveDrawing(1);
+      editor.moveDrawing(0, 1);
+    },
+  },
+  {
+    id: "move-left",
+    row: "settings",
+    tools: ["move"],
+    text: "Left",
+    description:
+      "move the whole drawing left a pixel, or a grid cell's width with Snap on; the saved ink is cropped to the drawing across, so this moves it in the drawing area only",
+    keys: [chord(contextualKeys.moveLeft)],
+    keysApart: true,
+    run: (editor) => {
+      editor.moveDrawing(-1, 0);
+    },
+  },
+  {
+    id: "move-right",
+    row: "settings",
+    tools: ["move"],
+    text: "Right",
+    description:
+      "move the whole drawing right a pixel, or a grid cell's width with Snap on; the saved ink is cropped to the drawing across, so this moves it in the drawing area only",
+    keys: [chord(contextualKeys.moveRight)],
+    keysApart: true,
+    run: (editor) => {
+      editor.moveDrawing(1, 0);
     },
   },
   {
@@ -490,7 +578,7 @@ export const controls: readonly Control[] = [
     text: "Toggle fill",
     description:
       "while on, this shape is drawn solid: an ellipse, and a polygon or path closed on its first point; each shape keeps its own, and it doesn't fill what is already drawn",
-    keys: [chord("b")],
+    keys: [chord("b", "Shift")],
     run: (editor) => {
       editor.toggleFill();
     },
@@ -526,7 +614,7 @@ export const controls: readonly Control[] = [
     tools: ["trace"],
     text: "Move picture",
     description:
-      "drag the picture or use the arrow keys; the wheel scales it about its middle",
+      "drag the picture, or move it with the arrows in the row below or the arrow keys, by whole grid cells with Snap on; the wheel scales it about its middle",
     keys: [chord("m")],
     run: (editor) => {
       editor.toggleMove();
@@ -577,6 +665,54 @@ export const controls: readonly Control[] = [
     keys: [],
     run: (editor) => {
       editor.removePicture();
+    },
+  },
+  {
+    id: "picture-up",
+    row: "arrows",
+    text: "Up",
+    description:
+      "move the picture up a pixel, or a grid cell's width with Snap on",
+    keys: [chord(contextualKeys.moveUp)],
+    keysApart: true,
+    run: (editor) => {
+      editor.nudgePicture(0, -1);
+    },
+  },
+  {
+    id: "picture-down",
+    row: "arrows",
+    text: "Down",
+    description:
+      "move the picture down a pixel, or a grid cell's width with Snap on",
+    keys: [chord(contextualKeys.moveDown)],
+    keysApart: true,
+    run: (editor) => {
+      editor.nudgePicture(0, 1);
+    },
+  },
+  {
+    id: "picture-left",
+    row: "arrows",
+    text: "Left",
+    description:
+      "move the picture left a pixel, or a grid cell's width with Snap on",
+    keys: [chord(contextualKeys.moveLeft)],
+    keysApart: true,
+    run: (editor) => {
+      editor.nudgePicture(-1, 0);
+    },
+  },
+  {
+    id: "picture-right",
+    row: "arrows",
+    text: "Right",
+    description:
+      "move the picture right a pixel, or a grid cell's width with Snap on",
+    keys: [chord(contextualKeys.moveRight)],
+    keysApart: true,
+    run: (editor) => {
+      editor.nudgePicture(1, 0);
     },
   },
   {
@@ -687,6 +823,8 @@ export const buttonIcons: Readonly<Record<string, string>> = {
   trace: "image",
   "move-up": "arrow-up",
   "move-down": "arrow-down",
+  "move-left": "arrow-left",
+  "move-right": "arrow-right",
   erasing: "eraser",
   fill: "paint-bucket",
   finish: "check",
@@ -696,6 +834,10 @@ export const buttonIcons: Readonly<Record<string, string>> = {
   "picture-smaller": "minus",
   ink: "droplet",
   remove: "image-minus",
+  "picture-up": "arrow-up",
+  "picture-down": "arrow-down",
+  "picture-left": "arrow-left",
+  "picture-right": "arrow-right",
 };
 
 /**
@@ -733,7 +875,7 @@ export const pictureHints = {
 
 /** What the hint says while Move is chosen. */
 export const moveHint =
-  "Drag to move the whole drawing, or use Up and Down or the up and down arrow keys, by grid cells with Snap on.";
+  "Drag to move the whole drawing, or use its arrow buttons or the arrow keys, by grid cells with Snap on.";
 
 /** What the editor holds that its buttons show, for {@link buttonStates}. */
 export interface ButtonInputs {
@@ -795,6 +937,8 @@ export interface ButtonStates {
   readonly tool: EditorTool;
   /** The brush width that the size shows while it shows. */
   readonly width: number | undefined;
+  /** Whether the row of the picture's arrows shows, while it can move. */
+  readonly arrowsRow: boolean;
   /** Whether the row that makes ink of the picture shows. */
   readonly convertBar: boolean;
   /** What its threshold reads while it shows. */
@@ -810,8 +954,10 @@ export interface ButtonStates {
  * toggles; Snap is for the grid while it shows, and Flat ends for strokes
  * that can end flat; Finish path is for a path being placed or adjusted; the
  * picture's buttons need a picture; Undo is on while there is a step or a
- * corner to take back; Up and Down need something to move, and not while
- * making ink; and Save and Next wait for a save. The hint says what the tool is for, or what is done with the picture.
+ * corner to take back; Move's arrows need something to move, and not while
+ * making ink; the picture's arrows show while Move picture is on in Trace;
+ * and Save and Next wait for a save. The hint says what the tool is for, or
+ * what is done with the picture.
  */
 export function buttonStates(state: ButtonInputs): ButtonStates {
   const { tool, converting } = state;
@@ -856,12 +1002,15 @@ export function buttonStates(state: ButtonInputs): ButtonStates {
       redo: !state.canRedo,
       "move-up": still,
       "move-down": still,
+      "move-left": still,
+      "move-right": still,
       save: state.saving,
       next: state.saving,
     },
     shown,
     tool,
     width: state.width,
+    arrowsRow: tool === "trace" && state.moving && state.picture,
     convertBar: making,
     threshold: converting?.threshold,
     hint: making
@@ -1009,7 +1158,16 @@ export const quickStart: {
           description:
             "Drag the whole drawing. With Snap on, move it by grid cells.",
         },
-        { actions: helpActions("move-up", "move-down") },
+        {
+          actions: helpActions(
+            "move-up",
+            "move-down",
+            "move-left",
+            "move-right",
+          ),
+          description:
+            "Move the drawing a pixel, or a grid cell with Snap on. Across, it moves only in the drawing area, as the saved ink is cropped.",
+        },
         {
           actions: helpActions("zoom"),
           description:
@@ -1036,6 +1194,16 @@ export const quickStart: {
             "picture-smaller",
           ),
           description: "Drag to position the picture and scroll to scale it.",
+        },
+        {
+          actions: helpActions(
+            "picture-up",
+            "picture-down",
+            "picture-left",
+            "picture-right",
+          ),
+          description:
+            "While Move picture is on, move the picture a pixel, or a grid cell with Snap on.",
         },
         {
           actions: helpActions("ink"),

@@ -28,6 +28,7 @@ import {
   decodePicture,
   isSymbolImage,
   movePicture,
+  pictureDragStep,
   placePicture,
   placeSymbolImage,
   scaleAboutMiddle,
@@ -191,6 +192,12 @@ export interface TracingHost {
   updateControls(): void;
   /** Ends a polygon or path being placed, as moving the picture does. */
   endPlacing(): void;
+  /**
+   * The grid cell's width that the picture moves by, dragged or with its
+   * arrows, while Snap puts points on the grid shown, as Move moves the
+   * drawing; undefined while it moves by a pixel.
+   */
+  cell(): number | undefined;
   /** Puts the focus on the drawing area. */
   refocus(): void;
   focusThreshold(): void;
@@ -225,14 +232,22 @@ export class PictureTracing {
   /** Whether dragging and the wheel move the picture, rather than drawing. */
   #moving = false;
   /**
-   * Where in the drawing the pointer dragging the picture last was. Each move
-   * takes the picture by where the pointer is now in the drawing from there,
-   * so that the picture rejoins the pointer at its next report when the
-   * drawing has moved under it meanwhile, as a page zoom or a change to the
-   * window's size moves it (#445). A save that moves the drawing moves this
-   * with it, as it does the picture ({@link moveWithDrawing}).
+   * The drag of the picture: where in the drawing the pointer dragging it
+   * last was, how far it has gone in all, and how far that has moved the
+   * picture, by whole pixels or cells ({@link pictureDragStep}). Each move
+   * adds where the pointer is now in the drawing from where it was, so that
+   * the picture rejoins the pointer at its next report when the drawing has
+   * moved under it meanwhile, as a page zoom or a change to the window's size
+   * moves it (#445). A save that moves the drawing moves where the pointer
+   * was with it, as it does the picture ({@link moveWithDrawing}).
    */
-  #dragged: InputPoint | undefined;
+  #drag:
+    | {
+        at: InputPoint;
+        gone: { dx: number; dy: number };
+        moved: { dx: number; dy: number };
+      }
+    | undefined;
   /**
    * Making ink of the picture, while its controls are open: the picture's
    * luminance, found once, the threshold, and whether the ink is lighter
@@ -282,7 +297,7 @@ export class PictureTracing {
 
   /** Whether the pointer is dragging the picture. */
   get dragging(): boolean {
-    return this.#dragged !== undefined;
+    return this.#drag !== undefined;
   }
 
   /**
@@ -435,32 +450,61 @@ export class PictureTracing {
 
   /** Starts dragging the picture from `at`, where the pointer is pressed. */
   startDrag(at: InputPoint): void {
-    this.#dragged = at;
+    this.#drag = { at, gone: { dx: 0, dy: 0 }, moved: { dx: 0, dy: 0 } };
   }
 
   /**
-   * Moves the picture with the pointer dragging it, by as far as the pointer
-   * moved in the drawing since it last reported ({@link #dragged}), to `to`.
+   * Moves the picture with the pointer dragging it, now at `to`, by as far
+   * as it has gone in the drawing since it was pressed, by whole pixels, or
+   * by whole cells while snapping.
    */
   dragTo(to: InputPoint): void {
-    const from = this.#dragged;
-    if (from === undefined) return;
-    this.#dragged = to;
+    const drag = this.#drag;
+    if (drag === undefined) return;
+    drag.gone = {
+      dx: drag.gone.dx + to.x - drag.at.x,
+      dy: drag.gone.dy + to.y - drag.at.y,
+    };
+    drag.at = to;
+    this.#placeDrag();
+  }
+
+  /**
+   * Places the picture being dragged again, by the step there is now, as
+   * when Snap is turned on or off during the drag, as Move's drag does.
+   */
+  dragAgain(): void {
+    this.#placeDrag();
+  }
+
+  /** Moves the picture being dragged as far as its drag has gone. */
+  #placeDrag(): void {
+    const drag = this.#drag;
     const picture = this.#picture;
-    if (picture === undefined) return;
-    this.#place(movePicture(picture.placement, to.x - from.x, to.y - from.y));
+    if (drag === undefined || picture === undefined) return;
+    const cell = this.#host.cell();
+    const dx = pictureDragStep(drag.gone.dx, cell);
+    const dy = pictureDragStep(drag.gone.dy, cell);
+    if (dx === drag.moved.dx && dy === drag.moved.dy) return;
+    const { moved } = drag;
+    drag.moved = { dx, dy };
+    this.#place(movePicture(picture.placement, dx - moved.dx, dy - moved.dy));
   }
 
   /** Ends a drag of the picture, which stays where it is. */
   endDrag(): void {
-    this.#dragged = undefined;
+    this.#drag = undefined;
   }
 
-  /** Moves the picture by `dx` and `dy` document pixels. */
-  move(dx: number, dy: number): void {
+  /**
+   * Moves the picture a step each way asked, as its arrows and the arrow
+   * keys do: a pixel, or a cell while snapping.
+   */
+  nudge(dx: -1 | 0 | 1, dy: -1 | 0 | 1): void {
     const picture = this.#picture;
     if (picture === undefined) return;
-    this.#place(movePicture(picture.placement, dx, dy));
+    const step = this.#host.cell() ?? 1;
+    this.#place(movePicture(picture.placement, dx * step, dy * step));
   }
 
   /**
@@ -487,8 +531,9 @@ export class PictureTracing {
     if (this.#picture !== undefined) {
       this.#place(movePicture(this.#picture.placement, dx, 0));
     }
-    if (this.#dragged !== undefined) {
-      this.#dragged = { x: this.#dragged.x + dx, y: this.#dragged.y };
+    if (this.#drag !== undefined) {
+      const { at } = this.#drag;
+      this.#drag.at = { x: at.x + dx, y: at.y };
     }
   }
 

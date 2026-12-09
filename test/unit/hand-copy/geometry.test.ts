@@ -120,7 +120,7 @@ describe("geometryTable", () => {
       "In note at 16 px (100%): image 24.00 px tall, letter ink 12.00 px, line ink 18.00 px; brushes S 0.75, M 1.50, L 2.25, XL 3.00 px",
       "In note at 12 px (100%): image 18.00 px tall, letter ink 9.00 px, line ink 13.50 px; brushes S 0.56, M 1.13, L 1.69, XL 2.25 px",
       "Flat ends      not available with this tool",
-      "Grid           off (Shift+G shows it)",
+      "Grid           off (G shows it, or Shift+G before 1.4.0)",
       "Centres letter 308.00, 476.00",
       "Centres line   unavailable",
       "(150.00, 180.00)  Name",

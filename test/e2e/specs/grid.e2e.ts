@@ -71,7 +71,7 @@ async function openWithGrid(): Promise<DotsShown> {
   await waitForEditor();
   await settledSurface();
   await turnOnGrid();
-  await browser.keys("g");
+  await browser.keys(["Shift", "g"]);
   return settledDots();
 }
 
@@ -318,7 +318,7 @@ describe("Grid", function () {
       );
     }
     // Showing the guides leaves the grid where it was.
-    await browser.keys("g");
+    await browser.keys(["Shift", "g"]);
     await clickEach([0.31, 0.27]);
     await browser.waitUntil(
       async () => (await storedDrafts())[0]?.strokes.length === 2,

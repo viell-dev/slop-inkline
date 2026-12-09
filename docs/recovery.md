@@ -35,7 +35,7 @@ For a symbol your notes use more than once, whose drawing changed, closing asks
 describes.
 
 The full editor's tab closes as other tabs do, without asking, however it
-closes: its close button, Mod+W, or closing its window or Obsidian. Its unsaved
+closes: its close button, Ctrl+W, or closing its window or Obsidian. Its unsaved
 changes, a shape being placed among them, stay as a draft. Opening the ink again
 asks **Restore the unsaved drawing?** about them, and **Recover drafts** lists
 them meanwhile, as [the section below](#recover-drafts) says. The full editor

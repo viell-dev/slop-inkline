@@ -417,7 +417,7 @@ export function geometryTable(g: Geometry): string {
           `Grid y         ${list(g.grid.rows)}`,
           `Grid x         ${list(g.grid.columns)}`,
         ]
-      : ["Grid           off (Shift+G shows it)"]),
+      : ["Grid           off (G shows it, or Shift+G before 1.4.0)"]),
     ...Object.entries(g.centres).map(
       ([kind, centre]) =>
         `Centres ${kind.padEnd(6)} ${centre ? list([centre.top, centre.bottom]) : "unavailable"}`,

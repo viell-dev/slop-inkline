@@ -497,7 +497,7 @@ describe("The editor", function () {
       }
       await browser.keys(["i"]);
       expect(await inkInMiddle()).toBe(false);
-      await browser.keys(["f"]);
+      await browser.keys(["Shift", "f"]);
       await browser.waitUntil(inkInMiddle);
     });
 
