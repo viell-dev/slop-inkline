@@ -275,8 +275,9 @@ must keep released files readable and looking the same, as
   drawing area moves, and the picture ends under the pointer by the point it was
   grabbed at (the same file,
   [#445](https://github.com/viell-dev/slop-inkline/issues/445)).
-- Help explains the drawing tools and guides, closes with Escape, and restores
-  focus to drawing without changing its strokes
+- Help lists the drawing tools and shortcuts by task, fits without horizontal
+  scrolling in both themes at usual and narrow widths, and links to the guide.
+  Escape restores focus to drawing without changing its strokes
   ([editor-feedback.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/editor-feedback.e2e.ts)).
 - The line of text below the drawing area shows the symbol as tall as the same
   symbol in a note in Reading view, at Ink size 50%, 100%, and 200%, as far
