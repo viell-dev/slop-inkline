@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   measuredAlone,
   missesDrawing,
+  surfaceScale,
   toMeasureAlone,
 } from "../../../src/editor/view.ts";
 import type { Stroke } from "../../../src/format/record.ts";
@@ -20,6 +21,49 @@ const sides: Stroke = {
   kind: "polygon",
 };
 const png = new Uint8Array([1, 2, 3]);
+
+describe("surfaceScale", () => {
+  // How much of a drawing up to 3.5 em wide the usual view shows at least,
+  // and Zoom of any drawing, in document pixels.
+  const usual = { most: 1, least: 576 };
+  const zoomed = { most: 2, least: 288 };
+  const tall = Number.POSITIVE_INFINITY;
+
+  it("shows a drawing at its own size at most, and twice that with Zoom", () => {
+    for (const width of [576, 803, 1600, 3840]) {
+      expect(surfaceScale({ width, height: tall }, usual)).toBe(1);
+      expect(surfaceScale({ width, height: tall }, zoomed)).toBe(2);
+    }
+  });
+
+  it("shows it smaller where the line box would not fit the height, however wide the room", () => {
+    for (const width of [803, 3840]) {
+      expect(surfaceScale({ width, height: 144 }, usual)).toBe(0.75);
+      expect(surfaceScale({ width, height: 288 }, zoomed)).toBe(1.5);
+      // With less height than the usual view is tall, Zoom makes no odds.
+      expect(surfaceScale({ width, height: 144 }, zoomed)).toBe(0.75);
+    }
+  });
+
+  it("shows it smaller where the width would show less than the least across", () => {
+    expect(surfaceScale({ width: 432, height: tall }, usual)).toBe(0.75);
+    expect(surfaceScale({ width: 432, height: tall }, zoomed)).toBe(1.5);
+    // All of a wider drawing, as on opening and after Fit.
+    expect(
+      surfaceScale({ width: 1600, height: tall }, { most: 1, least: 2000 }),
+    ).toBe(0.8);
+  });
+
+  it("is never smaller with Zoom than without", () => {
+    for (const width of [100, 300, 576, 1200]) {
+      for (const height of [20, 192, 300, 900]) {
+        expect(surfaceScale({ width, height }, zoomed)).toBeGreaterThanOrEqual(
+          surfaceScale({ width, height }, usual),
+        );
+      }
+    }
+  });
+});
 
 describe("toMeasureAlone", () => {
   const penFill: Stroke = { ...fill, tool: "pen" };

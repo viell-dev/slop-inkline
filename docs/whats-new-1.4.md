@@ -44,10 +44,10 @@ still open when you quit. If the drawing changed on disk in the meantime,
 Inkline asks before restoring the draft. See [the full editor and the quick
 editor][editor-modes].
 
-Both editors fit the drawing to the available height and width. In a short
-window or a split stacked top and bottom, the drawing area shrinks without
-changing shape. Very short panes or windows still scroll to make room for the
-controls. See [the editor's size limits](./limits.md#the-full-editor).
+In both editors, the drawing area is as wide as the editor, with room to draw to
+either side. In a short window or a split stacked top and bottom, it gets
+shorter but stays as wide. Very short panes or windows still scroll to make room
+for the controls. See [the editor's size limits](./limits.md#the-full-editor).
 
 ## Open an ink you already have
 

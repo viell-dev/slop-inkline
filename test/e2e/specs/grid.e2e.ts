@@ -108,8 +108,8 @@ async function zoom(status: "Zoomed in" | "Zoomed out"): Promise<DotsShown> {
   return settledDots();
 }
 
-/** Where a new symbol's surface starts, zoomed, as it shows `across`. */
-function zoomedLeft(across: number, moved = 0): number {
+/** Where a new symbol's surface starts, as it shows `across`. */
+function leftOf(across: number, moved = 0): number {
   return Math.round(288 + moved - across / 2);
 }
 
@@ -310,9 +310,8 @@ describe("Grid", function () {
       [points[0], points[1]],
       [points.at(-2), points.at(-1)],
     ] as const) {
-      expect(offBy(shown.columns, (x ?? 0) / unitsPerPixel)).toBeLessThan(
-        tolerance,
-      );
+      const column = (x ?? 0) / unitsPerPixel - leftOf(shown.across);
+      expect(offBy(shown.columns, column)).toBeLessThan(tolerance);
       expect(offBy(shown.rows, (y ?? 0) / unitsPerPixel)).toBeLessThan(
         tolerance,
       );
@@ -338,10 +337,12 @@ describe("Grid", function () {
     // a pixel to the left of a column: at least half a spacing in any text
     // font, where strokes drawn in Zoom could take them back by the finer
     // spacing, half a cell.
-    const edge = Math.round((0.45 * usual.across) / spacing) * spacing;
+    const usualLeft = leftOf(usual.across);
+    const edge =
+      Math.round((usualLeft + 0.45 * usual.across) / spacing) * spacing;
     await snapTo(false);
     await draw([
-      [(edge + 5) / usual.across, 0.5],
+      [(edge + 5 - usualLeft) / usual.across, 0.5],
       [0.55, 0.5],
     ]);
     await browser.waitUntil(async () => (await storedDrafts()).length === 1);
@@ -368,7 +369,7 @@ describe("Grid", function () {
     for (const y of rows) {
       expect(offBy(zoomed.rows, y)).toBeLessThanOrEqual(tolerance);
     }
-    const left = zoomedLeft(zoomed.across, moved);
+    const left = leftOf(zoomed.across, moved);
     const first = origin + Math.ceil((left - origin) / spacing) * spacing;
     for (let x = first; x <= left + zoomed.across; x += spacing) {
       expect(offBy(zoomed.columns, x - left)).toBeLessThanOrEqual(tolerance);
@@ -430,7 +431,7 @@ describe("Grid", function () {
     const held = await zoom("Zoomed in");
     expect(rowsBetween(held.rows, lineBox.baseline, xHeight)).toBe(4);
     // A click where the finer grid would have a point of its own.
-    const left = zoomedLeft(held.across);
+    const left = leftOf(held.across);
     const row = rows.findIndex((y) => y >= 100);
     const x =
       (Math.round((left + 0.6 * held.across) / spacing) + 0.5) * spacing;

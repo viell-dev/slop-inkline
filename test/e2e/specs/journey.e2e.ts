@@ -20,11 +20,11 @@ import { bytesOf } from "../support/vault-files.ts";
 const marks: readonly Mark[] = [
   { x: 56, y: 0, width: 12, height: 100, colour: "blue" },
   { x: 56, y: 88, width: 48, height: 12, colour: "blue" },
-  { x: 476, y: 0, width: 12, height: 100, colour: "red" },
-  { x: 512, y: 0, width: 12, height: 100, colour: "red" },
-  { x: 476, y: 0, width: 48, height: 12, colour: "red" },
-  { x: 914, y: 0, width: 12, height: 100, colour: "blue" },
-  { x: 896, y: 44, width: 48, height: 12, colour: "blue" },
+  { x: 926, y: 0, width: 12, height: 100, colour: "red" },
+  { x: 962, y: 0, width: 12, height: 100, colour: "red" },
+  { x: 926, y: 0, width: 48, height: 12, colour: "red" },
+  { x: 1814, y: 0, width: 12, height: 100, colour: "blue" },
+  { x: 1796, y: 44, width: 48, height: 12, colour: "blue" },
 ];
 
 function libraryRowNamed(name: string): ReturnType<typeof browser.$> {
@@ -153,7 +153,7 @@ describe("A deciphering session", function () {
       if (!configurable(app.vault)) throw new Error("no vault settings");
       app.vault.setConfig("alwaysUpdateLinks", true);
       const source = await window.inklineTest.pictures.picture(
-        1000,
+        1900,
         100,
         "white",
         glyphs,
@@ -183,13 +183,13 @@ describe("A deciphering session", function () {
     await browser.executeObsidianCommand("inkline:insert-symbol");
     await waitForEditor();
     await browser.execute(async (glyphs) => {
-      await window.inklineTest.pictures.copyPicture(1000, 100, "white", glyphs);
+      await window.inklineTest.pictures.copyPicture(1900, 100, "white", glyphs);
     }, marks);
     await browser.keys(["Control", "v"]);
     await waitForStatus("Tracing over the picture");
     // Wider than the drawing area, the inscription comes scaled down to fit
     // it whole; nine notches of the wheel enlarge it about its middle until
-    // one sign fills the area, the others past its edges.
+    // one sign shows, the others past the area's edges.
     await browser.waitUntil(
       async () =>
         (await picture("red")) !== null && (await picture("blue")) !== null,
@@ -203,7 +203,7 @@ describe("A deciphering session", function () {
     await browser.waitUntil(async () => (await picture("blue")) === null);
     let red = await picture("red");
     if (red === null) throw new Error("the middle glyph is not visible");
-    const delta = ((red.right - red.left) / 48) * 420;
+    const delta = ((red.right - red.left) / 48) * 870;
     await pan(delta);
     await browser.waitUntil(
       async () =>
@@ -218,7 +218,7 @@ describe("A deciphering session", function () {
     if (red === null) throw new Error("the carried reference was lost");
     await makeAndName("gate");
     await saveAndWaitForNewEditor(2);
-    await pan(-((red.right - red.left) / 48) * 420);
+    await pan(-((red.right - red.left) / 48) * 870);
     await browser.waitUntil(
       async () =>
         (await picture("blue")) !== null && (await picture("red")) === null,

@@ -10,6 +10,7 @@ import {
   stepBrushSize,
   turnOnGrid,
 } from "../support/editing.ts";
+import { areaShown } from "../support/drawing-area.ts";
 import { settledDots } from "../support/grid.ts";
 import { pointAt, warmUpPointer } from "../support/hover.ts";
 import {
@@ -253,13 +254,7 @@ describe("Editor feedback", function () {
     // Measure the actual cursor image, excluding its transparent padding.
     const measure = async () => ({
       brush: (await cursorImage()).diameter,
-      surface: await browser.execute(() => {
-        const canvas = document.querySelector(".inkline-surface");
-        if (!(canvas instanceof HTMLCanvasElement)) {
-          throw new Error("no drawing controls");
-        }
-        return canvas.clientWidth;
-      }),
+      scale: (await areaShown()).scale,
     });
     const before = await measure();
     await browser.execute(() => {
@@ -267,7 +262,7 @@ describe("Editor feedback", function () {
       if (modal instanceof HTMLElement) modal.setCssProps({ width: "480px" });
     });
     await browser.waitUntil(
-      async () => (await surface().getSize()).width < before.surface,
+      async () => (await areaShown()).scale < before.scale,
     );
     await surface().moveTo();
     await browser.waitUntil(
@@ -275,7 +270,7 @@ describe("Editor feedback", function () {
     );
     const after = await measure();
     expect(after.brush / before.brush).toBeCloseTo(
-      after.surface / before.surface,
+      after.scale / before.scale,
       2,
     );
     await draw([

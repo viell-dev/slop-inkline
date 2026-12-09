@@ -9,6 +9,22 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- The drawing area uses the editor's full width. It is at most as tall as one
+  ink, 192 pixels, or two with **Zoom**, and shows as much of the drawing to
+  each side as there is room for, where it used to be a third as tall as it was
+  wide. In a short window or pane the drawing is smaller, but the area stays as
+  wide. If a narrower editor would no longer show the drawing, the drawing moves
+  to the middle ([#687](https://github.com/viell-dev/slop-inkline/issues/687)).
+
+### Fixed
+
+- In a narrow window, starting a stroke while the quick editor's status line
+  showed a message of two lines, such as **Zoom**'s, no longer moves the drawing
+  by a few pixels as you let go
+  ([#689](https://github.com/viell-dev/slop-inkline/pull/689)).
+
 ## 1.3.4 - 2026-12-09
 
 This is the fifth alpha of 1.4.0, the next public release. The full and quick

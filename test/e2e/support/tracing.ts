@@ -2,23 +2,28 @@
 // shows it, in end-to-end tests.
 
 import { browser } from "@wdio/globals";
+import { areaShown, newMiddle } from "./drawing-area.ts";
 import { type Box } from "./pointer.ts";
 import { waitOrSay } from "./waits.ts";
 
 /**
  * A new symbol's surface, for placing a picture: device pixels per document
- * pixel and per CSS pixel, the surface's border, and where the top of a
- * capital letter is, in document pixels, from an independent measurement of
- * the preview line's font.
+ * pixel and per CSS pixel, where the middle of a new symbol's view is, in
+ * device pixels, how much of the drawing the surface shows across, its
+ * border, and where the top of a capital letter is, in document pixels, from
+ * an independent measurement of the preview line's font.
  */
 export async function surfaceLayout(): Promise<{
   factor: number;
   ratio: number;
+  middle: number;
+  across: number;
   border: number;
   capTop: number;
   xTop: number;
 }> {
-  return browser.execute(() => {
+  const { factor, left, across, border } = await areaShown();
+  const measured = await browser.execute(() => {
     const doc = activeDocument;
     const view = doc.defaultView;
     const canvas = doc.querySelector(".inkline-editor .inkline-surface");
@@ -35,13 +40,18 @@ export async function surfaceLayout(): Promise<{
     if (context === null) throw new Error("no context");
     context.font = `${font.fontStyle} ${font.fontWeight} 128px ${font.fontFamily}`;
     return {
-      factor: canvas.width / 576,
       ratio: canvas.width / canvas.clientWidth,
-      border: canvas.clientLeft,
       capTop: 144 - context.measureText("H").actualBoundingBoxAscent,
       xTop: 144 - context.measureText("x").actualBoundingBoxAscent,
     };
   });
+  return {
+    factor,
+    middle: (newMiddle - left) * factor,
+    across,
+    border,
+    ...measured,
+  };
 }
 
 /** Where the surface shows a red or blue picture, in device pixels. */
