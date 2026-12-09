@@ -78,7 +78,9 @@ export type Listed =
  * a symbol's draft is, and is asked once for each path, and `noteGone` whether
  * a new symbol's note is gone. A symbol's draft that would bring back nothing
  * its file lacks, as {@link restoresNothing} says, is left out, as opening the
- * symbol drops it.
+ * symbol drops it. With no grid laid out here, that leaves out a draft that
+ * changes only where the grid lies, after a move with Snap off: opening the
+ * symbol offers that one, as its editor's grid shows it would be lost.
  */
 export async function listDrafts(
   drafts: readonly Draft[],

@@ -129,9 +129,9 @@ export function dragOffset(dx: number, dy: number, cell?: number): DragOffset {
 /**
  * The whole drawing being dragged with Move: the document and the grid's
  * columns as the press took hold of them, where the pointer was pressed and
- * last was, in document pixels, how far that moves the drawing, and the
- * document moved so far, which the session shows as its own until the drag
- * ends.
+ * last was, in document pixels, how far that moves the drawing, whether by
+ * whole grid cells, and the document moved so far, which the session shows as
+ * its own until the drag ends.
  */
 interface DrawingDrag {
   from: InkDocument;
@@ -139,12 +139,19 @@ interface DrawingDrag {
   start: InputPoint;
   at: InputPoint;
   offset: DragOffset;
+  byCells: boolean;
   moved: InkDocument;
 }
 
-/** How far `drag` has moved the drawing across, in pixels. */
-function dragAcross(drag: DrawingDrag): number {
-  return drag.offset.dxUnits / unitsPerPixel;
+/**
+ * How far the grid's columns have gone across with the drawing `drag` moves,
+ * in pixels: as far as the drawing while it goes by whole cells, which lands
+ * each column on another, so that the grid shows still and what Snap put on
+ * it stays there; and nowhere while it moves freely, by pixels, as the grid
+ * then stays where it shows and the drawing moves over it (#675).
+ */
+function columnsMoved(drag: DrawingDrag): number {
+  return drag.byCells ? drag.offset.dxUnits / unitsPerPixel : 0;
 }
 
 /** The way a stroke runs out through one of its ends, in units. */
@@ -345,7 +352,21 @@ export function gridOriginOf(
   columns = plainGrid.spacing,
   grid: Grid = plainGrid,
 ): number {
-  const spacing = Math.round(columns * unitsPerPixel);
+  const { ends } = gridMarks(document, grid);
+  const origin = mostMarked(ends, Math.round(columns * unitsPerPixel));
+  return origin === undefined ? fallback : origin / unitsPerPixel;
+}
+
+/**
+ * The ends of `document`'s strokes that mark where its grid lies, as
+ * {@link gridOriginOf} counts them, each by its x in units, in stroke order:
+ * those on the rows of `grid`, or of its finer grid, which Snap put there, and
+ * whether there are any; with none, every end.
+ */
+function gridMarks(
+  document: InkDocument,
+  grid: Grid,
+): { readonly ends: readonly number[]; readonly placed: boolean } {
   const { rows } = grid.period === undefined ? finerGrid(grid) : grid;
   const onRows = new Set(rows.map(toUnits));
   const ends: { readonly x: number; readonly y: number }[] = [];
@@ -361,10 +382,23 @@ export function gridOriginOf(
     }
   }
   const placed = ends.filter(({ y }) => onRows.has(y));
+  return placed.length > 0
+    ? { ends: placed.map(({ x }) => x), placed: true }
+    : { ends: ends.map(({ x }) => x), placed: false };
+}
+
+/**
+ * The place within `spacing` units that `ends` mark most often, in units, as
+ * {@link gridOriginOf} says; undefined for no ends.
+ */
+function mostMarked(
+  ends: readonly number[],
+  spacing: number,
+): number | undefined {
   const counts = new Map<number, number>();
   let origin: number | undefined;
   let most = 0;
-  for (const { x } of placed.length > 0 ? placed : ends) {
+  for (const x of ends) {
     const phase = ((x % spacing) + spacing) % spacing;
     const count = (counts.get(phase) ?? 0) + 1;
     counts.set(phase, count);
@@ -373,7 +407,39 @@ export function gridOriginOf(
       origin = phase;
     }
   }
-  return origin === undefined ? fallback : origin / unitsPerPixel;
+  return origin;
+}
+
+/**
+ * Whether a grid whose columns pass through `origin`, in pixels, lies apart
+ * from the ends Snap put on `document`, as a move with Snap off leaves it
+ * (#675): off the columns, in Zoom the finer grid's, that opening the
+ * drawing would put the grid on, so that a draft of it keeps a grid that
+ * opening the file would not give back. The place opening chooses is
+ * {@link gridOriginOf}'s own, counted as the session counts it, by the usual
+ * grid's spacing, and only then compared by the finer one's, as ends a half
+ * cell apart count apart there. False for a drawing with no end on a row of
+ * `grid`, whose grid says nothing of where Snap put anything.
+ */
+export function gridApart(
+  document: InkDocument,
+  origin: number,
+  grid: Grid,
+): boolean {
+  if (!gridMarks(document, grid).placed) return false;
+  const opened = gridOriginOf(
+    document,
+    origin,
+    grid.period ?? grid.spacing,
+    grid,
+  );
+  const fine = grid.period === undefined ? finerGrid(grid) : grid;
+  const spacing = Math.round(fine.spacing * unitsPerPixel);
+  const within = (x: number): number => {
+    const units = Math.round(x * unitsPerPixel);
+    return ((units % spacing) + spacing) % spacing;
+  };
+  return within(opened) !== within(origin);
 }
 
 /** What undo and redo step through: the drawing, and where its grid lies. */
@@ -681,15 +747,14 @@ export class DrawingSession {
   /**
    * Where the grid's columns pass, in document pixels within one spacing of
    * the usual grid, as columns of a finer one pass there too. It moves with
-   * the drawing when a save moves that, and with a restored one.
+   * the drawing when a save moves that, as the view does, with a restored
+   * one, and with a drag by whole cells, but not with a drag by pixels.
    */
   get gridOrigin(): number {
     const period = this.#period;
-    // The columns go with the drawing as it is dragged across, as they do
-    // when a save moves it: nothing across the drawing area holds them.
     const drag = this.#drag;
     if (drag !== undefined) {
-      return withinSpacing(drag.gridOrigin + dragAcross(drag), period);
+      return withinSpacing(drag.gridOrigin + columnsMoved(drag), period);
     }
     const { document, gridOrigin } = this.#history.present;
     if (gridOrigin !== undefined) return withinSpacing(gridOrigin, period);
@@ -1715,6 +1780,7 @@ export class DrawingSession {
       start: at,
       at,
       offset: { dxUnits: 0, dyUnits: 0 },
+      byCells: this.snap,
       moved: document,
     };
     return true;
@@ -1738,6 +1804,7 @@ export class DrawingSession {
    * while snapping. Returns whether it moved.
    */
   #placeDrag(drag: DrawingDrag): boolean {
+    drag.byCells = this.snap;
     const { dxUnits, dyUnits } = dragOffset(
       drag.at.x - drag.start.x,
       drag.at.y - drag.start.y,
@@ -1757,8 +1824,9 @@ export class DrawingSession {
 
   /**
    * Leaves the drawing being dragged where it is, as one undoable step of its
-   * own, with the grid's columns moved across with it. Returns whether it
-   * moved: a drag that ends where it started changes nothing.
+   * own, with the grid's columns moved across with it if it went by cells
+   * ({@link columnsMoved}). Returns whether it moved: a drag that ends where
+   * it started changes nothing.
    */
   endDrag(): boolean {
     const drag = this.#drag;
@@ -1769,7 +1837,7 @@ export class DrawingSession {
     this.#dropped = undefined;
     this.#history.push({
       document: drag.moved,
-      gridOrigin: drag.gridOrigin + dragAcross(drag),
+      gridOrigin: drag.gridOrigin + columnsMoved(drag),
     });
     return true;
   }

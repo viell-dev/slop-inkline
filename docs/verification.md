@@ -559,8 +559,11 @@ must keep released files readable and looking the same, as
   ([snap.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/snap.e2e.ts)).
   With **Move**, a drag, and Up and Down, go by whole grid cells with Snap on
   and the grid shown, and by pixels with Snap off or the grid hidden, both ways
-  and with Shift as without; a drag by cells that are not whole pixels leaves
-  the grid's dots where they show, in both views and through a save
+  and with Shift as without; a drag by cells that are not whole pixels, and a
+  drag by pixels with Snap off, leave the grid's dots where they show, in both
+  views and through a save, and Snap then places points on the grid where it
+  stayed; an ink moved with Snap off and opened again has its grid lined up with
+  the most ends Snap placed
   ([move-drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/move-drawing.e2e.ts)),
   and **Next** keeps Snap
   ([next-symbol.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/next-symbol.e2e.ts)).
@@ -571,8 +574,9 @@ must keep released files readable and looking the same, as
   as wide as its box's longer side; that Move's drag and Up and Down go by cells
   while snapping, in Zoom the finer grid's, across by exactly whole cells, so
   that the columns go with the drawing onto columns, for every Grid size and in
-  both views, and by whole pixels with Snap off; and when Snap's button is on
-  and available
+  both views, and by whole pixels with Snap off, which leaves the columns where
+  they are, through a save too, and only while Snap is off as it changes during
+  the drag; and when Snap's button is on and available
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts),
   [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts)).
 - A view that adds each stroke to what it has drawn and measured shows what a
@@ -673,8 +677,11 @@ must keep released files readable and looking the same, as
   A draft whose strokes and own picture the file holds moved sideways by whole
   pixels, as a save moves them, dropped by the editor and left out of the list
   of drafts, as is one kept as such a save began, after a restart once that save
-  wrote the file
+  wrote the file; one whose drawing moved sideways with Snap off, its grid apart
+  from the ends Snap put on it, offered back and gone on with by the editor,
+  with that grid and where Snap puts the next point, and left out of the list
   ([drafts.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/drafts.test.ts),
+  [keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts),
   [recovery.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/recovery.test.ts),
   [drafts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drafts.e2e.ts),
   and

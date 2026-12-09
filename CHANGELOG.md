@@ -27,6 +27,19 @@ even one a public release; earlier pre-releases carry a suffix such as
   Where the drawing area is already as tall as the room allows, **Zoom** cannot
   show the drawing larger, and widens the drawing area to the editor's width
   instead.
+- The grid stays where it is while **Move** drags the drawing with **Snap** off,
+  in Zoom too, as it does with Snap on
+  ([#675](https://github.com/viell-dev/slop-inkline/issues/675)). A drag with
+  Snap off moves the drawing freely over the grid, by pixels, so strokes you
+  placed with Snap may no longer lie on it, and the next point Snap places goes
+  on the grid where it shows. With Snap on, the drawing still moves by whole
+  cells, and what Snap placed stays on the grid. Saving keeps the grid where it
+  shows. An ink you open again has its grid lined up with the ends Snap put on
+  it, as before; if some went on before a move with Snap off and some after,
+  with whichever there are more of. What a save writes is unchanged. An ink's
+  draft after a move with Snap off keeps the grid where it was, so that it comes
+  back there after a restart; **Recover drafts** does not list a draft that only
+  made such a move, but opening the ink offers it.
 
 ## 1.3.3 - 2026-12-09
 

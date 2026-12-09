@@ -746,6 +746,82 @@ describe("Keeping", () => {
     ]);
   });
 
+  it("offers back, and goes on with, a draft that only moved an ink across with Snap off, with its grid and where Snap puts the next point (#675)", async () => {
+    // An ink drawn on the grid: its ends on the plain grid's points, 16 pixels
+    // apart, its columns through 3 pixels.
+    const onGrid: Stroke = {
+      tool: "pen",
+      size: 256,
+      points: [3 * 16, 16 * 16, 35 * 16, 48 * 16],
+    };
+    const existing = { strokes: [onGrid] };
+    /**
+     * Opens the ink, drags it 5 pixels across with Snap off, which leaves the
+     * grid where it was, and keeps the draft in `storage`, as a reload then
+     * leaves it.
+     */
+    const movedFreely = async (
+      storage: MemoryStorage,
+    ): Promise<{ own: string; strokes: readonly Stroke[] }> => {
+      const first = await editor({
+        existing,
+        drafts: { store: new DraftStore(storage) },
+      });
+      const { session, keeping } = first;
+      expect(session.gridOrigin).toBe(3);
+      session.startDrag({ x: 0, y: 0 });
+      session.dragTo({ x: 5, y: 0 });
+      session.endDrag();
+      keeping.keepDraft();
+      expect(session.gridOrigin).toBe(3);
+      return { own: keeping.draftId, strokes: session.document.strokes };
+    };
+    /**
+     * Expects `session` to hold the drawing as it was moved, with the grid
+     * where it stayed: Snap puts the next point on its columns, which the
+     * moved strokes are off.
+     */
+    const goesOn = (
+      session: DrawingSession,
+      strokes: readonly Stroke[],
+    ): void => {
+      expect(session.document.strokes).toEqual(strokes);
+      expect(session.gridOrigin).toBe(3);
+      session.snap = true;
+      session.begin({ x: 60.2, y: 20 }, true);
+      session.end({ x: 60.2, y: 20 });
+      const x = session.document.strokes.at(-1)?.points[0] ?? 0;
+      expect((x - 3 * 16) % 256).toBe(0);
+      expect((x - (strokes[0]?.points[0] ?? 0)) % 256).not.toBe(0);
+    };
+    // Opened again, the ink offers the draft rather than dropping it.
+    const offered = new MemoryStorage();
+    const { strokes } = await movedFreely(offered);
+    const again = await editor({
+      existing,
+      drafts: { store: new DraftStore(offered) },
+    });
+    again.keeping.holdDraft();
+    await again.keeping.offerDraft();
+    expect(again.asked.map(({ title }) => title)).toEqual([
+      "Restore the unsaved drawing?",
+    ]);
+    again.answer("Restore the unsaved drawing?", "Restore");
+    goesOn(again.session, strokes);
+    // A tab reopened at startup goes on with it without asking.
+    const resumed = new MemoryStorage();
+    const { own, strokes: left } = await movedFreely(resumed);
+    const tab = await editor({
+      existing,
+      drafts: { store: new DraftStore(resumed), first: own, resume: true },
+    });
+    tab.keeping.holdDraft();
+    await tab.keeping.offerDraft();
+    expect(tab.asked).toEqual([]);
+    expect(tab.said).toContain("Unsaved changes restored");
+    goesOn(tab.session, left);
+  });
+
   it("goes on with a new ink's own draft from before without asking, as its tab reopened at startup does, and a new ink started there afresh asks", async () => {
     const storage = new MemoryStorage();
     const target = (): DraftTarget => ({ kind: "new", note: "" });

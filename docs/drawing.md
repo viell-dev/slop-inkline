@@ -471,7 +471,9 @@ the ends Snap put on it, if the grid has the same rows as when you drew them.
 The rare freehand end that lies exactly on a row counts as one of them, so with
 very few placed ends it can pull the columns away from those. A symbol with none
 lines up with the ends that share a place within a cell, and else with the start
-of the first stroke.
+of the first stroke. After a [move](#move-the-drawing) with Snap off, the ends
+Snap placed before the move and those it placed after lie on different columns,
+and the grid lines up with whichever there are more of.
 
 While **Move picture** is on, Shift with an arrow key moves a picture to trace
 over by one column of the grid.
@@ -489,11 +491,12 @@ finger drags as the mouse does. Dragging moves the ink, not the view: in Zoom,
 the wheel, the left and right arrow keys, and the scroll bar still move along
 the drawing.
 
-The grid's columns go across with the drawing, so what Snap put on them stays on
-them, and the next point Snap places lines up with it. With **Snap** on, the
-drawing moves by whole cells, so the dots stay where they are while you drag.
-With Snap off, it moves by pixels, and the dots move along with it. The grid's
-rows stay with the guides, as Up and Down move the drawing over them.
+The grid's dots stay where they are while you drag. With **Snap** on, the
+drawing moves by whole cells, so what Snap put on the grid stays on it, and the
+next point Snap places lines up with it. With Snap off, the drawing moves freely
+over the grid, by pixels, so what was on the grid may no longer be on it, and
+the next point Snap places goes on the grid where it shows. The grid's rows stay
+with the guides, as Up and Down move the drawing over them.
 
 While some of the drawing shows in the drawing area, a save crops to what shows
 there, wherever it is across, so a drawing dragged only left or right by whole
