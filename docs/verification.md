@@ -764,7 +764,12 @@ must keep released files readable and looking the same, as
   drawing kept as a draft, listed by **Recover drafts** as started in no note,
   offered back by the next new ink and saved from there; its tab opened again at
   startup going on with its draft without asking, and as its ink's once saved;
-  and its drawing kept through a move to a popout window
+  two such tabs started in one place each going on with its own drawing at
+  startup, in either order, and a blank one opened first leaving the other's
+  draft alone, which a new ink started afresh is not offered either while a tab
+  not loaded yet goes on with it; its drawing kept through a move to a popout
+  window; and once saved, a changed drawing of it that notes use more than once
+  asking before it changes everywhere, writing nothing until the answer
   ([create.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/create.e2e.ts),
   [keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts),
   and
