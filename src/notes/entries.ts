@@ -305,8 +305,9 @@ export function explorerFileClicked(event: MouseEvent): string | undefined {
  * `close` first, which holds nothing on the desktop. Those names are what
  * their open menus show in `data-section`, as Obsidian's API suggests reading
  * them, in Obsidian 1.13.4 and 1.15.1. A menu that Inkline builds names none,
- * so the items that come first come first. A menu that names neither, as
- * some of a block's do, takes the ink's items last, as before.
+ * and takes the ink's items before any other, so they come first there too.
+ * A menu that names neither section, as a callout's and a table's in Live
+ * Preview, takes them last, as before.
  */
 export function inkMenuSection(source?: string): string {
   return source === "more-options" ? "close" : "title";
