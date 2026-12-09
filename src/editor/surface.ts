@@ -580,15 +580,17 @@ export class EditorSurface {
 
   /**
    * Fits the surface to its width, with a magnified surface no taller than
-   * a little over half the window, and less if the editor would then have to
-   * scroll, so that the controls stay in view and the width stays what it was.
+   * the editor's frame has room for without scrolling, so that the controls
+   * stay in view and the width stays what it was (#552, #559). Only that
+   * room limits it: the modal and the page differ in what they leave of the
+   * window, and a share of the window's height fitted neither.
    */
   resizeView(): void {
     const view = this.#view;
     const { canvas } = view;
     const width = view.room();
     const ratio = canvas.win.devicePixelRatio;
-    view.heightLimit = canvas.win.innerHeight * 0.55;
+    view.heightLimit = Number.POSITIVE_INFINITY;
     view.resize(width, ratio);
     if (!view.magnified) return;
     const over = this.#options.host.overflow();

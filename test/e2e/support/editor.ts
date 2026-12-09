@@ -1014,7 +1014,7 @@ export async function timedEditorOpen(file: string) {
     if (found === null) throw new Error(`no ${wanted}`);
     const thread = mainThread.watchMainThread();
     const start = performance.now();
-    void plugins.inkline.editSymbol(found);
+    void plugins.inkline.editSymbol(found, "modal");
     while (document.querySelector(".inkline-editor") === null) {
       await new Promise((resolve) => window.setTimeout(resolve, 2));
     }
@@ -1356,8 +1356,10 @@ export async function startOver(
     // the main window's, and every one in a popout window.
     const leaves: { detach(): void }[] = [];
     app.workspace.iterateRootLeaves((leaf) => leaves.push(leaf));
-    for (const leaf of app.workspace.getLeavesOfType("markdown")) {
-      if (leaf.view.containerEl.doc !== document) leaves.push(leaf);
+    for (const type of ["markdown", "inkline-ink-editor"]) {
+      for (const leaf of app.workspace.getLeavesOfType(type)) {
+        if (leaf.view.containerEl.doc !== document) leaves.push(leaf);
+      }
     }
     for (const leaf of leaves) leaf.detach();
     // Closing saves too.

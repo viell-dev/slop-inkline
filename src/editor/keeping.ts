@@ -154,6 +154,13 @@ export interface KeepingOptions {
      * chosen from the list of drafts, rather than the newest.
      */
     readonly first?: string;
+    /**
+     * Whether the draft that `first` names is an earlier editor's own, which
+     * this one goes on with, as a tab reopened at startup does: it is restored
+     * without asking, as Restore would restore it. Any other draft is offered
+     * as usual.
+     */
+    readonly resume?: boolean;
   };
 }
 
@@ -344,8 +351,9 @@ const textReplaced =
  * Keeping the drawing safe, for one editor. The editor makes it as it is made,
  * holds its own draft as it opens ({@link holdDraft}), and lets go of its holds
  * as it closes ({@link release}), which can be done twice. {@link retire}
- * retires it as Inkline unloads: nothing more is saved or kept as a draft
- * then, but for the draft that a save still running settles once, as it ends.
+ * retires it as Inkline unloads, or as its tab closes: nothing more is saved
+ * or kept as a draft then, but for the draft that a save still running
+ * settles once, as it ends.
  * Once the editor has closed or retired, nothing that resumes after waiting,
  * as a read of the file, a decode, or a save, changes the drawing or asks
  * anything.
@@ -434,7 +442,10 @@ export class Keeping {
     this.#savedName = options.name ?? "";
   }
 
-  /** Whether Inkline was disabled while the editor was open. */
+  /**
+   * Whether the editor was retired while open, as when Inkline was disabled
+   * or its tab closed.
+   */
   get retired(): boolean {
     return this.#retired;
   }
@@ -462,10 +473,10 @@ export class Keeping {
   }
 
   /**
-   * Retires the editor without asking, as when the plugin unloads: unsaved
-   * strokes are kept as a draft, and nothing more is saved or written as a
-   * draft, even by a save still running, which only settles that draft as it
-   * ends ({@link #settleDraft}). Returns whether it was not retired already,
+   * Retires the editor without asking, as when the plugin unloads or its tab
+   * closes: unsaved strokes are kept as a draft, and nothing more is saved or
+   * written as a draft, even by a save still running, which only settles that
+   * draft as it ends ({@link #settleDraft}). Returns whether it was not retired already,
    * for the editor to close then.
    */
   retire(): boolean {
@@ -797,7 +808,9 @@ export class Keeping {
    * one `drafts.first` names, once any base layer it keeps is decoded, holding
    * it meanwhile so that no other editor offers it too. Dismissing the
    * question keeps the draft for next time; only Restore or Discard use it up,
-   * and Restore only once this editor's own draft has taken its place.
+   * and Restore only once this editor's own draft has taken its place. An
+   * earlier editor's own draft that this one goes on with, as `drafts.resume`
+   * says, is restored without the question.
    */
   async offerDraft(): Promise<void> {
     const drafts = this.#options.drafts;
@@ -872,6 +885,19 @@ export class Keeping {
       this.#restore(drafts, draft);
       if (readable) {
         this.#host.say("Opened the unsaved drawing as a new ink");
+      } else {
+        this.#host.notice(
+          "The unsaved drawing's base layer cannot be read, so only its strokes came back.",
+        );
+      }
+      return;
+    }
+    // The editor's own draft from before, which nobody chose again: the
+    // drawing goes on where it was left.
+    if (drafts.resume === true && draft.id === drafts.first) {
+      this.#restore(drafts, draft);
+      if (readable) {
+        this.#host.say("Unsaved changes restored");
       } else {
         this.#host.notice(
           "The unsaved drawing's base layer cannot be read, so only its strokes came back.",
@@ -1311,7 +1337,9 @@ export class Keeping {
    */
   async #checkBeforeWriting(resume: () => void): Promise<void> {
     const found = await this.#readFile();
-    if (this.#retired) throw new Error("Inkline was disabled");
+    // Retired as Inkline was disabled or as its tab closed: the draft keeps
+    // the drawing.
+    if (this.#retired) throw new Error("the editor closed");
     if (found === undefined) return;
     const { reading, opened } = found;
     const action = this.#watch.saving(reading);

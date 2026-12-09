@@ -10,6 +10,7 @@ import {
 import { addEditorIcons, removeEditorIcons } from "./editor/controls.ts";
 import { DraftStore } from "./editor/drafts.ts";
 import type { InkEditor } from "./editor/editor.ts";
+import { InkEditorPage, openPage, pageViewType } from "./editor/page.ts";
 import { isInkPath } from "./format/ink-file.ts";
 import { libraryViewType, SymbolLibraryView } from "./library/view.ts";
 import {
@@ -30,8 +31,10 @@ import {
   insertExistingSymbol,
   insertOfferedSymbol,
   insertSymbol,
+  readEditor,
   recoverDrafts,
   type EditorHost,
+  type OpenEditor,
 } from "./editor/symbols.ts";
 import { stalledAfter } from "./notes/file-writes.ts";
 import { symbolFiles, type SymbolFiles } from "./notes/symbol-files.ts";
@@ -43,6 +46,7 @@ import {
   defaultSettings,
   readSettings,
   withSetting,
+  type EditorMode,
   type SettingKey,
   type Settings,
 } from "./settings.ts";
@@ -147,7 +151,40 @@ export default class InklinePlugin extends Plugin {
         opened: (editor) => this.#editors.add(editor),
         closed: (editor) => this.#editors.delete(editor),
       },
+      revealEditor: (path) => this.#revealEditor(path),
+      openPage: (file, first) =>
+        openPage(this.app.workspace.getLeaf("tab"), file, first),
     };
+  }
+
+  /**
+   * Brings forward the editor open on the ink at `path`, other than
+   * `page`'s: a modal's or a page's, or a page reading it to open, or a tab
+   * not yet shown since startup, which opens as it is shown. Gives it, or
+   * undefined if there is none.
+   */
+  #revealEditor(path: string, page?: InkEditorPage): OpenEditor | undefined {
+    for (const editor of this.#editors) {
+      if (editor.path !== path || editor === page?.editor) continue;
+      editor.reveal();
+      return { draftId: editor.draftId };
+    }
+    for (const leaf of this.app.workspace.getLeavesOfType(pageViewType)) {
+      const { view } = leaf;
+      if (view === page) continue;
+      // A page with an editor is among the editors above.
+      if (view instanceof InkEditorPage) {
+        if (!view.reading || view.path !== path) continue;
+        view.reveal();
+        return { draftId: view.draftId };
+      }
+      const { state } = leaf.getViewState();
+      if (state?.file !== path) continue;
+      void this.app.workspace.revealLeaf(leaf);
+      const draft = state.draft;
+      return { draftId: typeof draft === "string" ? draft : undefined };
+    }
+    return undefined;
   }
 
   override async onload(): Promise<void> {
@@ -259,6 +296,18 @@ export default class InklinePlugin extends Plugin {
     this.registerView(
       libraryViewType,
       (leaf) => new SymbolLibraryView(leaf, this.#texts, this.#symbolFiles),
+    );
+    // The full editor's tabs, which the layout reopens at startup.
+    this.registerView(
+      pageViewType,
+      (leaf) =>
+        new InkEditorPage(leaf, {
+          read: (file, request) => readEditor(this.#host, file, request),
+          revealOther: (path, page) =>
+            this.#revealEditor(path, page) !== undefined,
+          drafts: this.#host.drafts,
+          unloaded: this.#lifetime.signal,
+        }),
     );
     this.addCommand({
       id: "show-library",
@@ -444,9 +493,9 @@ export default class InklinePlugin extends Plugin {
    * Answers a right-click on a symbol in a note, so that every symbol offers
    * Edit ink. Where Obsidian builds a menu, for the image or for a block
    * around it, that menu takes the item; where it shows none, Inkline shows
-   * the symbol's. A double-click that reaches a symbol opens it, as Edit
-   * symbol does, and the clicks and keys that would open Obsidian's image
-   * viewer on a symbol leave it shut. Once for each document, for as long as
+   * the symbol's. A double-click that reaches a symbol opens it in the quick
+   * editor, over its place in the note, and the clicks and keys that would
+   * open Obsidian's image viewer on a symbol leave it shut. Once for each document, for as long as
    * it lasts: a canvas card's editor makes a new one each time it opens.
    */
   #offerEditing(doc: Document): void {
@@ -538,7 +587,8 @@ export default class InklinePlugin extends Plugin {
         const file = image && symbolOfImage(this.app, image);
         if (image === undefined || file === undefined) return;
         event.preventDefault();
-        void this.editSymbol(file);
+        // At its place in the note, which the quick editor stays over.
+        void this.editSymbol(file, "modal");
       },
       { capture: true, signal },
     );
@@ -586,8 +636,11 @@ export default class InklinePlugin extends Plugin {
     }
   }
 
-  /** Opens the editor for a symbol file; failures show a notice. */
-  editSymbol(file: TFile): Promise<void> {
-    return editSymbol(this.#host, file);
+  /**
+   * Opens a symbol file in the editor `mode` names, or else the one Default
+   * editor mode chooses; failures show a notice.
+   */
+  editSymbol(file: TFile, mode?: EditorMode): Promise<void> {
+    return editSymbol(this.#host, file, mode === undefined ? {} : { mode });
   }
 }

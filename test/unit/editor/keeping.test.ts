@@ -287,6 +287,10 @@ interface Setup {
     readonly target?: () => DraftTarget;
     /** A draft to open with, as one opened as a new symbol. */
     readonly recover?: Draft;
+    /** The draft to offer first, as one chosen from the list of drafts. */
+    readonly first?: string;
+    /** Whether that draft is the editor's own from before, to go on with. */
+    readonly resume?: boolean;
   };
   readonly fields?: Fields;
   readonly decode?: InkCodec["drawableBase"];
@@ -457,6 +461,12 @@ async function editor(setup: Setup = {}) {
             ...(setup.drafts.recover === undefined
               ? {}
               : { recover: setup.drafts.recover }),
+            ...(setup.drafts.first === undefined
+              ? {}
+              : { first: setup.drafts.first }),
+            ...(setup.drafts.resume === undefined
+              ? {}
+              : { resume: setup.drafts.resume }),
           },
         }),
   };
@@ -686,6 +696,45 @@ describe("Keeping", () => {
     // As ending it would have made it.
     session.end();
     expect(session.document.strokes).toEqual([stroke(10), ...waiting]);
+  });
+
+  it("goes on with its own draft from before without asking, as a tab reopened at startup does, and still offers any other", async () => {
+    const storage = new MemoryStorage();
+    const first = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store: new DraftStore(storage) },
+    });
+    first.session.begin({ x: 20, y: 40 });
+    first.session.end({ x: 60, y: 40 });
+    first.keeping.keepDraft();
+    const own = first.keeping.draftId;
+    const drawn = first.session.document.strokes;
+    expect(drawn).toHaveLength(2);
+    // Reopened on its own draft, the drawing comes back as it was left.
+    const again = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store: new DraftStore(storage), first: own, resume: true },
+    });
+    again.keeping.holdDraft();
+    await again.keeping.offerDraft();
+    expect(again.asked).toEqual([]);
+    expect(again.said).toContain("Unsaved changes restored");
+    expect(again.session.document.strokes).toEqual(drawn);
+    // Told to go on with a draft that is not there any more, it offers what
+    // the store holds, as an editor of that symbol would.
+    const other = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: {
+        store: new DraftStore(storage),
+        first: "gone",
+        resume: true,
+      },
+    });
+    other.keeping.holdDraft();
+    await other.keeping.offerDraft();
+    expect(other.asked.map(({ title }) => title)).toEqual([
+      "Restore the unsaved drawing?",
+    ]);
   });
 
   it("keeps a polygon being placed in its draft with the corners it has, and no longer once it is dropped", async () => {
@@ -1112,7 +1161,7 @@ describe("Keeping", () => {
     expect(store.list()).toEqual([]);
     // Nor does it try to, which would fail, as it has no time it was kept.
     expect(editing.notices).toEqual([
-      "Could not save the ink: Inkline was disabled",
+      "Could not save the ink: the editor closed",
     ]);
     // One kept as it retired stays, whatever asks to forget it.
     const other = await editor({

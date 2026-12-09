@@ -18,9 +18,16 @@ import {
   symbolFolderProblem,
   symbolScaleRange,
   triggerProblem,
+  type EditorMode,
   type SettingKey,
   type Settings,
 } from "./settings.ts";
+
+/** Each editor an ink can open in, as Default editor mode names it. */
+const editorModeNames: Readonly<Record<EditorMode, string>> = {
+  tab: "Full editor in a tab",
+  modal: "Quick editor in a dialog",
+};
 
 /** Each of the font's lines, as the settings name it. */
 const guideLabels: Readonly<Record<GuideName, string>> = {
@@ -136,8 +143,18 @@ export class InklineSettingTab extends PluginSettingTab {
       {
         type: "group",
         heading: "Editor",
-        // #559's Default editor mode goes first here, as #588 records.
         items: [
+          {
+            name: "Default editor mode",
+            desc: "Where an ink opens from its menu or the library. Double-clicking an ink in a note, Create and insert ink, and drawing a new ink from the insert trigger always use the quick editor, which can put the ink in the note.",
+            aliases: ["tab", "modal", "quick editor", "full editor"],
+            control: {
+              type: "dropdown",
+              key: "editorMode",
+              defaultValue: defaultSettings.editorMode,
+              options: { ...editorModeNames },
+            },
+          },
           {
             name: "Editor buttons",
             desc: "What the editor's buttons show. Icons only leaves the most room to draw, and each button still shows its name and shortcut when you point at it.",

@@ -1,28 +1,46 @@
 /* Inkline's styles. Released with main.js and manifest.json. */
 
 /*
- * The scroll bar the modal shows when the editor is taller than the window
- * allows keeps a place of its own. Taking its width from the drawing area made
- * the drawing area shorter, which could put the editor back within the window,
- * which took the scroll bar away again: in a narrow band of window heights,
- * the drawing area never settled at the width it was drawn for.
+ * The scroll bar the modal or the page shows when the editor is taller than
+ * the window allows keeps a place of its own. Taking its width from the
+ * drawing area made the drawing area shorter, which could put the editor back
+ * within the window, which took the scroll bar away again: in a narrow band of
+ * window heights, the drawing area never settled at the width it was drawn
+ * for.
  */
 .inkline-editor {
-  width: min(960px, 92vw);
   scrollbar-gutter: stable;
 }
 
 /*
- * The modal's padding at that end gives the place back, so that the editor's
- * margin there is the same as at its other sides (#641): editor.ts measures
- * the place, which is nothing where scroll bars take no room, as on macOS.
+ * The modal is as wide as Obsidian lets a dialog be, so that the drawing has
+ * the room the window gives it (#559, #552): a cap of its own left a large
+ * window's room unused. The drawing is a third as tall as it is wide, and
+ * what is taller than the window scrolls.
+ *
+ * Its padding at the scroll bar's end gives the place back, so that the
+ * editor's margin there is the same as at its other sides (#641): editor.ts
+ * measures the place, which is nothing where scroll bars take no room, as on
+ * macOS.
  */
 .modal.inkline-editor {
   --inkline-padding-end: max(
     0px,
     var(--size-4-4) - var(--inkline-scrollbar-gutter, 0px)
   );
+  width: var(--dialog-max-width);
   padding-inline-end: var(--inkline-padding-end);
+}
+
+/*
+ * The page fills its pane, as other tabs do, with the name in place of a
+ * modal's title, at its size, above the controls.
+ */
+.inkline-page-title {
+  margin-bottom: var(--size-4-3);
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+  line-height: var(--line-height-tight);
 }
 
 /*
@@ -59,7 +77,7 @@
   box-shadow: var(--input-shadow-hover);
 }
 
-.inkline-editor .modal-title [data-inkline-button="help"] {
+.inkline-editor .inkline-title [data-inkline-button="help"] {
   flex: none;
   justify-content: center;
   width: var(--input-height);
@@ -70,13 +88,13 @@
  * The symbol's name, in the title's place and at its size, and beside it what
  * shows its readings and translations, which adds no row to the editor.
  */
-.inkline-editor .modal-title {
+.inkline-editor .inkline-title {
   display: flex;
   align-items: center;
   gap: var(--size-4-2);
 }
 
-.inkline-editor .modal-title .inkline-name {
+.inkline-editor .inkline-title .inkline-name {
   flex: 1 1 12em;
   min-width: 0;
   font: inherit;

@@ -95,6 +95,13 @@ describe("withSetting", () => {
           ?.buttonLabels,
       ).toBe(buttonLabels);
     }
+    // The full editor in a tab by default, the owner's choice in #559.
+    expect(defaultSettings.editorMode).toBe("tab");
+    for (const editorMode of ["tab", "modal"]) {
+      expect(
+        withSetting(defaultSettings, "editorMode", editorMode)?.editorMode,
+      ).toBe(editorMode);
+    }
   });
 
   it("refuses a value its setting cannot hold", () => {
@@ -141,6 +148,10 @@ describe("withSetting", () => {
       ["buttonLabels", "Icons only"],
       ["buttonLabels", ""],
       ["buttonLabels", true],
+      ["editorMode", "page"],
+      ["editorMode", "Tab"],
+      ["editorMode", ""],
+      ["editorMode", false],
     ] as const) {
       expect(withSetting(defaultSettings, key, value)).toBeUndefined();
     }
@@ -158,6 +169,7 @@ describe("readSettings", () => {
     const stored = {
       trigger: "::",
       symbolFolder: "Notes/Signs",
+      editorMode: "modal",
       brushWidth: 14,
       brushSize: 2,
       sharedBrushSize: false,

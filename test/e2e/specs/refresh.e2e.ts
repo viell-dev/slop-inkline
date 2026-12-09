@@ -422,7 +422,7 @@ describe("Saved symbol refresh", function () {
       await browser.executeObsidian(async ({ app, plugins }, path) => {
         const file = app.vault.getFileByPath(path);
         if (file === null) throw new Error("no symbol");
-        await plugins.inkline.editSymbol(file);
+        await plugins.inkline.editSymbol(file, "modal");
       }, edited);
       await waitForEditor();
       await browser.$('[data-inkline-button="clear"]').click();

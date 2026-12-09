@@ -112,13 +112,17 @@ color** and **Ink size**, which now ranges from 50–400%, with the same 100%
 default. **Brush size** shows widths in drawing pixels and **Grid size** shows
 its value in cells. See [Settings](./settings.md).
 
-## Planned for 1.4
+## Two ways to work
 
-- **Two ways to work.** The quick editor opens over your note so you can draw
-  and insert as you write or edit an ink in place. Drawing from the trigger
-  already uses this flow. The planned full editor opens in its own tab so you
-  can draw and edit inks on their own, then insert them from the library when
-  you need them.
+The **full editor** opens an ink in a tab of its own, so you can draw and edit
+inks on their own, beside your notes in a split or in a popout window, several
+at once, then insert them from the library when you need them. Its tab closes as
+other tabs do and keeps unsaved changes as a draft, and it opens again at
+startup. The **quick editor** opens over your note so you can draw and insert as
+you write, or change an ink in place with a double-click. **Default editor
+mode** in the settings chooses which one **Edit ink** opens, the full editor by
+default. See
+[The full editor and the quick editor](./drawing.md#the-full-editor-and-the-quick-editor).
 
 ## Updating
 

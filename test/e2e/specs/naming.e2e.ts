@@ -57,7 +57,7 @@ describe("The editor", function () {
     await browser.executeObsidian(({ app, plugins }) => {
       const file = app.vault.getFileByPath("001.ink.png");
       if (file === null) throw new Error("no file");
-      void plugins.inkline.editSymbol(file);
+      void plugins.inkline.editSymbol(file, "modal");
     });
     await waitForEditor();
     // Nothing changed, so it closes without asking.
@@ -68,7 +68,7 @@ describe("The editor", function () {
     await browser.executeObsidian(({ app, plugins }) => {
       const file = app.vault.getFileByPath("001.ink.png");
       if (file === null) throw new Error("no file");
-      void plugins.inkline.editSymbol(file);
+      void plugins.inkline.editSymbol(file, "modal");
     });
     await draw([
       [0.5, 0.2],

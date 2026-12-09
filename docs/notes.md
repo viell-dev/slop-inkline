@@ -247,8 +247,9 @@ The library shows each symbol on a card of its own, at the same size, as
 
 ## Edit a symbol
 
-**Edit ink** opens a saved ink in the editor again, with every stroke as drawn.
-It is offered:
+**Edit ink** opens a saved ink in the editor again, with every stroke as drawn:
+in the full editor's tab, or in the quick editor over the note, as **Default
+editor mode** in the [settings](./settings.md#editor) chooses. It is offered:
 
 - in a symbol file's menu, in the file explorer and on its tab;
 - in Live Preview, in Obsidian's menu for the symbol's picture, on right-click;
@@ -259,8 +260,8 @@ It is offered:
 - as the command **Inkline: Edit ink**, with the cursor on a symbol's embed,
   outside code and front matter.
 
-Double-clicking a symbol opens it in the editor as well, where the second click
-reaches the symbol:
+Double-clicking a symbol opens it in the quick editor, over the note, whatever
+the setting chooses, where the second click reaches the symbol:
 
 - in Live Preview, a table in it included, and in popout windows;
 - on a canvas, in a card or a note that is not focused, and in a text card's own
@@ -290,7 +291,8 @@ until the editor is there. Asking for the same symbol again changes nothing, and
 asking for another opens that one instead. If another window opens meanwhile,
 such as the command palette, the symbol does not come up over it, and a notice
 says to open it again. If you choose **Reload** in the editor and go on drawing
-or typing while it reads the file, it asks again.
+or typing while it reads the file, it asks again. A symbol open in an editor
+already, in a tab or over the note, comes forward instead of opening again.
 
 A symbol saved by a version before 0.9.2 opens as a
 [picture to draw over](./recovery.md#pictures-without-strokes), without its

@@ -25,6 +25,10 @@ export class InkEditorModal extends Modal {
         onTop: () => this.#onTop(),
         takesPaste: (event) => this.#takesPaste(event),
         overflow: () => this.modalEl.scrollHeight - this.modalEl.clientHeight,
+        staysOpen: false,
+        // Over the workspace while open, so that nothing under it can ask for
+        // its ink again: the focus is all there is to bring back.
+        reveal: () => undefined,
         close: () => {
           super.close();
         },

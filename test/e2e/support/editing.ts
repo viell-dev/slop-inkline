@@ -39,7 +39,7 @@ export async function editFile(
   await browser.executeObsidian(({ app, plugins }, filePath) => {
     const file = app.vault.getFileByPath(filePath);
     if (file === null) throw new Error(`no ${filePath}`);
-    void plugins.inkline.editSymbol(file);
+    void plugins.inkline.editSymbol(file, "modal");
   }, path);
   await waitForEditor(wait);
 }

@@ -9,7 +9,7 @@ own; give one any of them under **Settings → Hotkeys**.
 | ---------------------------------- | ------------------------------------------------------------------------------ |
 | **Inkline: Create and insert ink** | Opens the editor to draw a symbol, then inserts the ink at the cursor on save. |
 | **Inkline: Insert existing ink**   | Lists your inks and inserts the one chosen at the cursor.                      |
-| **Inkline: Edit ink**              | Opens the ink whose embed the cursor is on in the editor.                      |
+| **Inkline: Edit ink**              | Opens the ink whose embed the cursor is on, in the default editor.             |
 | **Inkline: Show ink library**      | Opens the Inks view in the right sidebar.                                      |
 | **Inkline: Recover drafts**        | Lists the unsaved drawings kept as drafts, to get back.                        |
 
@@ -54,7 +54,9 @@ that has the focus, such as the name field; the saving keys work anywhere in the
 editor.
 
 The drawing area has focus as soon as the editor opens, so a shortcut works
-immediately. Select the name field to type a name; Enter returns to drawing. So
+immediately. The full editor's keys work while its tab is the active one, and
+apply to that editor alone; with several open, each has its own drawing, Undo,
+and keys. Select the name field to type a name; Enter returns to drawing. So
 does **Keep drawing**, by its button or Esc, in the question that closing with
 unsaved changes asks, even after Esc in a field.
 
@@ -85,10 +87,10 @@ unsaved changes asks, even after Esc in a field.
 | +                         | Scale up             | In Trace, make the picture a step larger.                   |
 | -                         | Scale down           | In Trace, make the picture a step smaller.                  |
 | I                         | Make ink             | Turn the picture being traced into ink.                     |
-| Mod+Enter                 | Save                 | Save and close.                                             |
+| Mod+Enter                 | Save                 | Save, and close the quick editor.                           |
 | Mod+S                     |                      | Save and keep drawing.                                      |
 | Mod+Shift+Enter           | Next                 | Save, insert, and start the symbol that follows.            |
-| Esc                       |                      | Drop a shape being placed, or else close the editor.        |
+| Esc                       |                      | Drop a shape, or else close the quick editor.               |
 
 Shift held while drawing keeps what you drag straight or regular, with the grid
 on or off: a straight line with Draw and Erase, and a circle with Ellipse. It
@@ -101,14 +103,15 @@ Down. It needs the grid shown, and hiding the grid pauses it.
 moment. Esc before you let go of a drag with Move puts the drawing back where it
 was.
 
-Closing the editor with unsaved changes asks first. While **Move picture** is
-on, the arrow keys move the picture, with Shift by one column of the grid, and
-while **Trace** is chosen, + and − scale it. Otherwise, the up and down arrow
-keys move the drawing, whichever tool is chosen, and while **Zoom** is on, the
-left and right arrow keys, and the wheel, move along it. Tab goes from the name
-field to the button that shows the readings and translations; Enter or Space on
-it opens their fields and moves there, where Enter starts another value. A
-second press closes them and returns to the drawing.
+Closing the quick editor with unsaved changes asks first; the full editor's tab
+closes as other tabs do, keeping them as a draft. While **Move picture** is on,
+the arrow keys move the picture, with Shift by one column of the grid, and while
+**Trace** is chosen, + and − scale it. Otherwise, the up and down arrow keys
+move the drawing, whichever tool is chosen, and while **Zoom** is on, the left
+and right arrow keys, and the wheel, move along it. Tab goes from the name field
+to the button that shows the readings and translations; Enter or Space on it
+opens their fields and moves there, where Enter starts another value. A second
+press closes them and returns to the drawing.
 
 A polygon or a path being placed, or a path waiting for **Finish path**, is an
 unsaved change too, so the close button and a click outside leave it as it is

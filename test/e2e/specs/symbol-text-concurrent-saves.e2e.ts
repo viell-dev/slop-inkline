@@ -329,7 +329,7 @@ describe("A symbol's readings and translations", function () {
       await browser.executeObsidian(({ app, plugins }, wanted) => {
         const found = app.vault.getFileByPath(wanted);
         if (found === null) throw new Error(`no ${wanted}`);
-        void plugins.inkline.editSymbol(found);
+        void plugins.inkline.editSymbol(found, "modal");
       }, file);
       await browser.waitUntil(
         async () => (await browser.$$(".inkline-editor").length) === 2,
