@@ -15,6 +15,7 @@ import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { loadModules } from "../support/browser.ts";
 import { createSymbol, openAtMarker, startOver } from "../support/editor.ts";
+import { showLibrary as openLibrary } from "../support/library.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
 import { setSymbolScale } from "../support/settings.ts";
 import { fieldsOf, symbolWith } from "../support/symbol-text.ts";
@@ -186,7 +187,7 @@ async function useSizes(scale: number, text: number): Promise<void> {
 
 /** Opens the library, and waits for every card's picture to load. */
 async function showLibrary(count: number): Promise<void> {
-  await browser.executeObsidianCommand("inkline:show-library");
+  await openLibrary();
   await browser.waitUntil(
     async () =>
       browser.execute((wanted) => {
@@ -900,7 +901,7 @@ describe("The library's cards", function () {
     await browser.execute(() => {
       document.documentElement.addClass("inkline-stored-color");
     });
-    await browser.executeObsidianCommand("inkline:show-library");
+    await openLibrary();
     await browser.waitUntil(
       async () =>
         browser.execute((wanted) => {

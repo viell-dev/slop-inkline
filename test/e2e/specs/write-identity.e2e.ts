@@ -35,6 +35,7 @@ import {
   waitForStatus,
   waitForTop,
 } from "../support/editor.ts";
+import { showLibrary } from "../support/library.ts";
 
 /** What the symbol at `path` says as its reading, from the file itself. */
 async function readingOf(path: string): Promise<readonly string[] | null> {
@@ -416,7 +417,7 @@ describe("A symbol replaced at its path as it is saved", function () {
 
   /** Opens Details on gate, and types the reading KA. */
   async function typeInLibrary(): Promise<ReturnType<typeof browser.$>> {
-    await browser.executeObsidianCommand("inkline:show-library");
+    await showLibrary();
     const row = browser.$(
       '.inkline-library-symbol[data-inkline-path="gate.ink.png"]',
     );

@@ -11,6 +11,8 @@ import {
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
+import { showLibrary } from "../support/library.ts";
+import { click, reachablePlaceOf } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { bytesOf } from "../support/vault-files.ts";
 
@@ -29,6 +31,11 @@ function libraryRowNamed(name: string): ReturnType<typeof browser.$> {
   return browser.$(
     `//div[contains(@class, "inkline-library-symbol")][.//div[contains(@class, "inkline-library-name")][text()="${name}"]]`,
   );
+}
+
+/** A button in the library card for `file`, for {@link reachablePlaceOf}. */
+function libraryButton(file: string, button: string): string {
+  return `.inkline-library-symbol[data-inkline-path="${file}"] ${button}`;
 }
 
 /** Reads the live note even while the library has focus. */
@@ -255,11 +262,12 @@ describe("A deciphering session", function () {
       ).size,
     ).toBe(3);
     await openAtMarker("Notebook.md", "REUSE");
-    await browser.executeObsidianCommand("inkline:show-library");
-    await libraryRowNamed("gate")
-      .$(".inkline-library-insert")
-      .waitForDisplayed();
-    await libraryRowNamed("gate").$(".inkline-library-insert").click();
+    await showLibrary();
+    await click(
+      await reachablePlaceOf(
+        libraryButton("gate.ink.png", ".inkline-library-insert"),
+      ),
+    );
     await browser.waitUntil(async () =>
       (await textOf("Notebook.md")).includes("![[gate.ink.png]]"),
     );
@@ -268,7 +276,11 @@ describe("A deciphering session", function () {
         (await libraryRowNamed("gate").$(".inkline-library-uses").getText()) ===
         "Uses (2)",
     );
-    await libraryRowNamed("gate").$(".inkline-library-edit").click();
+    await click(
+      await reachablePlaceOf(
+        libraryButton("gate.ink.png", ".inkline-library-edit"),
+      ),
+    );
     await browser
       .$(".inkline-library-edit-form")
       .$("button=Save")
@@ -293,7 +305,11 @@ describe("A deciphering session", function () {
     await libraryRowNamed("return")
       .$(".inkline-library-uses")
       .waitForClickable();
-    await libraryRowNamed("return").$(".inkline-library-uses").click();
+    await click(
+      await reachablePlaceOf(
+        libraryButton("return.ink.png", ".inkline-library-uses"),
+      ),
+    );
     await browser.waitUntil(
       async () =>
         (await libraryRowNamed("return").$$(".inkline-library-note").length) ===

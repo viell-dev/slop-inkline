@@ -16,6 +16,7 @@ import {
   waitForIndexWait,
   waitForNotice,
 } from "../support/editor.ts";
+import { showLibrary } from "../support/library.ts";
 import { choose, menuItems } from "../support/menus.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import {
@@ -90,7 +91,7 @@ const renameForm = () => browser.$(".inkline-library-edit-form");
 
 /** Opens the library, and types `typed` as its only symbol's new name. */
 async function beginRename(typed: string): Promise<void> {
-  await browser.executeObsidianCommand("inkline:show-library");
+  await showLibrary();
   await browser.$(".inkline-library-edit").waitForExist();
   await browser.$(".inkline-library-edit").click();
   await renameForm().$("input").waitForDisplayed();

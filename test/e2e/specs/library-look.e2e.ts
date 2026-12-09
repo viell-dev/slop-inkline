@@ -13,6 +13,7 @@ import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { loadModules } from "../support/browser.ts";
 import { openAtMarker, startOver } from "../support/editor.ts";
+import { showLibrary } from "../support/library.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
 import { symbolWith, type Fields } from "../support/symbol-text.ts";
 import { framesDrawn } from "../support/waits.ts";
@@ -139,8 +140,7 @@ function quickEditArea(
 
 /** Opens the library, with its rows' values read and both lists of uses open. */
 async function showLibraryWithUses(): Promise<void> {
-  await browser.executeObsidianCommand("inkline:show-library");
-  await browser.$(".inkline-library-list").waitForExist();
+  await showLibrary();
   await browser.waitUntil(async () =>
     browser.execute(
       () =>
@@ -806,7 +806,7 @@ describe("The library's look", function () {
         );
       }
     });
-    await browser.executeObsidianCommand("inkline:show-library");
+    await showLibrary();
     const more = browser.$(".inkline-library-more");
     await more.waitForExist();
     await quickEdit("arch.ink.png");
