@@ -664,8 +664,11 @@ must keep released files readable and looking the same, as
   A draft whose strokes and own picture the file holds moved sideways by whole
   pixels, as a save moves them, dropped by the editor and left out of the list
   of drafts, as is one kept as such a save began, after a restart once that save
-  wrote the file
+  wrote the file; one whose drawing moved sideways with Snap off, its grid apart
+  from the ends Snap put on it, offered back and gone on with by the editor,
+  with that grid and where Snap puts the next point, and left out of the list
   ([drafts.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/drafts.test.ts),
+  [keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts),
   [recovery.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/recovery.test.ts),
   [drafts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drafts.e2e.ts),
   and

@@ -352,7 +352,21 @@ export function gridOriginOf(
   columns = plainGrid.spacing,
   grid: Grid = plainGrid,
 ): number {
-  const spacing = Math.round(columns * unitsPerPixel);
+  const { ends } = gridMarks(document, grid);
+  const origin = mostMarked(ends, Math.round(columns * unitsPerPixel));
+  return origin === undefined ? fallback : origin / unitsPerPixel;
+}
+
+/**
+ * The ends of `document`'s strokes that mark where its grid lies, as
+ * {@link gridOriginOf} counts them, each by its x in units, in stroke order:
+ * those on the rows of `grid`, or of its finer grid, which Snap put there, and
+ * whether there are any; with none, every end.
+ */
+function gridMarks(
+  document: InkDocument,
+  grid: Grid,
+): { readonly ends: readonly number[]; readonly placed: boolean } {
   const { rows } = grid.period === undefined ? finerGrid(grid) : grid;
   const onRows = new Set(rows.map(toUnits));
   const ends: { readonly x: number; readonly y: number }[] = [];
@@ -368,10 +382,23 @@ export function gridOriginOf(
     }
   }
   const placed = ends.filter(({ y }) => onRows.has(y));
+  return placed.length > 0
+    ? { ends: placed.map(({ x }) => x), placed: true }
+    : { ends: ends.map(({ x }) => x), placed: false };
+}
+
+/**
+ * The place within `spacing` units that `ends` mark most often, in units, as
+ * {@link gridOriginOf} says; undefined for no ends.
+ */
+function mostMarked(
+  ends: readonly number[],
+  spacing: number,
+): number | undefined {
   const counts = new Map<number, number>();
   let origin: number | undefined;
   let most = 0;
-  for (const { x } of placed.length > 0 ? placed : ends) {
+  for (const x of ends) {
     const phase = ((x % spacing) + spacing) % spacing;
     const count = (counts.get(phase) ?? 0) + 1;
     counts.set(phase, count);
@@ -380,7 +407,29 @@ export function gridOriginOf(
       origin = phase;
     }
   }
-  return origin === undefined ? fallback : origin / unitsPerPixel;
+  return origin;
+}
+
+/**
+ * Whether a grid whose columns pass through `origin`, in pixels, lies apart
+ * from the ends Snap put on `document`, as a move with Snap off leaves it
+ * (#675): off the columns, in Zoom the finer grid's, that opening the
+ * drawing would put the grid on ({@link gridOriginOf}), so that a draft of it
+ * keeps a grid that opening the file would not give back. False for a
+ * drawing with no end on a row of `grid`, whose grid says nothing of where
+ * Snap put anything.
+ */
+export function gridApart(
+  document: InkDocument,
+  origin: number,
+  grid: Grid,
+): boolean {
+  const { ends, placed } = gridMarks(document, grid);
+  if (!placed) return false;
+  const fine = grid.period === undefined ? finerGrid(grid) : grid;
+  const spacing = Math.round(fine.spacing * unitsPerPixel);
+  const at = Math.round(origin * unitsPerPixel);
+  return mostMarked(ends, spacing) !== ((at % spacing) + spacing) % spacing;
 }
 
 /** What undo and redo step through: the drawing, and where its grid lies. */

@@ -20,7 +20,10 @@ even one a public release; earlier pre-releases carry a suffix such as
   cells, and what Snap placed stays on the grid. Saving keeps the grid where it
   shows. An ink you open again has its grid lined up with the ends Snap put on
   it, as before; if some went on before a move with Snap off and some after,
-  with whichever there are more of. What a save writes is unchanged.
+  with whichever there are more of. What a save writes is unchanged. An ink's
+  draft after a move with Snap off keeps the grid where it was, so that it comes
+  back there after a restart; **Recover drafts** does not list a draft that only
+  made such a move, but opening the ink offers it.
 
 ## 1.3.3 - 2026-12-09
 

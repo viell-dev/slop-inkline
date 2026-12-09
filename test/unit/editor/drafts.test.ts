@@ -22,6 +22,8 @@ import {
   type BaseLayer,
 } from "../../../src/format/record.ts";
 import type { InkDocument } from "../../../src/ink/document.ts";
+import { finerGrid } from "../../../src/editor/guides.ts";
+import { plainGrid } from "../../../src/editor/session.ts";
 import { blank, encodePng } from "../../support/png.ts";
 import { noise, paused } from "../../support/slices.ts";
 
@@ -1671,6 +1673,83 @@ describe("restoresNothing", () => {
       expect(
         versus(draft(), { strokes: [across(stroke, 3)], base: moved }),
       ).toBe(false);
+    });
+  });
+});
+
+describe("restoresNothing with the editor's grid (#675)", () => {
+  // Ends on the plain grid's points, 16 pixels apart, its columns through 3
+  // pixels, as Snap put them.
+  const onGrid = {
+    tool: "pen",
+    size: 256,
+    points: [3 * 16, 16 * 16, 35 * 16, 48 * 16],
+  } as const;
+  const file: InkDocument = { strokes: [onGrid] };
+  /**
+   * A draft of the drawing moved across by `pixels`, as Move's drag leaves
+   * it, with the grid's columns through `gridOrigin`.
+   */
+  const moved = (pixels: number, gridOrigin?: number): Draft =>
+    draft({
+      strokes: [
+        {
+          ...onGrid,
+          points: onGrid.points.map((point, index) =>
+            index % 2 === 0 ? point + pixels * 16 : point,
+          ),
+        },
+      ],
+      base: { kind: "none" },
+      ...(gridOrigin === undefined ? {} : { gridOrigin }),
+    });
+  const restores = (restored: Draft, grid = plainGrid): boolean =>
+    !restoresNothing(restored, file, "001", grid);
+
+  it("keeps a draft whose drawing moved off the grid with Snap off", () => {
+    // Five pixels across, the grid where it was.
+    expect(restores(moved(5, 3))).toBe(true);
+    expect(restores(moved(-7, 3))).toBe(true);
+    // Back where it was, the grid still apart from it, as after a save.
+    expect(restores(moved(0, 8))).toBe(true);
+    // In Zoom, by the finer grid's columns.
+    expect(restores(moved(5, 3), finerGrid(plainGrid))).toBe(true);
+  });
+
+  it("drops one whose grid went with the drawing, as before a save's move ended (#508)", () => {
+    // Moved by whole pixels with the grid, by a cell or by any distance.
+    expect(restores(moved(5, 8))).toBe(false);
+    expect(restores(moved(16, 3))).toBe(false);
+    expect(restores(moved(-216, 3 - 216))).toBe(false);
+    // On the finer grid's columns, which Zoom's Snap puts points on.
+    expect(restores(moved(8, 3), finerGrid(plainGrid))).toBe(false);
+    // With no grid kept, or none laid out, as in Recover drafts.
+    expect(restores(moved(5))).toBe(false);
+    expect(!restoresNothing(moved(5, 3), file, "001")).toBe(false);
+  });
+
+  it("drops one with no ends on the grid's rows, whose grid lines up with nothing", () => {
+    const freehand = { ...onGrid, points: [3 * 16, 16 * 16 + 5, 35 * 16, 600] };
+    const drawn: InkDocument = { strokes: [freehand] };
+    const kept = draft({
+      strokes: [{ ...freehand, points: [8 * 16, 16 * 16 + 5, 40 * 16, 600] }],
+      base: { kind: "none" },
+      gridOrigin: 3,
+    });
+    expect(restoresNothing(kept, drawn, "001", plainGrid)).toBe(true);
+  });
+
+  it("offers such a draft back, and drops the others before it", () => {
+    const target: DraftTarget = { kind: "file", path: "001.ink.png" };
+    const free = { ...moved(5, 3), id: "free" };
+    const saving = { ...moved(5, 8), id: "saving" };
+    expect(
+      draftOffer(target, [saving, free], file, "001", undefined, plainGrid),
+    ).toEqual({ offer: free, drop: ["saving"] });
+    // Without the grid, both are dropped, as before.
+    expect(draftOffer(target, [saving, free], file, "001")).toEqual({
+      offer: undefined,
+      drop: ["saving", "free"],
     });
   });
 });

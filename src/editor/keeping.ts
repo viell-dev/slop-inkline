@@ -842,13 +842,15 @@ export class Keeping {
     );
     // A draft for the file that would bring back nothing is dropped. The
     // editor follows the file from its opening, so a change to it after that
-    // is taken in or asked about as any other is.
+    // is taken in or asked about as any other is. Its grid, laid out on the
+    // font as the editor opened, says whether a draft's grid would be lost.
     const { offer, drop } = draftOffer(
       drafts.target(),
       offered,
       this.#opened,
       this.#savedName,
       drafts.first,
+      this.#session.grid,
     );
     for (const id of drop) drafts.store.remove(id);
     const found = recover ?? offer;

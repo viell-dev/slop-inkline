@@ -106,7 +106,11 @@ dropped as the symbol opens, without the question. So is one whose drawing is
 the file's moved sideways, as a save moves it to start the file at the ink's
 left edge, after you draw left of the ink or erase its leftmost stroke. A draft
 kept as such a save began, when Obsidian stopped once the save had written the
-file, is one.
+file, is one. A draft whose drawing you moved sideways with **Move** and Snap
+off is offered instead when the grid then lay apart from the ends Snap put on
+the ink, as [Move the drawing](./drawing.md#move-the-drawing) leaves it:
+restoring it puts the grid back where it was, so that Snap places your next
+point where it would have.
 
 If the symbol was saved again since the draft was kept, and the draft takes its
 picture to draw over from the file, which that save may have moved, the question
@@ -162,8 +166,10 @@ are no unsaved drawings to recover." and stays open until you close it.
 
 A symbol's draft that would bring back nothing its file lacks, as after a save
 that finished once Inkline was off, is not listed: opening the symbol drops it.
-Nor are drafts that a newer version of Inkline kept in a way this one cannot
-read, which stay as they are, as
+Nor is one that only moved the drawing sideways with Snap off, as the list
+cannot tell where the grid lay; opening the symbol offers it, as
+[above](#drafts-after-a-crash) says. Nor are drafts that a newer version of
+Inkline kept in a way this one cannot read, which stay as they are, as
 [Drafts from a newer version](#drafts-from-a-newer-version) says.
 
 ## When the file changes while the editor is open
