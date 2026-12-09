@@ -526,8 +526,15 @@ async function setAccent(colour: string): Promise<void> {
   }, colour);
 }
 
-/** Shows Obsidian's tooltip over the button `id`, and waits for `text`. */
-async function tooltip(id: string, text: string): Promise<void> {
+/**
+ * Shows Obsidian's tooltip over the button `id`, and waits for `text`; with
+ * `screenshot`, saves the window under that name while it shows.
+ */
+async function tooltip(
+  id: string,
+  text: string,
+  screenshot?: string,
+): Promise<void> {
   const button = await browser.$(`[data-inkline-button="${id}"]`).getElement();
   let step = 0;
   await browser.waitUntil(
@@ -547,6 +554,7 @@ async function tooltip(id: string, text: string): Promise<void> {
     },
     { timeoutMsg: `no tooltip "${text}"` },
   );
+  if (screenshot !== undefined) await saveScreenshot(screenshot);
   await surface().moveTo();
 }
 
@@ -590,6 +598,8 @@ describe("The editor", function () {
     await tooltip("draw", usual.draw ?? "");
     // A tool with no key of its own.
     await tooltip("trace", usual.trace ?? "");
+    // Ctrl, or Cmd on macOS, where Obsidian says Mod (#673).
+    await tooltip("save", usual.save ?? "", "tooltip-save");
     // Save is the one to press; Next saves too, but is not marked so.
     expect(
       await browser.$('[data-inkline-button="save"]').getAttribute("class"),
@@ -762,6 +772,8 @@ describe("The editor", function () {
       choose: "hidden",
       "move-up": "- off",
       "move-down": "- off",
+      "move-left": "- off",
+      "move-right": "- off",
     });
   });
 
@@ -797,7 +809,7 @@ describe("The editor", function () {
         name: "Move:",
         named: true,
         size: false,
-        buttons: ["move-up", "move-down"],
+        buttons: ["move-up", "move-down", "move-left", "move-right"],
       },
       draw: { name: "Draw:", named: true, size: true, buttons: [] },
       erase: { name: "Erase:", named: true, size: true, buttons: [] },

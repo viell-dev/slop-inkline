@@ -554,6 +554,11 @@ describe("The editor", function () {
             await plugins.inkline.editSymbol(file, "tab");
           }, fullPath);
           await waitForEditor();
+          // Cleared, so that the ink's stroke leaves the picture whole.
+          await browser.keys(["Control", "Delete"]);
+          await browser.waitUntil(async () =>
+            (await storedDrafts()).some(({ strokes }) => strokes.length === 0),
+          );
         }
         await settledSurface();
         await pastePicture("red");
@@ -625,8 +630,13 @@ describe("The editor", function () {
         await browser.waitUntil(
           async () => (await pressed("grid")) === "false",
         );
+        // By its middle, as at this scale each edge rounds on its own.
         await click("picture-up");
-        await waitForPicture((box) => near(box, moved(dragged, 0, -factor), 1));
+        const { y } = middleOf(dragged);
+        await waitForPicture(
+          (box) =>
+            box !== undefined && Math.abs(middleOf(box).y - (y - factor)) <= 1,
+        );
 
         // Move picture off hides the row.
         await browser.keys(["m"]);

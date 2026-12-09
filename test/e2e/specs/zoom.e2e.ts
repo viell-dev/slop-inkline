@@ -984,7 +984,7 @@ describe("Zoom", function () {
       const alone = await strokeAt(2);
       const released =
         by === "key"
-          ? await dragWatched(from, to, { keys: [["Shift", "f"]] })
+          ? await dragWatched(from, to, { keys: [[Key.Shift, "f"]] })
           : await dragWatched(from, to, {}, "fit");
       expect(released).toMatchObject({
         height: usual.height,

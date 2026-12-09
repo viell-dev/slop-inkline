@@ -7,6 +7,7 @@ import {
   insert,
   pressed,
   strokeCount,
+  turnOnGrid,
   waitClosed,
 } from "../support/editing.ts";
 import {
@@ -471,12 +472,15 @@ describe("The editor", function () {
     it("says when no part of the picture is on the surface, and fits to the ink", async function () {
       await insert();
       await pasteMarked(...squareOn("white", "black"));
-      // Off the surface to the right: 5 em, in grid spacings.
+      // Off the surface to the right: 5 em, in grid cells, which the arrow
+      // keys go by with Snap on; then the grid hidden, as it was.
+      await turnOnGrid();
       const { spacing } = await editorGrid();
       await browser.keys(["m"]);
       for (let step = 0; step < Math.ceil(640 / spacing); step++) {
-        await browser.keys(["Shift", "ArrowRight"]);
+        await browser.keys(["ArrowRight"]);
       }
+      await browser.keys("g");
       await browser.keys(["i"]);
       await browser.$('[data-inkline-button="apply"]').click();
       await waitForStatus("no part of the picture is on the surface");
@@ -490,11 +494,14 @@ describe("The editor", function () {
             ) === "apply",
         ),
       );
-      // Back about 3 em, into view at the right edge, then F fits the ink.
+      // Back about 3 em, into view at the right edge, by cells with the grid
+      // shown again, then Shift+F fits the ink.
       await browser.keys(["i"]);
+      await browser.keys("g");
       for (let step = 0; step < Math.round(400 / spacing); step++) {
-        await browser.keys(["Shift", "ArrowLeft"]);
+        await browser.keys(["ArrowLeft"]);
       }
+      await browser.keys("g");
       await browser.keys(["i"]);
       expect(await inkInMiddle()).toBe(false);
       await browser.keys(["Shift", "f"]);
