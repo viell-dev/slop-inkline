@@ -9,6 +9,14 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Added
+
+- Tab chooses the highlighted ink, as Enter does, in the insert trigger's list,
+  **Insert existing ink**, and **Copy from**
+  ([#657](https://github.com/viell-dev/slop-inkline/issues/657)). Tab still
+  indents in a note when no list is open, and Shift+Tab keeps its existing
+  behavior.
+
 ### Changed
 
 - **Help**, the close button, **Save**, and **Next** now line up as a two-by-two

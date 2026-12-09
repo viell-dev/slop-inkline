@@ -1036,6 +1036,10 @@ must keep released files readable and looking the same, as
   unit-tested, and so is the time they take: matching 5,000 inks, and texts made
   to cost the most, takes time in line with the text's length
   ([pieces.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/pieces.test.ts)).
+- Tab chooses the highlighted ink, or the offer to draw a new one, in the insert
+  trigger's list, Insert existing ink, and Copy from, while leaving Shift+Tab
+  unchanged and leaving Tab indenting in a note when no list is open
+  ([tab-confirm.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tab-confirm.e2e.ts)).
 - In the insert trigger's list, Insert existing ink, Copy from, and the list of
   drafts, in both themes and at Ink size 50%, 100%, and 200%, the line before
   every row's text is at the same x, to within a pixel, and each picture is as

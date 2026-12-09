@@ -71,7 +71,7 @@ const stillReading = {
 /** What the list shows under a suggestion's rows. */
 const instructions = [
   { command: "↑↓", purpose: "to choose" },
-  { command: "↵", purpose: "to insert the ink" },
+  { command: "↵ or Tab", purpose: "to insert the ink" },
   { command: "esc", purpose: "to dismiss" },
 ];
 
@@ -313,6 +313,8 @@ export class SymbolSuggest extends EditorSuggest<TriggerRow> {
    * the text typed after it is text, until that trigger goes or moves.
    */
   #dismissed: { path: string; line: number; ch: number } | undefined;
+  /** The rows currently rendered in the list, keyed by their elements. */
+  readonly #shown = new Map<HTMLElement, TriggerRow>();
 
   constructor(
     app: App,
@@ -325,6 +327,10 @@ export class SymbolSuggest extends EditorSuggest<TriggerRow> {
     this.#texts = texts;
     this.#drawOffered = drawOffered;
     this.setInstructions(instructions);
+    // Plain Tab chooses the highlighted row, as Enter does, only while this
+    // list's scope is active; Shift+Tab and Tab with no list open stay as
+    // Obsidian handles them (#657).
+    this.scope.register([], "Tab", () => this.#chooseSelected());
   }
 
   override onTrigger(
@@ -396,6 +402,7 @@ export class SymbolSuggest extends EditorSuggest<TriggerRow> {
           );
     if (name !== undefined) rows.push({ offer: "new", name });
     this.#listed = rows.length > 0;
+    this.#shown.clear();
     this.setInstructions(
       this.#texts.reading ? [...instructions, stillReading] : instructions,
     );
@@ -435,10 +442,23 @@ export class SymbolSuggest extends EditorSuggest<TriggerRow> {
     }
     this.#listed = false;
     this.#choosing = false;
+    this.#shown.clear();
     super.close();
   }
 
+  /** Chooses the highlighted row, as Enter does, when one is shown. */
+  #chooseSelected(): boolean | undefined {
+    for (const [el, row] of this.#shown) {
+      if (el.isConnected && el.hasClass("is-selected")) {
+        this.selectSuggestion(row);
+        return false;
+      }
+    }
+    return undefined;
+  }
+
   override renderSuggestion(row: TriggerRow, el: HTMLElement): void {
+    this.#shown.set(el, row);
     if (isOffer(row)) renderOffer(row.name, el);
     else renderSymbol(this.app, row.file, el, row);
   }
@@ -535,6 +555,12 @@ export class SymbolSearch extends SuggestModal<SymbolMatch> {
     this.#chosen = chosen;
     this.setPlaceholder("Insert which ink?");
     this.emptyStateText = "No ink has that name, reading, or translation.";
+    // Plain Tab chooses the highlighted row, as Enter does; Shift+Tab stays
+    // unchanged (#657).
+    this.scope.register([], "Tab", (evt) => {
+      this.selectActiveSuggestion(evt);
+      return false;
+    });
   }
 
   // The list listens for the unload from when it opens until it closes: one

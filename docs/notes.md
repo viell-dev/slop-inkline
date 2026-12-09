@@ -109,16 +109,17 @@ list the matching symbols with their pictures:
 
 1. The list puts the best match first, then the symbols this note uses most,
    then the most recently changed, and shows up to 50.
-2. Enter, or a click, puts the chosen symbol's embed in place of what you typed.
+2. Enter, Tab, or a click puts the chosen symbol's embed in place of what you
+   typed.
 3. Esc closes the list, and what you type after it stays text.
 4. When no ink has the name you typed, in any letter case, the last row offers
    to draw one under it, as [Insert a new symbol](#insert-a-new-symbol) says.
-   With no ink matching, that row is the list's only one, and Enter chooses it;
-   with inks matching, Enter still takes the best match, and the arrow keys or a
-   click reach the row. It is offered for a name as you typed it: one without a
-   space, and with nothing a file's name cannot hold, such as `:` or a dot at
-   the end. It is not offered in a note's card on a canvas, which has no place
-   for the new ink's embed.
+   With no ink matching, that row is the list's only one, and Enter or Tab
+   chooses it; with inks matching, Enter or Tab still takes the best match, and
+   the arrow keys or a click reach the row. It is offered for a name as you
+   typed it: one without a space, and with nothing a file's name cannot hold,
+   such as `:` or a dot at the end. It is not offered in a note's card on a
+   canvas, which has no place for the new ink's embed.
 
 Typed with a space, the name must hold what you typed, so that a sentence typed
 on after the trigger stops matching. The trigger in code, inline or fenced, and

@@ -741,6 +741,12 @@ class SymbolChoice extends FuzzySuggestModal<TFile> {
     this.#texts = texts;
     this.#chosen = chosen;
     this.setPlaceholder("Start from which ink?");
+    // Plain Tab chooses the highlighted row, as Enter does; Shift+Tab stays
+    // unchanged (#657).
+    this.scope.register([], "Tab", (evt) => {
+      this.selectActiveSuggestion(evt);
+      return false;
+    });
   }
 
   override getSuggestions(query: string): FuzzyMatch<TFile>[] {
