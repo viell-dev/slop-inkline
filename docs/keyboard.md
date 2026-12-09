@@ -5,22 +5,29 @@
 Inkline's commands are in Obsidian's command palette. None has a hotkey of its
 own; give one any of them under **Settings → Hotkeys**.
 
-| Command                            | What it does                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------ |
-| **Inkline: Create and insert ink** | Opens the editor to draw a symbol, then inserts the ink at the cursor on save. |
-| **Inkline: Insert existing ink**   | Lists your inks and inserts the one chosen at the cursor.                      |
-| **Inkline: Edit ink**              | Opens the ink whose embed the cursor is on, in the default editor.             |
-| **Inkline: Show ink library**      | Opens the Inks view in the right sidebar.                                      |
-| **Inkline: Recover drafts**        | Lists the unsaved drawings kept as drafts, to get back.                        |
+| Command                                     | What it does                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Inkline: Create new ink**                 | Opens a new ink in the default editor and saves it without inserting it.             |
+| **Inkline: Create new ink in full editor**  | Opens a new ink in a tab, whatever the default editor.                               |
+| **Inkline: Create new ink in quick editor** | Opens a new ink in the quick editor, whatever the default editor.                    |
+| **Inkline: Create and insert ink**          | Opens the quick editor to draw a symbol, then inserts the ink at the cursor on save. |
+| **Inkline: Insert existing ink**            | Lists your inks and inserts the one chosen at the cursor.                            |
+| **Inkline: Edit ink**                       | Opens the ink whose embed the cursor is on, in the default editor.                   |
+| **Inkline: Edit ink in full editor**        | Opens the ink whose embed the cursor is on, in a tab.                                |
+| **Inkline: Edit ink in quick editor**       | Opens the ink whose embed the cursor is on, in the quick editor.                     |
+| **Inkline: Show ink library**               | Opens the Inks view in the right sidebar.                                            |
+| **Inkline: Recover drafts**                 | Lists the unsaved drawings kept as drafts, to get back.                              |
 
-The insert commands are offered in a note in editing view, and **Edit ink** only
-with the cursor on a symbol's embed. In a note, the insert trigger, `;;` by
-default, and a few letters of a symbol's name, or of a reading or translation,
-list your symbols as you type; the arrow keys choose one, Enter or Tab inserts
-it, and Esc closes the list. For a name no ink has, the list's last row opens
-the editor to draw it, and its first save inserts it in place of what you typed.
-Enter or Tab also chooses the highlighted ink in **Insert existing ink** and
-**Copy from**.
+The **Create new ink** commands are offered everywhere, with or without a note
+open; [Drawing](./drawing.md#create-an-ink-without-inserting-it) says where the
+ink is saved. The insert commands are offered in a note in editing view, and the
+**Edit ink** commands only with the cursor on a symbol's embed. In a note, the
+insert trigger, `;;` by default, and a few letters of a symbol's name, or of a
+reading or translation, list your symbols as you type; the arrow keys choose
+one, Enter or Tab inserts it, and Esc closes the list. For a name no ink has,
+the list's last row opens the editor to draw it, and its first save inserts it
+in place of what you typed. Enter or Tab also chooses the highlighted ink in
+**Insert existing ink** and **Copy from**.
 
 In the library, Tab reaches the filter, the folder selector, each card's symbol,
 **Uses**, and **Details** buttons, and the notes in an expanded list. Enter

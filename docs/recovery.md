@@ -129,8 +129,9 @@ already.
 **Inkline: Recover drafts**, in the command palette, lists every unsaved drawing
 that Inkline keeps as a draft, newest first, other than one an open editor has,
 such as a closed full editor's. Each row shows a picture of the drawing, the
-symbol's name and folder, or for a new symbol the note it was started in, when
-the draft was kept, and what choosing it does, laid out as the
+symbol's name and folder, or for a new symbol the note it was started in, or
+"Started in no note" for one that **Create new ink** started with no file
+active, when the draft was kept, and what choosing it does, laid out as the
 [lists that insert a symbol](./notes.md#insert-a-symbol-you-have) are: the name
 and the folder or note take one line each, and the rest wraps. Type part of a
 name or a path to filter the list. With nothing to list, the list says "There
@@ -142,13 +143,16 @@ are no unsaved drawings to recover." and stays open until you close it.
   more than one draft, it asks about the one you chose. A symbol open in an
   editor already comes forward instead, and the draft waits until that editor
   closes.
-- **A new symbol whose note is still there:** choosing it asks **Open the
-  unsaved drawing as a new ink?**. The drawing opens as a new ink, saved where
-  new symbols go and inserted in no note, as the draft does not record where in
-  the note the symbol was to go. Once it is saved, put the cursor where you want
-  it and run **Inkline: Insert existing ink**, or type the insert trigger and
-  its name. To have it inserted as you save instead, put the cursor there and
-  start a new symbol in that note, which offers its newest draft.
+- **A new symbol whose note is still there, or one started in no note:**
+  choosing it asks **Open the unsaved drawing as a new ink?**. The drawing opens
+  as a new ink in the quick editor, saved where new symbols go and inserted in
+  no note, as the draft does not record where in the note the symbol was to go.
+  Once it is saved, put the cursor where you want it and run **Inkline: Insert
+  existing ink**, or type the insert trigger and its name. To have it inserted
+  as you save instead, put the cursor there and start a new symbol in that note,
+  which offers its newest draft. **Create new ink** from the same note, or with
+  no file active for one started in no note, offers it back too, without
+  inserting it.
 - **A symbol whose file is gone or does not open, or a new symbol whose note is
   gone:** choosing it asks the same question, as
   [the section below](#drafts-whose-symbol-is-gone-or-does-not-open) describes.

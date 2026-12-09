@@ -25,6 +25,20 @@ even one a public release; earlier pre-releases carry a suffix such as
   editor in a tab, as by default, or the quick editor in a dialog over the note.
   Double-clicking an ink in a note, **Create and insert ink**, and a new ink
   from the insert trigger always use the quick editor, which inserts.
+- **Create new ink** (`create-symbol`) opens a new ink in the editor that
+  **Default editor mode** chooses and saves it without inserting it anywhere, to
+  draw inks ahead of time
+  ([#586](https://github.com/viell-dev/slop-inkline/issues/586)). It is offered
+  with or without a note open. A new ink goes in the **Ink folder** when one is
+  set, and otherwise where Obsidian puts a new attachment of the file active
+  when the editor opened, or of a note in the vault's top folder when none is.
+  Until its first save, closing its tab keeps the drawing as a draft, which
+  **Recover drafts** lists and the next new ink started there offers back.
+- **Create new ink in full editor** (`create-symbol-in-tab`), **Create new ink
+  in quick editor** (`create-symbol-in-modal`), **Edit ink in full editor**
+  (`edit-symbol-at-cursor-in-tab`), and **Edit ink in quick editor**
+  (`edit-symbol-at-cursor-in-modal`) open the editor they name, whatever
+  **Default editor mode** says, each to take a hotkey of its own.
 - Tab chooses the highlighted ink, as Enter does, in the insert trigger's list,
   **Insert existing ink**, and **Copy from**
   ([#657](https://github.com/viell-dev/slop-inkline/issues/657)). Tab still

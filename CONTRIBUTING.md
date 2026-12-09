@@ -119,27 +119,27 @@ buttons and keys run, and asks the questions they lead to. The frame is thin:
 `modal.ts` holds `InkEditorModal`, the Obsidian modal of the quick editor, which
 gives it the modal's title, content, and keys, and sends it the modal's ways of
 closing and Esc. `page.ts` holds `InkEditorPage`, the workspace view of the full
-editor, which reads its ink from the view's state, gives each load of the editor
-a scope of its own, and retires the editor, keeping its draft, as its tab
-closes. `keeping.ts` holds `Keeping`, which keeps the drawing safe: the editor's
-drafts and those it offers, the symbol's file and changes made to it elsewhere,
-the questions about such a change and about replacing a symbol that notes use
-more than once, reloading, and saving. It holds no element, and is given the
-canvas's work, so that unit tests drive it in Node.js through the orders that
-saves, changes, and drafts meet in. `controls.ts` makes the buttons, the bars
-for the picture and Make ink, the keys, and Help from the table of controls in
-`buttons.ts`, so that a button and its keys run the same command; `buttons.ts`
-also says which buttons are pressed and which can be used. `surface.ts` holds
-`EditorSurface`, the drawing area: the view of the drawing, drawn in one frame,
-the line of text below it and the font's guides, Zoom and Fit, which wait while
-the pointer is pressed, and the pointer, the wheel, and drops, which it routes
-to drawing or to the picture. `picture.ts` holds `PictureTracing`, the picture
-to trace over and Make ink, which turns it into the drawing's base layer; the
-editor takes pastes for it, and makes the ink part of the drawing. Each of the
-other modules holds one part of the editor, such as the drawing session, the
-drafts, or the guides, and says what in its opening comment. Code that needs
-neither Obsidian nor a canvas has unit tests in `test/unit/editor/`, and the
-rest is tested end to end.
+editor, which reads its ink, or the place a new one is started from, from the
+view's state, gives each load of the editor a scope of its own, and retires the
+editor, keeping its draft, as its tab closes. `keeping.ts` holds `Keeping`,
+which keeps the drawing safe: the editor's drafts and those it offers, the
+symbol's file and changes made to it elsewhere, the questions about such a
+change and about replacing a symbol that notes use more than once, reloading,
+and saving. It holds no element, and is given the canvas's work, so that unit
+tests drive it in Node.js through the orders that saves, changes, and drafts
+meet in. `controls.ts` makes the buttons, the bars for the picture and Make ink,
+the keys, and Help from the table of controls in `buttons.ts`, so that a button
+and its keys run the same command; `buttons.ts` also says which buttons are
+pressed and which can be used. `surface.ts` holds `EditorSurface`, the drawing
+area: the view of the drawing, drawn in one frame, the line of text below it and
+the font's guides, Zoom and Fit, which wait while the pointer is pressed, and
+the pointer, the wheel, and drops, which it routes to drawing or to the picture.
+`picture.ts` holds `PictureTracing`, the picture to trace over and Make ink,
+which turns it into the drawing's base layer; the editor takes pastes for it,
+and makes the ink part of the drawing. Each of the other modules holds one part
+of the editor, such as the drawing session, the drafts, or the guides, and says
+what in its opening comment. Code that needs neither Obsidian nor a canvas has
+unit tests in `test/unit/editor/`, and the rest is tested end to end.
 
 `symbols.ts` is the editor's host: it opens the editor on a new symbol, an
 existing one, or a recovered draft, and makes its saves out of the work in

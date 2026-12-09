@@ -123,7 +123,13 @@ other tabs do and keeps unsaved changes as a draft, and it opens again at
 startup. The **quick editor** opens over your note so you can draw and insert as
 you write, or change an ink in place with a double-click. **Default editor
 mode** in the settings chooses which one **Edit ink** opens, the full editor by
-default. See
+default.
+
+To draw inks ahead of time, such as a whole alphabet before any note uses it,
+run **Inkline: Create new ink**. It opens a new ink in the same default editor
+and saves it without inserting it anywhere, with or without a note open. The
+**Create new ink** and **Edit ink** commands each have a version for the full
+editor and one for the quick editor, to give a hotkey of its own. See
 [The full editor and the quick editor](./drawing.md#the-full-editor-and-the-quick-editor).
 
 ## Updating
