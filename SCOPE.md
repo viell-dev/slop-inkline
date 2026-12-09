@@ -117,17 +117,16 @@ several symbols, as long as it is not mixed much with the person's own language
 in one line. That is a judgement about the target, not a claim that Inkline
 supports writing directions.
 
-**Later releases.** The owner has not said what later releases cover, beyond the
-direction under [Vision](#vision), which approves nothing. Until the owner
-decides otherwise, the agreed scope after `1.0.0` stays the core above, and
-within it the maintainers weigh a request as
-[Deciding what belongs](#deciding-what-belongs) says. Growing Inkline beyond the
-core is a change of scope, and so is adding a capability the agreed goal
-explicitly put outside the first stable release, even one that would otherwise
-fit the core. Both are the owner's decision. When it is unclear whether a change
-does either, the maintainers establish whether it fits the agreed scope before
-building it, and a change that needs a wider scope is not built without the
-owner's decision.
+**Later releases.** The agreed scope after `1.0.0` stays the core above. The
+owner agreed what [1.2.0](RELEASING.md#the-goal-for-120) and
+[1.4.0](RELEASING.md#the-goal-for-140) deliver within it. The maintainers weigh
+requests within that scope as [Deciding what belongs](#deciding-what-belongs)
+says. Growing Inkline beyond the core is a change of scope, and so is adding a
+capability the agreed goal explicitly put outside the first stable release, even
+one that would otherwise fit the core. Both are the owner's decision. When it is
+unclear whether a change does either, the maintainers establish whether it fits
+the agreed scope before building it, and a change that needs a wider scope is
+not built without the owner's decision.
 
 **Held ideas.** The owner collects ideas for Inkline's future in
 [#167](https://github.com/viell-dev/slop-inkline/issues/167), and adds to it.
