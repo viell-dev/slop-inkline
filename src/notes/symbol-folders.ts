@@ -55,9 +55,22 @@ export async function makeFolder(app: App, folder: string): Promise<string> {
 }
 
 /**
+ * What Obsidian's `getAvailablePathForAttachment` is given for a new ink
+ * started in no note: a path that no file has. Obsidian takes an empty path as
+ * the active file's, which can be any note by the time the ink is saved, and
+ * a path without a file there as a note in the vault's top folder: its
+ * attachment location is then the folder its settings name, or for one in the
+ * note's own folder, the top folder. The vault's top folder itself has this
+ * path, and is not a file. Obsidian 1.13.4 and 1.15.1 do so, though its API
+ * documents only a note's path; `create.e2e.ts` checks it.
+ */
+const noNote = "/";
+
+/**
  * Where a new symbol for the note at `sourcePath` goes: `symbolFolder`, made if
  * need be, or Obsidian's attachment location for it when that is empty, under
- * the name {@link symbolPathIn} gives it there.
+ * the name {@link symbolPathIn} gives it there. A `sourcePath` of `""` is a new
+ * ink started in no note, which goes as for a note in the vault's top folder.
  */
 export async function newSymbolPath(
   places: SymbolPlaces & { readonly app: App },
@@ -70,7 +83,7 @@ export async function newSymbolPath(
   if (folder === "") {
     const probe = await app.fileManager.getAvailablePathForAttachment(
       `inkline${inkExtension}`,
-      sourcePath,
+      sourcePath === "" ? noNote : sourcePath,
     );
     folder = parentPath(probe);
   } else {

@@ -5,12 +5,19 @@ import {
   Platform,
   Plugin,
   TFile,
+  type Editor,
+  type MarkdownFileInfo,
   type TAbstractFile,
 } from "obsidian";
 import { addEditorIcons, removeEditorIcons } from "./editor/controls.ts";
 import { DraftStore } from "./editor/drafts.ts";
 import type { InkEditor } from "./editor/editor.ts";
-import { InkEditorPage, openPage, pageViewType } from "./editor/page.ts";
+import {
+  InkEditorPage,
+  openNewPage,
+  openPage,
+  pageViewType,
+} from "./editor/page.ts";
 import { isInkPath } from "./format/ink-file.ts";
 import { libraryViewType, SymbolLibraryView } from "./library/view.ts";
 import {
@@ -27,7 +34,9 @@ import {
 } from "./notes/entries.ts";
 import { SymbolSuggest, type SymbolTexts } from "./notes/suggest.ts";
 import {
+  createSymbol,
   editSymbol,
+  newInkEditor,
   insertExistingSymbol,
   insertOfferedSymbol,
   insertSymbol,
@@ -154,6 +163,8 @@ export default class InklinePlugin extends Plugin {
       revealEditor: (path) => this.#revealEditor(path),
       openPage: (file, first) =>
         openPage(this.app.workspace.getLeaf("tab"), file, first),
+      openNewPage: (place) =>
+        openNewPage(this.app.workspace.getLeaf("tab"), place),
     };
   }
 
@@ -282,6 +293,33 @@ export default class InklinePlugin extends Plugin {
       });
       this.#indexText();
     });
+    // A new ink that no note inserts, saved where new inks go: in the editor
+    // that Default editor mode chooses, or in the one the command names, so
+    // that each can have a hotkey of its own.
+    this.addCommand({
+      id: "create-symbol",
+      name: "Create new ink",
+      callback: () => {
+        void this.createInk();
+      },
+    });
+    this.addCommand({
+      id: "create-symbol-in-tab",
+      name: "Create new ink in full editor",
+      callback: () => {
+        void this.createInk({ mode: "tab" });
+      },
+    });
+    this.addCommand({
+      id: "create-symbol-in-modal",
+      name: "Create new ink in quick editor",
+      callback: () => {
+        void this.createInk({ mode: "modal" });
+      },
+    });
+    // The quick flow's: the quick editor, which inserts the new ink at the
+    // cursor once saved, whatever Default editor mode says. Its id is Insert
+    // symbol's, as it does what that did, so that its hotkeys still apply.
     this.addCommand({
       id: "insert-symbol",
       name: "Create and insert ink",
@@ -303,6 +341,7 @@ export default class InklinePlugin extends Plugin {
       (leaf) =>
         new InkEditorPage(leaf, {
           read: (file, request) => readEditor(this.#host, file, request),
+          create: (place, request) => newInkEditor(this.#host, place, request),
           revealOther: (path, page) =>
             this.#revealEditor(path, page) !== undefined,
           drafts: this.#host.drafts,
@@ -318,28 +357,25 @@ export default class InklinePlugin extends Plugin {
         });
       },
     });
+    // Offered only with the cursor on an ink's embed, which they edit: in the
+    // editor that Default editor mode chooses, or in the one each names.
     this.addCommand({
       id: "edit-symbol-at-cursor",
-      // Offered only with the cursor on a symbol embed, which it edits.
       name: "Edit ink",
-      editorCheckCallback: (checking, editor, info) => {
-        // A canvas text card's editor has no file of its own: its links lead
-        // from the canvas, which is the active file. No other editor without
-        // a file has a place to resolve its links from.
-        const active = this.app.workspace.getActiveFile();
-        const note =
-          info.file ?? (active?.extension === "canvas" ? active : null);
-        if (note === null) return false;
-        const file = symbolAt(
-          this.app,
-          editor.getValue(),
-          editor.posToOffset(editor.getCursor()),
-          note.path,
-        );
-        if (file === undefined) return false;
-        if (!checking) void this.editSymbol(file);
-        return true;
-      },
+      editorCheckCallback: (checking, editor, info) =>
+        this.#editAtCursor(checking, editor, info),
+    });
+    this.addCommand({
+      id: "edit-symbol-at-cursor-in-tab",
+      name: "Edit ink in full editor",
+      editorCheckCallback: (checking, editor, info) =>
+        this.#editAtCursor(checking, editor, info, "tab"),
+    });
+    this.addCommand({
+      id: "edit-symbol-at-cursor-in-modal",
+      name: "Edit ink in quick editor",
+      editorCheckCallback: (checking, editor, info) =>
+        this.#editAtCursor(checking, editor, info, "modal"),
     });
     // A symbol you already have: its name after the trigger, or a list. A
     // name no ink has yet is offered as a new one, drawn in the modal and
@@ -643,5 +679,56 @@ export default class InklinePlugin extends Plugin {
    */
   editSymbol(file: TFile, mode?: EditorMode): Promise<void> {
     return editSymbol(this.#host, file, mode === undefined ? {} : { mode });
+  }
+
+  /**
+   * Opens the editor for a new ink that no note inserts, in the editor `mode`
+   * names, or else the one Default editor mode chooses. Its first save makes
+   * its file in `folder`, as a folder's menu would give it, or else where a new
+   * ink of the active file goes: the Ink folder setting, or Obsidian's
+   * attachment location for that file, or with none active, for a note in the
+   * vault's top folder.
+   */
+  createInk({
+    folder,
+    mode,
+  }: {
+    readonly folder?: string;
+    readonly mode?: EditorMode;
+  } = {}): Promise<void> {
+    const note = this.app.workspace.getActiveFile()?.path ?? "";
+    return createSymbol(
+      this.#host,
+      folder === undefined ? { note } : { note, folder },
+      mode,
+    );
+  }
+
+  /**
+   * Edit ink's command, in the editor `mode` names, or else the one Default
+   * editor mode chooses: offered, as `checking` asks, only with the cursor of
+   * `editor` on an ink's embed, which it opens.
+   */
+  #editAtCursor(
+    checking: boolean,
+    editor: Editor,
+    info: MarkdownView | MarkdownFileInfo,
+    mode?: EditorMode,
+  ): boolean {
+    // A canvas text card's editor has no file of its own: its links lead
+    // from the canvas, which is the active file. No other editor without a
+    // file has a place to resolve its links from.
+    const active = this.app.workspace.getActiveFile();
+    const note = info.file ?? (active?.extension === "canvas" ? active : null);
+    if (note === null) return false;
+    const file = symbolAt(
+      this.app,
+      editor.getValue(),
+      editor.posToOffset(editor.getCursor()),
+      note.path,
+    );
+    if (file === undefined) return false;
+    if (!checking) void this.editSymbol(file, mode);
+    return true;
   }
 }

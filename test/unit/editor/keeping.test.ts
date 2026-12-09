@@ -737,6 +737,47 @@ describe("Keeping", () => {
     ]);
   });
 
+  it("goes on with a new ink's own draft from before without asking, as its tab reopened at startup does, and a new ink started there afresh asks", async () => {
+    const storage = new MemoryStorage();
+    const target = (): DraftTarget => ({ kind: "new", note: "" });
+    const first = await editor({
+      drafts: { store: new DraftStore(storage), target },
+    });
+    first.draw(30);
+    const own = first.keeping.draftId;
+    const drawn = first.session.document.strokes;
+    expect(first.keeping.retire()).toBe(true);
+    first.close();
+    // Nothing is in the file's place to replace, as the ink has none yet.
+    const again = await editor({
+      drafts: {
+        store: new DraftStore(storage),
+        target,
+        first: own,
+        resume: true,
+      },
+    });
+    again.keeping.holdDraft();
+    await again.keeping.offerDraft();
+    expect(again.asked).toEqual([]);
+    expect(again.said).toContain("Unsaved changes restored");
+    expect(again.session.document.strokes).toEqual(drawn);
+    expect(again.disk.bytes).toBeUndefined();
+    again.keeping.retire();
+    again.close();
+    // A new ink started where that one was, as by Create new ink, offers it
+    // back as any new ink's draft is, by asking.
+    const afresh = await editor({
+      drafts: { store: new DraftStore(storage), target },
+    });
+    afresh.keeping.holdDraft();
+    await afresh.keeping.offerDraft();
+    expect(afresh.asked.map(({ title }) => title)).toEqual([
+      "Restore the unsaved drawing?",
+    ]);
+    expect(afresh.session.document.strokes).toEqual([]);
+  });
+
   /**
    * An editor of the ink that `existing` and `text` give, with one stroke
    * drawn and `typed` typed, retired and closed, as a tab is when Obsidian

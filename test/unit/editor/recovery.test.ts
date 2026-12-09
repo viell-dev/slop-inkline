@@ -218,6 +218,27 @@ describe("listDrafts", () => {
       ),
     ).toEqual([]);
   });
+
+  it("lists the draft of a new ink started in no note, which has no note to be gone", async () => {
+    const notes: string[] = [];
+    const listed = await listDrafts(
+      [draft({ target: { kind: "new", note: "" } })],
+      () => Promise.reject(new Error("no file is read")),
+      (path) => {
+        notes.push(path);
+        return true;
+      },
+    );
+    expect(listed).toEqual([
+      {
+        opens: "new",
+        draft: draft({ target: { kind: "new", note: "" } }),
+        path: "",
+        unopened: undefined,
+      },
+    ]);
+    expect(notes).toEqual([]);
+  });
 });
 
 describe("folderOf", () => {
@@ -380,6 +401,15 @@ describe("what the list says", () => {
     });
   });
 
+  it("says that a new ink's draft was started in no note, and what choosing it does", () => {
+    const none = newSymbol({ note: "" }, {}, true);
+    const listed = { ...none, path: "" };
+    expect(listedPlace(listed)).toEqual({ sentence: "Started in no note" });
+    expect(listedDetail(listed, "today")).toBe(
+      "Kept today. Opens the unsaved drawing as a new ink, inserted in no note.",
+    );
+  });
+
   it("is found by the name it shows, as well as by its paths", () => {
     // A new symbol named in its editor and never saved: only its name says
     // what it is, as its note's path says nothing of it.
@@ -468,6 +498,13 @@ describe("recoveryQuestion", () => {
       recoveryQuestion(newSymbol({ file: made }, {}, true), "today").content,
     ).toBe(
       "Inkline kept the unsaved drawing of a new ink started in Old, from today. It can open as a new ink, saved in Runes and inserted in no note. Its first save made 007.ink.png: saving writes over that file if nothing changed it since, and otherwise makes another beside it. Once it is saved, run Inkline: Insert existing ink with the cursor where you want it.",
+    );
+  });
+
+  it("says where a new ink's draft started in no note goes, and how to insert it", () => {
+    const none = { ...newSymbol({ note: "" }, {}, true), path: "" };
+    expect(recoveryQuestion(none, "today").content).toBe(
+      "Inkline kept the unsaved drawing of a new ink, from today. It can open as a new ink, saved where new inks go, and inserted in no note. Once it is saved, run Inkline: Insert existing ink with the cursor where you want it.",
     );
   });
 
