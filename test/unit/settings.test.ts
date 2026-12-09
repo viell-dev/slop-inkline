@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { defaultBrushWidth } from "../../src/editor/brushes.ts";
+import { brushWidths, defaultBrushWidth } from "../../src/editor/brushes.ts";
 import { guideNames } from "../../src/editor/guides.ts";
 import {
+  brushWidthOptions,
   defaultSettings,
   guideSettings,
   readSettings,
+  settingDescriptions,
   shownGuides,
   triggerProblem,
   withSetting,
@@ -324,5 +326,37 @@ describe("shownGuides", () => {
 
   it("maps each font line to a setting of its own", () => {
     expect(new Set(Object.values(guideSettings)).size).toBe(guideNames.length);
+  });
+});
+
+describe("settingDescriptions and brushWidthOptions", () => {
+  it("lists Brush size's choices as plain numbers on the scale", () => {
+    expect(Object.entries(brushWidthOptions)).toEqual(
+      brushWidths.map((width) => [String(width), String(width)]),
+    );
+  });
+
+  it("reads the numeric settings' defaults from the defaults object", () => {
+    const descriptions = settingDescriptions();
+    expect(descriptions.symbolScale).toMatch(
+      new RegExp(`Default: ${String(defaultSettings.symbolScale)}%$`),
+    );
+    expect(descriptions.brushWidth).toBe(
+      `The width each tool's brush starts with in pixels in a new editor. Every ink is 192 drawing pixels tall. Default: ${String(defaultSettings.brushWidth)}`,
+    );
+    expect(descriptions.gridCells).toBe(
+      `How many grid cells fit in the height of a lowercase x in the note's font. More cells make a finer grid. Default: ${String(defaultSettings.gridCells)}`,
+    );
+    // Changing the defaults object updates the text, so the descriptions
+    // cannot drift from defaultSettings.
+    const custom = settingDescriptions({
+      ...defaultSettings,
+      symbolScale: 150,
+      brushWidth: 14,
+      gridCells: 8,
+    });
+    expect(custom.symbolScale).toMatch(/Default: 150%$/);
+    expect(custom.brushWidth).toMatch(/Default: 14$/);
+    expect(custom.gridCells).toMatch(/Default: 8$/);
   });
 });

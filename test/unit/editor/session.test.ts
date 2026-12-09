@@ -1208,25 +1208,26 @@ describe("DrawingSession's moveDrawing", () => {
 });
 
 describe("dragOffset", () => {
-  it("moves by the nearest whole pixel each way, down in units", () => {
-    expect(dragOffset(10.4, -3.6)).toEqual({ dxPixels: 10, dyUnits: -64 });
-    expect(dragOffset(-0.4, 0.4)).toEqual({ dxPixels: 0, dyUnits: 0 });
+  it("moves by the nearest whole pixel each way, in units", () => {
+    expect(dragOffset(10.4, -3.6)).toEqual({ dxUnits: 160, dyUnits: -64 });
+    expect(dragOffset(-0.4, 0.4)).toEqual({ dxUnits: 0, dyUnits: 0 });
   });
 
-  it("moves by the nearest whole number of cells with one", () => {
-    // Cells of 12.5 pixels: two across is 25 pixels, and one down 200 units.
+  it("moves by the nearest whole number of cells with one, in units", () => {
+    // Cells of 12.5 pixels, 200 units: two across, and one down.
     expect(dragOffset(30, 10, 12.5)).toEqual({
-      dxPixels: 25,
+      dxUnits: 400,
       dyUnits: 200,
     });
     expect(dragOffset(-6, -6.5, 12.5)).toEqual({
-      dxPixels: 0,
+      dxUnits: 0,
       dyUnits: -200,
     });
-    // Three cells of 10.3 pixels across are the nearest whole pixel, 31; down,
-    // three times what Up and Down move for a cell, 165 units.
+    // Three cells of 10.3 pixels each way are three times what Up and Down
+    // move for a cell, 165 units, across too, rather than the nearest whole
+    // pixel, which would leave the grid's columns off its columns.
     expect(dragOffset(31, 31, 10.3)).toEqual({
-      dxPixels: 31,
+      dxUnits: 495,
       dyUnits: 495,
     });
   });
@@ -1338,6 +1339,81 @@ describe("DrawingSession's drag", () => {
     session.dragTo({ x: spacing * 0.4, y: spacing * 1.2 });
     session.endDrag();
     expect(firstPoint(session)).toEqual([10 * 16, (20 + spacing) * 16]);
+  });
+
+  describe("on a grid whose cells are not whole pixels", () => {
+    // Every Grid size on a font whose x-height is 68 pixels, as the editor
+    // lays them out, and each one's finer grid, as Zoom shows: 13.625 pixels
+    // apart for 5 cells, and 6.8125 in Zoom.
+    const grids = Array.from({ length: 9 }, (_, index) => index + 2).flatMap(
+      (cells) => {
+        const usual = fontGrid([], 68, cells);
+        return [
+          { name: `${String(cells)} cells`, grid: usual },
+          { name: `${String(cells)} cells in Zoom`, grid: finerGrid(usual) },
+        ];
+      },
+    );
+    /** Where a column passes within one of `grid`'s cells, in pixels. */
+    const phase = (x: number, { spacing }: Grid): number =>
+      ((x % spacing) + spacing) % spacing;
+
+    it("includes such cells", () => {
+      expect(grids.some(({ grid }) => !Number.isInteger(grid.spacing))).toBe(
+        true,
+      );
+    });
+
+    it.each(grids)(
+      "leaves the columns where they show while snapping, with $name",
+      ({ grid }) => {
+        const session = sessionOf(emptyDocument);
+        session.grid = grid;
+        session.snap = true;
+        session.begin({ x: 40.3, y: 20 }, true);
+        session.end({ x: 70.6, y: 20 });
+        const origin = phase(session.gridOrigin, grid);
+        const before = session.document.strokes[0]?.points[0] ?? 0;
+        session.startDrag({ x: 0, y: 0 });
+        for (const cells of [1, 2, 3, -1, -4, 7]) {
+          session.dragTo({ x: (cells + 0.3) * grid.spacing, y: 0 });
+          expect(phase(session.gridOrigin, grid)).toBe(origin);
+          // The drawing went by exactly that many cells, in units.
+          expect(session.document.strokes[0]?.points[0]).toBe(
+            before + cells * toUnits(grid.spacing),
+          );
+        }
+        session.endDrag();
+        expect(phase(session.gridOrigin, grid)).toBe(origin);
+        // A stroke snapped after the move shares the columns of the one
+        // before it, which went with the drawing.
+        session.begin({ x: 23.9, y: 20 }, true);
+        session.end({ x: 23.9, y: 20 });
+        const [moved, added] = session.document.strokes.map(
+          (stroke) => stroke.points[0] ?? 0,
+        );
+        const apart = ((added ?? 0) - (moved ?? 0)) / toUnits(grid.spacing);
+        expect(Number.isInteger(apart)).toBe(true);
+        session.undo();
+        session.undo();
+        expect(phase(session.gridOrigin, grid)).toBe(origin);
+      },
+    );
+
+    it("goes by whole pixels with Snap off, and the columns with it", () => {
+      const grid = fontGrid([], 68, 5);
+      const session = sessionOf(emptyDocument);
+      session.grid = grid;
+      session.begin({ x: 40, y: 20 });
+      session.end({ x: 70, y: 20 });
+      const origin = session.gridOrigin;
+      session.startDrag({ x: 0, y: 0 });
+      session.dragTo({ x: 5.4, y: 0 });
+      expect(session.document.strokes[0]?.points[0]).toBe(45 * 16);
+      expect(session.gridOrigin).toBe(phase(origin + 5, grid));
+      session.endDrag();
+      expect(session.gridOrigin).toBe(phase(origin + 5, grid));
+    });
   });
 
   it("moves the grid's columns across with the drawing, and keeps its rows", () => {

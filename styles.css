@@ -34,10 +34,10 @@
 
 /*
  * The page fills its pane, as other tabs do, with the name in place of a
- * modal's title, at its size, above the controls.
+ * modal's title, at its size, above the controls, as far above them as in the
+ * modal (`.inkline-header` below).
  */
 .inkline-page-title {
-  margin-bottom: var(--size-4-3);
   font-size: var(--font-ui-medium);
   font-weight: var(--font-semibold);
   line-height: var(--line-height-tight);
@@ -52,6 +52,7 @@
  * would leave Obsidian's own look.
  */
 .inkline-editor .modal-header {
+  margin-bottom: 0;
   padding-inline-end: calc(var(--input-height) + var(--size-4-2));
 }
 
@@ -77,24 +78,36 @@
   box-shadow: var(--input-shadow-hover);
 }
 
-.inkline-editor .inkline-title [data-inkline-button="help"] {
+/*
+ * Help, and Save and Next when they show only their icons, as squares the
+ * size of the close button (#641, #655), so the four form a two-by-two grid
+ * with equal gaps across and down. When Save or Next shows its name, it keeps
+ * its width and still lines up at the end.
+ */
+.inkline-editor button.inkline-icon-only[data-inkline-button="help"],
+.inkline-editor [data-inkline-group="save"] button.inkline-icon-only {
   flex: none;
   justify-content: center;
+  box-sizing: border-box;
   width: var(--input-height);
+  height: var(--input-height);
   padding: 0;
 }
 
 /*
  * The symbol's name, in the title's place and at its size, and beside it what
- * shows its readings and translations, which adds no row to the editor.
+ * shows its readings and translations, which adds no row to the editor. The
+ * bottom margin matches the gap between buttons, so Help and Close sit as far
+ * above Save and Next as they sit apart (#655).
  */
-.inkline-editor .inkline-title {
+.inkline-editor .inkline-header {
   display: flex;
   align-items: center;
   gap: var(--size-4-2);
+  margin-bottom: var(--size-4-2);
 }
 
-.inkline-editor .inkline-title .inkline-name {
+.inkline-editor .inkline-header .inkline-name {
   flex: 1 1 12em;
   min-width: 0;
   font: inherit;
@@ -732,6 +745,32 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 .cm-content .image-embed.inkline-symbol-embed .image-resize-corner,
 .cm-content .image-embed.inkline-symbol-embed .embed-actions {
   display: none;
+}
+
+.inkline-help h2 {
+  margin-block: var(--size-4-5) var(--size-4-2);
+}
+
+.inkline-help ul {
+  margin-block: 0;
+  padding-inline-start: var(--size-4-5);
+}
+
+.inkline-help li + li {
+  margin-block-start: var(--size-4-2);
+}
+
+.inkline-help-action {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--size-4-1);
+  margin-inline-end: var(--size-4-1);
+}
+
+.inkline-help kbd {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 /*

@@ -98,7 +98,7 @@ export async function menuLoaded(): Promise<void> {
 export async function editorName(): Promise<string> {
   await waitForEditor();
   return browser.execute(() => {
-    const title = document.querySelector(".inkline-editor .inkline-title");
+    const title = document.querySelector(".inkline-editor .inkline-header");
     const field = title?.querySelector("input");
     return field?.value ?? title?.textContent ?? "";
   });

@@ -16,9 +16,11 @@ own; give one any of them under **Settings → Hotkeys**.
 The insert commands are offered in a note in editing view, and **Edit ink** only
 with the cursor on a symbol's embed. In a note, the insert trigger, `;;` by
 default, and a few letters of a symbol's name, or of a reading or translation,
-list your symbols as you type; the arrow keys choose one, Enter inserts it, and
-Esc closes the list. For a name no ink has, the list's last row opens the editor
-to draw it, and its first save inserts it in place of what you typed.
+list your symbols as you type; the arrow keys choose one, Enter or Tab inserts
+it, and Esc closes the list. For a name no ink has, the list's last row opens
+the editor to draw it, and its first save inserts it in place of what you typed.
+Enter or Tab also chooses the highlighted ink in **Insert existing ink** and
+**Copy from**.
 
 In the library, Tab reaches the filter, the folder selector, each card's symbol,
 **Uses**, and **Details** buttons, and the notes in an expanded list. Enter
@@ -136,8 +138,8 @@ or Space presses them. M and I choose Trace when there is a picture.
 **Zoom** also shows the grid with twice as many cells each way, so while it is
 on, Shift with an arrow key moves the picture by a column of that finer grid.
 
-The **Help** button opens a quick start and guide explanations. Esc closes Help
-and returns focus to the drawing area.
+The **Help** button opens a quick reference with shortcuts. Esc closes Help and
+returns focus to the drawing area.
 
 ## Accessibility
 

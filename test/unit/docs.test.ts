@@ -21,7 +21,7 @@ import { DrawingSession } from "../../src/editor/session.ts";
 import { textLinks } from "../../src/notes/links.ts";
 import {
   defaultSettings,
-  gridSizeGuide,
+  guideUrl,
   symbolScaleRange,
 } from "../../src/settings.ts";
 import { isInkPath } from "../../src/format/ink-file.ts";
@@ -281,10 +281,10 @@ describe("the documentation", () => {
   });
 
   it("gives each of the editor's buttons the keys its tooltip shows", () => {
-    // The brush sizes, which the guide names together, are checked below.
+    // Shortcuts without buttons are checked below.
     const size = ({ id }: { id: string }): boolean => id.startsWith("size-");
     const buttons = controls
-      .filter((control) => control.keys.length > 0 && !size(control))
+      .filter((control) => control.keys.length > 0 && control.row !== "keys")
       .map(({ text, keys }) => ({ text, keys: keys.map(keyText) }));
     expect(buttons.length).toBeGreaterThan(10);
     const rows = tableRows(page("keyboard.md"));
@@ -325,9 +325,8 @@ describe("the documentation", () => {
     for (const key of ["Mod+S", "Esc"]) {
       expect(rows.some((cells) => cells[0] === key)).toBe(true);
     }
-    expect(source("src/editor/controls.ts")).toMatch(
-      /key\(\s*\["Mod"\],\s*"s",/,
-    );
+    const saveOnly = controls.find(({ id }) => id === "save-only");
+    expect(saveOnly?.keys.map(keyText)).toEqual(["Mod+S"]);
   });
 
   it("gives the defaults the code has", () => {
@@ -488,13 +487,11 @@ describe("the documentation", () => {
     for (const part of quoted) expect(code, part).toContain(part);
   });
 
-  it("links the settings tab to a page and a heading the guide has", () => {
+  it("links the settings tab to the guide's home page", () => {
     // The link leads to the latest public release's guide, so it is checked
     // against this checkout's, as a document's links to the site are.
-    expect(gridSizeGuide.startsWith(site)).toBe(true);
-    expect(documentLinkProblem("src/settings.ts", gridSizeGuide)).toBe(
-      undefined,
-    );
+    expect(guideUrl).toBe(site);
+    expect(documentLinkProblem("src/settings.ts", guideUrl)).toBe(undefined);
   });
 
   it("links only to pages, headings, and repository files that exist", () => {

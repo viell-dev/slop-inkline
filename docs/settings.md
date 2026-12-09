@@ -1,8 +1,8 @@
 # Settings
 
-Open **Settings → Inkline** to change these choices. The first two apply to all
-of Inkline; the others are grouped under **Appearance**, **Editor**, and **Grid
-and guides**, in this order:
+Open **Settings → Inkline** to change these choices. A note at the top links to
+this guide, and the settings are grouped under **General**, **Appearance**,
+**Editor**, and **Grid and guides**, in this order:
 
 | Setting                     | Default              | What it changes                                                                            |
 | --------------------------- | -------------------- | ------------------------------------------------------------------------------------------ |
@@ -28,14 +28,16 @@ configuration directory if it uses another. When you update Inkline by hand,
 replace only the plugin's three files there, as [Update](./install.md#update)
 says: replacing the whole folder puts every setting back to its default.
 
-## Insert trigger
+## General
+
+### Insert trigger
 
 The trigger changes at once. It has one to eight characters, no whitespace or
 `[`, `]`, or `|`, and at least one character that is not a letter or digit. An
 invalid trigger is refused, keeping the last valid one. Choose another if you
 type `;;` for something else.
 
-## Ink folder
+### Ink folder
 
 New inks go where Obsidian puts a note's new attachments, as **Settings → Files
 and links → Default location for new attachments** says, unless **Ink folder**
@@ -83,12 +85,12 @@ which leaves the most room to draw and puts the general controls on one line;
 **Icons and text**, the icon beside each button's name; or **Text only**. With
 names, the view's buttons take a line of their own below the others. The brush
 size keeps its number, the row that **Make ink** opens keeps its words, and
-**Help**, beside the close button, shows only its icon, under every choice. Each
-button's tooltip still gives its name, and its shortcut where it has one, and
-screen readers read the same names. Icons and text was the default through
-1.3.0. Inkline stores every setting whenever you change one, so in a vault where
-any setting was changed in one of those versions, the buttons keep showing icons
-and text until you choose again.
+**Help**, beside the quick editor's close button, shows only its icon, under
+every choice. Each button's tooltip still gives its name, and its shortcut where
+it has one, and screen readers read the same names. Icons and text was the
+default through 1.3.0. Inkline stores every setting whenever you change one, so
+in a vault where any setting was changed in one of those versions, the buttons
+keep showing icons and text until you choose again.
 
 **Brush size** sets every tool's brush when an editor opens: Draw's, Erase's,
 and the shapes'. It is a width in the drawing's pixels, from the same 13 widths

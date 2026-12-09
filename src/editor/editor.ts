@@ -435,7 +435,7 @@ export class InkEditor extends Component {
     const frame = this.#frame;
     // What the editor's styles go by, in any frame.
     frame.element.addClass("inkline-editor");
-    frame.titleEl.addClass("inkline-title");
+    frame.titleEl.addClass("inkline-header");
     keepScrollbarGutter(frame.element);
     this.#addNameField();
     this.#addTextFields();

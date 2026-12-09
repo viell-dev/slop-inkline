@@ -25,6 +25,11 @@ even one a public release; earlier pre-releases carry a suffix such as
   editor in a tab, as by default, or the quick editor in a dialog over the note.
   Double-clicking an ink in a note, **Create and insert ink**, and a new ink
   from the insert trigger always use the quick editor, which inserts.
+- Tab chooses the highlighted ink, as Enter does, in the insert trigger's list,
+  **Insert existing ink**, and **Copy from**
+  ([#657](https://github.com/viell-dev/slop-inkline/issues/657)). Tab still
+  indents in a note when no list is open, and Shift+Tab keeps its existing
+  behavior.
 
 ### Changed
 
@@ -33,6 +38,35 @@ even one a public release; earlier pre-releases carry a suffix such as
 - The quick editor is as wide as Obsidian lets a dialog be, rather than at most
   960 pixels, and **Zoom** grows as tall as the editor has room for without
   scrolling, rather than at most a little over half the window.
+- **Help**, the close button, **Save**, and **Next** now line up as a two-by-two
+  grid of equal square buttons with even gaps across and down when **Editor
+  buttons** is **Icons only**
+  ([#655](https://github.com/viell-dev/slop-inkline/issues/655)). When **Save**
+  or **Next** shows its name, the two rows still align on the right edge; when
+  editing an existing ink without **Next**, **Save** stays under the close
+  button's column.
+- The settings tab opens with a note linking to the online guide and a
+  **General** heading over **Insert trigger** and **Ink folder**
+  ([#656](https://github.com/viell-dev/slop-inkline/issues/656)). **Ink size**,
+  **Brush size**, and **Grid size** state their defaults in their descriptions;
+  **Brush size**'s description states that its width is in pixels in the editor,
+  its dropdown shows plain numbers, and **Grid size** drops its separate link to
+  the guide.
+- The editor's Help groups tools by task, lists their keyboard shortcuts beside
+  them, and links to the Inkline guide
+  ([#653](https://github.com/viell-dev/slop-inkline/issues/653)).
+
+### Fixed
+
+- The grid no longer jitters while **Move** drags the drawing across with
+  **Snap** on ([#654](https://github.com/viell-dev/slop-inkline/issues/654)).
+  The grid's columns go with the drawing, so that what Snap placed stays on
+  them, but a drag by cells moved the drawing by the nearest whole pixel, and a
+  cell is often not a whole number of pixels, so the dots shifted by part of a
+  pixel at each cell. The drawing now moves across by exactly whole cells, as Up
+  and Down move it, and the dots stay where they are, in Zoom too. That can move
+  the ink by part of a pixel in the saved image. With Snap off, the drawing
+  still moves by whole pixels, and the dots with it.
 
 ## 1.3.2 - 2026-12-08
 

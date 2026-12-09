@@ -229,10 +229,13 @@ must keep released files readable and looking the same, as
   chosen, and stays inside an editor 420 pixels wide, its rows wrapping. Under
   each, in both themes, **Help** and the close button are squares of a button's
   height, alike in look and on hover, in line with the header, the close button
-  at the content's end; **Readings and translations** has the other buttons'
-  height and text size; the editor's margin is the same at its end as at its
-  start and top; and the size field has room for the widest width's two digits
-  and no more, in its middle
+  at the content's end; **Save** and **Next** form a two-by-two grid of equal
+  squares with them under Icons only, line up on the end edge when showing
+  names, and keep **Save** under the close button's column when editing an
+  existing ink without **Next**; **Readings and translations** has the other
+  buttons' height and text size; the editor's margin is the same at its end as
+  at its start and top; and the size field has room for the widest width's two
+  digits and no more, in its middle
   ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts)).
   Which tool draws what, with which brush, is pinned in
   [tools.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/tools.test.ts).
@@ -272,8 +275,9 @@ must keep released files readable and looking the same, as
   drawing area moves, and the picture ends under the pointer by the point it was
   grabbed at (the same file,
   [#445](https://github.com/viell-dev/slop-inkline/issues/445)).
-- Help explains the drawing tools and guides, closes with Escape, and restores
-  focus to drawing without changing its strokes
+- Help lists the drawing tools and shortcuts by task, fits without horizontal
+  scrolling in both themes at usual and narrow widths, and links to the guide.
+  Escape restores focus to drawing without changing its strokes
   ([editor-feedback.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/editor-feedback.e2e.ts)).
 - The line of text below the drawing area shows the symbol as tall as the same
   symbol in a note in Reading view, at Ink size 50%, 100%, and 200%, as far
@@ -542,7 +546,8 @@ must keep released files readable and looking the same, as
   ([snap.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/snap.e2e.ts)).
   With **Move**, a drag, and Up and Down, go by whole grid cells with Snap on
   and the grid shown, and by pixels with Snap off or the grid hidden, both ways
-  and with Shift as without
+  and with Shift as without; a drag by cells that are not whole pixels leaves
+  the grid's dots where they show, in both views and through a save
   ([move-drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/move-drawing.e2e.ts)),
   and **Next** keeps Snap
   ([next-symbol.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/next-symbol.e2e.ts)).
@@ -551,8 +556,10 @@ must keep released files readable and looking the same, as
   or a handle being dragged show, as Snap is turned on or off with the pointer
   still, what letting go there leaves; that a circle on a font's uneven grid is
   as wide as its box's longer side; that Move's drag and Up and Down go by cells
-  while snapping, in Zoom the finer grid's; and when Snap's button is on and
-  available
+  while snapping, in Zoom the finer grid's, across by exactly whole cells, so
+  that the columns go with the drawing onto columns, for every Grid size and in
+  both views, and by whole pixels with Snap off; and when Snap's button is on
+  and available
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts),
   [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts)).
 - A view that adds each stroke to what it has drawn and measured shows what a
@@ -1029,6 +1036,10 @@ must keep released files readable and looking the same, as
   unit-tested, and so is the time they take: matching 5,000 inks, and texts made
   to cost the most, takes time in line with the text's length
   ([pieces.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/pieces.test.ts)).
+- Tab chooses the highlighted ink, or the offer to draw a new one, in the insert
+  trigger's list, Insert existing ink, and Copy from, while leaving Shift+Tab
+  unchanged and leaving Tab indenting in a note when no list is open
+  ([tab-confirm.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tab-confirm.e2e.ts)).
 - In the insert trigger's list, Insert existing ink, Copy from, and the list of
   drafts, in both themes and at Ink size 50%, 100%, and 200%, the line before
   every row's text is at the same x, to within a pixel, and each picture is as

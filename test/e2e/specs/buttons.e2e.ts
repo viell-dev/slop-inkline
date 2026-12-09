@@ -8,9 +8,15 @@ import {
 } from "../../../src/editor/buttons.ts";
 import { loadModules } from "../support/browser.ts";
 import { setPageZoom } from "../support/cursor.ts";
-import { brushSize, chooseBrushSize, insert } from "../support/editing.ts";
+import {
+  brushSize,
+  chooseBrushSize,
+  editFile,
+  insert,
+} from "../support/editing.ts";
 import {
   chooseTool,
+  createSymbol,
   draw,
   openAtMarker,
   settledSurface,
@@ -21,6 +27,7 @@ import {
   waitForStatus,
 } from "../support/editor.ts";
 import { warmUpPointer } from "../support/hover.ts";
+import { closeEditor } from "../support/menus.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
 import { framesDrawn } from "../support/waits.ts";
@@ -261,6 +268,14 @@ async function headerLayout(): Promise<{
     readonly look: Look;
     readonly icon: number;
   };
+  readonly save: {
+    readonly box: Edges & Size;
+    readonly icon: number | null;
+  };
+  readonly next: {
+    readonly box: Edges & Size;
+    readonly icon: number | null;
+  } | null;
   readonly toggle: Size & { readonly font: string };
   readonly undo: Size & { readonly font: string };
   readonly content: Edges;
@@ -305,12 +320,17 @@ async function headerLayout(): Promise<{
         icon: icon.getBoundingClientRect().width,
       };
     };
+    const action = (element: HTMLElement) => ({
+      box: box(element),
+      icon: element.querySelector("svg")?.getBoundingClientRect().width ?? null,
+    });
     const sized = (element: HTMLElement) => ({
       ...box(element),
       font: getComputedStyle(element).fontSize,
     });
     const content = box(part(".modal-content"));
     const header = box(part(".modal-header"));
+    const nextEl = editor.querySelector('[data-inkline-button="next"]');
     const outer = box(editor);
     const border = getComputedStyle(editor);
     const field = part(".inkline-size-field");
@@ -340,6 +360,8 @@ async function headerLayout(): Promise<{
     return {
       help: button(part('[data-inkline-button="help"]')),
       close: button(part(":scope > .modal-header-button")),
+      save: action(part('[data-inkline-button="save"]')),
+      next: nextEl?.instanceOf(HTMLElement) === true ? action(nextEl) : null,
       toggle: sized(part(".inkline-text-toggle")),
       undo: sized(part('[data-inkline-button="undo"]')),
       content,
@@ -1208,6 +1230,7 @@ describe("Editor buttons", function () {
   let theme: string[] = [];
 
   before(async function () {
+    await loadModules();
     await startOver();
     theme = await browser.execute(() =>
       [...document.body.classList].filter(
@@ -1394,6 +1417,63 @@ describe("Editor buttons", function () {
     }
   });
 
+  /**
+   * Checks Help, Close, Save, and (when `hasNext`) Next at the header's end:
+   * a two-by-two grid of squares with equal gaps across and down when all
+   * four are icon-only (`icons`), aligned on the end edge when Save or Next
+   * shows its name (`both`, `text`), and with Save under Close's column when
+   * Next is absent (#655).
+   */
+  function expectActionGrid(
+    shown: Awaited<ReturnType<typeof headerLayout>>,
+    choice: ButtonLabels,
+    hasNext: boolean,
+  ): void {
+    const { help, close, save, next, content } = shown;
+    expect(help.box.width).toBeCloseTo(help.box.height, 0);
+    expect(close.box.width).toBeCloseTo(help.box.width, 0);
+    expect(close.box.height).toBeCloseTo(help.box.height, 0);
+    expect(close.box.top).toBeCloseTo(help.box.top, 0);
+    expect(close.box.left - help.box.right).toBeCloseTo(gap, 0);
+    expect(close.box.right).toBeCloseTo(content.right, 0);
+    expect(save.box.height).toBeCloseTo(close.box.height, 0);
+    expect(save.box.top - help.box.bottom).toBeCloseTo(gap, 0);
+    expect(save.box.top - close.box.bottom).toBeCloseTo(gap, 0);
+    if (hasNext) {
+      expect(next).not.toBeNull();
+      if (next === null) throw new Error("no Next button");
+      expect(next.box.height).toBeCloseTo(close.box.height, 0);
+      expect(next.box.top).toBeCloseTo(save.box.top, 0);
+      expect(next.box.top - close.box.bottom).toBeCloseTo(gap, 0);
+      expect(next.box.left - save.box.right).toBeCloseTo(gap, 0);
+      expect(next.box.right).toBeCloseTo(close.box.right, 0);
+      expect(next.box.right).toBeCloseTo(content.right, 0);
+      if (choice === "icons") {
+        expect(save.box.width).toBeCloseTo(help.box.width, 0);
+        expect(next.box.width).toBeCloseTo(close.box.width, 0);
+        expect(save.box.left).toBeCloseTo(help.box.left, 0);
+        expect(save.box.right).toBeCloseTo(help.box.right, 0);
+        expect(next.box.left).toBeCloseTo(close.box.left, 0);
+        expect(save.icon).toBeCloseTo(help.icon, 0);
+        expect(next.icon).toBeCloseTo(close.icon, 0);
+      } else {
+        expect(save.box.width).toBeGreaterThan(help.box.width);
+        expect(next.box.width).toBeGreaterThan(close.box.width);
+      }
+      return;
+    }
+    expect(next).toBeNull();
+    expect(save.box.right).toBeCloseTo(close.box.right, 0);
+    expect(save.box.right).toBeCloseTo(content.right, 0);
+    if (choice === "icons") {
+      expect(save.box.width).toBeCloseTo(close.box.width, 0);
+      expect(save.box.left).toBeCloseTo(close.box.left, 0);
+      expect(save.icon).toBeCloseTo(close.icon, 0);
+    } else {
+      expect(save.box.width).toBeGreaterThan(close.box.width);
+    }
+  }
+
   for (const choice of ["icons", "both", "text"] as const) {
     it(`sizes the header's buttons and the size field alike, with even margins, in both themes: ${choice}`, async function () {
       await storeLabels(choice);
@@ -1417,6 +1497,7 @@ describe("Editor buttons", function () {
         expect(close.icon).toBeCloseTo(help.icon, 0);
         expect(close.box.left - help.box.right).toBeCloseTo(gap, 0);
         expect(close.box.right).toBeCloseTo(content.right, 0);
+        expectActionGrid(shown, choice, true);
         // Readings and translations: a button of the others' size.
         expect(shown.toggle.height).toBeCloseTo(shown.undo.height, 0);
         expect(shown.toggle.font).toBe(shown.undo.font);
@@ -1442,6 +1523,21 @@ describe("Editor buttons", function () {
         await surface().moveTo();
         await saveScreenshot(
           `buttons-header-${theme}-${choice}`,
+          browser.$(".inkline-editor"),
+        );
+      }
+      // Editing an existing ink has no Next: Save stays under Close's column.
+      await closeEditor();
+      await createSymbol("existing.ink.png", [400]);
+      await editFile("existing.ink.png");
+      for (const theme of ["theme-light", "theme-dark"]) {
+        await browser.execute((wanted) => {
+          document.body.removeClass("theme-light", "theme-dark");
+          document.body.addClass(wanted);
+        }, theme);
+        expectActionGrid(await headerLayout(), choice, false);
+        await saveScreenshot(
+          `buttons-header-edit-${theme}-${choice}`,
           browser.$(".inkline-editor"),
         );
       }

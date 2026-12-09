@@ -3,7 +3,7 @@ import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { obsidianPage } from "wdio-obsidian-service";
 import {
   defaultSettings,
-  gridSizeGuide,
+  guideUrl,
   symbolScaleRange,
 } from "../../../src/settings.ts";
 import { loadModules } from "../support/browser.ts";
@@ -143,12 +143,12 @@ describe("Inkline settings", function () {
     expect(await settingItem("Ink folder").$("input").getValue()).toBe("");
     const brush = settingItem("Brush size").$(dropdown);
     expect(await brush.getValue()).toBe(String(defaultBrushWidth));
-    // The scale's widths, in drawing pixels, thinnest first.
+    // The scale's widths, as plain numbers, thinnest first.
     expect(
       await brush.$$("option").map(async (option) => option.getText()),
     ).toEqual(
-      [6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 24].map(
-        (width) => `${String(width)} drawing pixels`,
+      [6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 24].map((width) =>
+        String(width),
       ),
     );
     expect(await settingItem("Ink size").$("input").getValue()).toBe("100");
@@ -176,13 +176,15 @@ describe("Inkline settings", function () {
     await closeSettings();
   });
 
-  it("groups the settings under their headings, each value with its unit", async function () {
+  it("groups the settings under their headings, with a top guide note and defaults", async function () {
     await openSettings();
-    // The settings for the whole plugin first, without a heading, then one
-    // heading for each part, in the order the guide's settings page gives.
-    // Each name on a line of its own, the first one included.
-    const text = `\n${await browser.$(".vertical-tab-content").getText()}\n`;
+    // A note linking to the guide comes first, then General, Appearance,
+    // Editor, and Grid and guides, in the order the guide's settings page
+    // gives. Each heading and name sits on a line of its own.
+    const tab = browser.$(".vertical-tab-content");
+    const text = `\n${await tab.getText()}\n`;
     const order = [
+      "General",
       "Insert trigger",
       "Ink folder",
       "Appearance",
@@ -201,15 +203,40 @@ describe("Inkline settings", function () {
     const positions = order.map((name) => text.indexOf(`\n${name}\n`));
     expect(positions).not.toContain(-1);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    // The top note links to the guide's home page, before the General heading.
+    const guideLink = tab.$(".setting-item-description a");
+    expect(await guideLink.getText()).toBe("Inkline user guide");
+    expect(await guideLink.getAttribute("href")).toBe(guideUrl);
+    expect(text.indexOf("Inkline user guide")).toBeLessThan(positions[0] ?? -1);
+    // Numeric settings state their defaults, and Grid size has no link of its own.
+    const inkSizeDesc = await settingItem("Ink size")
+      .$(".setting-item-description")
+      .getText();
+    expect(inkSizeDesc).toMatch(
+      new RegExp(`Default: ${String(defaultSettings.symbolScale)}%$`),
+    );
     expect(await settingItem("Ink size").getText()).toContain("100%");
-    expect(await settingItem("Grid size").getText()).toMatch(/\b5\s+cells\b/u);
+    const brushDesc = await settingItem("Brush size")
+      .$(".setting-item-description")
+      .getText();
+    expect(brushDesc).toBe(
+      `The width each tool's brush starts with in pixels in a new editor. Every ink is 192 drawing pixels tall. Default: ${String(defaultBrushWidth)}`,
+    );
     expect(
       await settingItem("Brush size").$(dropdown).$("option:checked").getText(),
-    ).toBe(`${String(defaultBrushWidth)} drawing pixels`);
-    // Grid size's description leads to the guide, which explains the rest.
-    const link = settingItem("Grid size").$(".setting-item-description a");
-    expect(await link.getText()).toBe("how the grid works");
-    expect(await link.getAttribute("href")).toBe(gridSizeGuide);
+    ).toBe(String(defaultBrushWidth));
+    const gridDesc = await settingItem("Grid size")
+      .$(".setting-item-description")
+      .getText();
+    expect(gridDesc).toMatch(
+      new RegExp(`Default: ${String(defaultSettings.gridCells)}$`),
+    );
+    expect(await settingItem("Grid size").getText()).toMatch(/\b5\s+cells\b/u);
+    expect(
+      await settingItem("Grid size")
+        .$(".setting-item-description a")
+        .isExisting(),
+    ).toBe(false);
     await saveScreenshot("settings-arrangement");
     await settingItem("Editor buttons").scrollIntoView();
     await saveScreenshot("settings-arrangement-editor");

@@ -3,6 +3,7 @@
 // it; settings-tab.ts shows them.
 
 import {
+  brushWidths,
   defaultBrushWidth,
   legacyBrushWidths,
   nearestBrushWidth,
@@ -106,12 +107,53 @@ export const defaultSettings: Settings = {
 export const symbolScaleRange = { min: 50, max: 400, step: 5 } as const;
 
 /**
- * Where the guide explains Grid size, which the settings tab links to: the
- * guide to the latest public release, whose page and heading
- * `test/unit/docs.test.ts` checks that this checkout's guide has.
+ * The guide's home page, which the settings tab links to: the latest public
+ * release's guide, checked against this checkout's in `test/unit/docs.test.ts`.
  */
-export const gridSizeGuide =
-  "https://viell-dev.github.io/slop-inkline/settings#grid-size";
+export const guideUrl = "https://viell-dev.github.io/slop-inkline/";
+
+/**
+ * Brush size's choices in the settings tab, as plain numbers; the setting's
+ * description says what the numbers measure.
+ */
+export const brushWidthOptions: Readonly<Record<string, string>> =
+  Object.fromEntries(
+    brushWidths.map((width) => [String(width), String(width)]),
+  );
+
+/**
+ * The settings tab's descriptions, with the numeric settings' defaults read
+ * from `defaults` so they cannot drift from it.
+ */
+export function settingDescriptions(defaults: Settings = defaultSettings): {
+  readonly trigger: string;
+  readonly symbolFolder: string;
+  readonly symbolScale: string;
+  readonly textColor: string;
+  readonly buttonLabels: string;
+  readonly brushWidth: string;
+  readonly sharedBrushSize: string;
+  readonly gridCells: string;
+  readonly guides: string;
+} {
+  return {
+    trigger:
+      "Type these characters in a note, then part of an ink's name, reading, or translation, to list inks to insert. Change them if you type these characters for something else.",
+    symbolFolder:
+      "The vault folder where new inks are saved, created with the first one. Leave this blank to save them where Obsidian puts new attachments.",
+    symbolScale: `How tall inks show in notes, the editor's preview, and the lists of inks. At 100%, an ink is as tall as a line of text, 1.5 times the font size. An embed with a size of its own keeps it. Default: ${String(defaults.symbolScale)}%`,
+    textColor:
+      "Symbols take the color of the text around them. Turn this off to show their stored gray pixels.",
+    buttonLabels:
+      "What the editor's buttons show. Icons only leaves the most room to draw, and each button still shows its name and shortcut when you point at it.",
+    brushWidth: `The width each tool's brush starts with in pixels in a new editor. Every ink is 192 drawing pixels tall. Default: ${String(defaults.brushWidth)}`,
+    sharedBrushSize:
+      "Draw, Erase, and the shapes use one brush size, so changing it in one tool changes it in all. Turn this off to have each tool keep its own size.",
+    gridCells: `How many grid cells fit in the height of a lowercase x in the note's font. More cells make a finer grid. Default: ${String(defaults.gridCells)}`,
+    guides:
+      "A new editor shows the font's lines turned on below to draw on. G shows or hides them there.",
+  };
+}
 
 /** The most characters a trigger may have. */
 const maxTrigger = 8;

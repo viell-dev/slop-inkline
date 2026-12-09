@@ -193,14 +193,15 @@ press Enter, to leave it open. Undo (Mod+Z) takes back the last corner, and Esc
 drops the shape, as does Clear, with the rest of the drawing. Undo brings back a
 shape that Esc dropped, until you draw or change anything else, and one that
 Clear dropped, with the rest of the drawing in the same Undo, and chooses
-Polygon again if another tool was chosen meanwhile. The close button, or a click
-outside the editor, leaves the shape as it is and asks whether to save, as for
-any unsaved change; saving makes it ink with the corners it has. A press dragged
-before its release puts the corner where it is released. The shape adds ink, or
-with **Toggle erase** on takes it away, at that brush's size; turning Toggle
-erase on or off, or choosing a size, while placing it changes the whole shape,
-and choosing another tool ends it with the corners it has. Choose **Draw** or
-**Erase** to draw freehand; **Next** keeps Polygon chosen.
+Polygon again if another tool was chosen meanwhile. In the quick editor, the
+close button, or a click outside the editor, leaves the shape as it is and asks
+whether to save, as for any unsaved change; saving makes it ink with the corners
+it has. A press dragged before its release puts the corner where it is released.
+The shape adds ink, or with **Toggle erase** on takes it away, at that brush's
+size; turning Toggle erase on or off, or choosing a size, while placing it
+changes the whole shape, and choosing another tool ends it with the corners it
+has. Choose **Draw** or **Erase** to draw freehand; **Next** keeps Polygon
+chosen.
 
 Its corners are sharp on the outer side. A very sharp corner, under about 29°,
 has its point cut off square twice the stroke's width past the corner, so that
@@ -267,14 +268,14 @@ Erase would, at that brush's size, with round ends.
   ending or closing, back to placing the path, and the path with its first
   point. Esc drops the path, before it is ink, and Undo brings it back as it
   was, waiting or not, until you draw or change anything else; Clear drops it
-  with the rest of the drawing, and one Undo brings back both. The close button,
-  or a click outside the editor, leaves it as it is and asks whether to save, as
-  for any unsaved change: **Save** makes it ink as it is, and **Keep drawing**
-  goes back to it, with the status line saying how to finish it or drop it.
-  Turning Toggle erase on or off, or choosing a brush size, meanwhile changes
-  the whole path; choosing another tool, Save, or **Next** makes it ink with the
-  points it has, open, or closed if you closed it. Undo that brings a path back
-  chooses Path again.
+  with the rest of the drawing, and one Undo brings back both. In the quick
+  editor, the close button, or a click outside the editor, leaves it as it is
+  and asks whether to save, as for any unsaved change: **Save** makes it ink as
+  it is, and **Keep drawing** goes back to it, with the status line saying how
+  to finish it or drop it. Turning Toggle erase on or off, or choosing a brush
+  size, meanwhile changes the whole path; choosing another tool, Save, or
+  **Next** makes it ink with the points it has, open, or closed if you closed
+  it. Undo that brings a path back chooses Path again.
 - Until it is ink, the draft that the editor keeps in case of a crash holds the
   path as the ink it would become, as adjusted so far, so closing Obsidian or a
   crash doesn't lose it: restoring the draft brings it back as ink, as
@@ -433,13 +434,19 @@ finger drags as the mouse does. Dragging moves the ink, not the view: in Zoom,
 the wheel, the left and right arrow keys, and the scroll bar still move along
 the drawing.
 
-While some of the drawing shows in the drawing area, only up and down change the
-saved ink. A save crops to what shows there, wherever it is across, so a drawing
-dragged only left or right then saves just as it was. With nothing in the area,
-as when all of it is moved above or below, there is nothing to crop to: the
-image is empty, and the strokes are saved where they are across. The grid's
-columns go across with the drawing, so what Snap put on them stays on them; its
-rows stay with the guides.
+The grid's columns go across with the drawing, so what Snap put on them stays on
+them, and the next point Snap places lines up with it. With **Snap** on, the
+drawing moves by whole cells, so the dots stay where they are while you drag.
+With Snap off, it moves by pixels, and the dots move along with it. The grid's
+rows stay with the guides, as Up and Down move the drawing over them.
+
+While some of the drawing shows in the drawing area, a save crops to what shows
+there, wherever it is across, so a drawing dragged only left or right by whole
+pixels saves just as it was. A grid cell is often not a whole number of pixels,
+so a drag by cells with Snap on can also move the ink by part of a pixel in the
+saved image, as Up and Down can move it up or down. With nothing in the area, as
+when all of it is moved above or below, there is nothing to crop to: the image
+is empty, and the strokes are saved where they are across.
 
 **Up** (ArrowUp) and **Down** (ArrowDown), in the settings row of **Move**, move
 the whole drawing up or down by a pixel of the drawing, or with **Snap** on and
@@ -513,13 +520,14 @@ usual grid follows the ends Snap placed, so after placing them mostly on points
 of the finer grid alone it can lie half a cell from where it was; the finer grid
 passes through them either way.
 
-**Help** opens a built-in quick start with an explanation of each guide, the
-grid, drawing, tracing, and saving. Close Help or press Esc to return to the
-drawing. The horizontal guides, top to bottom, are the font's upper extent
-(ascender), the top of a capital such as H (cap height), the top of a lowercase
-x (x-height), the solid baseline where letters sit, and the font's lower extent
-(descender). Some fonts put guides at the same height or outside the drawing
-area. The vertical dashed lines mark the saved image's edges, including spacing.
+**Help** opens a quick reference for drawing, tracing, and saving, with
+shortcuts beside their actions and a link to the Inkline guide. Close Help or
+press Esc to return to the drawing. The horizontal guides, top to bottom, are
+the font's upper extent (ascender), the top of a capital such as H (cap height),
+the top of a lowercase x (x-height), the solid baseline where letters sit, and
+the font's lower extent (descender). Some fonts put guides at the same height or
+outside the drawing area. The vertical dashed lines mark the saved image's
+edges, including spacing.
 
 Each font line has a colour of its own, from your theme: ascender purple, cap
 height blue, x-height green, baseline orange, and descender pink; light themes

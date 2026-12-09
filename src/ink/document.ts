@@ -123,6 +123,20 @@ export function moveDocument(
 }
 
 /**
+ * Moves a document by a whole number of units each way, which loses nothing,
+ * as Move does: by whole grid cells, which are often not whole pixels, across
+ * as well as down. A save crops on whole pixels, so it moves by
+ * {@link moveDocument}.
+ */
+export function moveDocumentInUnits(
+  document: InkDocument,
+  dxUnits: number,
+  dyUnits: number,
+): InkDocument {
+  return unitMover(dxUnits, dyUnits)(document);
+}
+
+/**
  * A function that moves documents as {@link moveDocument} does, keeping what
  * they share shared: a stroke or base layer in several documents is moved
  * once, and the same document always moves to the same one, so that moving a
@@ -133,8 +147,17 @@ export function documentMover(
   dyUnits = 0,
 ): (document: InkDocument) => InkDocument {
   if (!Number.isInteger(dxPixels)) throw new Error("moves are in whole pixels");
-  if (!Number.isInteger(dyUnits)) throw new Error("moves are in whole units");
-  const dx = dxPixels * unitsPerPixel;
+  return unitMover(dxPixels * unitsPerPixel, dyUnits);
+}
+
+/** {@link documentMover} by `dx` and `dy` units, whole numbers of them. */
+function unitMover(
+  dx: number,
+  dy: number,
+): (document: InkDocument) => InkDocument {
+  if (!Number.isInteger(dx) || !Number.isInteger(dy)) {
+    throw new Error("moves are in whole units");
+  }
   const documents = new Map<InkDocument, InkDocument>();
   const strokes = new Map<Stroke, Stroke>();
   const bases = new Map<BaseLayer, BaseLayer>();
@@ -144,7 +167,7 @@ export function documentMover(
       moved = {
         ...stroke,
         points: stroke.points.map((value, index) =>
-          index % 2 === 0 ? value + dx : value + dyUnits,
+          index % 2 === 0 ? value + dx : value + dy,
         ),
       };
       strokes.set(stroke, moved);
@@ -154,7 +177,7 @@ export function documentMover(
   const moveBase = (base: BaseLayer): BaseLayer => {
     let moved = bases.get(base);
     if (moved === undefined) {
-      moved = { ...base, x: base.x + dx, y: base.y + dyUnits };
+      moved = { ...base, x: base.x + dx, y: base.y + dy };
       bases.set(base, moved);
     }
     return moved;
