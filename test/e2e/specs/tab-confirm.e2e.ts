@@ -211,9 +211,7 @@ describe("Tab chooses the highlighted ink in the lists", function () {
           const bold = [...row.querySelectorAll(".suggestion-highlight")]
             .map((part) => part.textContent)
             .join("");
-          return (
-            (row.textContent ?? "").includes("TargetNote") && bold === "Target"
-          );
+          return row.textContent.includes("TargetNote") && bold === "Target";
         }),
     );
     await browser.keys(["Tab"]);
