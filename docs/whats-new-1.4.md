@@ -28,13 +28,13 @@ without saving, the trigger and name stay in your note. See
 
 ## Draw inks ahead of time
 
-Run **Inkline: Create new ink** or click the pencil in Obsidian's ribbon, last
-among its buttons until you move it, to start an ink with or without a note
-open. Save it as a file, then insert it later with the insert trigger, **Insert
-existing ink**, or the library. To choose its folder up front, right-click that
-folder in the file explorer and choose **New ink**. That folder takes precedence
-over **Ink folder** in the settings. The first save tells you which folder the
-ink went in. See [creating an ink without inserting it][create-ink].
+Run **Inkline: Create new ink** or click the pencil in Obsidian's ribbon to
+start an ink with or without a note open. Save it as a file, then insert it
+later with the insert trigger, **Insert existing ink**, or the library. To
+choose its folder up front, right-click that folder in the file explorer and
+choose **New ink**. That folder takes precedence over **Ink folder** in the
+settings. The first save tells you which folder the ink went in. See [creating
+an ink without inserting it][create-ink].
 
 By default, these actions open the **full editor** in a tab. Put it in a split
 or a popout window to draw beside your notes. You can keep several inks open at
@@ -44,9 +44,10 @@ still open when you quit. If the drawing changed on disk in the meantime,
 Inkline asks before restoring the draft. See [the full editor and the quick
 editor][editor-modes].
 
-Both editors fit the drawing to the room they have, down as well as across, so a
-short window or a split stacked top and bottom shows the whole drawing area
-without scrolling.
+Both editors fit the drawing to the available height and width. In a short
+window or a split stacked top and bottom, the drawing area shrinks without
+changing shape. Very short panes or windows still scroll to make room for the
+controls. See [the editor's size limits](./limits.md#the-full-editor).
 
 ## Open an ink you already have
 
@@ -56,7 +57,8 @@ your default, the menu also offers **Edit ink in full editor**. An ink already
 open comes forward with its drawing and Undo history.
 
 - Double-click an ink in a note to open the quick editor. Hold Ctrl (Cmd on
-  macOS) while double-clicking to open it in a full editor tab.
+  macOS) while double-clicking to open it in a full editor tab. In Live Preview
+  you can do this without first selecting the ink.
 - Click an ink in the file explorer to open the full editor. The explorer marks
   it as it marks an open note, so Shift+click selects from it. Ctrl/Cmd+click
   opens the file as a picture.
@@ -88,6 +90,10 @@ keys beside each action and a link to the guide. Strokes track the pointer more
 closely at fractional zoom, and the drawing returns sooner after resizing the
 editor.
 
+Open **Readings and translations** beside the ink's name to view or edit those
+fields. The button keeps the same label when the ink has readings or
+translations.
+
 - **Use Shift for straight or regular shapes.** Hold it to draw or erase a
   straight line, or make a circle with **Ellipse**.
 - **Draw corners with Path or Shift.** Corners in a new path or between straight
@@ -102,9 +108,18 @@ editor.
   directions, even with Shift held. With **Grid** visible and **Snap** on,
   dragging, **Up**, **Down**, **Left**, and **Right**, and the arrow keys move
   by grid cells. The grid stays still as the drawing moves, including in Zoom.
-  With Snap off, the drawing moves by drawing pixels, freely over the grid. Undo
-  takes back the drag. Up and down change where the symbol sits relative to the
-  text baseline. See [Move the drawing](./drawing.md#move-the-drawing).
+  With Snap off, the drawing moves by whole drawing pixels, freely over the
+  grid. A draft preserves the grid's position after a free move. If the move
+  changed only the grid's alignment relative to the ink, reopen that ink to
+  restore the draft. Undo takes back the drag. Up and down change where the
+  symbol sits relative to the text baseline. See
+  [Move the drawing](./drawing.md#move-the-drawing).
+- **Move a picture while tracing.** Turn on **Move picture** to show four arrow
+  buttons below Trace's settings. Drag, click a button, or press its arrow key
+  to move the picture. As with **Move**, the steps are whole grid cells when the
+  grid is visible and **Snap** is on, and whole drawing pixels otherwise. Shift
+  leaves the step size alone. See
+  [Trace over a picture](./drawing.md#trace-over-a-picture).
 - **Choose a numbered brush width.** The four sizes are now 13 widths in drawing
   pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24. Type one in
   **Size**, choose it from the list beside it, or move the slider; − and + step
@@ -122,8 +137,8 @@ editor.
 ## New keys in the editor
 
 The same keys work in both editors. In the full editor, they work while its tab
-is active. Tooltips and **Help** name Ctrl as Cmd on macOS, as this page names
-it Ctrl. Some familiar keys have moved.
+is active. Tooltips and **Help** show Ctrl on Windows and Linux and Cmd on
+macOS. When this page says Ctrl, press Cmd on macOS.
 
 | Was                | Now                          | For                      |
 | ------------------ | ---------------------------- | ------------------------ |
@@ -142,19 +157,12 @@ it Ctrl. Some familiar keys have moved.
 **Move** is V, **Trace** is T, **Toggle erase** is Shift+E, and **Help** is ?.
 Delete and Backspace take back the last corner or point of a polygon or path you
 are placing. With nothing being placed, they tell you which keys clear the
-drawing. In **Trace**, − and + scale the picture. With **Move** chosen, the left
-and right arrow keys move the drawing, as its new **Left** and **Right** do;
-with another tool, they still move along a zoomed drawing. The letter keys also
-work on layouts that type another alphabet, and [ and ] work on any layout that
-types them, such as with Alt Gr. See
+drawing. In **Trace**, − and + scale the picture. The left and right arrow keys
+move the drawing with **Move** selected, move the picture while **Move picture**
+is on, and otherwise pan a zoomed view. Letter shortcuts follow the key's
+position on an English keyboard. The shortcuts for [ and ] follow the typed
+sign, such as Alt Gr+8 and Alt Gr+9 on a Swedish Windows or Linux layout. See
 [the editor's keys](./keyboard.md#the-editor-s-keys).
-
-While **Move picture** is on, a row below Trace's holds **Up**, **Down**,
-**Left**, and **Right**, which move the picture as the arrow keys do. Dragging
-the picture and those arrows go by whole grid cells with **Snap** on and the
-grid shown, and by whole drawing pixels otherwise, as **Move** does. Shift with
-an arrow key no longer moves the picture by a grid cell. See
-[Trace over a picture](./drawing.md#trace-over-a-picture).
 
 ## Find and reuse inks
 
@@ -179,7 +187,8 @@ order. For example, `;;nounsing` finds an ink translated _Singular Abstract Noun
 Marker_. These matches come after the usual ones. The insert trigger's list,
 **Insert existing ink**, and **Copy from** show the letters that matched in
 bold. Press Tab or Enter to choose the highlighted ink in any of those three
-lists. See [inserting an ink you have](./notes.md#insert-a-symbol-you-have).
+lists. The insert trigger's list shows those keys as ⇥ and ↵. See
+[inserting an ink you have](./notes.md#insert-a-symbol-you-have).
 
 The insert, copy, and draft lists align names beside a shared symbol column, so
 you can scan the names even when symbols have different widths. When you insert
@@ -205,6 +214,10 @@ carry over too. If you update by ZIP, keep `data.json` to retain your settings.
 A release before 1.3.1 reads an Ink size above 200% as 100% and can overwrite it
 when saving settings. For installation and rollback, see
 [how to update](./install.md#update).
+
+The **Create new ink** pencil starts at the bottom of the ribbon in vaults that
+have never had it. If 1.3.3 left the pencil at the top, drag it to the bottom to
+move it. Saved placements and visibility carry over.
 
 The guide has one **What's new** page per public minor version. This page
 includes the 1.3.x previews that lead to 1.4. You can also find the archived

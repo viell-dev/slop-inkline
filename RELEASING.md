@@ -26,10 +26,11 @@ next even minor version, or from the last odd minor of a major version to the
 next major. Each pre-release carries GitHub's prerelease flag, and its section
 of the changelog, which is its release notes, opens by saying its stage:
 
-- **alpha:** features still arrive and change, and the
-  [file format](docs/file-format.md#versions) is a draft, so a later alpha need
-  not open files an earlier one wrote. Releases remain alphas until a stable
-  release goal is agreed with the owner, as below.
+- **alpha:** features still arrive and change. Before the first public release,
+  the file format was a draft and compatibility between alphas could change.
+  Later alphas follow the
+  [file format's compatibility rules](docs/file-format.md#versions). An agreed
+  release goal sets the conditions for leaving alpha.
 - **beta:** the features of the agreed stable release goal are complete; fixes
   and polish follow. A beta that needs a new feature gives way to an alpha of
   the next pre-release line.

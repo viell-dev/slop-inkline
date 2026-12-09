@@ -9,85 +9,105 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.3.4 - 2026-12-09
+
+This is the fifth alpha of 1.4.0, the next public release. The full and quick
+editors fit their drawing areas to shorter panes and windows. You can move a
+picture with on-screen arrows, and the drawing's grid stays still during free
+moves.
+
+This build includes the follow-ups from the [owner's test of
+1.3.3][owner-testing-1-3-3]: editor sizing, a steady grid with Snap off, fixes
+for opening inks, a consistent **Readings and translations** label, and changes
+to shortcuts and their labels. It also implements [the owner's choice for Move
+picture][move-picture-1-3-4]: four arrow buttons and the same Snap rule as
+**Move**. The next interface approval round and the task-based guide rewrite are
+still to come. See [What's new in 1.4][alpha-1-3-4-guide] in the development
+guide.
+
+Obsidian's community plugins still offer 1.2.0. To try 1.3.4, install
+`inkline-1.3.4.zip` from this release's assets, or choose version `1.3.4` in
+BRAT. For an existing installation, save any open drawing and turn Inkline off
+before copying only the ZIP's three plugin files, `main.js`, `manifest.json`,
+and `styles.css`, into its existing folder. Keep `data.json` for your settings
+and turn Inkline back on. BRAT's **latest** choice moves to 1.3.4 automatically.
+To go back, use the ZIP for 1.3.3 or 1.2.0, or choose that version explicitly in
+BRAT. Save and close any full editor tabs before returning to 1.2.0. See the
+[install guide][install-guide-1-3-4] for both methods.
+
+Inks use the same file format and drafts use the same storage layout. If 1.3.3
+left the ribbon pencil at the top, it stays there until you drag it to the
+bottom. Existing ribbon placements and visibility carry over.
+
+[owner-testing-1-3-3]: https://github.com/viell-dev/slop-inkline/issues/671
+[move-picture-1-3-4]: https://github.com/viell-dev/slop-inkline/issues/658
+[alpha-1-3-4-guide]: https://viell-dev.github.io/slop-inkline/next/whats-new-1.4
+[install-guide-1-3-4]: https://viell-dev.github.io/slop-inkline/install
+
+### Added
+
+- **Move picture** shows **Up**, **Down**, **Left**, and **Right** below Trace's
+  row while it is on. The arrow keys do the same, and each button's tooltip
+  names its key ([#658](https://github.com/viell-dev/slop-inkline/issues/658)).
+- **Move** adds **Left** and **Right** beside **Up** and **Down**. While
+  **Move** is selected, the left and right arrow keys move the drawing. With
+  other tools, those keys still pan the zoomed view unless **Move picture** is
+  on. A save crops across the drawing, so a move by whole pixels changes its
+  position in the editor. A grid cell that includes a fraction of a pixel can
+  also shift the saved ink by that fraction
+  ([#658](https://github.com/viell-dev/slop-inkline/issues/658)).
+
 ### Changed
 
-- **Move picture** moves a picture as **Move** moves the drawing, and shows its
-  arrows ([#658](https://github.com/viell-dev/slop-inkline/issues/658)).
-  Dragging the picture and the arrow keys move it by whole grid cells with
-  **Snap** on and the grid shown, in Zoom the finer grid's, and by whole drawing
-  pixels otherwise. A drag used to follow the pointer exactly, and Shift with an
-  arrow key moved the picture by a grid column, grid shown or not; Shift now
-  changes nothing. While Move picture is on, a row below Trace's holds **Up**,
-  **Down**, **Left**, and **Right**, which move the picture as the arrow keys
-  do. **Move** has **Left** and **Right** beside **Up** and **Down**, and with
-  Move chosen, the left and right arrow keys move the drawing across, as they
-  do; with another tool, they still move along a zoomed drawing. A save crops
-  the drawing across, so Left and Right change where it sits in the drawing area
-  rather than the saved ink.
-- The editor's keys
-  ([#673](https://github.com/viell-dev/slop-inkline/issues/673)): **Grid** is G
-  and **Guides** Shift+G, **Flat ends** is F and **Fit** Shift+F, and **Toggle
-  fill** is Shift+B, as **Toggle erase** is Shift+E. Tooltips and **Help** name
-  the modifier key as the keyboard does, Ctrl on Windows and Linux and Cmd on
-  macOS, where they said Mod, and the arrow keys as ↑, ↓, ←, and →; the guide
-  writes Ctrl, and says to press Cmd on macOS. The insert trigger's list shows
-  Tab as ⇥, beside ↵.
-- The editor's **Readings and translations** button keeps that label and size
-  when an ink has readings or translations, instead of replacing its text with a
-  summary of them
-  ([#677](https://github.com/viell-dev/slop-inkline/issues/677)). Click the
-  button to view or edit the values in their fields.
-- The ribbon's **Create new ink** button goes last, under Obsidian's own
-  buttons, where 1.3.3 put it first, in a vault that has not had it yet
-  ([#676](https://github.com/viell-dev/slop-inkline/issues/676)). In a vault
-  that had it in 1.3.3, it keeps the place and the hiding it had there, first
-  unless you moved it, so drag it down once to have it last.
-- **Edit ink in new tab** in an ink's menu is now **Edit ink in full editor**,
-  as the command that does the same is named
+- **Move picture** uses the same step for drags, buttons, and arrow keys. With
+  the grid visible and **Snap** on, each step is one grid cell (one finer cell
+  in **Zoom**). Otherwise each step is one drawing pixel. Shift leaves the step
+  size alone ([#658](https://github.com/viell-dev/slop-inkline/issues/658)).
+- **Grid** uses G, **Guides** Shift+G, **Flat ends** F, **Fit** Shift+F, and
+  **Toggle fill** Shift+B. Tooltips and **Help** show Ctrl on Windows and Linux,
+  Cmd on macOS, and ↑, ↓, ←, and → for the arrow keys. The insert trigger's list
+  shows ⇥ for Tab beside ↵ for Enter
+  ([#673](https://github.com/viell-dev/slop-inkline/issues/673)).
+- **Readings and translations** keeps its label and size when an ink has values.
+  Open it to view or edit the fields
+  ([#677](https://github.com/viell-dev/slop-inkline/issues/677)).
+- The **Create new ink** pencil starts under Obsidian's own ribbon buttons in
+  vaults that have no saved placement for it. In vaults that had it in 1.3.3,
+  the saved placement and visibility carry over
   ([#676](https://github.com/viell-dev/slop-inkline/issues/676)).
-
-- Both editors fit the drawing area to the room they have down as well as across
-  ([#674](https://github.com/viell-dev/slop-inkline/issues/674)). In a short
-  window, a short pane, or a split stacked top and bottom, the drawing area
-  keeps its shape and becomes narrower, so that the controls and the whole
-  drawing area show without scrolling, and it grows back as the room does. The
-  controls keep their size, and only a window or pane too short for them
-  scrolls: with Obsidian's default theme, below about 410 pixels of room in the
-  full editor's tab, or a window about 470 pixels tall for the quick editor.
-  Where the drawing area is already as tall as the room allows, **Zoom** cannot
-  show the drawing larger, and widens the drawing area to the editor's width
-  instead.
-- The grid stays where it is while **Move** drags the drawing, or steps it with
-  its arrows, with **Snap** off, in Zoom too, as it does with Snap on
-  ([#675](https://github.com/viell-dev/slop-inkline/issues/675)). A move with
-  Snap off takes the drawing freely over the grid, by pixels, so strokes you
-  placed with Snap may no longer lie on it, and the next point Snap places goes
-  on the grid where it shows. With Snap on, the drawing still moves by whole
-  cells, and what Snap placed stays on the grid. Saving keeps the grid where it
-  shows. An ink you open again has its grid lined up with the ends Snap put on
-  it, as before; if some went on before a move with Snap off and some after,
-  with whichever there are more of. What a save writes is unchanged. An ink's
-  draft after a move with Snap off keeps the grid where it was, so that it comes
-  back there after a restart; **Recover drafts** does not list a draft that only
-  made such a move, but opening the ink offers it.
+- An ink's menu uses **Edit ink in full editor** for the option that opens a tab
+  when your default is the quick editor. The command uses the same name
+  ([#676](https://github.com/viell-dev/slop-inkline/issues/676)).
 
 ### Fixed
 
-- [ and ] go by the sign the key types
-  ([#673](https://github.com/viell-dev/slop-inkline/issues/673)). On a Swedish
-  keyboard, Å and ¨, where [ and ] are on an English one, both made the brush
-  thicker, as Obsidian also matched them by their key codes; they now do
-  nothing. Alt Gr+8 and Alt Gr+9, which type [ and ] there, make the brush
-  thinner and thicker on Windows as on Linux, and Option+8 and Option+9 on
-  macOS. −, +, and ? go by the sign typed in the same way.
-- A click on an ink in the file explorer selects it there as a click on a note
-  does, so Shift+click selects from it to another file, and the explorer marks
-  an ink as the open file while its full editor's tab is active
+- Both editors fit the drawing area to their height as well as their width,
+  keeping its shape and the controls' size. With the default theme and font size
+  and **Readings and translations** closed, expect scrolling below about 410
+  pixels of room in the full editor's tab or a window shorter than about 470
+  pixels for the quick editor. If the drawing already fills the available
+  height, **Zoom** widens the drawing area without enlarging the drawing
+  ([#674](https://github.com/viell-dev/slop-inkline/issues/674)).
+- The grid stays still when **Move** drags or steps the drawing with **Snap**
+  off, including in **Zoom**. A free move can take previously snapped strokes
+  off the grid. The next snapped point uses the grid you see. Saving keeps that
+  alignment in the open editor. Reopening the file aligns the grid with the most
+  snapped ends, even if some were placed before a move and some after. The file
+  format stays the same. A draft preserves the grid's position across a restart.
+  If a move changed only the grid's alignment relative to the ink, reopen that
+  ink to restore the draft. The draft picker omits those drafts
+  ([#675](https://github.com/viell-dev/slop-inkline/issues/675)).
+- On a Swedish keyboard, Å and ¨ leave the brush width alone. Use Alt Gr+8 and
+  Alt Gr+9 (Option+8 and Option+9 on macOS) to type [ and ] and step the brush
+  thinner or thicker. The shortcuts for [ and ], −, +, and ? follow the sign
+  typed ([#673](https://github.com/viell-dev/slop-inkline/issues/673)).
+- Clicking an ink in the file explorer opens its full editor and marks the ink
+  as the open file. Shift+click selects a range starting at that ink, as it does
+  with a note ([#676](https://github.com/viell-dev/slop-inkline/issues/676)).
+- Ctrl/Cmd+double-click opens an ink in the full editor from Live Preview
+  without first selecting it. The first click leaves the cursor and the note's
+  selection in place
   ([#676](https://github.com/viell-dev/slop-inkline/issues/676)).
-- Ctrl/Cmd+double-click on an ink in Live Preview opens the full editor even
-  when the ink was not selected first
-  ([#676](https://github.com/viell-dev/slop-inkline/issues/676)). The first
-  click with Ctrl or Cmd no longer selects the picture or moves the cursor.
 
 ## 1.3.3 - 2026-12-09
 
