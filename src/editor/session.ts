@@ -11,7 +11,7 @@ import {
 } from "../format/record.ts";
 import {
   documentMover,
-  moveDocument,
+  moveDocumentInUnits,
   toUnits,
   type InkDocument,
 } from "../ink/document.ts";
@@ -85,9 +85,9 @@ export function snapToGrid(
   };
 }
 
-/** How far Move's drag moves the drawing: across in pixels, down in units. */
+/** How far Move's drag moves the drawing, in units each way. */
 export interface DragOffset {
-  readonly dxPixels: number;
+  readonly dxUnits: number;
   readonly dyUnits: number;
 }
 
@@ -104,25 +104,25 @@ interface StraightAnchor {
  * How far Move's drag moves the drawing when the pointer has moved `dx` and
  * `dy` document pixels from where it was pressed: to the nearest whole pixel
  * each way, or with `cell`, the grid's spacing, by the nearest whole number
- * of cells. Whole pixels across keep a save's pixels and record what they
- * were, as a save crops on whole pixels, and they keep a base layer on its
- * pixels both ways. A cell down is as many units as Up and Down move it while
- * snapping ({@link DrawingSession.moveStep}), and a cell across the nearest
- * whole pixel.
+ * of cells. Whole pixels keep a save's pixels and record what they were, as
+ * a save crops on whole pixels, and they keep a base layer on its pixels. A
+ * cell is a whole number of units, as many as Up and Down move the drawing
+ * while snapping ({@link DrawingSession.moveStep}), but often not of pixels:
+ * across too, the drawing goes by exactly that, so that the grid's columns,
+ * which go with it, land on columns, and the grid stays where it shows.
  */
 export function dragOffset(dx: number, dy: number, cell?: number): DragOffset {
   // Adding 0 makes the -0 that rounding a small negative number gives 0.
   if (cell === undefined) {
     return {
-      dxPixels: Math.round(dx) + 0,
+      dxUnits: toUnits(Math.round(dx)) + 0,
       dyUnits: toUnits(Math.round(dy)) + 0,
     };
   }
-  const across = Math.round(dx / cell);
-  const down = Math.round(dy / cell);
+  const units = toUnits(cell);
   return {
-    dxPixels: Math.round(across * cell) + 0,
-    dyUnits: down * toUnits(cell) + 0,
+    dxUnits: Math.round(dx / cell) * units + 0,
+    dyUnits: Math.round(dy / cell) * units + 0,
   };
 }
 
@@ -140,6 +140,11 @@ interface DrawingDrag {
   at: InputPoint;
   offset: DragOffset;
   moved: InkDocument;
+}
+
+/** How far `drag` has moved the drawing across, in pixels. */
+function dragAcross(drag: DrawingDrag): number {
+  return drag.offset.dxUnits / unitsPerPixel;
 }
 
 /** The way a stroke runs out through one of its ends, in units. */
@@ -684,7 +689,7 @@ export class DrawingSession {
     // when a save moves it: nothing across the drawing area holds them.
     const drag = this.#drag;
     if (drag !== undefined) {
-      return withinSpacing(drag.gridOrigin + drag.offset.dxPixels, period);
+      return withinSpacing(drag.gridOrigin + dragAcross(drag), period);
     }
     const { document, gridOrigin } = this.#history.present;
     if (gridOrigin !== undefined) return withinSpacing(gridOrigin, period);
@@ -1677,7 +1682,7 @@ export class DrawingSession {
     ) {
       return false;
     }
-    const moved = moveDocument(document, 0, dyUnits);
+    const moved = moveDocumentInUnits(document, 0, dyUnits);
     const state = { document: moved, gridOrigin: this.gridOrigin };
     if (document === this.#moved) this.#history.amend(state);
     else this.#history.push(state);
@@ -1709,7 +1714,7 @@ export class DrawingSession {
       gridOrigin: this.gridOrigin,
       start: at,
       at,
-      offset: { dxPixels: 0, dyUnits: 0 },
+      offset: { dxUnits: 0, dyUnits: 0 },
       moved: document,
     };
     return true;
@@ -1733,20 +1738,20 @@ export class DrawingSession {
    * while snapping. Returns whether it moved.
    */
   #placeDrag(drag: DrawingDrag): boolean {
-    const { dxPixels, dyUnits } = dragOffset(
+    const { dxUnits, dyUnits } = dragOffset(
       drag.at.x - drag.start.x,
       drag.at.y - drag.start.y,
       this.snap ? this.grid.spacing : undefined,
     );
     const { offset } = drag;
-    if (dxPixels === offset.dxPixels && dyUnits === offset.dyUnits) {
+    if (dxUnits === offset.dxUnits && dyUnits === offset.dyUnits) {
       return false;
     }
-    drag.offset = { dxPixels, dyUnits };
+    drag.offset = { dxUnits, dyUnits };
     drag.moved =
-      dxPixels === 0 && dyUnits === 0
+      dxUnits === 0 && dyUnits === 0
         ? drag.from
-        : moveDocument(drag.from, dxPixels, dyUnits);
+        : moveDocumentInUnits(drag.from, dxUnits, dyUnits);
     return true;
   }
 
@@ -1764,7 +1769,7 @@ export class DrawingSession {
     this.#dropped = undefined;
     this.#history.push({
       document: drag.moved,
-      gridOrigin: drag.gridOrigin + drag.offset.dxPixels,
+      gridOrigin: drag.gridOrigin + dragAcross(drag),
     });
     return true;
   }

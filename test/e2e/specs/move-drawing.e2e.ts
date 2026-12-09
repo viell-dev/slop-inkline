@@ -27,6 +27,7 @@ import {
   turnOnGrid,
   waitClosed,
 } from "../support/editing.ts";
+import { settledDots } from "../support/grid.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
 async function openEditor(): Promise<void> {
@@ -465,12 +466,60 @@ describe("Dragging the drawing with Move", function () {
     ]);
     const { spacing } = await editorGrid();
     const [x1, y1] = await firstPoint();
-    const across = (x1 - x) / unitsPerPixel;
-    const cells = Math.round(across / spacing);
-    expect(cells).toBeGreaterThan(0);
-    expect(across).toBe(Math.round(cells * spacing));
+    const across = (x1 - x) / toUnits(spacing);
+    expect(Number.isInteger(across) && across > 0).toBe(true);
     const down = (y1 - y) / toUnits(spacing);
     expect(Number.isInteger(down) && down > 0).toBe(true);
+  });
+
+  it("leaves the grid's dots where they are as it goes by cells, in both views and through a save", async function () {
+    await openEditor();
+    await turnOnGrid();
+    // The guides hidden, so that only the dots show where they are read.
+    await browser.keys("g");
+    await draw(stroke);
+    const { spacing } = await editorGrid();
+    // Cells that aren't whole pixels, which a move by whole pixels would
+    // take the columns off.
+    expect(Number.isInteger(spacing)).toBe(false);
+    await chooseTool("move");
+    const [x, y] = await firstPoint();
+    const { columns } = await settledDots();
+    expect(columns.length).toBeGreaterThan(10);
+    // Across only, so that the ink keeps out of the bottom of the drawing
+    // area, where the columns are read.
+    await draw([
+      [0.3, 0.3],
+      [0.4, 0.3],
+      [0.47, 0.3],
+    ]);
+    await browser.waitUntil(async () => (await firstPoint())[0] !== x);
+    expect((await settledDots()).columns).toEqual(columns);
+    const [x1, y1] = await firstPoint();
+    const across = (x1 - x) / toUnits(spacing);
+    expect(Number.isInteger(across) && across > 0).toBe(true);
+    expect(y1).toBe(y);
+    // A save moves the drawing by whole pixels, and the view with it.
+    await saveInPlace();
+    const saved = JSON.parse(await recordOf("001.ink.png")) as Saved;
+    const x2 = saved.strokes[0]?.points[0] ?? Number.NaN;
+    expect(Number.isInteger((x2 - x1) / unitsPerPixel)).toBe(true);
+    expect((await settledDots()).columns).toEqual(columns);
+    // In Zoom, by the finer grid's cells, back the other way.
+    await browser.keys("z");
+    await waitForStatus("Zoomed in");
+    const zoomed = (await settledDots()).columns;
+    await draw([
+      [0.6, 0.3],
+      [0.5, 0.3],
+      [0.43, 0.3],
+    ]);
+    await browser.waitUntil(async () => (await firstPoint())[0] !== x2);
+    expect((await settledDots()).columns).toEqual(zoomed);
+    const [x3] = await firstPoint();
+    const back = (x2 - x3) / toUnits(spacing / 2);
+    expect(Number.isInteger(back) && back > 0).toBe(true);
+    await saveScreenshot("move-grid-still", browser.$(".inkline-editor"));
   });
 
   it("moves it both ways with Shift held, by cells only with Snap on and the grid shown", async function () {
@@ -511,10 +560,8 @@ describe("Dragging the drawing with Move", function () {
     ]);
     await browser.waitUntil(async () => (await firstPoint())[1] !== y2);
     const [x3, y3] = await firstPoint();
-    const across = (x3 - x2) / unitsPerPixel;
-    const cells = Math.round(across / spacing);
-    expect(cells).toBeGreaterThan(0);
-    expect(across).toBe(Math.round(cells * spacing));
+    const across = (x3 - x2) / toUnits(spacing);
+    expect(Number.isInteger(across) && across > 0).toBe(true);
     const down = (y3 - y2) / toUnits(spacing);
     expect(Number.isInteger(down) && down > 0).toBe(true);
     // The grid hidden pauses Snap: as far as the pointer went again.

@@ -404,13 +404,19 @@ finger drags as the mouse does. Dragging moves the ink, not the view: in Zoom,
 the wheel, the left and right arrow keys, and the scroll bar still move along
 the drawing.
 
-While some of the drawing shows in the drawing area, only up and down change the
-saved ink. A save crops to what shows there, wherever it is across, so a drawing
-dragged only left or right then saves just as it was. With nothing in the area,
-as when all of it is moved above or below, there is nothing to crop to: the
-image is empty, and the strokes are saved where they are across. The grid's
-columns go across with the drawing, so what Snap put on them stays on them; its
-rows stay with the guides.
+The grid's columns go across with the drawing, so what Snap put on them stays on
+them, and the next point Snap places lines up with it. With **Snap** on, the
+drawing moves by whole cells, so the dots stay where they are while you drag.
+With Snap off, it moves by pixels, and the dots move along with it. The grid's
+rows stay with the guides, as Up and Down move the drawing over them.
+
+While some of the drawing shows in the drawing area, a save crops to what shows
+there, wherever it is across, so a drawing dragged only left or right by whole
+pixels saves just as it was. A grid cell is often not a whole number of pixels,
+so a drag by cells with Snap on can also move the ink by part of a pixel in the
+saved image, as Up and Down can move it up or down. With nothing in the area, as
+when all of it is moved above or below, there is nothing to crop to: the image
+is empty, and the strokes are saved where they are across.
 
 **Up** (ArrowUp) and **Down** (ArrowDown), in the settings row of **Move**, move
 the whole drawing up or down by a pixel of the drawing, or with **Snap** on and
