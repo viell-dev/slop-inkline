@@ -222,9 +222,9 @@ export class InkView {
   /** Whether the surface shows the drawing magnified, taller and narrower. */
   #magnified = false;
   /**
-   * The tallest the surface may grow when magnified, in CSS pixels, its
-   * border included, as the window has room for; it then shows more width
-   * rather than grow.
+   * The tallest the surface may be, in CSS pixels, its border included, as
+   * the editor has room for: the usual view then narrows, keeping its
+   * proportions, and a magnified one keeps its width and shows more across.
    */
   heightLimit = Number.POSITIVE_INFINITY;
   /** CSS pixels per document pixel. */
@@ -379,7 +379,8 @@ export class InkView {
 
   /**
    * Fits the surface to as many whole device pixels across as `room` CSS
-   * pixels hold, the width its content box has room for ({@link room}).
+   * pixels hold, the width its content box has room for ({@link room}), or
+   * as many fewer as keep the usual view within {@link heightLimit}.
    *
    * The browser paints the bitmap into the content box with each of the box's
    * edges on the device pixel nearest it, so a box that starts or ends between
@@ -398,21 +399,34 @@ export class InkView {
   resize(room: number, devicePixelRatio: number): void {
     // Chromium lays boxes out in 64ths of a pixel, and a width read back from
     // the layout can fall short of a whole number of device pixels by less.
-    const columns = Math.max(1, Math.floor(room * devicePixelRatio + 1 / 64));
-    const width = columns / devicePixelRatio;
+    let columns = Math.max(1, Math.floor(room * devicePixelRatio + 1 / 64));
     // The line box fills the content box, which the bitmap is drawn into and
     // the pointer is mapped from, so the element is larger by its frame.
     const frame = this.#frame();
+    // The largest scale that keeps the surface within its height limit,
+    // never less than one device pixel tall.
+    const tallest =
+      Math.max(this.heightLimit - frame.height, 1 / devicePixelRatio) /
+      lineBox.height;
+    if (
+      !this.#magnified &&
+      columns / devicePixelRatio / this.#across > tallest
+    ) {
+      // Narrower, as far as the height limit needs, so that the usual view
+      // shows as much of the drawing as ever (#674).
+      columns = Math.max(
+        1,
+        Math.floor(tallest * this.#across * devicePixelRatio),
+      );
+    }
+    const width = columns / devicePixelRatio;
     if (this.#magnified) {
-      // As tall as magnifying makes it, or the window allows, and never
-      // smaller than the usual view; the middle stays where it was.
-      const usual = width / this.#fitted;
+      // As tall as magnifying makes it, or the limit allows, and never
+      // smaller than the usual view would be; the middle stays where it was.
+      const usual = Math.min(width / this.#fitted, tallest);
       const scale = Math.max(
         usual,
-        Math.min(
-          (width * magnification) / visibleWidth,
-          (this.heightLimit - frame.height) / lineBox.height,
-        ),
+        Math.min((width * magnification) / visibleWidth, tallest),
       );
       this.#across = width / scale;
       this.#place();

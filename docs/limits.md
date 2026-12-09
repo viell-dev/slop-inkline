@@ -109,10 +109,12 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   active, not the folder, so **Recover drafts** opens it as a new ink of that
   note, saved where such an ink goes. Its own tab keeps the folder, at startup
   too. Move the ink into the folder after saving it.
-- **In a short, wide window, the drawing area is taller than the window.** It is
-  a third as tall as it is wide, so in a pane much wider than it is tall the
-  editor scrolls. Make the pane narrower, as with a split beside a note, to see
-  all of it at once.
+- **A window or pane shorter than the editor's controls scrolls.** The drawing
+  area shrinks to fit the room down as well as across, but no further than the
+  tool column beside it, so below about SMALLEST_FULL pixels for the full
+  editor's pane, or SMALLEST_QUICK for a window holding the quick editor, the
+  editor scrolls. Make the window or pane taller, or hide the text fields, to
+  see all of it at once.
 
 ## Shapes
 

@@ -242,7 +242,10 @@ export interface EditorOptions extends KeepingOptions {
  * unloads it.
  */
 export interface EditorFrame {
-  /** The frame's outermost element, which holds the editor's parts. */
+  /**
+   * The frame's outermost element, which holds the editor's parts and
+   * scrolls when they are taller than the frame shows them.
+   */
   readonly element: HTMLElement;
   /** Where the symbol's name and its readings' button go: the title's place. */
   readonly titleEl: HTMLElement;
@@ -267,8 +270,6 @@ export interface EditorFrame {
    * as the frame tells: the editor then checks what has the focus.
    */
   takesPaste(event: ClipboardEvent): boolean;
-  /** How much taller the frame is than it shows, so that it would scroll. */
-  overflow(): number;
   /**
    * Whether the frame stays open as the editor saves, as a page does: Save
    * then saves and goes on, and Esc never closes it. A modal closes once
@@ -341,6 +342,8 @@ export class InkEditor extends Component {
   readonly #questions = new Set<Modal>();
   /** The buttons, the tool column, the settings rows, and the keys. */
   #controls: EditorControls | undefined;
+  /** The tool column, beside the drawing area. */
+  #column: HTMLElement | undefined;
   /** The tool chosen in the tool column. */
   #tool: EditorTool = "draw";
   /** Each shape's own toggles, which the session draws with while chosen. */
@@ -451,6 +454,7 @@ export class InkEditor extends Component {
       cls: "inkline-tools",
       attr: { role: "group", "aria-label": "Tools" },
     });
+    this.#column = column;
     const main = workspace.createDiv({ cls: "inkline-main" });
     const draftId = this.#keeping.draftId;
     const controls = new EditorControls(
@@ -736,7 +740,8 @@ export class InkEditor extends Component {
         this.#dropped(data);
       },
       ended: () => this.#ended(),
-      overflow: () => this.#frame.overflow(),
+      scroller: () => this.#frame.element,
+      beside: () => [this.#column].filter((element) => element !== undefined),
       draws: () => drawingOf(this.#tool, this.#shapes) !== undefined,
       dragsDrawing: () => this.#tool === "move",
       around: () => ({
