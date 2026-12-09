@@ -9,11 +9,14 @@
 | **Edit ink** is absent.                         | Put the cursor on the ink embed outside code or front matter, or right-click the symbol and use its menu.                                                                      |
 | Typing the insert trigger does nothing.         | Check **Insert trigger**. Type the name immediately after it, with no leading space. The list stays closed in code, front matter, math, comments, HTML, and Canvas text cards. |
 | The wrong parts of a picture turned into ink.   | Adjust **Threshold** or **Light ink**. Move or crop the picture so only the desired marks are visible.                                                                         |
-| A draft is missing or won't open.               | Check [Saving and recovery](./recovery.md). If a draft opens without its base layer, its strokes can still be saved as a new ink.                                              |
+| A draft is missing or won't open.               | Check [Saving and recovery](./recovery.md). If a draft opens without the ink from a picture, you can still save its strokes as a new ink.                                      |
 | The ink was saved but the note was deleted.     | [Insert the saved ink](./notes.md) in another note. **Next** also stops if its note is gone.                                                                                   |
 | An embed still has the old name after a rename. | Check the note named in the notice and correct the link if needed.                                                                                                             |
 | A table breaks at the next key after insertion. | Undo immediately, leave the note, then reopen it before typing in the table. [Known limits](./limits.md#in-general) explains when this happens.                                |
 | The symbol's size or color looks wrong.         | Check **Ink size**, **Text color**, and any size in the embed. Try the default theme without CSS snippets.                                                                     |
+
+If you pressed Esc on the insert list or closed the new ink's editor without
+saving, delete the trigger and type it again to reopen the list.
 
 ## Messages about saving and recovery
 

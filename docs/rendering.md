@@ -68,12 +68,12 @@ gets the old one's.
   Edit this block. What Obsidian does with a selected image stays, but for a
   double-click and the image viewer: `+`, `-`, and `0` resize it, while a
   double-click opens the symbol in Inkline's editor instead, as
-  [Edit a symbol](./notes.md#edit-a-symbol) says. Obsidian, since 1.13.2, opens
-  its image viewer on a later, separate click on a selected image, or on Space;
-  on a symbol neither does, nor does a click on a symbol in rendered text, as in
-  Reading view: a symbol is read at the size of the text around it. A drag that
-  starts on a symbol is Obsidian's drag of an image, which puts a copy of its
-  embed where it ends.
+  [Open the editor](./edit.md#open-the-editor) says. Obsidian, since 1.13.2,
+  opens its image viewer on a later, separate click on a selected image, or on
+  Space; on a symbol neither does, nor does a click on a symbol in rendered
+  text, as in Reading view: a symbol is read at the size of the text around it.
+  A drag that starts on a symbol is Obsidian's drag of an image, which puts a
+  copy of its embed where it ends.
 - The attribute `aria-label` with a name, which screen readers read as the
   image's name and Obsidian shows as a tooltip, above the image, once the
   pointer is on it: the text the embed's author wrote for the image, as a wiki

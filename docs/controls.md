@@ -6,22 +6,22 @@ does. The row above the drawing area changes with the selected tool.
 
 ## Name, save, and history
 
-| Control                       | What it does                                                                                                                                                                 |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ink name**                  | Names the file without the `.ink.png` extension. An empty name for a new ink uses the next free number, such as `001`.                                                       |
-| **Readings and translations** | Opens the **Readings** and **Translations** fields. The next ink started with **Next** keeps the fields open and starts with them empty.                                     |
-| **Help**                      | Opens the editor's quick reference and links to this guide. Esc returns focus to the drawing area.                                                                           |
-| **Close**                     | Closes the quick editor. With unsaved changes, it [asks what to do](./recovery.md#closing-with-unsaved-changes).                                                             |
-| **Save**                      | Saves and keeps a full editor open. Saves and closes a quick editor. The first save of an ink started for insertion also inserts it.                                         |
-| **Next**                      | Saves, inserts, and starts the next ink. Available when creating an ink to insert. It keeps the tools, brush sizes, view options, and reference picture.                     |
-| **Undo**                      | Takes back a drawing change. While placing a shape, takes back its last edit.                                                                                                |
-| **Redo**                      | Reapplies the change just undone.                                                                                                                                            |
-| **Clear**                     | Clears the drawing, including any unfinished shape. One **Undo** brings both back.                                                                                           |
-| **Copy from**                 | Replaces a new ink's drawing with another ink's strokes and base layer. Its name, readings, and translations stay with the original. **Undo** restores the previous drawing. |
+| Control                       | What it does                                                                                                                                             |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ink name**                  | Names the file without the `.ink.png` extension. An empty name for a new ink uses the next free number, such as `001`.                                   |
+| **Readings and translations** | Opens the **Readings** and **Translations** fields. The next ink started with **Next** keeps the fields open and starts with them empty.                 |
+| **Help**                      | Opens the editor's quick reference and links to this guide. Esc returns focus to the drawing area.                                                       |
+| **Close**                     | Closes the quick editor. With unsaved changes, it [asks what to do](./recovery.md#closing-with-unsaved-changes).                                         |
+| **Save**                      | Saves and keeps a full editor open. Saves and closes a quick editor. The first save of an ink started for insertion also inserts it.                     |
+| **Next**                      | Saves, inserts, and starts the next ink. Available when creating an ink to insert. It keeps the tools, brush sizes, view options, and reference picture. |
+| **Undo**                      | Takes back a drawing change. While placing a shape, takes back its last edit.                                                                            |
+| **Redo**                      | Reapplies the change just undone.                                                                                                                        |
+| **Clear**                     | Clears the drawing, including any unfinished shape. One **Undo** brings both back.                                                                       |
+| **Copy from**                 | Copies another ink's drawing into a new ink. The other ink's name, readings, and translations aren't copied. **Undo** restores the previous drawing.     |
 
 Ctrl+S (Cmd+S on macOS) saves without closing either editor. An empty new
-drawing stays open until it has strokes or a base layer. An existing ink can be
-saved after erasing all its ink.
+drawing stays open until it has strokes or ink from a picture. An existing ink
+can be saved after erasing all its ink.
 
 The status line reports the latest action. While it is empty, the adjacent hint
 explains **Move** or **Trace** when selected. Rows that could move the drawing
@@ -97,9 +97,9 @@ endpoints. **Move** leaves the grid in place while you drag the ink.
 The drawing area uses the editor's full width. It is up to 192 CSS pixels tall
 in the usual view and 384 with **Zoom**. With room, a drawing pixel shows as one
 CSS pixel, or two with **Zoom**. Extra width shows more of the drawing. A short
-or narrow pane reduces the scale. Even in a narrow pane the usual view shows at
-least 4.5 em across, and the zoomed view at least 2.25 em. One em is the note's
-font size. A new drawing starts in the middle. A wide saved drawing opens whole.
+or narrow pane makes the drawing appear smaller. **Zoom** may have little effect
+when space is tight. A new drawing starts in the middle. A wide saved drawing
+opens whole.
 
 In **Zoom**, use the wheel, the scroll bar, or the left and right arrow keys to
 move along the drawing. With **Move** selected, those keys move the ink. With
@@ -109,13 +109,18 @@ move along the drawing. With **Move** selected, those keys move the ink. With
 The solid baseline shows where letters sit. The other lines mark the upper
 extent, the top of a capital H, the top of a lowercase x, and the lower extent.
 The dashed sides mark the crop, including its padding. Saving leaves 8 drawing
-pixels on each side, with a minimum image width of 48 pixels.
+pixels on each side, with a minimum image width of 48 pixels. Moving ink above
+or below the drawing area keeps it in the stored drawing. It won't show in the
+saved image unless you move it back into view.
 
 ## Trace controls
 
+**Make ink** converts the part of the picture in view. The result sits under
+your strokes as the _base layer_.
+
 | Control                               | What it does                                                                                              |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Choose picture…**                   | Opens the system file picker. You can also paste or drop an image.                                        |
+| **Choose picture…**                   | Opens the system file picker. You can also paste or drop an image on the drawing area.                    |
 | **Move picture**                      | Lets you drag the picture or scale it with the wheel. Choosing another tool turns it off.                 |
 | **Up**, **Down**, **Left**, **Right** | Nudge the picture in **Move picture** mode. They use the same grid rule as **Move**.                      |
 | **Scale up**, **Scale down**          | Scale around the picture's center with **Trace** selected. Each step is about 5%.                         |
@@ -128,7 +133,6 @@ pixels on each side, with a minimum image width of 48 pixels.
 
 The picture starts at its own pixel size or shrinks to fit. Inkline can align an
 ink's own PNG with its stored strokes when it can read the original file data.
-Only the area in view becomes ink in **Make ink**. Inkline saves the resulting
-base layer and your strokes. It leaves the reference image out of the ink and
-the draft. See [Files and sizes](./limits.md#files-and-sizes) for large or
-translucent images.
+Inkline saves the base layer and your strokes and leaves the reference picture
+out of the ink and draft. See [Files and sizes](./limits.md#files-and-sizes) for
+large or translucent images.

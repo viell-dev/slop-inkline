@@ -120,20 +120,21 @@ those notes link to
 - An ink is at most 4,096 drawing pixels wide and can hold at most 250,000
   stroke points. If saving fails at the point limit, undo the changes that took
   it over. The latest draft can also stop at the limit.
-- Two offline devices can pick the same number for an unnamed ink. Use distinct
-  names or let sync finish before creating inks on another device. After opening
-  a vault, let Obsidian finish indexing links before reusing a deleted ink's
-  number ([#299](https://github.com/viell-dev/slop-inkline/issues/299)).
+- Two devices that haven't synced can give unnamed inks the same number. Your
+  sync tool may then keep only one drawing. Use distinct names or let sync
+  finish first. After opening a vault, let Obsidian finish indexing links before
+  reusing a deleted ink's number
+  ([#299](https://github.com/viell-dev/slop-inkline/issues/299)).
 - An image optimizer or another app may remove strokes, readings, or
   translations from the PNG. See
   [Without Inkline](./without-inkline.md#editing-them-elsewhere).
-- A large base layer can take a few seconds to open or save. An unusually
-  complex file from another source can take much longer to draw. If the app
-  stops responding when opening one, close and reopen Obsidian.
+- An ink made from a large picture can take a few seconds to open or save. An
+  unusually complex file from another source can take much longer to draw. If
+  the app stops responding when opening one, close and reopen Obsidian.
 - Search can take a few seconds to index readings and translations after
   startup. A file over 32 MiB can only be found by name.
-- Trace pictures are limited to 4,096 pixels on their longest side. The stored
-  base layer can use up to 8 MiB.
+- Inkline scales down trace pictures over 4,096 pixels on their longest side.
+  The ink made from a picture can use up to 8 MiB in the saved file.
 - **Make ink** can thicken soft strokes and leave soft edges in enlarged
   transparent pictures. If it selects the background or misses dim marks, adjust
   **Light ink** and **Threshold**, or crop the picture. For fine detail in a

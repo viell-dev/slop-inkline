@@ -24,7 +24,7 @@ You can also type the insert trigger and an ink name. Pick a match to reuse it,
 or choose **Draw moon as a new ink**, for example, to open the quick editor with
 `moon` filled in. The first save inserts the ink at the trigger. If you close
 without saving, the trigger and name stay in your note. See
-[inserting from a note](./notes.md#insert-a-new-symbol).
+[inserting from a note](./start.md#draw-it).
 
 ## Draw inks ahead of time
 
@@ -41,8 +41,7 @@ or a popout window to draw beside your notes. You can keep several inks open at
 once, each with its own Undo history. **Save** keeps the tab open. Closing the
 tab keeps unsaved changes as a draft, and Obsidian reopens editors that were
 still open when you quit. If the drawing changed on disk in the meantime,
-Inkline asks before restoring the draft. See [the full editor and the quick
-editor][editor-modes].
+Inkline asks before restoring the draft. See [saving and recovery][recovery].
 
 The drawing area uses the full width in both editors, up to 192 pixels tall in
 the usual view and 384 with **Zoom**. It shrinks in height to fit a short pane
@@ -65,7 +64,7 @@ open comes forward with its drawing and Undo history.
   Each command also has **in full editor** and **in quick editor** variants for
   separate hotkeys. Existing command hotkeys carry over.
 
-See [editing an ink](./notes.md#edit-a-symbol) and
+See [editing an ink](./edit.md#open-the-editor) and
 [all the commands](./keyboard.md#commands).
 
 ## Use the redesigned drawing tools
@@ -115,8 +114,7 @@ translations.
   buttons below Trace's settings. Drag, click a button, or press its arrow key
   to move the picture. As with **Move**, the steps are whole grid cells when the
   grid is visible and **Snap** is on, and whole drawing pixels otherwise. Shift
-  leaves the step size alone. See
-  [Trace over a picture](./drawing.md#trace-over-a-picture).
+  leaves the step size alone. See [Trace over a picture](./trace.md).
 - **Choose a numbered brush width.** The four sizes are now 13 widths in drawing
   pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24. Type one in
   **Size**, choose it from the list beside it, or move the slider; − and + step
@@ -223,6 +221,6 @@ includes the 1.3.x previews that lead to 1.4. You can also find the archived
 See the [full changelog][changelog] for every change.
 
 [changelog]: https://github.com/viell-dev/slop-inkline/blob/main/CHANGELOG.md
-[create-ink]: ./drawing.md#create-an-ink-without-inserting-it
-[editor-modes]: ./drawing.md#the-full-editor-and-the-quick-editor
+[create-ink]: ./create.md
+[recovery]: ./recovery.md#closing-with-unsaved-changes
 [cards-image]: ./screenshots/library-cards-light.png

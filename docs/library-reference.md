@@ -2,16 +2,16 @@
 
 ## Library controls
 
-| Control         | What it does                                                                             |
-| --------------- | ---------------------------------------------------------------------------------------- |
-| **Filter inks** | Finds inks by name, reading, or translation. A matching value appears first on the card. |
-| **All folders** | Narrows the library to the selected folder.                                              |
-| **Ink picture** | Inserts into the last active note in editing view. Right-click for the ink menu.         |
-| **Uses**        | Shows or hides each note that links to the ink.                                          |
-| **Details**     | Opens the card's **Name**, **Readings**, and **Translations** fields.                    |
-| **Save**        | Saves the details and closes the fields when successful.                                 |
-| **Cancel**      | Closes the fields. Changes already written during a save can stay saved.                 |
-| **Show more**   | Adds the next 100 cards. Focus moves to the first new card.                              |
+| Control         | What it does                                                                                                                            |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Filter inks** | Finds inks by name, reading, or translation. A matching value appears first on the card.                                                |
+| **All folders** | Narrows the library to the selected folder.                                                                                             |
+| **Ink picture** | Inserts at the cursor. If you last used another tab, click in the note in editing view first. Right-click the picture for the ink menu. |
+| **Uses**        | Shows or hides each note that links to the ink.                                                                                         |
+| **Details**     | Opens the card's **Name**, **Readings**, and **Translations** fields.                                                                   |
+| **Save**        | Saves the details and closes the fields when successful.                                                                                |
+| **Cancel**      | Closes the fields. Changes already written during a save can stay saved.                                                                |
+| **Show more**   | Adds the next 100 cards. Focus moves to the first new card.                                                                             |
 
 The library orders cards by folder, starting with the vault's top folder, then
 by name, with numbers in order. The top folder shows in italics. A long path
@@ -22,18 +22,19 @@ folder. The filters stay at the top as the cards scroll.
 
 Search ignores letter case. The library's filter looks for the text you typed as
 a continuous part of the name or a value. Use the name or a value from a reading
-or translation. The insert lists can match parts of a name in order. With no
-spaces, search can also split a query into two or three pieces and find them in
-any order across the name, readings, and translations. For example, `;;gatedo`
-can find `door gate`. Each piece must have at least two characters. A number
-matches as a whole in a split query. Queries longer than 32 characters aren't
+or translation. The insert lists can match parts of a name in order. Without
+spaces, the insert and copy lists can also split the query into two or three
+pieces and find them in any order in the name, a reading, or a translation. For
+example, `;;gatedo` can find `door gate`. Each piece must have at least two
+characters. When the search splits a query, it keeps consecutive digits
+together, such as `42` in `;;gate42`. Queries longer than 32 characters aren't
 split. When a trigger query has spaces, it needs a continuous match in a name or
 value.
 
 The insert list puts stronger matches first, then favors name matches, inks used
 more in the note, and recently changed inks. It shows up to 50. **Copy from**
-can also match a file path. The ink's picture is shown at the note text's size
-and **Ink size**, as in the library.
+can also match a file path. Each row normally shows the ink at the same size as
+in a note.
 
 The trigger's last row offers to draw a new ink for a valid single-word name no
 ink already has. If there are other matches, use the arrow keys or click that

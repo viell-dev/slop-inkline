@@ -5,11 +5,12 @@ the visible marks into editable ink.
 
 ## Put the symbol in place
 
-1. Paste or drop a picture on the editor. You can also choose **Trace** and
-   select **Choose picture…** to open an image file.
-2. Turn on **Move picture** and drag the symbol into place. Use the wheel or
-   **Scale up** and **Scale down** to resize it. Use the arrow buttons for small
-   moves. If it jumps farther than you want, turn off **Snap**.
+1. Drop a picture on the drawing area, or click the drawing area and paste a
+   picture there. You can also choose **Trace** and select **Choose picture…**.
+2. Choose **Trace**, then turn on **Move picture**, or press M to do both. Drag
+   the symbol into place. Use the wheel or **Scale up** and **Scale down** to
+   resize it. Use the arrow buttons for small moves. If it jumps farther than
+   you want, turn off **Snap**.
 3. Line up the symbol with the guides. If you plan to use **Make ink**, crop the
    source picture or move and scale it so only the marks you want are visible in
    the drawing area.

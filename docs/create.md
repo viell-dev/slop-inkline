@@ -5,9 +5,13 @@ you need it.
 
 1. Select the pencil in Obsidian's ribbon or run **Inkline: Create new ink**
    from the command palette. The full editor opens in a tab by default.
+
+   The editor shows icons by default. Point at a button to see its name, or
+   change **Editor buttons** in [Settings](./settings.md#editor) to show names.
+
 2. [Draw the symbol](./drawing.md) or [trace it from a picture](./trace.md).
    Type a name such as `moon` in **Ink name**, then select **Save**.
-3. Open a note in Live Preview or source mode and put the cursor where the
+3. Click in a note in Live Preview or source mode and put the cursor where the
    symbol goes. Run **Inkline: Show ink library**.
 4. Type `moon` in **Filter inks**, then click the ink's picture. Inkline inserts
    the embed at the cursor. Click more pictures to insert more inks.

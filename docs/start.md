@@ -14,13 +14,18 @@ between the two ways of working at any time.
 
 1. Open a note in Live Preview or source mode. Put the cursor where you want the
    symbol.
-2. Type `;;tower` and choose **Draw tower as a new ink** at the bottom of the
-   list. Use a different name if you already have an ink called `tower`. You can
-   also run **Inkline: Create and insert ink** from the command palette.
-3. Draw with a mouse or trackpad. Use the solid baseline to place the symbol
-   where a letter would sit. Check its size in the line of text below the
+2. Type `;;tower`. Click **Draw tower as a new ink** at the bottom of the list,
+   or highlight it with the arrow keys and press Enter. If an ink named `tower`
+   already exists, use a different name for this example. You can also run
+   **Inkline: Create and insert ink** from the command palette.
+
+   The editor shows icons by default. Point at a button to see its name, or
+   change **Editor buttons** in [Settings](./settings.md#editor) to show names.
+
+3. Draw with a mouse or trackpad. The solid orange line is the baseline where
+   letters sit. Use it to place your symbol and check the preview below the
    drawing area. You can also [trace it from a picture](./trace.md).
-4. Check **Ink name** at the top. Select **Save**.
+4. Check **Ink name** at the top. If it's empty, type `tower`. Select **Save**.
 
 The quick editor closes. Inkline saves the drawing as `tower.ink.png` and
 inserts the embed in your note. If you started by typing `;;tower`, the embed

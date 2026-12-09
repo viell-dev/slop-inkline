@@ -43,27 +43,31 @@ Inkline keeps drafts on this computer for this vault. It updates the draft after
 each finished stroke and other drawing or text changes. A stroke or handle drag
 still in progress at the time of a crash can be lost. An unfinished shape in a
 restored draft comes back as ink. A reference picture you were tracing is left
-out. A base layer you already made into ink is kept, or read again from the
-saved file.
+out. Ink you make from a picture with **Make ink** sits under your strokes as
+the _base layer_. Inkline keeps it with the draft or reads it again from the
+saved ink.
 
 The recovery list shows drafts newest first and omits those already open or that
-match the saved ink. Reopening an ink can offer a draft that only changed its
-drawing's position relative to the grid. Drafts expire after 30 days. If storage
-is full, Inkline reports that the latest changes couldn't be kept as a draft.
-Save the ink while its editor is open.
+match the saved ink. Reopening an ink can also offer a draft if you only moved
+the drawing sideways and it no longer lines up the same way with the grid.
+Drafts expire after 30 days. If storage is full, Inkline reports that the latest
+changes couldn't be kept as a draft. Save the ink while its editor is open.
 
 ## When the file changes while the editor is open
 
 When there are no unsaved changes, the editor reloads the file. Otherwise **The
 ink changed on disk** offers **Reload** or **Keep mine**. **Reload** takes the
-file's drawing. **Undo** brings your changes back while the editor stays open.
-**Keep mine** keeps your drawing so you can save over the change.
+file's drawing. **Undo** can bring your drawing back while the editor stays
+open. Reloading discards any readings or translations you typed in fields that
+also changed on disk. **Keep mine** keeps your drawing and the text you typed so
+you can save over the change.
 
 If only readings or translations change on disk, untouched fields take the new
 values. Fields you edited keep what you typed and show a warning if saving would
-replace an outside change. A rename made elsewhere follows the file. A deleted
-ink can be saved again at its original path, subject to the usual conflict
-checks.
+replace an outside change. A rename made elsewhere follows the file. You can
+save a deleted ink again at its original path. If another file is there now,
+Inkline asks before replacing a readable file with a different drawing. An
+unreadable file blocks the save.
 
 ## Files Inkline cannot read
 
@@ -75,17 +79,19 @@ editor. If you already closed it, check **Inkline: Recover drafts**.
 
 ## Drafts whose symbol is gone or does not open
 
-Choose **Open as new ink** when the editor asks about a draft from a missing or
-unreadable file. You can also choose it from **Inkline: Recover drafts**. The
-new ink keeps your draft's drawing and typed metadata. If the original file
-still exists, it stays in place. If the draft relied on a base layer from the
-missing file, only the draft's strokes come back.
+If you try to open an unreadable ink that has a draft, Inkline can offer the
+draft. If the file is gone or no prompt appears, run **Inkline: Recover drafts**
+and select it. Choose **Open as new ink**.
+
+The new ink keeps the draft's strokes and the name, readings, and translations
+you typed. If the draft relied on the original file for ink from a picture, only
+the strokes come back. If the original file still exists, it stays in place.
 
 **Open as new ink** opens the drawing without an insertion point. Save and
-insert it from your note afterward. A new ink's draft from a save interrupted
-after the file was made can reuse that file if it is unchanged. For a file
-renamed while Inkline was off, you can give it its old name to restore the draft
-on the original ink.
+insert it from your note afterward. If the first save of a new ink created a
+file before it was interrupted, saving the draft can finish that file as long as
+it hasn't changed. If Inkline was off when you renamed a file, give it its old
+name to restore the draft on that ink.
 
 ## Drafts from a newer version
 

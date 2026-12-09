@@ -5,6 +5,9 @@ The full and quick editors share the same tools. You can start with
 
 ## Draw and erase
 
+The editor shows icons by default. Point at a button to see its name. To show
+names, change **Editor buttons** in [Settings](./settings.md#editor).
+
 1. Choose **Draw**. Draw with the main mouse or trackpad button. Use the guides
    to line up the symbol with letters.
 2. Change **Size** to make the stroke thicker or thinner. Choose **Erase** to
@@ -21,8 +24,9 @@ The full and quick editors share the same tools. You can start with
 - Turn on **Grid** to see a guide made of dots. Turn on **Snap** to attach the
   points you place to the grid. For a straight line between two dots, use both
   **Snap** and Shift.
-- Turn on **Flat ends** with **Snap** to end a steep stroke flush with a
-  horizontal grid line. A stroke along that line still has round ends.
+- Turn on **Flat ends** with **Snap** to cut the ends of upright and steeply
+  slanted strokes level with the grid's rows. A stroke along a row still has
+  round ends.
 
 See [Grid and guides](./controls.md#grid-and-guides) for the rules for each tool
 and how to get a square grid.
@@ -56,8 +60,7 @@ on **Toggle erase** to cut the same shape out of existing ink.
 
 Choose **Move**, then drag to reposition the whole drawing. Use the arrows to
 nudge it. With **Grid** and **Snap** on, the drawing moves in whole grid cells.
-Check the preview before saving. Ink above or below the drawing area stays in
-the stored drawing but is outside the saved PNG's visible area.
+Check the preview before saving.
 
 ## Guides, view, and width
 
@@ -66,23 +69,8 @@ the editor. **Fit** brings the drawing back to the middle. Saving crops the
 image to the ink across its width and leaves a little space at each side. See
 [View and preview](./controls.md#view-and-preview) for the sizing rules.
 
-## Trace over a picture
-
-[Trace a symbol from a picture](./trace.md) by drawing over it or converting its
-marks with **Make ink**.
-
 ## Start from a copy
 
 To make a variant, start a new ink and choose **Copy from**. Search for the
 original by name, reading, or translation, then choose it. Inkline copies the
 drawing. Give the variant its own name and save it.
-
-## The full editor and the quick editor
-
-[Your first symbol](./start.md) shows both ways to work. See
-[Open the editor](./edit.md#open-the-editor) for how an existing ink opens.
-
-### Create an ink without inserting it
-
-[Create an ink ahead of time](./create.md) shows how to draw in a tab and insert
-from the library later.
