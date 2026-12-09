@@ -56,10 +56,14 @@ in a note opens it there too, to change it without leaving the note.
 
 **Edit ink**, from an ink's menu, the library, or the command, opens the editor
 that **Default editor mode** in the [settings](./settings.md#editor) chooses:
-the full editor, unless you choose the quick one. An ink that is open already,
-in either editor, comes forward instead, as you left it, with its Undo history.
-**Edit ink in full editor** and **Edit ink in quick editor** open the ink at the
-cursor in the editor they name, whatever the setting.
+the full editor, unless you choose the quick one. A click on an ink in the file
+explorer, Ctrl/Cmd+double-click on one in a note, and **Edit ink in new tab** in
+its menu open the full editor whatever the setting, as
+[Edit a symbol](./notes.md#edit-a-symbol) describes. **Edit ink in full editor**
+and **Edit ink in quick editor** in the command palette open the ink at the
+cursor in the editor they name, whatever the setting. An ink that is open
+already, in either editor, comes forward instead, as you left it, with its Undo
+history.
 
 A tab closes without asking, as other tabs do, so the full editor keeps unsaved
 changes as a draft when its tab closes; Esc does not close it. Opening the ink

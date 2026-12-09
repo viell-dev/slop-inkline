@@ -39,6 +39,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   (`edit-symbol-at-cursor-in-tab`), and **Edit ink in quick editor**
   (`edit-symbol-at-cursor-in-modal`) open the editor they name, whatever
   **Default editor mode** says, each to take a hotkey of its own.
+- More ways to open an ink
+  ([#589](https://github.com/viell-dev/slop-inkline/issues/589)). A click on an
+  ink in the file explorer opens it in the full editor, as a click on a note
+  opens the note; Ctrl or Cmd with the click, or the file's menu, still opens it
+  as a picture. Ctrl/Cmd+double-click on an ink in a note opens it in the full
+  editor in a new tab, leaving the note where it is. When **Default editor
+  mode** is the quick editor, an ink's menu also offers **Edit ink in new tab**.
 - Tab chooses the highlighted ink, as Enter does, in the insert trigger's list,
   **Insert existing ink**, and **Copy from**
   ([#657](https://github.com/viell-dev/slop-inkline/issues/657)). Tab still
@@ -49,6 +56,9 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 - Opening an ink that an editor has open already brings that editor forward,
   with its drawing and Undo history, rather than opening it again.
+- **Edit ink** comes first in an ink's menu, with a divider under it, rather
+  than after Obsidian's items and other plugins'
+  ([#589](https://github.com/viell-dev/slop-inkline/issues/589)).
 - The quick editor is as wide as Obsidian lets a dialog be, rather than at most
   960 pixels, and **Zoom** grows as tall as the editor has room for without
   scrolling, rather than at most a little over half the window.
