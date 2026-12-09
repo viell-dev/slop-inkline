@@ -9,6 +9,18 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Fixed
+
+- The grid no longer jitters while **Move** drags the drawing across with
+  **Snap** on ([#654](https://github.com/viell-dev/slop-inkline/issues/654)).
+  The grid's columns go with the drawing, so that what Snap placed stays on
+  them, but a drag by cells moved the drawing by the nearest whole pixel, and a
+  cell is often not a whole number of pixels, so the dots shifted by part of a
+  pixel at each cell. The drawing now moves across by exactly whole cells, as Up
+  and Down move it, and the dots stay where they are, in Zoom too. That can move
+  the ink by part of a pixel in the saved image. With Snap off, the drawing
+  still moves by whole pixels, and the dots with it.
+
 ## 1.3.2 - 2026-12-08
 
 This is the third alpha of 1.4.0, the next public release. You can find an ink

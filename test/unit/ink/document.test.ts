@@ -6,6 +6,7 @@ import {
   documentSpan,
   fitsFormat,
   moveDocument,
+  moveDocumentInUnits,
   recordFromDocument,
   toUnits,
   type InkDocument,
@@ -81,6 +82,32 @@ describe("moveDocument", () => {
   it("refuses fractions of a pixel, which would round", () => {
     expect(() => moveDocument({ strokes: [] }, 0.5)).toThrow(
       "moves are in whole pixels",
+    );
+  });
+});
+
+describe("moveDocumentInUnits", () => {
+  it("moves strokes and the base layer by whole units each way", () => {
+    const document: InkDocument = {
+      strokes: [pen, dot],
+      base: { x: 0, y: 32, width: 16, height: 16, png },
+    };
+    // 218 units: a grid cell of 13.625 pixels.
+    expect(moveDocumentInUnits(document, 218, -5)).toEqual({
+      strokes: [
+        { ...pen, points: [378, 315, 698, 635] },
+        { ...dot, points: [202, 43] },
+      ],
+      base: { x: 218, y: 27, width: 16, height: 16, png },
+    });
+  });
+
+  it("refuses fractions of a unit", () => {
+    expect(() => moveDocumentInUnits({ strokes: [] }, 0.5, 0)).toThrow(
+      "moves are in whole units",
+    );
+    expect(() => moveDocumentInUnits({ strokes: [] }, 0, 0.5)).toThrow(
+      "moves are in whole units",
     );
   });
 });
