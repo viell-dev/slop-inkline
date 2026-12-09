@@ -1,6 +1,6 @@
 {
   "name": "inkline",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "private": true,
   "description": "An Obsidian plugin for drawing symbols that no font has and writing with them inline in your notes like characters.",
   "license": "MIT",
