@@ -16,6 +16,25 @@ even one a public release; earlier pre-releases carry a suffix such as
   summary of them
   ([#677](https://github.com/viell-dev/slop-inkline/issues/677)). Click the
   button to view or edit the values in their fields.
+- The ribbon's **Create new ink** button goes last, under Obsidian's own
+  buttons, the first time Obsidian starts with it, and then keeps the place you
+  drag it to ([#676](https://github.com/viell-dev/slop-inkline/issues/676)). In
+  1.3.3 it went first. After updating from 1.3.3, it moves last once, and shows
+  again once if you had hidden it.
+- **Edit ink in new tab** in an ink's menu is now **Edit ink in full editor**,
+  as the command that does the same is named
+  ([#676](https://github.com/viell-dev/slop-inkline/issues/676)).
+
+### Fixed
+
+- A click on an ink in the file explorer selects it there as a click on a note
+  does, so Shift+click selects from it to another file, and the explorer marks
+  an ink as the open file while its full editor's tab is active
+  ([#676](https://github.com/viell-dev/slop-inkline/issues/676)).
+- Ctrl/Cmd+double-click on an ink in Live Preview opens the full editor even
+  when the ink was not selected first
+  ([#676](https://github.com/viell-dev/slop-inkline/issues/676)). The first
+  click with Ctrl or Cmd no longer selects the picture or moves the cursor.
 
 ## 1.3.3 - 2026-12-09
 

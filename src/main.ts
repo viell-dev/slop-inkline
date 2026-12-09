@@ -9,6 +9,7 @@ import {
   type Editor,
   type MarkdownFileInfo,
   type TAbstractFile,
+  type WorkspaceLeaf,
 } from "obsidian";
 import { addEditorIcons, removeEditorIcons } from "./editor/controls.ts";
 import { DraftStore } from "./editor/drafts.ts";
@@ -32,6 +33,7 @@ import {
   symbolDoubleClicked,
   symbolInBlock,
   symbolInRenderedNote,
+  symbolModPressed,
   symbolOfImage,
   symbolViewerClicked,
   symbolViewerKey,
@@ -64,6 +66,12 @@ import {
   type Settings,
 } from "./settings.ts";
 import { markNotice } from "./notices.ts";
+
+/**
+ * The key, in the vault's local storage, that says the ribbon's button has
+ * had its first place there, which Obsidian then keeps in the layout.
+ */
+const ribbonPlacedKey = "inkline-ribbon-placed";
 
 /** Inkline: symbols drawn once and written in notes like characters. */
 export default class InklinePlugin extends Plugin {
@@ -126,6 +134,13 @@ export default class InklinePlugin extends Plugin {
   #settings: Settings = defaultSettings;
   /** Settings writes finish in order, even when controls change quickly. */
   #savingSettings: Promise<void> = Promise.resolve();
+  /**
+   * The file that `file-open` last named, as the open one, which the file
+   * explorer marks; undefined until it names one.
+   */
+  #namedOpen: TFile | null | undefined;
+  /** The ink that Inkline last named open, while it is still the one named. */
+  #inkNamed: TFile | null = null;
 
   /** Whether this load of the plugin has yet to end. */
   get #loaded(): boolean {
@@ -294,6 +309,7 @@ export default class InklinePlugin extends Plugin {
       return this.#renderer.prepareForPrint(element);
     });
     this.#offerEditing(mainDoc);
+    this.#nameOpenInks();
     this.registerEvent(
       this.app.workspace.on("window-open", (win) => {
         this.#renderer.watch(win.doc);
@@ -325,11 +341,7 @@ export default class InklinePlugin extends Plugin {
         void this.createInk();
       },
     });
-    // The same action on the ribbon, where Obsidian places it and lets people
-    // move or hide it; the command reaches it with the ribbon hidden.
-    this.addRibbonIcon("pencil", "Create new ink", () => {
-      void this.createInk();
-    });
+    this.#addRibbonButton();
     this.addCommand({
       id: "create-symbol-in-tab",
       name: "Create new ink in full editor",
@@ -535,9 +547,135 @@ export default class InklinePlugin extends Plugin {
   }
 
   /**
+   * Lets the file explorer answer the click on `file`, an ink, that is under
+   * way, as it answers one on a note, and has the full editor open where it
+   * would open the file. The explorer then selects the ink as a note: it
+   * clears the selection and makes the ink where Shift+click selects from.
+   * Then it opens the file in the tab `workspace.getLeaf(false)` gives, as in
+   * Obsidian 1.13.4 and 1.15.1, which no event lets a plugin answer. So, for
+   * this click only, the tab it gets opens the full editor instead, and no
+   * picture shows meanwhile, nor does any tab's history change. Should the
+   * explorer open the file another way, the ink opens as a picture.
+   */
+  #openFromExplorer(file: TFile): void {
+    const { workspace } = this.app;
+    const own = Object.getOwnPropertyDescriptor(workspace, "getLeaf");
+    const getLeaf = workspace.getLeaf.bind(workspace);
+    let restored = false;
+    const restore = (): void => {
+      if (restored) return;
+      restored = true;
+      if (own === undefined) Reflect.deleteProperty(workspace, "getLeaf");
+      else Object.defineProperty(workspace, "getLeaf", own);
+    };
+    const editor: Pick<WorkspaceLeaf, "openFile"> = {
+      openFile: (opened, state) =>
+        opened === file
+          ? this.editSymbol(file, "tab")
+          : getLeaf(false).openFile(opened, state),
+    };
+    workspace.getLeaf = (newLeaf?: unknown, ...rest: unknown[]) => {
+      restore();
+      return newLeaf === undefined || newLeaf === false
+        ? (editor as WorkspaceLeaf)
+        : (Reflect.apply(getLeaf, workspace, [
+            newLeaf,
+            ...rest,
+          ]) as WorkspaceLeaf);
+    };
+    // By then the click is over.
+    window.setTimeout(restore);
+  }
+
+  /**
+   * Puts Create new ink's button on the ribbon, where people move or hide it,
+   * and the command reaches it with the ribbon hidden. Obsidian keeps each
+   * button's place in the workspace's layout, which it reads at startup after
+   * the plugins have loaded, and puts a button the layout does not list yet
+   * first, above its own. One added once the layout is ready goes last, under
+   * Obsidian's own, but loses the place the layout keeps for it. So the
+   * button waits for the layout only the first time, which the vault's local
+   * storage records, as the layout does; afterwards it keeps the place the
+   * layout gives it, as the person left it.
+   */
+  #addRibbonButton(): void {
+    const add = (): void => {
+      this.addRibbonIcon("pencil", "Create new ink", () => {
+        void this.createInk();
+      });
+    };
+    if (this.app.loadLocalStorage(ribbonPlacedKey) === true) {
+      add();
+      return;
+    }
+    const place = (): void => {
+      add();
+      this.app.saveLocalStorage(ribbonPlacedKey, true);
+    };
+    if (this.app.workspace.layoutReady) {
+      place();
+      return;
+    }
+    // The callback cannot be taken back, and can come after an unload.
+    this.app.workspace.onLayoutReady(() => {
+      if (this.#loaded) place();
+    });
+  }
+
+  /**
+   * Has the file explorer mark the ink of a full editor whose tab is the
+   * active one, as it marks the file of a note's or a picture's tab: it
+   * marks the file that `file-open` names, which is also where Shift+click
+   * selects from. Obsidian names the file of a tab that shows one, and none
+   * for any other tab, as the full editor's, so Inkline names its ink as its
+   * tab becomes the active one, and the file Obsidian holds open again as
+   * another tab that shows one does. A side panel, as the explorer itself,
+   * changes nothing, as with Obsidian's own tabs.
+   */
+  #nameOpenInks(): void {
+    const { workspace } = this.app;
+    this.registerEvent(
+      workspace.on("file-open", (file) => {
+        this.#namedOpen = file;
+        if (file !== this.#inkNamed) this.#inkNamed = null;
+      }),
+    );
+    this.registerEvent(
+      workspace.on("active-leaf-change", (leaf) => {
+        // After Obsidian names the file, which it does right after this.
+        queueMicrotask(() => {
+          if (this.#loaded) this.#nameOpenFile(leaf);
+        });
+      }),
+    );
+  }
+
+  /**
+   * Names the file open in `leaf`, the active tab, as {@link #nameOpenInks}
+   * says.
+   */
+  #nameOpenFile(leaf: WorkspaceLeaf | null): void {
+    const view = leaf?.view;
+    let file: TFile | null;
+    if (view instanceof InkEditorPage) {
+      const { path } = view;
+      // A new ink not saved yet has no file to name.
+      file = path === undefined ? null : this.app.vault.getFileByPath(path);
+      if (file === null) return;
+    } else if (view?.navigation === true) {
+      file = this.app.workspace.getActiveFile();
+    } else {
+      return;
+    }
+    if (file === this.#namedOpen) return;
+    this.#inkNamed = view instanceof InkEditorPage ? file : null;
+    this.app.workspace.trigger("file-open", file);
+  }
+
+  /**
    * Puts the items that open `file` in `menu`, in its `section`: Edit ink,
-   * in the editor Default editor mode chooses, and Edit ink in new tab, in
-   * the full editor, when that is the quick editor.
+   * in the editor Default editor mode chooses, and Edit ink in full editor,
+   * named as the command that does the same, when that is the quick editor.
    */
   #addEditItems(menu: Menu, file: TFile, section: string): void {
     this.#menusWithEdit.add(menu);
@@ -556,7 +694,7 @@ export default class InklinePlugin extends Plugin {
     };
     add("Edit ink", "pencil");
     if (this.#settings.editorMode === "modal") {
-      add("Edit ink in new tab", "file-plus", "tab");
+      add("Edit ink in full editor", "file-plus", "tab");
     }
   }
 
@@ -601,6 +739,13 @@ export default class InklinePlugin extends Plugin {
    */
   override onunload(): void {
     this.#lifetime.abort();
+    // The file explorer stops marking the ink of a full editor, which closes.
+    if (this.#inkNamed !== null) {
+      this.app.workspace.trigger(
+        "file-open",
+        this.app.workspace.getActiveFile(),
+      );
+    }
     removeEditorIcons();
     this.#texts.stop();
     // Symbols show as the plain images they are once Inkline is off.
@@ -702,6 +847,33 @@ export default class InklinePlugin extends Plugin {
       },
       { capture: true, signal },
     );
+    // A click with Mod alone on a symbol in an editor can be the first of
+    // Ctrl/Cmd+double-click, which opens the full editor. Left to Obsidian,
+    // it selects the picture, as a plain click does, moving the cursor and
+    // the focus there, after which some systems send the next press without
+    // Ctrl. Chromium counts a press as a double-click's second only with the
+    // same keys as the first, so nothing opened, while the same double-click
+    // on a symbol already selected worked every time (#676). Kept from the
+    // editor, the press changes nothing, as on a selected symbol, and the
+    // click does nothing on its own, as in Reading view. The picture selects
+    // itself on the click whatever its default, so the click goes no further.
+    for (const type of ["mousedown", "click"] as const) {
+      doc.addEventListener(
+        type,
+        (event) => {
+          const image = symbolModPressed(event);
+          if (
+            image === undefined ||
+            symbolOfImage(this.app, image) === undefined
+          ) {
+            return;
+          }
+          event.preventDefault();
+          if (type === "click") event.stopPropagation();
+        },
+        { capture: true, signal },
+      );
+    }
     // Preventing the double-click also stops a canvas card that is not
     // focused from opening its text for editing.
     doc.addEventListener(
@@ -719,10 +891,8 @@ export default class InklinePlugin extends Plugin {
       { capture: true, signal },
     );
     // A click on an ink in the file explorer opens it in the full editor, as
-    // a click on a note opens the note, before the explorer opens it as a
-    // picture: the explorer leaves a click whose default is prevented. So no
-    // picture shows meanwhile, and no tab's history changes. Every other way
-    // the explorer opens a file opens an ink as a picture still.
+    // a click on a note opens the note. Every other way the explorer opens a
+    // file opens an ink as a picture still.
     doc.addEventListener(
       "click",
       (event) => {
@@ -731,8 +901,7 @@ export default class InklinePlugin extends Plugin {
         const file =
           path === undefined ? null : this.app.vault.getFileByPath(path);
         if (file === null || !isInkPath(file.path)) return;
-        event.preventDefault();
-        void this.editSymbol(file, "tab");
+        this.#openFromExplorer(file);
       },
       { capture: true, signal },
     );

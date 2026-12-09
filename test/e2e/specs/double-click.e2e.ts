@@ -498,28 +498,31 @@ describe("Double-clicking a symbol", function () {
       expect((await noteState()).text).toBe(before.text);
     });
 
-    it("keeps a click with Shift or Ctrl as on a picture, but for the image viewer", async function () {
+    it("keeps a click with Shift as on a picture, but for the image viewer, and one with Ctrl from the note", async function () {
       const viewer = await viewerOpensInEditor();
       for (const key of [Key.Shift, Key.Ctrl]) {
         /**
          * What a click with `key` on `selector` does, and then another on
-         * it selected, apart.
+         * it, apart, with the selections before them.
          */
         const outcome = async (
           selector: string,
           embedText: string,
         ): Promise<{
+          before: { anchor: number; head: number }[];
           selections: { anchor: number; head: number }[];
           selected: boolean;
           editors: number;
           viewers: boolean[];
         }> => {
           await open("Double.md", "live");
+          const before = await selectionsFrom(embedText);
           const place = await placeOf(selector);
           await clickHolding(place, key);
           await browser.pause(settleMs);
           const first = await viewerOpen();
           const found = {
+            before,
             selections: await selectionsFrom(embedText),
             selected: await selected(selector),
             editors: await editors(),
@@ -533,9 +536,26 @@ describe("Double-clicking a symbol", function () {
         };
         const symbol = await outcome(symbolInText, "![[One.ink.png]]");
         const photo = await outcome(photoInText, "![[photo.png|120]]");
-        expect(symbol).toEqual({ ...photo, viewers: [false, false] });
         expect(photo.viewers).toEqual([false, viewer]);
         expect(symbol.editors).toBe(0);
+        if (key === Key.Shift) {
+          // Apart from where the cursor was, which is counted from each.
+          expect({ ...symbol, before: photo.before }).toEqual({
+            ...photo,
+            viewers: [false, false],
+          });
+        } else {
+          // Ctrl, which starts Ctrl+double-click, leaves the note as it was
+          // (#676), where it would select a picture.
+          expect(photo.selected).toBe(true);
+          expect(symbol).toEqual({
+            before: symbol.before,
+            selections: symbol.before,
+            selected: false,
+            editors: 0,
+            viewers: [false, false],
+          });
+        }
       }
     });
 

@@ -252,7 +252,7 @@ The library shows each symbol on a card of its own, at the same size, as
 in the full editor's tab, or in the quick editor over the note, as **Default
 editor mode** in the [settings](./settings.md#editor) chooses. It comes first in
 an ink's menu, with a divider under it. When the setting chooses the quick
-editor, **Edit ink in new tab** follows it, to open the full editor instead.
+editor, **Edit ink in full editor** follows it, to open the full editor instead.
 They are offered:
 
 - in a symbol file's menu, in the file explorer and on its tab;
@@ -266,9 +266,12 @@ They are offered:
 
 A click on an ink in the file explorer opens it in the full editor, in a tab of
 its own, whatever the setting chooses, as a click on a note opens the note. The
-tab you were in stays as it was. To open an ink as a picture, click it with Ctrl
-or Cmd held, which opens it in a new tab as for any file, or choose **Open in
-new tab** or **Open to the right** in its menu. Opening an ink from the file
+tab you were in stays as it was. The explorer marks the ink as it marks an open
+note, for as long as its full editor's tab is the active one, so Shift+click
+selects from it to another file, and Alt+click, or Option+click on macOS, adds a
+file to the selection, as with notes. To open an ink as a picture, click it with
+Ctrl or Cmd held, which opens it in a new tab as for any file, or choose **Open
+in new tab** or **Open to the right** in its menu. Opening an ink from the file
 explorer with the keyboard, as with Enter, opens it as a picture too.
 
 Double-clicking a symbol opens it in the quick editor, over the note, whatever
@@ -283,8 +286,10 @@ reaches the symbol:
 
 The first click does what it did before, such as selecting the picture or
 focusing the card, and neither Obsidian's image viewer nor the card's text
-opens. A double-click on any other picture, or on words, does what Obsidian does
-with it.
+opens. With Ctrl or Cmd, the first click on a symbol in Live Preview leaves the
+note as it was, without selecting the picture, so that the double-click works
+whether or not the symbol was selected first. A double-click on any other
+picture, or on words, does what Obsidian does with it.
 
 Obsidian's image viewer, which shows a picture at its full size, does not open
 on a symbol, which is made to be read at the size of the text around it: not on

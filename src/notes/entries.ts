@@ -182,6 +182,22 @@ export function doubleClickEditor(event: MouseEvent): EditorMode | undefined {
 }
 
 /**
+ * The symbol in an editor that `event`, a press or click of the main button
+ * with Mod alone, lands on, if any: as the first of Ctrl/Cmd+double-click, or
+ * the second, before the editor answers it.
+ */
+export function symbolModPressed(
+  event: MouseEvent,
+): HTMLImageElement | undefined {
+  if (!modClick(event)) return undefined;
+  const image = asSymbol(event.targetNode);
+  return image !== undefined &&
+    noteAround(image)?.hasClass("markdown-source-view") === true
+    ? image
+    : undefined;
+}
+
+/**
  * The symbol that a double-click, or a click after the first of one, lands
  * on in a note, if any, with the keys {@link doubleClickEditor} answers: its
  * image in an editor or a rendered note, or one under the sheet a canvas

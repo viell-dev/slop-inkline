@@ -4,6 +4,9 @@
 // setting says. Neither inserts the ink anywhere, and the first save says in a
 // notice where it went.
 
+import { cp, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import { strokeCount, waitClosed } from "../support/editing.ts";
@@ -355,5 +358,83 @@ describe("Create new ink from the ribbon and a folder's menu", function () {
       await waitClosed();
       expect(await symbolFiles()).toEqual(["Script/001.ink.png"]);
     });
+  });
+});
+
+/** The ribbon's buttons, by their names, in the order they show. */
+async function ribbonOrder(): Promise<string[]> {
+  return browser.execute(() =>
+    Array.from(
+      document.querySelectorAll(".side-dock-ribbon .side-dock-ribbon-action"),
+    )
+      .filter((button) => button instanceof HTMLElement && button.isShown())
+      .map((button) => button.getAttribute("aria-label") ?? ""),
+  );
+}
+
+describe("The ribbon button's place", function () {
+  it("goes last, under Obsidian's own, at the first startup that has it", async function () {
+    // A vault whose layout keeps the ribbon's order from before Inkline had
+    // the button, as after an update: Obsidian puts a button the layout does
+    // not list first, unless it comes once the layout is ready.
+    const layout = await browser.executeObsidian(({ app }) => {
+      const kept: unknown = JSON.parse(
+        JSON.stringify(app.workspace.getLayout()),
+      );
+      return kept as Record<string, unknown>;
+    });
+    const ribbon = layout["left-ribbon"] as {
+      hiddenItems: Record<string, boolean>;
+    };
+    expect(Object.keys(ribbon.hiddenItems)).toContain("inkline:Create new ink");
+    delete ribbon.hiddenItems["inkline:Create new ink"];
+    const vault = await mkdtemp(path.join(tmpdir(), "inkline-ribbon-"));
+    await cp(path.join(import.meta.dirname, "../vaults/basic"), vault, {
+      recursive: true,
+    });
+    await writeFile(
+      path.join(vault, ".obsidian/workspace.json"),
+      JSON.stringify(layout),
+    );
+    await browser.reloadObsidian({ vault });
+    await browser.$(ribbonButton).waitForExist();
+    const order = await ribbonOrder();
+    expect(order.at(-1)).toBe("Create new ink");
+    expect(order.slice(0, -1)).toContain("Create new base");
+    expect(order.filter((name) => name === "Create new ink")).toHaveLength(1);
+    await saveScreenshot("create-ribbon-last");
+  });
+
+  it("keeps the place the person drags it to", async function () {
+    const order = await ribbonOrder();
+    expect(order.at(-1)).toBe("Create new ink");
+    // Dragged above the first button, as a person moves one.
+    const from = await placeOf(ribbonButton);
+    const to = await placeOf(
+      ".side-dock-ribbon .side-dock-ribbon-action:first-child",
+    );
+    const drag = browser
+      .action("pointer", { parameters: { pointerType: "mouse" } })
+      .move(from)
+      .down({ button: 0 });
+    for (let step = 1; step <= 10; step++) {
+      drag.move({
+        x: from.x,
+        y: Math.round(from.y + ((to.y - 10 - from.y) * step) / 10),
+        duration: 20,
+      });
+    }
+    await drag.pause(100).up({ button: 0 }).perform();
+    await browser.waitUntil(
+      async () => (await ribbonOrder())[0] === "Create new ink",
+      { timeoutMsg: "the button did not move to the top" },
+    );
+    // Obsidian keeps the order in the layout, and Inkline keeps out of it.
+    await browser.executeObsidian(async ({ app }) => {
+      await app.workspace.requestSaveLayout.run();
+    });
+    await browser.reloadObsidian();
+    await browser.$(ribbonButton).waitForExist();
+    expect((await ribbonOrder())[0]).toBe("Create new ink");
   });
 });

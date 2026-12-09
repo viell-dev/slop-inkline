@@ -121,7 +121,7 @@ async function menuWith(title = "Edit ink"): Promise<string[]> {
 function inkItems(mode: "tab" | "modal"): string[] {
   return mode === "tab"
     ? ["Edit ink", "|"]
-    : ["Edit ink", "Edit ink in new tab", "|"];
+    : ["Edit ink", "Edit ink in full editor", "|"];
 }
 
 /** Checks that `layout` starts with the ink's items, once each. */
@@ -312,6 +312,78 @@ async function clickHolding(point: Point, key: string): Promise<void> {
   await browser.actions([keyboard, pointer]);
 }
 
+/**
+ * The file explorer's items in the order it shows them, and which it marks:
+ * the open file's, and the selected ones.
+ */
+async function explorerMarks(): Promise<{
+  order: string[];
+  open: string[];
+  selected: string[];
+}> {
+  return browser.execute(() => {
+    const titles = Array.from(
+      document.querySelectorAll(
+        '.workspace-leaf-content[data-type="file-explorer"] .nav-file-title',
+      ),
+    );
+    const paths = (marked?: string): string[] =>
+      titles
+        .filter((title) => marked === undefined || title.hasClass(marked))
+        .map((title) => title.getAttribute("data-path") ?? "");
+    return {
+      order: paths(),
+      open: paths("is-active"),
+      selected: paths("is-selected"),
+    };
+  });
+}
+
+/** The explorer's items from `first` to `last`, as Shift+click selects. */
+function range(
+  order: readonly string[],
+  first: string,
+  last: string,
+): string[] {
+  return order.slice(order.indexOf(first), order.indexOf(last) + 1);
+}
+
+/** Makes the tab whose view is `type` the active one. */
+async function activateTab(type: string): Promise<void> {
+  await browser.executeObsidian(({ app }, wanted) => {
+    let found: WorkspaceLeaf | undefined;
+    app.workspace.iterateRootLeaves((leaf) => {
+      if (leaf.view.getViewType() === wanted) found ??= leaf;
+    });
+    if (found === undefined) throw new Error(`no ${wanted} tab`);
+    app.workspace.setActiveLeaf(found, { focus: true });
+  }, type);
+}
+
+/**
+ * The note last active's selections, as offsets, and whether its editor has the
+ * focus.
+ */
+async function noteCursor(): Promise<{
+  selections: string[];
+  focused: boolean;
+}> {
+  return browser.executeObsidian(({ app, obsidian }) => {
+    const view = app.workspace.getMostRecentLeaf()?.view;
+    if (!(view instanceof obsidian.MarkdownView)) throw new Error("no note");
+    const { editor } = view;
+    return {
+      selections: editor
+        .listSelections()
+        .map(
+          ({ anchor, head }) =>
+            `${String(editor.posToOffset(anchor))}-${String(editor.posToOffset(head))}`,
+        ),
+      focused: editor.hasFocus(),
+    };
+  });
+}
+
 /** The active tab's view's type and file. */
 async function activeView(): Promise<{ type: string; file: string }> {
   return browser.executeObsidian(({ app }) => {
@@ -400,6 +472,43 @@ describe("Opening an ink", function () {
       ).toBe(null);
       // The note stays in its tab, which went nowhere.
       expect(await noteTab()).toEqual(before);
+    });
+
+    it("keeps its first press from the note, which stays as it was", async function () {
+      // A press with Ctrl/Cmd on an ink not selected yet, which the editor
+      // would answer by selecting it, moving its cursor and focus there.
+      await open("Open.md", "live");
+      const before = await noteCursor();
+      expect(before.focused).toBe(true);
+      const mod = process.platform === "darwin" ? Key.Command : Key.Ctrl;
+      await clickHolding(await placeOf(symbolInText), mod);
+      await browser.pause(settleMs);
+      expect(await noteCursor()).toEqual(before);
+      expect(
+        await browser.execute(
+          () => document.querySelector(".image-embed.is-selected") === null,
+        ),
+      ).toBe(true);
+      expect(await editors()).toBe(0);
+      expect(await pages()).toEqual([]);
+      // With the focus elsewhere, as in the file explorer, the same.
+      await explorerItem("Open.md");
+      await browser.executeObsidian(({ app }) => {
+        const [leaf] = app.workspace.getLeavesOfType("file-explorer");
+        if (leaf !== undefined)
+          app.workspace.setActiveLeaf(leaf, { focus: true });
+      });
+      const inNote =
+        ".mod-root .markdown-source-view .cm-line img.inkline-symbol";
+      await clickHolding(await placeOf(inNote), mod);
+      await browser.pause(settleMs);
+      expect((await noteCursor()).selections).toEqual(before.selections);
+      expect(await pages()).toEqual([]);
+      // The double-click it starts opens the full editor.
+      await doubleClick(await placeOf(symbolInText), true);
+      await browser.waitUntil(() => pageActive("One.ink.png"), {
+        timeoutMsg: "no full editor on One",
+      });
     });
 
     it("brings the open editor forward instead of opening another", async function () {
@@ -575,7 +684,7 @@ describe("Opening an ink", function () {
       }
     });
 
-    it("offers Edit ink in new tab under Edit ink when the default is the quick editor", async function () {
+    it("offers Edit ink in full editor under Edit ink when the default is the quick editor", async function () {
       await setSetting("editorMode", "modal");
       await open("Open.md", "preview");
       await browser.$(symbolInReading).waitForExist();
@@ -587,8 +696,8 @@ describe("Opening an ink", function () {
       expect(await pageOpen()).toBe(false);
       await closeEditor();
       await rightClick(await placeOf(symbolInReading));
-      await menuWith("Edit ink in new tab");
-      await choose("Edit ink in new tab");
+      await menuWith("Edit ink in full editor");
+      await choose("Edit ink in full editor");
       await browser.waitUntil(() => pageActive("One.ink.png"), {
         timeoutMsg: "no full editor on One",
       });
@@ -596,7 +705,7 @@ describe("Opening an ink", function () {
       await oneEmptyTab();
       await rightClick(await placeOf(await explorerItem("Two.ink.png")));
       startsWithInkItems(await menuWith(), "modal");
-      await choose("Edit ink in new tab");
+      await choose("Edit ink in full editor");
       await browser.waitUntil(() => pageActive("Two.ink.png"), {
         timeoutMsg: "no full editor on Two",
       });
@@ -631,6 +740,96 @@ describe("Opening an ink", function () {
       await browser.waitUntil(() => pageActive("One.ink.png"));
       await browser.pause(settleMs);
       expect(await pages()).toEqual(["One.ink.png"]);
+    });
+
+    it("marks the ink it opens, as for a note, and selects from it with Shift", async function () {
+      await open("Open.md", "live");
+      // A note, for comparison: marked as the open file, and where Shift
+      // selects from.
+      await click(await placeOf(await explorerItem("Editor.md")));
+      await browser.waitUntil(async () =>
+        (await explorerMarks()).open.includes("Editor.md"),
+      );
+      await clickHolding(
+        await placeOf(await explorerItem("Open.md")),
+        Key.Shift,
+      );
+      let marks = await explorerMarks();
+      expect(marks.selected).toEqual(
+        range(marks.order, "Editor.md", "Open.md"),
+      );
+      // An ink the same way, from a click that opens it in the full editor.
+      await recordViews();
+      await click(await placeOf(await explorerItem("One.ink.png")));
+      await browser.waitUntil(() => pageActive("One.ink.png"));
+      await browser.waitUntil(async () => {
+        marks = await explorerMarks();
+        return marks.open.includes("One.ink.png");
+      });
+      expect(marks.open).toEqual(["One.ink.png"]);
+      expect(marks.selected).toEqual([]);
+      await saveScreenshot("open-ink-explorer-marked");
+      await clickHolding(
+        await placeOf(await explorerItem("Two.ink.png")),
+        Key.Shift,
+      );
+      marks = await explorerMarks();
+      expect(marks.selected).toEqual(
+        range(marks.order, "One.ink.png", "Two.ink.png"),
+      );
+      await saveScreenshot("open-ink-explorer-range");
+      // Alt adds one to the selection, as for a note.
+      await clickHolding(
+        await placeOf(await explorerItem("Board.canvas")),
+        Key.Alt,
+      );
+      marks = await explorerMarks();
+      expect(marks.selected).toEqual([
+        "Board.canvas",
+        ...range(marks.order, "One.ink.png", "Two.ink.png"),
+      ]);
+      // Selecting opened nothing more, and no picture.
+      await browser.pause(settleMs);
+      expect(await pages()).toEqual(["One.ink.png"]);
+      expect(
+        (await viewsSet()).filter((view) => view.type !== pageType),
+      ).toEqual([]);
+    });
+
+    it("moves the mark with the active tab, as for a note's", async function () {
+      await open("Open.md", "live");
+      await click(await placeOf(await explorerItem("One.ink.png")));
+      await browser.waitUntil(() => pageActive("One.ink.png"));
+      await browser.waitUntil(async () =>
+        (await explorerMarks()).open.includes("One.ink.png"),
+      );
+      await activateTab("markdown");
+      await browser.waitUntil(
+        async () => (await explorerMarks()).open.includes("Open.md"),
+        { timeoutMsg: "the note's tab is not marked" },
+      );
+      expect((await explorerMarks()).open).toEqual(["Open.md"]);
+      await activateTab(pageType);
+      await browser.waitUntil(
+        async () => (await explorerMarks()).open.includes("One.ink.png"),
+        { timeoutMsg: "the full editor's ink is not marked" },
+      );
+      expect((await explorerMarks()).open).toEqual(["One.ink.png"]);
+      // Brought forward another way too, by Ctrl/Cmd+double-click.
+      await activateTab("markdown");
+      await doubleClick(await placeOf(symbolInText), true);
+      await browser.waitUntil(() => pageActive("One.ink.png"));
+      await browser.waitUntil(async () =>
+        (await explorerMarks()).open.includes("One.ink.png"),
+      );
+      // Closing the tab marks the note again.
+      await browser.executeObsidian(({ app }, type) => {
+        for (const leaf of app.workspace.getLeavesOfType(type)) leaf.detach();
+      }, pageType);
+      await browser.waitUntil(
+        async () => (await explorerMarks()).open.includes("Open.md"),
+        { timeoutMsg: "the note is not marked after the tab closed" },
+      );
     });
 
     it("opens an ordinary picture as before", async function () {
