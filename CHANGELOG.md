@@ -11,16 +11,45 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
-- The drawing area uses the editor's full width. It is at most as tall as one
-  ink, 192 pixels, or two with **Zoom**, and shows as much of the drawing to
-  each side as there is room for, where it used to be a third as tall as it was
-  wide. In a short window or pane the drawing is smaller, but the area stays as
-  wide. If a narrower editor would no longer show the drawing, the drawing moves
-  to the middle ([#687](https://github.com/viell-dev/slop-inkline/issues/687)).
-
 - The user guide walks through drawing and inserting as you write or creating
   inks ahead of time. The shared drawing and tracing tasks have their own pages,
   with controls, shortcuts, settings, and search rules in the reference.
+
+## 1.3.5 - 2026-12-10
+
+This is the sixth alpha of 1.4.0, the next public release. The drawing area
+always takes the editor's full width, at the height of one ink, or two with
+**Zoom**. That is what the [owner's test of 1.3.4][owner-testing-1-3-5] asked
+for, and the rest of 1.3.4 was approved. The task-based guide is still to come.
+
+Obsidian's community plugins still offer 1.2.0. To try 1.3.5, install
+`inkline-1.3.5.zip` from this release's assets, or choose version `1.3.5` in
+BRAT. For an existing installation, save any open drawing and turn Inkline off
+before copying only the ZIP's three plugin files, `main.js`, `manifest.json`,
+and `styles.css`, into its existing folder. Keep `data.json` for your settings
+and turn Inkline back on. BRAT's **latest** choice moves to 1.3.5 automatically.
+To go back, use the ZIP for 1.3.4 or 1.2.0, or choose that version explicitly in
+BRAT. Save and close any full editor tabs before returning to 1.2.0. See the
+[install guide][install-guide-1-3-5] for both methods.
+
+Inks and drafts are stored as in 1.3.4.
+
+[owner-testing-1-3-5]: https://github.com/viell-dev/slop-inkline/issues/686
+[install-guide-1-3-5]: https://viell-dev.github.io/slop-inkline/install
+
+### Changed
+
+- The drawing area uses the editor's full width. It is at most as tall as one
+  ink, 192 pixels, or two with **Zoom**, where it used to be a third as tall as
+  it was wide. On a big screen, the drawing is smaller than in 1.3.4, and there
+  is more room to each side of it. In a short window or pane the drawing is
+  smaller still, but the area stays as wide. If a narrower editor would no
+  longer show the drawing, the drawing moves to the middle
+  ([#687](https://github.com/viell-dev/slop-inkline/issues/687)).
+- **Make ink** still turns what the drawing area shows of a picture into ink. In
+  a wide editor, that is now more of the picture. If it holds several symbols,
+  crop it to the one you want first, or erase the others afterward
+  ([#687](https://github.com/viell-dev/slop-inkline/issues/687)).
 
 ### Fixed
 
