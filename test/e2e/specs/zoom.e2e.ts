@@ -612,7 +612,9 @@ describe("Zoom", function () {
       return {
         // With a whole pixel of rounding.
         scrolls: editor.scrollHeight > editor.clientHeight + 1,
-        full: Math.abs(editor.getBoundingClientRect().height - most) < 2,
+        // Within 3 pixels: the overflow that limits Zoom is measured in whole
+        // pixels, and the most the modal may be is not a whole number of them.
+        full: Math.abs(editor.getBoundingClientRect().height - most) < 3,
       };
     });
     // The controls stay in view, without a scrollbar that would narrow it.

@@ -1,4 +1,5 @@
 import { browser, expect } from "@wdio/globals";
+import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
 import {
   clickTop,
@@ -420,6 +421,30 @@ describe("The full editor", function () {
         for (const leaf of app.workspace.getLeavesOfType(type)) leaf.detach();
       }, pageType);
     }
+  });
+
+  it("keeps its drawing as a draft as Inkline is disabled, as for an update", async function () {
+    await openInk("one.ink.png");
+    await drawIn("one", zigzag);
+    await browser.waitUntil(
+      async () => (await draftStrokes("one.ink.png")) === 2,
+    );
+    // Obsidian closes a plugin's tabs as it unloads, and keeps none of them.
+    await obsidianPage.disablePlugin("inkline");
+    expect(await draftStrokes("one.ink.png")).toBe(2);
+    expect(await strokeCount("one.ink.png")).toBe(1);
+    await obsidianPage.enablePlugin("inkline");
+    await loadModules();
+    expect(await pages()).toEqual([]);
+    // Opening the ink again offers the drawing back.
+    await openInk("one.ink.png");
+    await clickTop("Restore");
+    await browser.waitUntil(
+      async () =>
+        (await storedDrafts()).length === 1 &&
+        (await draftStrokes("one.ink.png")) === 2,
+    );
+    expect(await pages()).toEqual(["one"]);
   });
 
   it("opens its tabs again at startup, going on with their drafts", async function () {

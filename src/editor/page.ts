@@ -321,9 +321,9 @@ export class InkEditorPage extends ItemView {
         },
         close: () => {
           // The editor has ended of its own accord, as when it retired: the
-          // page unloads it and closes, unless Inkline is unloading, as for
-          // an update, after which the layout opens it again. One the page
-          // ends itself is no longer its editor by then.
+          // page unloads it and closes, unless Inkline is unloading, when
+          // Obsidian closes the tab itself. One the page ends itself is no
+          // longer its editor by then.
           this.#ended = true;
           if (this.#editor !== editor) return;
           this.#unload(editor);
