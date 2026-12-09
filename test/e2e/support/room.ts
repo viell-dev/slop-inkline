@@ -1,5 +1,5 @@
-// The room an editor has, for end-to-end tests: a window made shorter, as
-// dragging its edge does, a split of full editors stacked top and bottom, and
+// The room an editor has, for end-to-end tests: a window made shorter,
+// narrower or wider, as dragging its edges does, a split of full editors stacked top and bottom, and
 // what an editor then shows of its drawing area and whether it scrolls (#674).
 
 import { browser } from "@wdio/globals";
@@ -11,45 +11,59 @@ import { framesDrawn } from "./waits.ts";
  */
 let usual: { width: number; height: number } | undefined;
 
-/** Whether the window is `height` pixels of the screen tall, at any zoom. */
-async function isTall(height: number): Promise<boolean> {
+/** Whether the window has `size`, in pixels of the screen, at any zoom. */
+async function hasSize(size: {
+  width: number;
+  height: number;
+}): Promise<boolean> {
   return browser.execute(
-    (wanted) => Math.abs(window.innerHeight * devicePixelRatio - wanted) < 1,
-    height,
+    ({ width, height }) =>
+      Math.abs(window.innerWidth * devicePixelRatio - width) < 1 &&
+      Math.abs(window.innerHeight * devicePixelRatio - height) < 1,
+    size,
   );
 }
 
 /**
- * Makes the window `height` pixels of the screen tall, CSS pixels at page
- * zoom 100%, and as wide as it was, as dragging its lower edge does, and
- * waits until the page has that size. The window manager the tests run under
- * keeps the window the size of the screen, so the page is laid out at this
- * size instead, which Chromium reports to it as a resize of the window.
+ * Makes the window `width` and `height` pixels of the screen, CSS pixels at
+ * page zoom 100%, either of them its own if left out, as dragging its edges
+ * does, and waits until the page has that size. The window manager the tests
+ * run under keeps the window the size of the screen, so the page is laid out
+ * at this size instead, which Chromium reports to it as a resize of the
+ * window.
  */
-export async function setWindowHeight(height: number): Promise<void> {
+export async function setWindowSize(wanted: {
+  width?: number;
+  height?: number;
+}): Promise<void> {
   usual ??= await browser.execute(() => ({
     width: Math.round(window.innerWidth * devicePixelRatio),
     height: Math.round(window.innerHeight * devicePixelRatio),
   }));
+  const size = { ...usual, ...wanted };
   await browser.sendCommand("Emulation.setDeviceMetricsOverride", {
-    width: usual.width,
-    height,
+    ...size,
     deviceScaleFactor: 0,
     mobile: false,
   });
-  await browser.waitUntil(async () => isTall(height), {
-    timeoutMsg: `the window did not become ${String(height)} px tall`,
+  await browser.waitUntil(async () => hasSize(size), {
+    timeoutMsg: `the window did not become ${JSON.stringify(size)}`,
   });
   await framesDrawn();
 }
 
-/** Gives the window back its own size, after {@link setWindowHeight}. */
+/** {@link setWindowSize} with a height alone. */
+export async function setWindowHeight(height: number): Promise<void> {
+  await setWindowSize({ height });
+}
+
+/** Gives the window back its own size, after {@link setWindowSize}. */
 export async function restoreWindow(): Promise<void> {
   if (usual === undefined) return;
-  const { height } = usual;
+  const size = usual;
   await browser.sendCommand("Emulation.clearDeviceMetricsOverride", {});
-  await browser.waitUntil(async () => isTall(height), {
-    timeoutMsg: "the window did not get its height back",
+  await browser.waitUntil(async () => hasSize(size), {
+    timeoutMsg: "the window did not get its size back",
   });
   await framesDrawn();
 }
@@ -168,4 +182,21 @@ export async function room(): Promise<Room> {
     throw new Error(`${String(others.length + (only ? 1 : 0))} editors`);
   }
   return only;
+}
+
+/**
+ * Makes the window shorter, a little at a time, until the only editor's
+ * drawing area is at least `by` CSS pixels shorter than it was, and returns
+ * what the editor then shows. The usual view gives way over few heights,
+ * between the one it shows a symbol's whole image at its own size in and the
+ * one where the tool column beside it keeps the editor as tall.
+ */
+export async function shortenWindow(by = 6): Promise<Room> {
+  const before = await room();
+  for (let height = 700; height >= 420; height -= 8) {
+    await setWindowHeight(height);
+    const shown = await room();
+    if (shown.surface.height <= before.surface.height - by) return shown;
+  }
+  throw new Error("the drawing area never became shorter");
 }

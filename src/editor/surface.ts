@@ -36,7 +36,7 @@ import { wheelFactor } from "./reference.ts";
 import { EditorScrollBar } from "./scroll.ts";
 import type { DrawingSession, InputPoint } from "./session.ts";
 import type { StatusLine } from "./status.ts";
-import { InkView, measureFont } from "./view.ts";
+import { InkView, measureFont, missesDrawing } from "./view.ts";
 
 /** What the drawing area reads of the picture to trace over, and moves of it. */
 export type SurfacePicture = Pick<
@@ -137,7 +137,7 @@ export interface SurfaceOptions {
   readonly picture: SurfacePicture;
   /** The id of the drawing area's hidden label, its accessible name. */
   readonly labelId: string;
-  /** How wide the surface shows the drawing, in document pixels. */
+  /** How much of the drawing the surface shows across at least, in pixels. */
   readonly width: number;
   /** Where in the drawing the surface's middle is. */
   readonly center: number;
@@ -308,10 +308,7 @@ export class EditorSurface {
     // The drawing area's own window's observer, which reports as that window
     // draws, as a popout's does (#498).
     this.#resize = new (ownWindow(canvas).ResizeObserver)(() => {
-      this.resized(() => {
-        this.resizeView();
-      });
-      this.render();
+      this.#followRoom();
     });
     this.#resize.observe(canvas);
     // The surface sets its own width, from what the box it is in has room
@@ -604,11 +601,11 @@ export class EditorSurface {
   /**
    * Fits the surface to its room: as wide as the box it is in, and no taller
    * than the editor's frame has room for without scrolling, so that the
-   * controls stay in view (#552, #559, #674). Where the height runs out
-   * first, the usual view narrows, keeping its proportions, and a magnified
-   * one keeps its width and shows more of the drawing across. Only that room
-   * limits it: the modal and the page differ in what they leave of the
-   * window, and a share of the window's height fitted neither.
+   * controls stay in view (#552, #559, #674). Where the height runs out, the
+   * drawing is smaller, and more of it shows across (#687). Only that room
+   * limits it, and how large the view shows a drawing at most: the modal and
+   * the page differ in what they leave of the window, and a share of the
+   * window's height fitted neither.
    *
    * It is first sized to its width alone, as the room it then lacks is what
    * the frame says by scrolling. It is shortened only as far as that
@@ -619,6 +616,8 @@ export class EditorSurface {
     const view = this.#view;
     const { canvas } = view;
     const width = view.room();
+    // A tab behind another one's has no room to size the surface by.
+    if (width <= 0) return;
     const ratio = canvas.win.devicePixelRatio;
     view.heightLimit = Number.POSITIVE_INFINITY;
     view.resize(width, ratio);
@@ -645,11 +644,26 @@ export class EditorSurface {
 
   readonly #windowResized = (): void => {
     if (this.#options.host.ended()) return;
+    this.#followRoom();
+  };
+
+  /**
+   * Fits the surface to its room again, which may have changed size. A
+   * narrower one shows less of the drawing across (#687): where the surface
+   * would now miss a drawing that it did not, it shows it in its middle, as
+   * Zoom does.
+   */
+  #followRoom(): void {
     this.resized(() => {
+      const view = this.#view;
+      const drawing = this.#drawingSpan();
+      const shown =
+        drawing !== undefined && !missesDrawing(view.visible, drawing);
       this.resizeView();
+      if (shown) view.showDrawing(drawing);
     });
     this.render();
-  };
+  }
 
   /**
    * Runs `change`, which follows or makes a change to the window's, the

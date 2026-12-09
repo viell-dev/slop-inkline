@@ -1,6 +1,5 @@
 import { browser, expect } from "@wdio/globals";
 import { unitsPerPixel } from "../../../src/format/record.ts";
-import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
 import { pressed, turnOnGrid } from "../support/editing.ts";
 import {
@@ -15,10 +14,15 @@ import {
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
+import {
+  areaShown,
+  fractionsOf,
+  type AreaShown,
+} from "../support/drawing-area.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
-/** How far a new symbol's surface reaches across, in document pixels. */
-const across = 576;
+/** How the surface shows the new symbol last opened. */
+let area: AreaShown;
 
 /** A stroke as a draft stores it. */
 type Drawn = Awaited<
@@ -43,6 +47,7 @@ async function openNew(): Promise<void> {
   await browser.executeObsidianCommand("inkline:insert-symbol");
   await waitForEditor();
   await settledSurface();
+  area = await areaShown();
 }
 
 /**
@@ -102,7 +107,7 @@ function boxOf({ points }: Drawn) {
 
 /** A place as fractions of the surface, for a new symbol's. */
 function fractions({ x, y }: Place): readonly [number, number] {
-  return [x / across, y / lineBox.height];
+  return fractionsOf(area, x, y);
 }
 
 /**
@@ -367,25 +372,21 @@ describe("Snap", function () {
     /** The ink on the surface just short of the grid point. */
     const inkAtGridPoint = (): Promise<number> =>
       browser.execute(
-        ({ x, y }, width) => {
+        ({ x, y }) => {
           const canvas = document.querySelector(
             ".inkline-editor .inkline-surface",
           );
           if (!(canvas instanceof HTMLCanvasElement))
             throw new Error("no canvas");
-          const factor = canvas.width / width;
           const pixels = canvas
             .getContext("2d")
-            ?.getImageData(
-              Math.round(x * factor),
-              Math.round(y * factor),
-              1,
-              1,
-            );
+            ?.getImageData(Math.round(x), Math.round(y), 1, 1);
           return pixels?.data[3] ?? 0;
         },
-        { x: snapped.x + 5, y: first.y },
-        across,
+        {
+          x: (snapped.x + 5 - area.left) * area.factor,
+          y: first.y * area.factor,
+        },
       );
     await hoverShifted({ at: fractions(pointer), shift: false });
     const plain = await inkAtGridPoint();

@@ -479,7 +479,13 @@ export async function guideRows(): Promise<{
     context.font = `${font.fontStyle} ${font.fontWeight} 128px ${font.fontFamily}`;
     const capital = context.measureText("H");
     const lowercase = context.measureText("x");
-    const factor = canvas.width / 576;
+    // The line box, 192 document pixels tall, fills the surface's height.
+    const factor =
+      (Number.parseFloat(
+        canvas.style.getPropertyValue("--inkline-surface-height"),
+      ) /
+        192) *
+      view.devicePixelRatio;
     const rows = [
       144 - capital.fontBoundingBoxAscent,
       144 - capital.actualBoundingBoxAscent,

@@ -3,6 +3,7 @@ import { Key } from "webdriverio";
 import { obsidianPage } from "wdio-obsidian-service";
 import type { Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
+import { areaShown, fractionsOf } from "../support/drawing-area.ts";
 import {
   editFile,
   inklineOn,
@@ -1141,7 +1142,9 @@ describe("Path", function () {
     );
     // From high on the left steeply down to the baseline, three quarters
     // down the line box, and a click on that last point again to end it.
-    await click([0.3, 0.3], [0.38, 0.75], [0.38, 0.75]);
+    const area = await areaShown();
+    const end = fractionsOf(area, 219, 144);
+    await click(fractionsOf(area, 173, 58), end, end);
     await waitForStatus(waiting("ended"));
     await browser.keys("Enter");
     const [legs] = await draftStrokes(1);
@@ -1151,15 +1154,15 @@ describe("Path", function () {
     const [saved] = await savedStrokes();
     expect(saved?.cut).toEqual({ start: "up", end: "down" });
     const points = pixels(saved);
-    const end = points.at(-1) ?? { x: 0, y: 0 };
+    const last = points.at(-1) ?? { x: 0, y: 0 };
     // The baseline's row: on the grid, at 144 pixels down.
-    expect(end.y).toBe(144);
+    expect(last.y).toBe(144);
     const half = (saved?.size ?? 0) / 32;
     // Ink just above the end's row, and none below it, where a round end
     // would reach.
     const ink = await savedAlpha([
-      { x: end.x, y: end.y - half / 2 },
-      { x: end.x, y: end.y + half / 2 },
+      { x: last.x, y: last.y - half / 2 },
+      { x: last.x, y: last.y + half / 2 },
     ]);
     console.log("Flat", JSON.stringify(ink));
     expect(ink.alpha[0]).toBeGreaterThan(250);

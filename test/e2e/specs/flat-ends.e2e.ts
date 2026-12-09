@@ -20,6 +20,11 @@ import {
   surface,
   waitForEditor,
 } from "../support/editor.ts";
+import {
+  areaShown,
+  fractionsOf,
+  type AreaShown,
+} from "../support/drawing-area.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { framesDrawn } from "../support/waits.ts";
 
@@ -46,6 +51,7 @@ async function openOnGrid(flat = true): Promise<void> {
   await browser.executeObsidianCommand("inkline:insert-symbol");
   await waitForEditor();
   await settledSurface();
+  area = await areaShown();
   await stepBrushSize(24);
   await turnOnGrid();
   if (!flat) return;
@@ -141,8 +147,8 @@ async function spill(): Promise<Spill> {
   });
 }
 
-/** How far a new symbol's surface reaches across, in document pixels. */
-const across = 576;
+/** How the surface shows the new symbol last opened. */
+let area: AreaShown;
 
 /** A place on the drawing area, in document pixels. */
 interface Place {
@@ -152,7 +158,7 @@ interface Place {
 
 /** A place as fractions of a new symbol's surface. */
 function fractions({ x, y }: Place): readonly [number, number] {
-  return [x / across, y / lineBox.height];
+  return fractionsOf(area, x, y);
 }
 
 /**
@@ -166,7 +172,8 @@ async function gridPoint([fx, fy]: readonly [number, number]): Promise<Place> {
     (best, at) => (Math.abs(at - y) < Math.abs(best - y) ? at : best),
     Number.POSITIVE_INFINITY,
   );
-  return { x: Math.round((fx * across) / spacing) * spacing, y: row };
+  const x = area.left + fx * area.across;
+  return { x: Math.round(x / spacing) * spacing, y: row };
 }
 
 /** What {@link watchFrames} keeps on the window while it watches. */
