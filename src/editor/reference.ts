@@ -102,6 +102,17 @@ export function isSymbolImage(bytes: Uint8Array): boolean {
   }
 }
 
+/**
+ * How far a drag that has gone `d` document pixels one way moves the
+ * picture, as Move's drag moves the drawing: to the nearest whole pixel, or
+ * with `cell`, a grid cell's width, by the nearest whole number of cells.
+ */
+export function pictureDragStep(d: number, cell?: number): number {
+  const step = cell ?? 1;
+  // Adding 0 makes the -0 that rounding a small negative number gives 0.
+  return Math.round(d / step) * step + 0;
+}
+
 /** `placement` moved by `dx` and `dy` document pixels. */
 export function movePicture(
   placement: Placement,

@@ -101,15 +101,15 @@ interface StraightAnchor {
 }
 
 /**
- * How far Move's drag moves the drawing when the pointer has moved `dx` and
- * `dy` document pixels from where it was pressed: to the nearest whole pixel
- * each way, or with `cell`, the grid's spacing, by the nearest whole number
- * of cells. Whole pixels keep a save's pixels and record what they were, as
- * a save crops on whole pixels, and they keep a base layer on its pixels. A
- * cell is a whole number of units, as many as Up and Down move the drawing
- * while snapping ({@link DrawingSession.moveStep}), but often not of pixels:
- * across too, the drawing goes by exactly that, so that the grid's columns,
- * which go with it, land on columns, and the grid stays where it shows.
+ * How far Move moves the drawing when a drag's pointer has moved `dx` and `dy`
+ * document pixels from where it was pressed, or a step asks for as much: to
+ * the nearest whole pixel each way, or with `cell`, the grid's spacing, by
+ * the nearest whole number of cells. Whole pixels keep a save's pixels and
+ * record what they were, as a save crops on whole pixels, and they keep a
+ * base layer on its pixels. A cell is a whole number of units, but often not
+ * of pixels: across too, the drawing goes by exactly that, so that the grid's
+ * columns, which go with it, land on columns, and the grid stays where it
+ * shows.
  */
 export function dragOffset(dx: number, dy: number, cell?: number): DragOffset {
   // Adding 0 makes the -0 that rounding a small negative number gives 0.
@@ -133,25 +133,32 @@ export function dragOffset(dx: number, dy: number, cell?: number): DragOffset {
  * whole grid cells, and the document moved so far, which the session shows as
  * its own until the drag ends.
  */
-interface DrawingDrag {
+interface DrawingDrag extends DrawingMove {
   from: InkDocument;
   gridOrigin: number;
   start: InputPoint;
   at: InputPoint;
-  offset: DragOffset;
-  byCells: boolean;
   moved: InkDocument;
 }
 
 /**
- * How far the grid's columns have gone across with the drawing `drag` moves,
+ * How far Move moves the drawing, by a drag or a step, and whether it goes by
+ * whole grid cells.
+ */
+interface DrawingMove {
+  offset: DragOffset;
+  byCells: boolean;
+}
+
+/**
+ * How far the grid's columns go across with the drawing as `move` moves it,
  * in pixels: as far as the drawing while it goes by whole cells, which lands
  * each column on another, so that the grid shows still and what Snap put on
  * it stays there; and nowhere while it moves freely, by pixels, as the grid
  * then stays where it shows and the drawing moves over it (#675).
  */
-function columnsMoved(drag: DrawingDrag): number {
-  return drag.byCells ? drag.offset.dxUnits / unitsPerPixel : 0;
+function columnsMoved({ offset, byCells }: DrawingMove): number {
+  return byCells ? offset.dxUnits / unitsPerPixel : 0;
 }
 
 /** The way a stroke runs out through one of its ends, in units. */
@@ -748,7 +755,7 @@ export class DrawingSession {
    * Where the grid's columns pass, in document pixels within one spacing of
    * the usual grid, as columns of a finer one pass there too. It moves with
    * the drawing when a save moves that, as the view does, with a restored
-   * one, and with a drag by whole cells, but not with a drag by pixels.
+   * one, and with a move by whole cells, but not with a move by pixels.
    */
   get gridOrigin(): number {
     const period = this.#period;
@@ -808,15 +815,6 @@ export class DrawingSession {
     else if (this.#anchor !== undefined) {
       this.#drawSegment(active, this.#anchor, at);
     }
-  }
-
-  /**
-   * How far Up and Down move the drawing, in units, for
-   * {@link moveDrawing}: a grid cell's width while snapping, in Zoom the
-   * finer grid's, as Move's drag goes, and else a pixel.
-   */
-  get moveStep(): number {
-    return toUnits(this.#snap ? this.grid.spacing : 1);
   }
 
   /** Where `point` goes: on the grid while snapping, and else where it is. */
@@ -1733,12 +1731,14 @@ export class DrawingSession {
   }
 
   /**
-   * Moves the whole drawing up or down by `dyUnits`, as one undoable step
-   * with the moves just before it, so that one undo takes back a key held
-   * down. Returns whether there was a drawing to move: a stroke being drawn,
-   * or the drawing being dragged, keeps everything.
+   * Moves the whole drawing by `across` steps right and `down` steps down, as
+   * Move's drag would take it ({@link #moveBy}): a step is a grid cell while
+   * snapping, in Zoom the finer grid's, and else a pixel. It is one undoable
+   * step with the moves just before it, so that one undo takes back a key
+   * held down. Returns whether there was a drawing to move: a stroke being
+   * drawn, or the drawing being dragged, keeps everything.
    */
-  moveDrawing(dyUnits: number): boolean {
+  moveDrawing(across: number, down: number): boolean {
     const { document } = this;
     if (
       this.#active !== undefined ||
@@ -1747,8 +1747,14 @@ export class DrawingSession {
     ) {
       return false;
     }
-    const moved = moveDocumentInUnits(document, 0, dyUnits);
-    const state = { document: moved, gridOrigin: this.gridOrigin };
+    const step = this.snap ? this.grid.spacing : 1;
+    const move = this.#moveBy(across * step, down * step);
+    const { dxUnits, dyUnits } = move.offset;
+    const moved = moveDocumentInUnits(document, dxUnits, dyUnits);
+    const state = {
+      document: moved,
+      gridOrigin: this.gridOrigin + columnsMoved(move),
+    };
     if (document === this.#moved) this.#history.amend(state);
     else this.#history.push(state);
     this.#moved = moved;
@@ -1800,21 +1806,28 @@ export class DrawingSession {
   }
 
   /**
+   * How Move moves the drawing by `dx` and `dy` document pixels, as
+   * {@link dragOffset} says: by grid cells while snapping.
+   */
+  #moveBy(dx: number, dy: number): DrawingMove {
+    const byCells = this.snap;
+    const cell = byCells ? this.grid.spacing : undefined;
+    return { offset: dragOffset(dx, dy, cell), byCells };
+  }
+
+  /**
    * Moves the drawing being dragged to where the pointer last was, by cells
    * while snapping. Returns whether it moved.
    */
   #placeDrag(drag: DrawingDrag): boolean {
-    drag.byCells = this.snap;
-    const { dxUnits, dyUnits } = dragOffset(
-      drag.at.x - drag.start.x,
-      drag.at.y - drag.start.y,
-      this.snap ? this.grid.spacing : undefined,
-    );
-    const { offset } = drag;
+    const { start, at, offset } = drag;
+    const move = this.#moveBy(at.x - start.x, at.y - start.y);
+    drag.byCells = move.byCells;
+    const { dxUnits, dyUnits } = move.offset;
     if (dxUnits === offset.dxUnits && dyUnits === offset.dyUnits) {
       return false;
     }
-    drag.offset = { dxUnits, dyUnits };
+    drag.offset = move.offset;
     drag.moved =
       dxUnits === 0 && dyUnits === 0
         ? drag.from

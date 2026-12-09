@@ -71,7 +71,7 @@ const stillReading = {
 /** What the list shows under a suggestion's rows. */
 const instructions = [
   { command: "↑↓", purpose: "to choose" },
-  { command: "↵ or Tab", purpose: "to insert the ink" },
+  { command: "↵ or ⇥", purpose: "to insert the ink" },
   { command: "esc", purpose: "to dismiss" },
 ];
 

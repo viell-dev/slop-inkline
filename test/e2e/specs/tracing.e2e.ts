@@ -9,11 +9,13 @@ import {
   insert,
   brushSize,
   pressed,
+  turnOnGrid,
   waitClosed,
   zigzag,
 } from "../support/editing.ts";
 import {
   chooseTool,
+  createSymbol,
   draw,
   editorGrid,
   markEditor,
@@ -37,6 +39,7 @@ import {
   watchTops,
 } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { setSetting } from "../support/settings.ts";
 import {
   inkShown,
   making,
@@ -96,6 +99,9 @@ function middleOf(box: Box): { x: number; y: number } {
 
 /** How much a notch of the wheel, 100 pixels, scales the picture. */
 const notch = Math.exp(100 / 2000);
+
+/** The ink that the full editor opens, to trace over. */
+const fullPath = "Trace/trace.ink.png";
 
 /**
  * Drops a file of `type` on the surface: `text`, or a 20 × 60 px blue
@@ -236,10 +242,10 @@ async function changeDuringPress(
 }
 
 /**
- * Drags the picture with Move on, 30 pixels right and 15 down from the
- * drawing area's middle, pressing `keys` while it is held, and says whether
- * the drawing area, and so the picture on it, stayed where it was in the
- * window from the press to the release.
+ * Drags, which moves the picture with Move picture on, 30 pixels right and 15
+ * down from the drawing area's middle, pressing `keys` while it is held, and
+ * says whether the drawing area, and so the picture on it, stayed where it
+ * was in the window from the press to the release.
  */
 async function dragStill(
   keys: readonly (string | readonly string[])[],
@@ -488,14 +494,14 @@ describe("The editor", function () {
       );
       if (wheeled === undefined) throw new Error("no picture");
 
-      // The arrow keys move it by a pixel, or by a grid spacing with Shift.
-      const { spacing } = await editorGrid();
+      // The arrow keys move it by a pixel with Snap off, Shift or not
+      // (#658).
       await browser.keys(["ArrowRight"]);
       await browser.keys(["ArrowRight"]);
       // Up, so that the picture stays whole on the surface as it grows.
       await browser.keys(["Shift", "ArrowUp"]);
       const nudged = await waitForPicture((box) =>
-        near(box, moved(wheeled, 2 * factor, -spacing * factor)),
+        near(box, moved(wheeled, 2 * factor, -factor)),
       );
       if (nudged === undefined) throw new Error("no picture");
 
@@ -532,6 +538,111 @@ describe("The editor", function () {
       );
       expect(near(await pictureShown(), shrunk, 1)).toBe(true);
     });
+
+    // Move picture follows Move's Snap rule, and has a row of arrows of its
+    // own below Trace's, which the arrow keys press (#658).
+    for (const editor of ["quick", "full"] as const) {
+      it(`moves the picture with its arrows and the arrow keys by pixels, or by grid cells with Snap on, in the ${editor} editor`, async function () {
+        if (editor === "quick") {
+          await insert();
+        } else {
+          await setSetting("editorMode", "tab");
+          await createSymbol(fullPath);
+          await browser.executeObsidian(async ({ app, plugins }, path) => {
+            const file = app.vault.getFileByPath(path);
+            if (file === null) throw new Error(`no ${path}`);
+            await plugins.inkline.editSymbol(file, "tab");
+          }, fullPath);
+          await waitForEditor();
+          // Cleared, so that the ink's stroke leaves the picture whole.
+          await browser.keys(["Control", "Delete"]);
+          await browser.waitUntil(async () =>
+            (await storedDrafts()).some(({ strokes }) => strokes.length === 0),
+          );
+        }
+        await settledSurface();
+        await pastePicture("red");
+        const placed = await waitForPicture((box) => box !== undefined);
+        if (placed === undefined) throw new Error("no picture");
+        const { factor, ratio } = await surfaceLayout();
+        const row = browser.$(".inkline-editor .inkline-picture-arrows");
+        const width = async (): Promise<number> =>
+          (await boxOf(".inkline-editor .inkline-controls")).right -
+          (await boxOf(".inkline-editor .inkline-controls")).left;
+        await chooseTool("trace");
+        expect(await row.isDisplayed()).toBe(false);
+        const usualWidth = await width();
+        // Move picture shows the row under Trace's, as wide as the
+        // controls allow, which it leaves as they were.
+        await browser.keys(["m"]);
+        await row.waitForDisplayed();
+        const settings = await boxOf(".inkline-editor .inkline-tool-settings");
+        const arrows = await boxOf(".inkline-editor .inkline-picture-arrows");
+        expect(arrows.top).toBeGreaterThanOrEqual(settings.bottom - 1);
+        expect(await width()).toBe(usualWidth);
+        expect(await row.$(".inkline-tool-name").getText()).toBe(
+          "Move picture:",
+        );
+        await saveScreenshot(
+          `picture-arrows-${editor}`,
+          browser.$(".inkline-editor"),
+        );
+
+        // Snap off: a pixel each, by the buttons and the keys, Shift or not.
+        const click = async (id: string): Promise<void> => {
+          await browser.$(`[data-inkline-button="${id}"]`).click();
+        };
+        await click("picture-right");
+        await click("picture-right");
+        await click("picture-down");
+        await browser.keys(["ArrowLeft"]);
+        await browser.keys(["Shift", "ArrowUp"]);
+        await browser.keys(["Shift", "ArrowUp"]);
+        const pixels = await waitForPicture((box) =>
+          near(box, moved(placed, factor, -factor), 1),
+        );
+        if (pixels === undefined) throw new Error("no picture");
+
+        // Snap on: a grid cell each.
+        await turnOnGrid();
+        const { spacing } = await editorGrid();
+        const cell = spacing * factor;
+        await browser.keys(["ArrowDown"]);
+        await click("picture-left");
+        await browser.keys(["Shift", "ArrowRight"]);
+        await browser.keys(["ArrowLeft"]);
+        const cells = await waitForPicture((box) =>
+          near(box, moved(pixels, -cell, cell), 1),
+        );
+        if (cells === undefined) throw new Error("no picture");
+
+        // A drag goes by whole cells too, the nearest to the pointer's way.
+        await dragBy(30, 15);
+        const step = (css: number): number =>
+          Math.round((css * ratio) / factor / spacing) * cell;
+        const dragged = await waitForPicture((box) =>
+          near(box, moved(cells, step(30), step(15)), 2),
+        );
+        if (dragged === undefined) throw new Error("no picture");
+
+        // The grid hidden pauses Snap: a pixel again.
+        await browser.keys("g");
+        await browser.waitUntil(
+          async () => (await pressed("grid")) === "false",
+        );
+        // By its middle, as at this scale each edge rounds on its own.
+        await click("picture-up");
+        const { y } = middleOf(dragged);
+        await waitForPicture(
+          (box) =>
+            box !== undefined && Math.abs(middleOf(box).y - (y - factor)) <= 1,
+        );
+
+        // Move picture off hides the row.
+        await browser.keys(["m"]);
+        await row.waitForDisplayed({ reverse: true });
+      });
+    }
 
     // Obsidian matches a key by what it types, or by its key code. On a
     // layout whose number row types symbols, as a Czech one, the key in 1's
@@ -645,6 +756,30 @@ describe("The editor", function () {
         timeoutMsg: "Make ink's row stayed after the release",
       });
       expect(await pressed("ink")).toBe("false");
+    });
+
+    // As the picture's arrows would, shown or hidden by Move picture's key or
+    // a tool's while the pointer is pressed (#658).
+    it("keeps the picture under the pointer when Move picture is turned off while dragging it, and hides its arrows once let go", async function () {
+      await insert();
+      await pastePicture("red");
+      await waitForPicture((box) => box !== undefined);
+      await browser.keys(["m"]);
+      const row = browser.$(".inkline-editor .inkline-picture-arrows");
+      await row.waitForDisplayed();
+      expect(await dragStill(["m"])).toBe(true);
+      await row.waitForDisplayed({ reverse: true });
+    });
+
+    it("keeps the drawing area where it is when Move picture is turned on while drawing, and shows its arrows once let go", async function () {
+      await insert();
+      await pastePicture("red");
+      await waitForPicture((box) => box !== undefined);
+      await chooseTool("draw");
+      const row = browser.$(".inkline-editor .inkline-picture-arrows");
+      expect(await row.isDisplayed()).toBe(false);
+      expect(await dragStill(["m"])).toBe(true);
+      await row.waitForDisplayed();
     });
 
     // The drawing can still move under a held pointer: the window's size or

@@ -139,7 +139,7 @@ describe("The editor's status line", function () {
     await waitForStatus("Zoomed in");
     await browser.keys("z");
     await waitForStatus("Zoomed out");
-    await browser.keys("f");
+    await browser.keys(["Shift", "f"]);
     expect(await settledStatus()).toBe("");
     // The button as its key, zoomed in this time.
     await browser.keys("z");
@@ -191,8 +191,8 @@ describe("The editor's status line", function () {
     expect(await settledStatus()).toBe("");
     // Keys and buttons that say nothing, after one that says something.
     for (const act of [
+      async () => browser.keys(["Shift", "g"]),
       async () => browser.keys("g"),
-      async () => browser.keys([Key.Shift, "g"]),
       async () => browser.keys("s"),
       async () => browser.keys("e"),
       async () => browser.keys("+"),
@@ -201,7 +201,7 @@ describe("The editor's status line", function () {
       async () => browser.keys("ArrowUp"),
       async () => browser.$('[data-inkline-button="draw"]').click(),
     ]) {
-      await browser.keys("b");
+      await browser.keys(["Shift", "b"]);
       await waitForStatus("Toggle fill is for Ellipse, Polygon, and Path");
       await act();
       expect(await settledStatus()).toBe("");
@@ -209,8 +209,8 @@ describe("The editor's status line", function () {
     // Something that says something replaces the message before it, and
     // a key that does nothing here leaves the line as it is. Flat ends
     // refuses with the grid hidden, which pauses Snap.
-    await browser.keys([Key.Shift, "g"]);
-    await browser.keys(["Shift", "f"]);
+    await browser.keys("g");
+    await browser.keys("f");
     await waitForStatus(
       "Flat ends is for freehand strokes and paths on the grid",
     );
@@ -235,7 +235,7 @@ describe("The editor's status line", function () {
       await waitForHeld();
       await waitForStatus("Saving…");
       await stroke(0.6);
-      await browser.keys("g");
+      await browser.keys(["Shift", "g"]);
       expect(await settledStatus()).toBe("Saving…");
     } finally {
       await letGo();
@@ -259,7 +259,7 @@ describe("The editor's status line", function () {
         [0.3, 0.6],
         [0.6, 0.6],
       ]);
-      await browser.keys("g");
+      await browser.keys(["Shift", "g"]);
       expect(await settledStatus()).toBe("Draft not kept");
       expect((await storedDrafts())[0]?.strokes).toHaveLength(1);
     } finally {
@@ -310,10 +310,10 @@ describe("The editor's status line", function () {
     await narrow();
     expect(await statusLines()).toBe(1);
     await watchTops();
-    // Shift+F, for Flat ends, without the grid and Snap says why it does
+    // F, for Flat ends, without the grid and Snap says why it does
     // nothing, at length.
     await dragInWindow(await inWindow(0.3, 0.65), await inWindow(0.6, 0.35), [
-      [Key.Shift, "f"],
+      ["f"],
     ]);
     await strokeAt(1);
     const seen = await tops();

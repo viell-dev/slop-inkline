@@ -1,5 +1,7 @@
 import { browser, expect } from "@wdio/globals";
 import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
+import { unitsPerPixel } from "../../../src/format/record.ts";
+import { toUnits } from "../../../src/ink/document.ts";
 import { loadModules } from "../support/browser.ts";
 import { brushSize, pressed } from "../support/editing.ts";
 import {
@@ -7,6 +9,7 @@ import {
   clickTop,
   createSymbol,
   draw,
+  editorGrid,
   noteText,
   openAtMarker,
   settledSurface,
@@ -108,13 +111,15 @@ async function pressAs(
   key: string,
   keyCode: number,
   shiftKey = false,
+  held: { readonly ctrlKey?: boolean; readonly altKey?: boolean } = {},
 ): Promise<void> {
   await browser.execute(
-    (typed, code, shift) => {
+    (typed, code, shift, modifiers) => {
       const target = activeDocument.activeElement ?? activeDocument.body;
       const event = new KeyboardEvent("keydown", {
         key: typed,
         shiftKey: shift,
+        ...modifiers,
         bubbles: true,
         cancelable: true,
       });
@@ -126,7 +131,18 @@ async function pressAs(
     key,
     keyCode,
     shiftKey,
+    held,
   );
+}
+
+/** How the editor names the key that Obsidian calls Mod (#673). */
+const ctrl = process.platform === "darwin" ? "Cmd" : "Ctrl";
+
+/** The first point of the draft's first stroke, in units. */
+async function firstPoint(): Promise<[number, number]> {
+  const [draft] = await storedDrafts();
+  const [x = Number.NaN, y = Number.NaN] = draft?.strokes[0]?.points ?? [];
+  return [x, y];
 }
 
 const stroke: readonly [number, number][] = [
@@ -183,11 +199,11 @@ for (const editor of editors) {
           }
         }
       }
-      // A shape's key again keeps it, so B fills it and Shift+E makes it
-      // erase.
+      // A shape's key again keeps it, so Shift+B fills it and Shift+E makes
+      // it erase.
       await press("o", "ellipse", true);
       await browser.keys("o");
-      await press("b", "fill", true);
+      await press(["Shift", "b"], "fill", true);
       await press(["Shift", "e"], "erasing", true);
       expect(await pressed("ellipse")).toBe("true");
       // Each shape keeps its own toggles.
@@ -198,7 +214,7 @@ for (const editor of editors) {
       expect(await pressed("fill")).toBe("true");
       expect(await pressed("erasing")).toBe("true");
       await press(["Shift", "e"], "erasing", false);
-      await press("b", "fill", false);
+      await press(["Shift", "b"], "fill", false);
       // A tool with no shape says that its toggles are a shape's.
       await press("d", "draw", true);
       await browser.keys(["Shift", "e"]);
@@ -234,16 +250,58 @@ for (const editor of editors) {
     });
 
     it("switches the guides, the grid, Snap, flat ends and zoom", async function () {
-      await press("g", "guides", false);
-      await press("g", "guides", true);
-      await press(["Shift", "g"], "grid", true);
+      await press(["Shift", "g"], "guides", false);
+      await press(["Shift", "g"], "guides", true);
+      await press("g", "grid", true);
       await press("s", "snap", true);
-      await press(["Shift", "f"], "flat-ends", true);
-      await press(["Shift", "f"], "flat-ends", false);
+      await press("f", "flat-ends", true);
+      await press("f", "flat-ends", false);
       await press("s", "snap", false);
-      await press(["Shift", "g"], "grid", false);
+      await press("g", "grid", false);
       await press("z", "zoom", true);
       await press("z", "zoom", false);
+    });
+
+    // With Move chosen, all four arrow keys move the drawing, by a pixel,
+    // or a grid cell with Snap on, and Shift changes nothing; with another
+    // tool, Left and Right are the view's, for Zoom (#658).
+    it("moves the drawing with the arrow keys in Move, by pixels or by grid cells with Snap on", async function () {
+      if (editor.modal) await draw(stroke);
+      await press("v", "move", true);
+      await browser.keys("ArrowDown");
+      await browser.waitUntil(async () => (await storedDrafts()).length > 0);
+      const start = await firstPoint();
+      const at = async (dx: number, dy: number): Promise<void> => {
+        const wanted = [start[0] + dx, start[1] + dy];
+        let last = start;
+        await browser.waitUntil(
+          async () => {
+            last = await firstPoint();
+            return last[0] === wanted[0] && last[1] === wanted[1];
+          },
+          {
+            timeoutMsg: `the drawing is at ${String(last)}, not ${String(wanted)}`,
+          },
+        );
+      };
+      await browser.keys("ArrowRight");
+      await browser.keys("ArrowRight");
+      await browser.keys(["Shift", "ArrowLeft"]);
+      await browser.keys("ArrowUp");
+      await at(unitsPerPixel, -unitsPerPixel);
+      await press("g", "grid", true);
+      await press("s", "snap", true);
+      const cell = toUnits((await editorGrid()).spacing);
+      expect(cell).toBeGreaterThan(unitsPerPixel);
+      await browser.keys("ArrowLeft");
+      await browser.keys(["Shift", "ArrowDown"]);
+      await at(unitsPerPixel - cell, cell - unitsPerPixel);
+      // Draw leaves Left and Right to the view, which out of Zoom shows all
+      // of the drawing across, and still moves the drawing up and down.
+      await press("d", "draw", true);
+      await browser.keys("ArrowRight");
+      await browser.keys("ArrowUp");
+      await at(unitsPerPixel - cell, -unitsPerPixel);
     });
 
     it("undoes, redoes, and clears with Mod, and leaves Delete alone to a shape being placed", async function () {
@@ -261,7 +319,9 @@ for (const editor of editors) {
       // Delete and Backspace alone keep the drawing, and say how to clear.
       for (const key of ["Delete", "Backspace"]) {
         await browser.keys(key);
-        await waitForStatus("to clear the drawing, use Clear or Mod+Delete");
+        await waitForStatus(
+          `to clear the drawing, use Clear or ${ctrl}+Delete`,
+        );
         expect([key, await strokes()]).toEqual([key, editor.strokes + 1]);
       }
       // While a polygon is placed, they take back its last corner.
@@ -307,13 +367,19 @@ for (const editor of editors) {
       );
       expect(keys).toEqual(
         expect.arrayContaining(
-          ["V", "D", "E", "O", "L", "P", "T", "Shift+E", "B"].concat([
+          ["V", "D", "E", "O", "L", "P", "T", "Shift+E", "Shift+B"].concat([
             "-",
             "+",
             "Delete",
-            "Mod+Delete",
+            `${ctrl}+Delete`,
+            "G",
             "Shift+G",
+            "F",
             "Shift+F",
+            "↑",
+            "↓",
+            "←",
+            "→",
           ]),
         ),
       );
@@ -341,6 +407,42 @@ for (const editor of editors) {
       );
       await pressAs("в", 68);
       await browser.waitUntil(async () => (await pressed("draw")) === "true");
+    });
+
+    // A sign is matched by the sign it types alone, never by its key's place
+    // (#673): on a Swedish layout, Å and ¨ sit where an English one has [
+    // and ], and Chromium gives them those keys' codes, but they step
+    // nothing; the [ and ] that Alt Gr types there do, as Ctrl+Alt on
+    // Windows and as no modifier on Linux, as do − and + typed anywhere.
+    it("steps the brush by the sign typed, not the key's place, as on a Swedish layout", async function () {
+      expect(await brushSize()).toBe(String(defaultBrushWidth));
+      await pressAs("å", 221);
+      await pressAs("Å", 221, true);
+      await pressAs("¨", 186);
+      await pressAs("^", 186, true);
+      await pressAs("´", 219);
+      // A key that steps the brush changes it at once, so one more that does
+      // shows that those before it did not.
+      await pressAs("+", 189);
+      await browser.waitUntil(async () => (await brushSize()) === "12", {
+        timeoutMsg: "+ typed on another key did not step the brush",
+      });
+      const altGr =
+        process.platform === "darwin"
+          ? { altKey: true }
+          : { ctrlKey: true, altKey: true };
+      await pressAs("]", 57, false, altGr);
+      await browser.waitUntil(async () => (await brushSize()) === "13", {
+        timeoutMsg: "] with Alt Gr did not step the brush",
+      });
+      await pressAs("[", 56);
+      await browser.waitUntil(async () => (await brushSize()) === "12", {
+        timeoutMsg: "[ with Alt Gr seen as no modifier did not step the brush",
+      });
+      await pressAs("-", 187, true);
+      await browser.waitUntil(async () => (await brushSize()) === "11", {
+        timeoutMsg: "- typed with Shift on another key did not step the brush",
+      });
     });
 
     it("leaves the single keys to the name field while it has the focus", async function () {
@@ -483,7 +585,7 @@ describe("The full editor's keys beside a note", function () {
       "v",
       "e",
       "o",
-      "b",
+      ["Shift", "b"],
       ["Shift", "e"],
       "l",
       "p",
@@ -493,15 +595,17 @@ describe("The full editor's keys beside a note", function () {
       "+",
       "[",
       "]",
-      "g",
       ["Shift", "g"],
+      "g",
       "s",
-      ["Shift", "f"],
+      "f",
       "z",
       "Delete",
       "Backspace",
       "ArrowUp",
       "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
       ["Control", "z"],
       ["Control", "Delete"],
       ["Control", "Backspace"],

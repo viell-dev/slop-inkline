@@ -89,7 +89,7 @@ async function prepare(padded: boolean): Promise<void> {
       Reflect.set(window, "inklineTestMoved", event);
     });
   }, sides ?? null);
-  await browser.keys("g");
+  await browser.keys(["Shift", "g"]);
 }
 
 /** Draws a straight stroke between fractions of the surface. */
@@ -419,7 +419,7 @@ describe("Drawing under the pointer", function () {
           .action("wheel")
           .scroll({ origin: await surface().getElement(), deltaY: 150 })
           .perform();
-        await browser.keys("f");
+        await browser.keys(["Shift", "f"]);
       }
       await settledSurface();
       await checkEdges(

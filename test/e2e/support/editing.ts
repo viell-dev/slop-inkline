@@ -115,12 +115,12 @@ export async function pressed(button: string): Promise<string | null> {
 }
 
 /**
- * Shows the grid with Shift+G and, unless `snap` is false, turns Snap on
+ * Shows the grid with G and, unless `snap` is false, turns Snap on
  * with S, so that what the pointer places goes on the grid; then waits for
  * their buttons to say so.
  */
 export async function turnOnGrid(snap = true): Promise<void> {
-  await browser.keys(["Shift", "g"]);
+  await browser.keys("g");
   await browser.waitUntil(async () => (await pressed("grid")) === "true");
   if (!snap) return;
   await browser.keys(["s"]);

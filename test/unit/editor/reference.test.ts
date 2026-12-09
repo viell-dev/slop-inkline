@@ -5,6 +5,7 @@ import {
   isSymbolImage,
   movePicture,
   openLinkPath,
+  pictureDragStep,
   placePicture,
   placeSymbolImage,
   scaleAboutMiddle,
@@ -136,6 +137,18 @@ describe("movePicture", () => {
       y: 17,
       scale: 2,
     });
+  });
+});
+
+describe("pictureDragStep", () => {
+  it("goes to the nearest whole pixel, or the nearest whole number of cells", () => {
+    expect(pictureDragStep(2.4)).toBe(2);
+    expect(pictureDragStep(-2.6)).toBe(-3);
+    expect(Object.is(pictureDragStep(-0.2), 0)).toBe(true);
+    expect(pictureDragStep(5.9, 4)).toBe(4);
+    expect(pictureDragStep(6.1, 4)).toBe(8);
+    expect(pictureDragStep(-6.1, 2.5)).toBe(-5);
+    expect(Object.is(pictureDragStep(-1, 4), 0)).toBe(true);
   });
 });
 

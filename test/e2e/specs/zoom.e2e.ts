@@ -687,7 +687,7 @@ describe("Zoom", function () {
     await browser.keys("z");
     await waitForStatus("Zoomed in");
     for (let step = 0; step < 6; step++) await browser.keys("ArrowRight");
-    await browser.keys("f");
+    await browser.keys(["Shift", "f"]);
     expect(await zoomPressed()).toBe("true");
     const middle = await tap(0.5, 0.5);
     // Fit centres the drawing's ink with its side bearings, to a few pixels.
@@ -700,7 +700,7 @@ describe("Zoom", function () {
   it("shows a small symbol drawn at the left, where a new drawing starts, whole in the middle", async function () {
     await openEditor();
     // No guides, so that the drawing area shows the ink alone.
-    await browser.keys("g");
+    await browser.keys(["Shift", "g"]);
     const usualSize = await surfaceSize();
     const usualAcross = await shownAcross();
     await draw([
@@ -754,7 +754,7 @@ describe("Zoom", function () {
   // ended there to adjust its handles in detail would be.
   it("shows a polygon being placed at the left, with nothing else drawn, when zoomed in", async function () {
     await openEditor();
-    await browser.keys("g");
+    await browser.keys(["Shift", "g"]);
     await browser.keys("l");
     // Where the symbol of the test above is, which magnified about the
     // middle of the view shows none of.
@@ -984,7 +984,7 @@ describe("Zoom", function () {
       const alone = await strokeAt(2);
       const released =
         by === "key"
-          ? await dragWatched(from, to, { keys: [["f"]] })
+          ? await dragWatched(from, to, { keys: [[Key.Shift, "f"]] })
           : await dragWatched(from, to, {}, "fit");
       expect(released).toMatchObject({
         height: usual.height,
@@ -1013,7 +1013,7 @@ describe("Zoom", function () {
     it(`carries a stroke along as ${by} moves the view under it`, async function () {
       await openEditor();
       // No guides, so that only ink shows under the pointer.
-      await browser.keys("g");
+      await browser.keys(["Shift", "g"]);
       await browser.keys("z");
       await waitForStatus("Zoomed in");
       const from = await inWindow(0.3, 0.65);
@@ -1043,7 +1043,7 @@ describe("Zoom", function () {
     it(`carries a path's handle along as ${by} moves the view under it`, async function () {
       await openEditor();
       // No guides, so that only the path and its controls show.
-      await browser.keys("g");
+      await browser.keys(["Shift", "g"]);
       await browser.keys("z");
       await waitForStatus("Zoomed in");
       await browser.keys("p");

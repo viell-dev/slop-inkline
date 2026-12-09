@@ -31,7 +31,7 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   Obsidian's, and comes with every version of Inkline
   ([#441](https://github.com/viell-dev/slop-inkline/issues/441),
   [the report on Obsidian's forum](https://forum.obsidian.md/t/live-preview-table-editor-deletes-text-from-other-rows-after-an-arrow-key-or-app-switch-trailing-space-in-the-longest-cell/119877)).
-  - **Undo at once** (Mod+Z): once puts the table back as it was before that
+  - **Undo at once** (Ctrl+Z): once puts the table back as it was before that
     key, symbol and space included, and Obsidian saves it so.
   - **Then leave the note and come back before you type in the table again:**
     open another note in the tab and go back, or close the note and open it

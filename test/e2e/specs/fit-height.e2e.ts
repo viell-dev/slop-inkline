@@ -7,6 +7,7 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import {
+  chooseTool,
   createSymbol,
   startOver,
   storedDrafts,
@@ -23,6 +24,7 @@ import {
   type Room,
 } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { pastePicture, waitForPicture } from "../support/tracing.ts";
 
 /** The drawing area's content box's width over its height: its 1px border. */
 function proportion({ surface }: Room): number {
@@ -167,6 +169,40 @@ describe("The editors' height", function () {
       1,
     );
   });
+
+  // A row of controls that opens above the drawing area takes room from it.
+  for (const editor of ["quick", "full"] as const) {
+    it(`keeps to a short window as Trace's rows open and close, in the ${editor} editor`, async function () {
+      if (editor === "quick") await insert();
+      else await openFullEditor("one.ink.png");
+      await setWindowHeight(600);
+      await pastePicture("red");
+      await waitForPicture((box) => box !== undefined);
+      await chooseTool("trace");
+      const usual = await room();
+      fits(usual);
+      for (const { key, row } of [
+        { key: "m", row: ".inkline-picture-arrows" },
+        { key: "i", row: ".inkline-convert" },
+      ]) {
+        const shown = browser.$(`.inkline-editor ${row}`);
+        await browser.keys(key);
+        await shown.waitForDisplayed();
+        const short = await room();
+        await saveScreenshot(`fit-height-${editor}-600-row-${key}`);
+        fits(short);
+        narrowed(usual, short);
+        // Make ink's slider has the focus, which its keys go to.
+        if (key === "m") await browser.keys(key);
+        else await browser.$('[data-inkline-button="cancel"]').click();
+        await shown.waitForDisplayed({ reverse: true });
+        const again = await room();
+        expect(
+          Math.abs(again.surface.height - usual.surface.height),
+        ).toBeLessThan(1);
+      }
+    });
+  }
 
   it("sizes the view within its height limit, in whole device pixels and its proportions", async function () {
     const sized = await browser.execute(() => {

@@ -11,6 +11,27 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
+- **Move picture** moves a picture as **Move** moves the drawing, and shows its
+  arrows ([#658](https://github.com/viell-dev/slop-inkline/issues/658)).
+  Dragging the picture and the arrow keys move it by whole grid cells with
+  **Snap** on and the grid shown, in Zoom the finer grid's, and by whole drawing
+  pixels otherwise. A drag used to follow the pointer exactly, and Shift with an
+  arrow key moved the picture by a grid column, grid shown or not; Shift now
+  changes nothing. While Move picture is on, a row below Trace's holds **Up**,
+  **Down**, **Left**, and **Right**, which move the picture as the arrow keys
+  do. **Move** has **Left** and **Right** beside **Up** and **Down**, and with
+  Move chosen, the left and right arrow keys move the drawing across, as they
+  do; with another tool, they still move along a zoomed drawing. A save crops
+  the drawing across, so Left and Right change where it sits in the drawing area
+  rather than the saved ink.
+- The editor's keys
+  ([#673](https://github.com/viell-dev/slop-inkline/issues/673)): **Grid** is G
+  and **Guides** Shift+G, **Flat ends** is F and **Fit** Shift+F, and **Toggle
+  fill** is Shift+B, as **Toggle erase** is Shift+E. Tooltips and **Help** name
+  the modifier key as the keyboard does, Ctrl on Windows and Linux and Cmd on
+  macOS, where they said Mod, and the arrow keys as ↑, ↓, ←, and →; the guide
+  writes Ctrl, and says to press Cmd on macOS. The insert trigger's list shows
+  Tab as ⇥, beside ↵.
 - The editor's **Readings and translations** button keeps that label and size
   when an ink has readings or translations, instead of replacing its text with a
   summary of them
@@ -36,10 +57,10 @@ even one a public release; earlier pre-releases carry a suffix such as
   Where the drawing area is already as tall as the room allows, **Zoom** cannot
   show the drawing larger, and widens the drawing area to the editor's width
   instead.
-- The grid stays where it is while **Move** drags the drawing with **Snap** off,
-  in Zoom too, as it does with Snap on
-  ([#675](https://github.com/viell-dev/slop-inkline/issues/675)). A drag with
-  Snap off moves the drawing freely over the grid, by pixels, so strokes you
+- The grid stays where it is while **Move** drags the drawing, or steps it with
+  its arrows, with **Snap** off, in Zoom too, as it does with Snap on
+  ([#675](https://github.com/viell-dev/slop-inkline/issues/675)). A move with
+  Snap off takes the drawing freely over the grid, by pixels, so strokes you
   placed with Snap may no longer lie on it, and the next point Snap places goes
   on the grid where it shows. With Snap on, the drawing still moves by whole
   cells, and what Snap placed stays on the grid. Saving keeps the grid where it
@@ -52,6 +73,13 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Fixed
 
+- [ and ] go by the sign the key types
+  ([#673](https://github.com/viell-dev/slop-inkline/issues/673)). On a Swedish
+  keyboard, Å and ¨, where [ and ] are on an English one, both made the brush
+  thicker, as Obsidian also matched them by their key codes; they now do
+  nothing. Alt Gr+8 and Alt Gr+9, which type [ and ] there, make the brush
+  thinner and thicker on Windows as on Linux, and Option+8 and Option+9 on
+  macOS. −, +, and ? go by the sign typed in the same way.
 - A click on an ink in the file explorer selects it there as a click on a note
   does, so Shift+click selects from it to another file, and the explorer marks
   an ink as the open file while its full editor's tab is active

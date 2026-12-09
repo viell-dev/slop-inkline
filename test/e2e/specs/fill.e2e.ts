@@ -106,7 +106,7 @@ async function pixelsApart(a: string, b: string): Promise<number> {
 
 /** Hides the guides, so that the drawing area shows only the ink. */
 async function hideGuides(): Promise<void> {
-  await browser.keys("g");
+  await browser.keys(["Shift", "g"]);
   await browser.waitUntil(async () => (await pressed("guides")) === "false");
 }
 
@@ -231,7 +231,7 @@ describe("Fill", function () {
     await openEditor();
     await turnOnGrid();
     await browser.keys("l");
-    await browser.keys("b");
+    await browser.keys(["Shift", "b"]);
     expect(await pressed("fill")).toBe("true");
     // A triangle, closed; then a wedge left open, ended with Enter.
     await clickEach([0.25, 0.75], [0.35, 0.3], [0.45, 0.75], [0.25, 0.75]);
@@ -281,7 +281,7 @@ describe("Fill", function () {
     await draftStrokes(0);
     expect(await keep("polygon undone")).toBe(0);
 
-    await browser.keys("b");
+    await browser.keys(["Shift", "b"]);
     expect(await pressed("fill")).toBe("true");
     await clickSurfacePoints(...corners);
     // On its first corner, it shows what a click there leaves.
@@ -322,7 +322,7 @@ describe("Fill", function () {
     await browser.keys(["Control", "z"]);
     await draftStrokes(0);
 
-    await browser.keys("b");
+    await browser.keys(["Shift", "b"]);
     expect(await pressed("fill")).toBe("true");
     // Before the release, it shows what letting go there leaves.
     await dragKeeping(from, to, "ellipse dragged");
@@ -349,7 +349,7 @@ describe("Fill", function () {
     await openEditor();
     await hideGuides();
     await browser.keys("l");
-    await browser.keys("b");
+    await browser.keys(["Shift", "b"]);
     await clickSurfacePoints(
       [0.2, 0.15],
       [0.8, 0.15],
@@ -374,7 +374,7 @@ describe("Fill", function () {
     await keep("hole unfilled");
     await browser.keys(["Control", "z"]);
     await draftStrokes(2);
-    await browser.keys("b");
+    await browser.keys(["Shift", "b"]);
     await drag(from, to);
     const [block, sides, hole, round] = await draftStrokes(4);
     expect(block?.kind).toBe("fill");

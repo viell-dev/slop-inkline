@@ -281,7 +281,7 @@ the same.
      { "waitFor": "editor" },
      { "type": "trial-1" },
      { "key": "Enter" },
-     { "key": "Shift+G" },
+     { "key": "G" },
      { "look": "/out/looks/editor.png", "clip": [0, 0, 1594, 976], "scale": 1 }
    ]
    ```
@@ -289,7 +289,8 @@ the same.
    The label names what follows in the hand's log, and `hand` gives the hand its
    wobble. The editor opens with the cursor in its name field, where single keys
    are typed and choose nothing, so the name goes in first; `Enter` there goes
-   to the drawing, and `Shift+G` shows the grid. Then:
+   to the drawing, and `G` shows the grid (`Shift+G` in a release before 1.4.0,
+   where `G` is Guides). Then:
 
    ```sh
    node test/hand-copy/session.ts geometry copy --table
@@ -309,7 +310,7 @@ the same.
      apart as those below it, and a script built on one even lattice may want a
      guide turned off. The dots stand on the corners of the cells.
 
-   Press `Shift+G` again to hide the grid, and leave the editor open.
+   Press `G` again to hide the grid, and leave the editor open.
 
 2. **First contact.** In that editor, which is again as it opened, copy the most
    detailed of your six symbols once, about as tall as a capital letter, and
@@ -380,7 +381,7 @@ the same.
    warning that a window is still open or that the main window is not its full
    size, close the window it names and record again. The table of part 1 changes
    with the settings. When you open the editor for your first copy in step 4,
-   press `Shift+G` and print the table again: step 4 uses that one.
+   press `G` and print the table again: step 4 uses that one.
 
 5. **Keep them** for every symbol of the run. Choosing a brush, Shift, the grid,
    Snap, or Zoom in the editor is ordinary drawing and is free. Going back to
@@ -556,10 +557,10 @@ an enlarged look, and then press `"here"`.
 
 **Tools.** Use what the editor offers, as someone who has read `docs/drawing.md`
 would: the brush sizes, Shift for straight lines, the grid, Snap, Flat ends,
-Zoom, the shape tools, the Path tool, Toggle fill (`B`) for solid shapes (it
-works once a shape tool is chosen), Erase to cut a gap, Clear (`Mod+Delete`, or
-`Delete` in a release before 1.4.0) to start the drawing again. Say which you
-chose for a symbol, and why.
+Zoom, the shape tools, the Path tool, Toggle fill (`Shift+B`, or `B` before
+1.4.0) for solid shapes (it works once a shape tool is chosen), Erase to cut a
+gap, Clear (`Mod+Delete`, or `Delete` in a release before 1.4.0) to start the
+drawing again. Say which you chose for a symbol, and why.
 
 - The tool column holds one chosen tool. **Draw** (`D`) and **Erase** (`E`) draw
   freehand; **Ellipse** (`O`), **Polygon** (`L`), and **Path** (`P`) draw their
@@ -601,17 +602,16 @@ chose for a symbol, and why.
   look, the shape is not finished; when none does before you meant to finish, it
   ended early.
 
-**On the grid.** The grid (`Shift+G`) is a guide: nothing goes on it until
-**Snap** (`S`) is on too. Snap then puts each point placed on the nearest dot: a
-stroke's start and end, a shape's corners, and a path's points. It is off in an
-editor opened with the command, and hiding the grid pauses it. Shift is
-separate: held through a whole stroke, it draws one straight line from the first
-point to the last, whatever lies between, so a shape with corners is not one
-stroke with Shift held. Draw it with **Polygon** (`Y`), with Snap on, clicking
-each corner. The hand sends Shift with a click as
-`{ "click": [x, y], "shift": true }`, and with a stroke as a list with a value
-for each of its points, as `"shift": [true, true]`. A click on the first corner
-closes the shape:
+**On the grid.** The grid (`G`) is a guide: nothing goes on it until **Snap**
+(`S`) is on too. Snap then puts each point placed on the nearest dot: a stroke's
+start and end, a shape's corners, and a path's points. It is off in an editor
+opened with the command, and hiding the grid pauses it. Shift is separate: held
+through a whole stroke, it draws one straight line from the first point to the
+last, whatever lies between, so a shape with corners is not one stroke with
+Shift held. Draw it with **Polygon** (`Y`), with Snap on, clicking each corner.
+The hand sends Shift with a click as `{ "click": [x, y], "shift": true }`, and
+with a stroke as a list with a value for each of its points, as
+`"shift": [true, true]`. A click on the first corner closes the shape:
 
 ```json
 [
@@ -686,17 +686,17 @@ label, and does not count among the three.
 
 **The grid, once.** When the twelve copies are saved, take the symbol whose
 strokes lie most regularly and draw it once more the other way. There are two
-ways: the grid shown (`Shift+G`) with Snap on (`S`), which puts strokes and
-corners on its dots; or the grid hidden. The grid shown without Snap moves
-nothing, and is not a third. Do it at the size that cost more attempts or undos,
-or at `line` if neither did. Label it `<symbol>-<size>-grid`. The two attempts,
-side by side, say what the script's Grid size is worth. The grid changes the way
-of drawing too, strokes into corners placed one by one, so say which differences
-come from that. Take the dots nearest to where the first copy has its corners
-and the ends of its strokes. A curve keeps only its ends on the dots, unless
-Shift held through a stroke makes it straight. A corner on a guide's row puts
-half a brush of ink beyond the guide, so the copy on the grid comes out a few
-pixels taller: that belongs to the grid, and is not a fault of the copy.
+ways: the grid shown (`G`) with Snap on (`S`), which puts strokes and corners on
+its dots; or the grid hidden. The grid shown without Snap moves nothing, and is
+not a third. Do it at the size that cost more attempts or undos, or at `line` if
+neither did. Label it `<symbol>-<size>-grid`. The two attempts, side by side,
+say what the script's Grid size is worth. The grid changes the way of drawing
+too, strokes into corners placed one by one, so say which differences come from
+that. Take the dots nearest to where the first copy has its corners and the ends
+of its strokes. A curve keeps only its ends on the dots, unless Shift held
+through a stroke makes it straight. A corner on a guide's row puts half a brush
+of ink beyond the guide, so the copy on the grid comes out a few pixels taller:
+that belongs to the grid, and is not a fault of the copy.
 
 **Record as you go.** The hand writes `hand-log.jsonl` itself, and the attempts
 table comes from it:

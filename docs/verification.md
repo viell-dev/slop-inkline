@@ -219,10 +219,11 @@ must keep released files readable and looking the same, as
   ([editor-feedback.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/editor-feedback.e2e.ts)).
 - The tool column holds one chosen tool, beside the drawing area, and the
   settings row above it starts with that tool's name and shows its own buttons
-  and no others: Up and Down for Move, the brush size for Draw, Erase, and the
-  shapes, each shape's own Toggle erase and Toggle fill, Finish path for Path,
-  and Trace's picture buttons, with Make ink's row below while it is open. The
-  brush size's field and slider show the width of the brush the tool chosen
+  and no others: Up, Down, Left, and Right for Move, the brush size for Draw,
+  Erase, and the shapes, each shape's own Toggle erase and Toggle fill, Finish
+  path for Path, and Trace's picture buttons, with the picture's arrows in a row
+  below while **Move picture** is on, and Make ink's row below while it is open.
+  The brush size's field and slider show the width of the brush the tool chosen
   draws with. The status line and the hint below the drawing area take turns,
   and the hint is not announced. Under each of Icons only, Icons and text, and
   Text only, every button keeps its name and tooltip, shows its icon or name as
@@ -241,8 +242,8 @@ must keep released files readable and looking the same, as
   [tools.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/tools.test.ts).
 - Each font line is drawn in its own colour from the theme's CSS custom
   property, in light and dark themes, read back from the drawing area's pixels;
-  turning a line off in the settings removes only that line, and G hides and
-  shows the rest
+  turning a line off in the settings removes only that line, and Shift+G hides
+  and shows the rest
   ([guide-lines.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/guide-lines.e2e.ts)).
 - The status line empties for each key, button, stroke, or typed name with
   nothing to say, as for **Fit** after "Zoomed out", and for a threshold moved
@@ -265,9 +266,10 @@ must keep released files readable and looking the same, as
   while the question keeps the focus, and Save there makes no ink (the same
   file, [#427](https://github.com/viell-dev/slop-inkline/issues/427)). With
   **Move picture** on, **Make ink** or **Zoom** pressed while the picture is
-  dragged, and a picture pasted during the drag that closes Make ink, leave the
-  drawing area where it was until the release; then Make ink opens where the
-  drag left the picture, Zoom zooms, and Make ink's row goes
+  dragged, a picture pasted during the drag that closes Make ink, and **Move
+  picture** turned off during it, or on while drawing, leave the drawing area
+  where it was until the release; then Make ink opens where the drag left the
+  picture, Zoom zooms, and Make ink's row and the picture's arrows go or show
   ([tracing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tracing.e2e.ts),
   [#444](https://github.com/viell-dev/slop-inkline/issues/444)). With Obsidian's
   page zoom set to 125%, the editor moved and the window told it was resized, or
@@ -324,10 +326,11 @@ must keep released files readable and looking the same, as
 - Both editors fit the drawing area to their room down as well as across: the
   quick editor in a window 600 pixels tall, the full editor in a pane of a
   window 560 pixels tall, and two full editors stacked top and bottom need no
-  scrolling, with the drawing area narrower than the editor in its usual
-  proportions, and back at its full width as the window grows. Zoom stays within
-  the room. Below the height of the tool column, the editor scrolls, and a
-  window as much taller as it scrolled shows it all
+  scrolling, nor do the first two with the picture's arrows or Make ink's row
+  open, with the drawing area narrower than the editor in its usual proportions,
+  and back at its full width as the window grows. Zoom stays within the room.
+  Below the height of the tool column, the editor scrolls, and a window as much
+  taller as it scrolled shows it all
   ([fit-height.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/fit-height.e2e.ts),
   [#674](https://github.com/viell-dev/slop-inkline/issues/674)).
 - **Zoom** pressed while a pen or eraser stroke, an ellipse of either, a
@@ -557,28 +560,41 @@ must keep released files readable and looking the same, as
   unavailable and S says why; hiding the grid pauses Snap, and showing it again
   brings it back
   ([snap.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/snap.e2e.ts)).
-  With **Move**, a drag, and Up and Down, go by whole grid cells with Snap on
-  and the grid shown, and by pixels with Snap off or the grid hidden, both ways
-  and with Shift as without; a drag by cells that are not whole pixels, and a
-  drag by pixels with Snap off, leave the grid's dots where they show, in both
-  views and through a save, and Snap then places points on the grid where it
-  stayed; an ink moved with Snap off and opened again has its grid lined up with
-  the most ends Snap placed
-  ([move-drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/move-drawing.e2e.ts)),
+  With **Move**, a drag, its four arrows, and the arrow keys go by whole grid
+  cells with Snap on and the grid shown, and by pixels with Snap off or the grid
+  hidden, both ways and with Shift as without; moved by cells that are not whole
+  pixels, or by pixels with Snap off, dragged or a step at a time, the drawing
+  leaves the grid's dots where they show, in both views and through a save, and
+  Snap then places points on the grid where it stayed; an ink moved with Snap
+  off and opened again has its grid lined up with the most ends Snap placed
+  ([move-drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/move-drawing.e2e.ts));
+  in both editors, the arrow keys move the drawing all four ways with Move
+  chosen, and with another tool leave left and right to the view
+  ([shortcuts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/shortcuts.e2e.ts),
+  [#658](https://github.com/viell-dev/slop-inkline/issues/658)). **Move
+  picture**, dragged, with its arrows, and with the arrow keys, goes by whole
+  grid cells and by pixels the same way, with Shift as without, in both editors,
+  and its row of arrows shows below Trace's without widening the controls
+  ([tracing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tracing.e2e.ts)),
   and **Next** keeps Snap
   ([next-symbol.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/next-symbol.e2e.ts)).
   Unit tests check where each tool places points with Snap on and off and with
   Shift; that a straight part, an ellipse or a circle, and a path's next point
   or a handle being dragged show, as Snap is turned on or off with the pointer
   still, what letting go there leaves; that a circle on a font's uneven grid is
-  as wide as its box's longer side; that Move's drag and Up and Down go by cells
+  as wide as its box's longer side; that Move's drag and arrows go by cells
   while snapping, in Zoom the finer grid's, across by exactly whole cells, so
   that the columns go with the drawing onto columns, for every Grid size and in
   both views, and by whole pixels with Snap off, which leaves the columns where
   they are, through a save too, and only while Snap is off as it changes during
-  the drag; and when Snap's button is on and available
+  the drag or between steps; that a step leaves what a drag as far leaves; and
+  when Snap's button is on and available
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts),
-  [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts)).
+  [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts));
+  and that Move picture's drag and arrows go by whole cells while snapping and
+  by whole pixels otherwise
+  ([picture.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/picture.test.ts),
+  [reference.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/reference.test.ts)).
 - A view that adds each stroke to what it has drawn and measured shows what a
   new view does, pixel for pixel on the surface and in the preview, at full size
   and at 16 px, and the image's ends are exactly those of a full measurement,
@@ -1094,7 +1110,8 @@ must keep released files readable and looking the same, as
   ([pieces.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/pieces.test.ts)).
 - Tab chooses the highlighted ink, or the offer to draw a new one, in the insert
   trigger's list, Insert existing ink, and Copy from, while leaving Shift+Tab
-  unchanged and leaving Tab indenting in a note when no list is open
+  unchanged and leaving Tab indenting in a note when no list is open, and the
+  lists' hint names it ⇥
   ([tab-confirm.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tab-confirm.e2e.ts)).
 - In the insert trigger's list, Insert existing ink, Copy from, and the list of
   drafts, in both themes and at Ink size 50%, 100%, and 200%, the line before
@@ -1271,6 +1288,17 @@ must keep released files readable and looking the same, as
   Which buttons are pressed and which are off, for every state of the editor
   they show, is pinned in
   [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts).
+  Tooltips and Help name Obsidian's Mod as Ctrl, or Cmd on macOS
+  ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts),
+  [shortcuts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/shortcuts.e2e.ts),
+  [#673](https://github.com/viell-dev/slop-inkline/issues/673)).
+- A sign's key, as + and −, or [ and ], goes by the sign it types alone, with
+  Shift, or with Alt Gr as Windows reports it, or none as Linux does, so that a
+  Swedish layout's Å and ¨, which Chromium gives the key codes of [ and ], step
+  nothing, while + and − typed on other keys do; a letter still goes by its
+  key's place, as on a Russian layout
+  ([shortcuts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/shortcuts.e2e.ts),
+  [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts)).
 - After Esc in the name field, or in the readings or translations, **Keep
   drawing**, by its button or Esc, gives the focus to the drawing area, so that
   the single keys choose tools rather than type in the field

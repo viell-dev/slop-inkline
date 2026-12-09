@@ -148,10 +148,10 @@ describe("The editor", function () {
     expect(shown.shown).toBe(shown.lines);
     const button = browser.$('[data-inkline-button="guides"]');
     expect(await button.getAttribute("aria-pressed")).toBe("true");
-    await browser.keys(["g"]);
+    await browser.keys(["Shift", "g"]);
     await browser.waitUntil(async () => (await guideRows()).drawn === 0);
     expect(await button.getAttribute("aria-pressed")).toBe("false");
-    await browser.keys(["g"]);
+    await browser.keys(["Shift", "g"]);
     await browser.waitUntil(
       async () => (await guideRows()).shown === shown.lines,
     );
@@ -259,11 +259,11 @@ describe("Guide lines", function () {
     expect(marked("baseline")).toBeGreaterThan(0);
     const descender = lines.find((line) => line.name === "descender");
     if (descender !== undefined) expect(descender.marked).toBe(0);
-    await browser.keys("g");
+    await browser.keys(["Shift", "g"]);
     await browser.waitUntil(async () =>
       (await linesShown()).every((line) => line.marked === 0),
     );
-    await browser.keys("g");
+    await browser.keys(["Shift", "g"]);
     await browser.waitUntil(async () => {
       const again = await linesShown();
       return (

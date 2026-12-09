@@ -16,7 +16,10 @@ import {
 } from "../../docs/.vitepress/theme/guides.ts";
 import { compareSemver } from "../../scripts/lib/version.ts";
 import { emptyDocument } from "../../src/ink/document.ts";
-import { controls, keyText } from "../../src/editor/buttons.ts";
+import { controls, keyText, type Chord } from "../../src/editor/buttons.ts";
+
+/** How the guide, for every system, writes a key: with Ctrl for Mod. */
+const guideKey = (key: Chord): string => keyText(key, false);
 import { DrawingSession } from "../../src/editor/session.ts";
 import { textLinks } from "../../src/notes/links.ts";
 import {
@@ -284,7 +287,7 @@ describe("the documentation", () => {
     // Shortcuts without buttons are checked below.
     const buttons = controls
       .filter((control) => control.keys.length > 0 && control.row !== "keys")
-      .map(({ text, keys }) => ({ text, keys: keys.map(keyText) }));
+      .map(({ text, keys }) => ({ text, keys: keys.map(guideKey) }));
     expect(buttons.length).toBeGreaterThan(10);
     const rows = tableRows(page("keyboard.md"));
     for (const { text, keys } of buttons) {
@@ -300,7 +303,7 @@ describe("the documentation", () => {
     );
     for (const { id, keys } of unnamed) {
       const row = rows.find(
-        (cells) => cells[0] === keys.map(keyText).join(", or "),
+        (cells) => cells[0] === keys.map(guideKey).join(", or "),
       );
       expect(row?.[1], id).toBe("");
     }
@@ -317,14 +320,15 @@ describe("the documentation", () => {
     for (const { text, key, named: keys } of named) {
       expect(keys.split(/,\s+or\s+/)[0], text).toBe(key);
     }
-    // Every button with a key is named there.
+    // Every button with a key is named there, once for buttons of the same
+    // name and key, as Move's arrows and the picture's.
     expect([...new Set(named.map(({ text }) => text))].sort()).toEqual(
-      buttons.map(({ text }) => text).sort(),
+      [...new Set(buttons.map(({ text }) => text))].sort(),
     );
     // Esc, which the editor's frame handles rather than a control.
     expect(rows.some((cells) => cells[0] === "Esc")).toBe(true);
     const saveOnly = controls.find(({ id }) => id === "save-only");
-    expect(saveOnly?.keys.map(keyText)).toEqual(["Mod+S"]);
+    expect(saveOnly?.keys.map(guideKey)).toEqual(["Ctrl+S"]);
   });
 
   it("gives the defaults the code has", () => {

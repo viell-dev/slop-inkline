@@ -1096,6 +1096,9 @@ describe("DrawingSession", () => {
 });
 
 describe("DrawingSession's moveDrawing", () => {
+  /** `x` within one `spacing`, from 0. */
+  const phaseOf = (x: number, spacing: number): number =>
+    ((x % spacing) + spacing) % spacing;
   const withStroke = (): DrawingSession => {
     const session = sessionOf(emptyDocument);
     session.begin({ x: 10, y: 20 });
@@ -1106,9 +1109,9 @@ describe("DrawingSession's moveDrawing", () => {
   it("moves the drawing, taking moves in a row as one step", () => {
     const session = withStroke();
     const before = session.document;
-    expect(session.moveDrawing(-16)).toBe(true);
-    session.moveDrawing(-16);
-    session.moveDrawing(16 * 3);
+    expect(session.moveDrawing(0, -1)).toBe(true);
+    session.moveDrawing(0, -1);
+    session.moveDrawing(0, 3);
     const ys = session.document.strokes[0]?.points.filter(
       (_, index) => index % 2 === 1,
     );
@@ -1122,11 +1125,11 @@ describe("DrawingSession's moveDrawing", () => {
 
   it("makes a new step after anything else", () => {
     const session = withStroke();
-    session.moveDrawing(16);
+    session.moveDrawing(0, 1);
     session.begin({ x: 50, y: 20 });
     session.end({ x: 60, y: 40 });
     const drawn = session.document;
-    session.moveDrawing(16);
+    session.moveDrawing(0, 1);
     session.undo();
     expect(session.document).toBe(drawn);
   });
@@ -1134,11 +1137,11 @@ describe("DrawingSession's moveDrawing", () => {
   it("starts a new step after a save, so that Undo stops at what was saved", () => {
     // From the independent review of #139.
     const session = withStroke();
-    session.moveDrawing(16);
-    session.moveDrawing(16);
+    session.moveDrawing(0, 1);
+    session.moveDrawing(0, 1);
     const saved = session.document;
     session.markSaved(saved);
-    session.moveDrawing(16);
+    session.moveDrawing(0, 1);
     expect(session.dirty).toBe(true);
     session.undo();
     expect(session.document).toBe(saved);
@@ -1149,61 +1152,213 @@ describe("DrawingSession's moveDrawing", () => {
 
   it("starts a new step after Undo and Redo, or a save that moves the drawing", () => {
     const session = withStroke();
-    session.moveDrawing(16);
+    session.moveDrawing(0, 1);
     session.begin({ x: 50, y: 20 });
     session.end({ x: 60, y: 40 });
     session.undo();
     const moved = session.document;
-    session.moveDrawing(16);
+    session.moveDrawing(0, 1);
     session.undo();
     expect(session.document).toBe(moved);
     session.redo();
     const again = session.document;
-    session.moveDrawing(16);
+    session.moveDrawing(0, 1);
     session.undo();
     expect(session.document).toBe(again);
     session.rebase(0);
-    session.moveDrawing(16);
+    session.moveDrawing(0, 1);
     session.undo();
     expect(session.document).toBe(again);
   });
 
   it("steps a pixel, or a grid cell's width while snapping, finer in Zoom", () => {
     const session = withStroke();
-    expect(session.moveStep).toBe(16);
+    /** How far one step down moves the drawing, in units. */
+    const stepped = (): number => {
+      const before = session.document.strokes[0]?.points[1] ?? Number.NaN;
+      session.moveDrawing(0, 1);
+      return (session.document.strokes[0]?.points[1] ?? Number.NaN) - before;
+    };
+    expect(stepped()).toBe(16);
     session.snap = true;
     const { spacing } = session.grid;
     expect(spacing).not.toBe(1);
-    expect(session.moveStep).toBe(toUnits(spacing));
     // As far down as Move's drag goes for one cell.
-    expect(session.moveStep).toBe(dragOffset(0, spacing, spacing).dyUnits);
-    session.moveDrawing(session.moveStep);
-    expect(session.document.strokes[0]?.points[1]).toBe(
-      20 * 16 + toUnits(spacing),
-    );
+    expect(stepped()).toBe(dragOffset(0, spacing, spacing).dyUnits);
     session.grid = finerGrid(plainGrid);
-    expect(session.moveStep).toBe(toUnits(plainGrid.spacing / 2));
+    expect(stepped()).toBe(toUnits(plainGrid.spacing / 2));
     session.snap = false;
-    expect(session.moveStep).toBe(16);
+    expect(stepped()).toBe(16);
   });
 
   it("keeps the grid where it was", () => {
     const session = withStroke();
     session.snap = true;
     const origin = session.gridOrigin;
-    session.moveDrawing(32);
+    session.moveDrawing(0, 2);
     expect(session.gridOrigin).toBe(origin);
     session.undo();
     expect(session.gridOrigin).toBe(origin);
   });
 
+  // As #675 has Move's drag: by cells, which take the grid's columns along
+  // onto columns, or by pixels over a grid that stays.
+  const views = [
+    { view: "the usual view", grid: plainGrid },
+    { view: "Zoom", grid: finerGrid(plainGrid) },
+  ];
+
+  it.each(views)(
+    "steps across by whole cells, the columns going with the drawing, with Snap on in $view",
+    ({ grid }) => {
+      const session = sessionOf(emptyDocument);
+      session.grid = grid;
+      session.snap = true;
+      session.begin({ x: 40.3, y: 20 }, true);
+      session.end({ x: 70.6, y: 20 });
+      const start = session.document;
+      const origin = session.gridOrigin;
+      const [x = 0, y = 0] = start.strokes[0]?.points ?? [];
+      const steps = [1, 1, 1, -1, -1, -1, -1];
+      let at = 0;
+      for (const step of steps) {
+        session.moveDrawing(step, 0);
+        at += step;
+        expect(session.document.strokes[0]?.points.slice(0, 2)).toEqual([
+          x + at * toUnits(grid.spacing),
+          y,
+        ]);
+        // The columns went as far: onto columns, the grid showing still.
+        expect(phaseOf(session.gridOrigin - origin, grid.spacing)).toBe(0);
+        const period = grid.period ?? grid.spacing;
+        expect(session.gridOrigin).toBe(
+          phaseOf(origin + at * grid.spacing, period),
+        );
+      }
+      // A stroke snapped now shares the columns of the one moved.
+      session.begin({ x: 23.9, y: 20 }, true);
+      session.end({ x: 23.9, y: 20 });
+      const [moved = 0, added = 0] = session.document.strokes.map(
+        (stroke) => stroke.points[0],
+      );
+      expect(phaseOf(added - moved, toUnits(grid.spacing))).toBe(0);
+      session.undo();
+      session.undo();
+      expect(session.document).toBe(start);
+      expect(session.gridOrigin).toBe(origin);
+    },
+  );
+
+  it.each(views)(
+    "steps across by a pixel, leaving the columns where they are, with Snap off in $view",
+    ({ grid }) => {
+      const session = sessionOf(emptyDocument);
+      session.grid = grid;
+      session.snap = true;
+      session.begin({ x: 40.3, y: 20 }, true);
+      session.end({ x: 70.6, y: 20 });
+      const start = session.document;
+      const origin = session.gridOrigin;
+      const [x = 0, y = 0] = start.strokes[0]?.points ?? [];
+      session.snap = false;
+      let at = 0;
+      for (const step of [1, 1, 1, -1, -1, -1, -1, -1]) {
+        session.moveDrawing(step, 0);
+        at += step;
+        expect(session.document.strokes[0]?.points.slice(0, 2)).toEqual([
+          x + at * 16,
+          y,
+        ]);
+        expect(session.gridOrigin).toBe(origin);
+      }
+      // A stroke snapped now goes on the columns where they stayed.
+      session.snap = true;
+      session.begin({ x: 23.9, y: 20 }, true);
+      session.end({ x: 23.9, y: 20 });
+      const added = session.document.strokes[1]?.points[0] ?? Number.NaN;
+      expect(phaseOf(added - toUnits(origin), toUnits(grid.spacing))).toBe(0);
+      session.undo();
+      session.undo();
+      expect(session.document).toBe(start);
+      expect(session.gridOrigin).toBe(origin);
+      session.redo();
+      expect(session.gridOrigin).toBe(origin);
+    },
+  );
+
+  it("takes the columns along only for the steps by cells, as Snap changes between moves that are one step", () => {
+    const session = withStroke();
+    const start = session.document;
+    const origin = session.gridOrigin;
+    // The finer grid's cells, so that the columns by the usual grid's tell
+    // a move of a cell from none.
+    session.grid = finerGrid(plainGrid);
+    const { spacing } = session.grid;
+    session.snap = true;
+    session.moveDrawing(1, 0);
+    const byCell = phaseOf(origin + spacing, plainGrid.spacing);
+    expect(byCell).not.toBe(origin);
+    expect(session.gridOrigin).toBe(byCell);
+    session.snap = false;
+    session.moveDrawing(1, 0);
+    session.moveDrawing(0, 1);
+    expect(session.gridOrigin).toBe(byCell);
+    session.snap = true;
+    session.moveDrawing(1, 0);
+    expect(session.gridOrigin).toBe(origin);
+    expect(session.document.strokes[0]?.points.slice(0, 2)).toEqual([
+      10 * 16 + 2 * toUnits(spacing) + 16,
+      20 * 16 + 16,
+    ]);
+    session.undo();
+    expect(session.document).toBe(start);
+    expect(session.gridOrigin).toBe(origin);
+  });
+
+  const ways = [
+    { way: "right", across: 1, down: 0 },
+    { way: "left", across: -1, down: 0 },
+    { way: "down", across: 0, down: 1 },
+    { way: "up", across: 0, down: -1 },
+  ];
+  it.each(
+    views.flatMap(({ view, grid }) =>
+      ways.flatMap((way) =>
+        [true, false].map((snap) => ({ ...way, view, grid, snap })),
+      ),
+    ),
+  )(
+    "leaves what Move's drag as far $way leaves, with Snap $snap in $view",
+    ({ across, down, grid, snap }) => {
+      const open = (): DrawingSession => {
+        const session = withStroke();
+        session.grid = grid;
+        session.snap = snap;
+        return session;
+      };
+      const stepped = open();
+      stepped.moveDrawing(across, down);
+      stepped.moveDrawing(across, down);
+      const dragged = open();
+      const by = 2 * (snap ? grid.spacing : 1);
+      dragged.startDrag({ x: 0, y: 0 });
+      dragged.dragTo({ x: across * by, y: down * by });
+      dragged.endDrag();
+      expect(stepped.document).toEqual(dragged.document);
+      expect(stepped.gridOrigin).toBe(dragged.gridOrigin);
+      for (const session of [stepped, dragged]) session.undo();
+      expect(stepped.document).toEqual(dragged.document);
+      expect(stepped.gridOrigin).toBe(dragged.gridOrigin);
+    },
+  );
+
   it("moves nothing while drawing, or with nothing drawn", () => {
     const empty = sessionOf(emptyDocument);
-    expect(empty.moveDrawing(16)).toBe(false);
+    expect(empty.moveDrawing(0, 1)).toBe(false);
     expect(empty.canUndo).toBe(false);
     const session = withStroke();
     session.begin({ x: 50, y: 20 });
-    expect(session.moveDrawing(16)).toBe(false);
+    expect(session.moveDrawing(0, 1)).toBe(false);
   });
 });
 
@@ -1522,13 +1677,13 @@ describe("DrawingSession's drag", () => {
 
   it("is a step of its own, apart from Up and Down before or after it", () => {
     const session = withStroke();
-    session.moveDrawing(16);
+    session.moveDrawing(0, 1);
     const up = session.document;
     session.startDrag({ x: 0, y: 0 });
     session.dragTo({ x: 4, y: 0 });
     session.endDrag();
     const dragged = session.document;
-    session.moveDrawing(16);
+    session.moveDrawing(0, 1);
     session.undo();
     expect(session.document).toBe(dragged);
     session.undo();
@@ -1582,7 +1737,7 @@ describe("DrawingSession's drag", () => {
     session.startDrag({ x: 0, y: 0 });
     session.dragTo({ x: 0, y: 3 });
     const shown = session.document;
-    expect(session.moveDrawing(16)).toBe(false);
+    expect(session.moveDrawing(0, 1)).toBe(false);
     session.clear();
     session.replace(emptyDocument);
     expect(session.redo()).toBe(false);
@@ -2928,7 +3083,7 @@ describe("DrawingSession's cuts", () => {
     session.extend([{ x: 30, y: 60 }]);
     session.end();
     const [before] = session.document.strokes;
-    session.moveDrawing(32);
+    session.moveDrawing(0, 2);
     const [after] = session.document.strokes;
     expect(after?.points).toEqual(
       before?.points.map((value, at) => (at % 2 === 1 ? value + 32 : value)),
@@ -4634,7 +4789,7 @@ describe("DrawingSession's shapes being placed, as drafts keep them and Esc drop
       [
         "a move of the drawing",
         (session) => {
-          session.moveDrawing(16);
+          session.moveDrawing(0, 1);
         },
       ],
       [

@@ -1,5 +1,4 @@
 import { browser, expect } from "@wdio/globals";
-import { Key } from "webdriverio";
 import { type Stroke, unitsPerPixel } from "../../../src/format/record.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
@@ -50,7 +49,7 @@ async function openOnGrid(flat = true): Promise<void> {
   await stepBrushSize(24);
   await turnOnGrid();
   if (!flat) return;
-  await browser.keys(["Shift", "f"]);
+  await browser.keys("f");
   await browser.waitUntil(async () => (await pressed("flat-ends")) === "true");
 }
 
@@ -286,14 +285,14 @@ async function stillChanges(
 async function eraserOverInk(): Promise<[Place, Place, Place, Place]> {
   await openOnGrid();
   await browser.keys("o");
-  await browser.keys("b");
+  await browser.keys(["Shift", "b"]);
   await draw([
     [0.08, 0.1],
     [0.62, 0.97],
   ]);
   await browser.keys("e");
   await stepBrushSize(24);
-  await browser.keys(["Shift", "f"]);
+  await browser.keys("f");
   await browser.waitUntil(async () => (await pressed("flat-ends")) === "false");
   return [
     await gridPoint([0.2, 0.6]),
@@ -706,10 +705,10 @@ describe("Flat ends on the grid", function () {
 
   it("shows the eraser's end as letting go saves it, when the grid is turned on with the pointer still", async function () {
     // As in the third review of #381: the last move is drawn with the grid
-    // hidden, which pauses Snap, and Shift+G then shows it, which puts the
+    // hidden, which pauses Snap, and G then shows it, which puts the
     // end on the grid. The editor shows that before the release.
     const [a, b, c, d] = await eraserOverInk();
-    await browser.keys(["Shift", "g"]);
+    await browser.keys("g");
     await browser.waitUntil(async () => (await pressed("grid")) === "false");
     const off = { x: d.x + 3.3, y: d.y + 2.6 };
     await watchFrames();
@@ -722,7 +721,7 @@ describe("Flat ends on the grid", function () {
     for (const at of [b, c]) pointer.move({ ...to(at), duration: 100 });
     pointer.move({ ...to(off), duration: 100 }).pause(300);
     for (let tick = 0; tick < 6; tick++) keys.pause(10);
-    keys.down(Key.Shift).down("g").up("g").up(Key.Shift).pause(400);
+    keys.pause(10).down("g").up("g").pause(10).pause(400);
     pointer.pause(10).pause(10).pause(10).pause(10).pause(400).up().pause(300);
     await browser.actions([keys, pointer]);
     await framesDrawn();

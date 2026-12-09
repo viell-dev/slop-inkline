@@ -34,10 +34,11 @@ says. Both have the same parts, from the top:
   so that a message that empties or grows there does not move the drawing under
   the pointer; one that needs more room shows whole once you let go.
 
-In the shortcuts below, Mod is Ctrl, or Cmd on macOS. Single-key shortcuts and
-undo give way to a text field that has the focus, such as the name field, so
-that typing a name never switches tools; press Enter in the field to go back to
-drawing. [Keyboard and accessibility](./keyboard.md) lists every key.
+On macOS, press Cmd where the shortcuts below say Ctrl, as the editor's tooltips
+and Help show it. Single-key shortcuts and undo give way to a text field that
+has the focus, such as the name field, so that typing a name never switches
+tools; press Enter in the field to go back to drawing.
+[Keyboard and accessibility](./keyboard.md) lists every key.
 
 ## The full editor and the quick editor
 
@@ -129,7 +130,7 @@ and only one pointer at a time. A drawing tablet's pen or a touchscreen draws as
 a mouse does, without pressure; Inkline does not support them otherwise.
 
 They are two of the tools in the tool column, of which one is chosen at a time:
-[Move](#move-the-drawing), which drags the whole drawing and holds Up and Down;
+[Move](#move-the-drawing), which drags the whole drawing and holds its arrows;
 Draw and Erase; the shapes, [Ellipse](#ellipses-and-circles),
 [Polygon](#polygons), and [Path](#paths); and [Trace](#trace-over-a-picture),
 for a picture to trace over. Each has a key, which its tooltip shows and
@@ -203,9 +204,9 @@ crosshair remains visible instead.
 
 ## Undo, redo, and clear
 
-**Undo** (Mod+Z) and **Redo** (Mod+Shift+Z, or Mod+Y) step through every stroke,
-clearing, copy, and ink made from a picture. **Clear** (Mod+Delete, or
-Mod+Backspace) takes away the whole drawing, and Undo brings it back. A polygon
+**Undo** (Ctrl+Z) and **Redo** (Ctrl+Shift+Z, or Ctrl+Y) step through every
+stroke, clearing, copy, and ink made from a picture. **Clear** (Ctrl+Delete, or
+Ctrl+Backspace) takes away the whole drawing, and Undo brings it back. A polygon
 or a path you are placing goes with it, as does a path waiting to be made ink,
 and one Undo brings back both: the drawing, and the polygon or path as it was.
 
@@ -245,7 +246,7 @@ Draw a small ring with a thinner brush.
 triangle, a rectangle, or a lightning bolt. Click where each corner goes; the
 next side follows the pointer from the last corner. Click the first corner again
 to close the shape, or click the last corner again, as a double-click does, or
-press Enter, to leave it open. Undo (Mod+Z), or Delete or Backspace, takes back
+press Enter, to leave it open. Undo (Ctrl+Z), or Delete or Backspace, takes back
 the last corner, and Esc drops the shape, as does Clear, with the rest of the
 drawing. Undo brings back a shape that Esc dropped, until you draw or change
 anything else, and one that Clear dropped, with the rest of the drawing in the
@@ -320,7 +321,7 @@ Erase would, at that brush's size, with round ends.
 - **Finish path** (Enter) applies the path to the drawing. Press Enter again, or
   the button, once the path has ended or closed. The button also makes a path
   ink while you still place it, with the points it has, leaving it open.
-- Undo (Mod+Z), or Delete or Backspace, takes back the last point placed or the
+- Undo (Ctrl+Z), or Delete or Backspace, takes back the last point placed or the
   last drag, then the ending or closing, back to placing the path, and the path
   with its first point. Esc drops the path, before it is ink, and Undo brings it
   back as it was, waiting or not, until you draw or change anything else; Clear
@@ -353,10 +354,10 @@ fill** on, a path closed on its first point is filled, as a closed polygon is.
 
 ## Filled shapes
 
-**Toggle fill** (B), in the settings row of Ellipse, Polygon, and Path, is a
-switch for the shapes that tool draws next, not a tool to click a shape with: it
-never fills what is already drawn, and each shape keeps its own. While it is on,
-they draw solid shapes such as ● ▲ ■ ◆: an ellipse, a polygon closed on its
+**Toggle fill** (Shift+B), in the settings row of Ellipse, Polygon, and Path, is
+a switch for the shapes that tool draws next, not a tool to click a shape with:
+it never fills what is already drawn, and each shape keeps its own. While it is
+on, they draw solid shapes such as ● ▲ ■ ◆: an ellipse, a polygon closed on its
 first corner, and a path closed on its first point. A filled shape is the shape
 as **Toggle fill** off draws it, its line at the brush size, with everything
 inside the line filled too, so a filled and an unfilled shape drawn across the
@@ -399,13 +400,13 @@ on or off:
 - With Polygon and Path, whose sides are straight or follow their handles, it
   does nothing.
 
-Shift makes no difference to Move: a drag goes both ways, and **Up** and
-**Down** go by a grid cell rather than a pixel with Snap on.
+Shift makes no difference to Move or to Move picture: a drag goes both ways, and
+their arrows go by a grid cell rather than a pixel with Snap on.
 
-**Grid** (Shift+G) shows a grid of dots, for scripts built from straight strokes
-and dots. The grid is a guide: you can keep it on to judge distances and still
-draw freely. **Snap** (S), beside it, puts each point you place on the nearest
-dot, for every tool:
+**Grid** (G) shows a grid of dots, for scripts built from straight strokes and
+dots. The grid is a guide: you can keep it on to judge distances and still draw
+freely. **Snap** (S), beside it, puts each point you place on the nearest dot,
+for every tool:
 
 - a stroke's start as you press, and its end as you let go. A tap stays a dot
   there, and a tap of Erase that takes away the area its circle covers leaves
@@ -443,11 +444,11 @@ run as far apart as the columns from the top of the drawing area to the bottom,
 in Zoom too, through the baseline, and through the x-height if it stays on. The
 guides then show only the lines left on.
 
-**Flat ends** (Shift+F) stops a stroke's ends flush with a row of the grid,
-instead of rounding past it, but only the ends that Snap put on the grid, and
-only along a row. It is a switch, off in a new editor, and **Next** keeps it.
-The button is available with the grid and Snap on, with Draw, Erase, and Path,
-whose ends it cuts the same way.
+**Flat ends** (F) stops a stroke's ends flush with a row of the grid, instead of
+rounding past it, but only the ends that Snap put on the grid, and only along a
+row. It is a switch, off in a new editor, and **Next** keeps it. The button is
+available with the grid and Snap on, with Draw, Erase, and Path, whose ends it
+cuts the same way.
 
 An end that comes in at 45° or steeper stops flush with the row through it, as
 the legs of an A come down to the baseline, judged over the last grid cell or
@@ -476,28 +477,29 @@ of the first stroke. After a [move](#move-the-drawing) with Snap off, the ends
 Snap placed before the move and those it placed after lie on different columns,
 and the grid lines up with whichever there are more of.
 
-While **Move picture** is on, Shift with an arrow key moves a picture to trace
-over by one column of the grid.
+**Snap** moves a picture to trace over by whole grid cells too, dragged with
+**Move picture** or moved with its arrows, as it moves the drawing with
+**Move**.
 
 ## Move the drawing
 
 With **Move** (V) chosen, drag anywhere on the drawing area to move the whole
 drawing with the pointer, every stroke and any ink made from a picture, in any
 direction; the pointer shows a hand. It moves by whole pixels of the drawing, or
-with **Snap** on by whole grid cells each way, in Zoom the finer grid's, as Up
-and Down move it; turning Snap on or off during the drag moves the drawing to
+with **Snap** on by whole grid cells each way, in Zoom the finer grid's, as its
+arrows move it; turning Snap on or off during the drag moves the drawing to
 match. Holding Shift changes nothing. Press Esc before you let go to put the
 drawing back where it was, and one Undo takes back a whole drag. A pen or a
 finger drags as the mouse does. Dragging moves the ink, not the view: in Zoom,
-the wheel, the left and right arrow keys, and the scroll bar still move along
-the drawing.
+the wheel and the scroll bar still move along the drawing, and so do the left
+and right arrow keys with another tool chosen.
 
-The grid's dots stay where they are while you drag. With **Snap** on, the
-drawing moves by whole cells, so what Snap put on the grid stays on it, and the
-next point Snap places lines up with it. With Snap off, the drawing moves freely
-over the grid, by pixels, so what was on the grid may no longer be on it, and
-the next point Snap places goes on the grid where it shows. The grid's rows stay
-with the guides, as Up and Down move the drawing over them.
+The grid's dots stay where they are as the drawing moves across. With **Snap**
+on, the drawing moves by whole cells, so what Snap put on the grid stays on it,
+and the next point Snap places lines up with it. With Snap off, the drawing
+moves freely over the grid, by pixels, so what was on the grid may no longer be
+on it, and the next point Snap places goes on the grid where it shows. The
+grid's rows stay with the guides, as Up and Down move the drawing over them.
 
 While some of the drawing shows in the drawing area, a save crops to what shows
 there, wherever it is across, so a drawing dragged only left or right by whole
@@ -507,23 +509,27 @@ saved image, as Up and Down can move it up or down. With nothing in the area, as
 when all of it is moved above or below, there is nothing to crop to: the image
 is empty, and the strokes are saved where they are across.
 
-**Up** (ArrowUp) and **Down** (ArrowDown), in the settings row of **Move**, move
-the whole drawing up or down by a pixel of the drawing, or with **Snap** on and
-the grid shown by a grid cell's width, in Zoom the finer grid's, so that a shape
-drawn against a line can sit on it; their keys do so whichever tool is chosen,
-with Shift or without. They move every stroke and any ink made from a picture,
-and one Undo takes back moves made in a row. Ink moved past an edge of the
-drawing area stays in the drawing and can be moved back, but it isn't in the
-saved image while it is above or below the area. While **Move picture** is on,
-the arrow keys move the picture instead, and while **Make ink** is open they do
-nothing to the drawing.
+**Up** (↑), **Down** (↓), **Left** (←), and **Right** (→), in the settings row
+of **Move**, move the whole drawing by a pixel of the drawing, or with **Snap**
+on and the grid shown by a grid cell's width, in Zoom the finer grid's, so that
+a shape drawn against a line can sit on it. Their keys do the same, with Shift
+or without: the up and down arrow keys whichever tool is chosen, and the left
+and right ones while Move is chosen; with another tool, those move a zoomed view
+along the drawing. The grid stays where it is, as with a drag. A save crops the
+drawing across as above, so **Left** and **Right** move it in the drawing area
+rather than in the saved ink, but for the part of a pixel that a grid cell can
+add. They move every stroke and any ink made from a picture, and one Undo takes
+back moves made in a row. Ink moved past an edge of the drawing area stays in
+the drawing and can be moved back, but it isn't in the saved image while it is
+above or below the area. While **Move picture** is on, the arrow keys move the
+picture instead, and while **Make ink** is open they do nothing to the drawing.
 
 ## Guides, view, and width
 
-**Guides** (G) shows or hides the lines at the text font's ascender, cap height,
-x-height, baseline, and descender, measured from the font your vault's text
-uses, and the edges the saved image will have. **Fit** (F) fits the drawing in
-view; a symbol wider than the usual view opens whole.
+**Guides** (Shift+G) shows or hides the lines at the text font's ascender, cap
+height, x-height, baseline, and descender, measured from the font your vault's
+text uses, and the edges the saved image will have. **Fit** (Shift+F) fits the
+drawing in view; a symbol wider than the usual view opens whole.
 
 **Zoom** (Z) shows the drawing up to twice as large, in a taller drawing area,
 for fine detail; it grows no taller than leaves the editor's controls in view,
@@ -531,23 +537,23 @@ in its tab or over the note, and shows more width instead. Without Zoom, the
 drawing area is a third as tall as it is wide, so Zoom has room to show the
 drawing twice as large when the editor has room for one more drawing area below
 the first, and less in a shorter window or pane. The wheel, or the left and
-right arrow keys, move along the drawing, unless **Move picture** is on, when
-they scale and move the picture, and **Fit** centres it while staying zoomed.
-**Next** keeps the zoom for the following symbol. Zooming changes only the view:
-the symbol is the same size in notes, and the brushes stay the same size against
-it. Pressed while you draw a stroke, a shape, a polygon's corner, or a path's
-point or handle, Zoom waits until you let go, so that what you draw ends where
-it shows; pressed twice meanwhile, it leaves the view as it is. Fit pressed
-while you draw waits the same way. Moving along with the wheel or the left and
-right arrow keys while you draw takes what you draw with it, on to where the
-pointer is in the drawing as the view moves, so a long stroke can go on past the
-edge of the view. If the window or the editor changes size while you draw a
-stroke or a shape, or Obsidian's page zoom changes (Ctrl+= and Ctrl+−), and that
-moves the drawing under the pointer, the stroke or shape ends where it showed,
-and the rest of the drag draws nothing; a polygon's corner or a path's point or
-handle being pressed then goes where you let go, as ever. Opening or closing
-**Readings and translations** while you draw counts as a change to the editor's
-size.
+right arrow keys with a tool other than **Move**, move along the drawing, unless
+**Move picture** is on, when they scale and move the picture, and **Fit**
+centres it while staying zoomed. **Next** keeps the zoom for the following
+symbol. Zooming changes only the view: the symbol is the same size in notes, and
+the brushes stay the same size against it. Pressed while you draw a stroke, a
+shape, a polygon's corner, or a path's point or handle, Zoom waits until you let
+go, so that what you draw ends where it shows; pressed twice meanwhile, it
+leaves the view as it is. Fit pressed while you draw waits the same way. Moving
+along with the wheel or the left and right arrow keys while you draw takes what
+you draw with it, on to where the pointer is in the drawing as the view moves,
+so a long stroke can go on past the edge of the view. If the window or the
+editor changes size while you draw a stroke or a shape, or Obsidian's page zoom
+changes (Ctrl+= and Ctrl+−), and that moves the drawing under the pointer, the
+stroke or shape ends where it showed, and the rest of the drag draws nothing; a
+polygon's corner or a path's point or handle being pressed then goes where you
+let go, as ever. Opening or closing **Readings and translations** while you draw
+counts as a change to the editor's size.
 
 In a window or pane too short for the usual view at the editor's full width, the
 drawing area is already as tall as the room allows, so Zoom cannot show the
@@ -571,19 +577,19 @@ too. It goes as far as the symbol's edges and half an em past them, as Fit
 leaves; the wheel and the arrow keys can move further. Its row below the drawing
 area is kept for as long as Zoom is on, so that the bar coming or going while
 you draw never moves the drawing. The bar is for the pointer: the left and right
-arrow keys do the same from the keyboard.
+arrow keys do the same from the keyboard, with a tool other than **Move**.
 
 The grid, though, has twice as many cells each way while zoomed, so the default
 5 cells across the x-height become 10, for placing fine detail. Every point of
 the usual grid stays a point of the finer one, so a drawing started in either
 view lines up in the other, and zooming out puts the usual grid back where it
 was, however much you drew while zoomed. A polygon being placed keeps the grid
-it started on until it ends, and a path until it is ink, and Shift with an arrow
-key moves a picture by a column of the grid shown. **Grid size** keeps its range
-of 2 to 10, and saved symbols are not affected. On a symbol you open again, the
-usual grid follows the ends Snap placed, so after placing them mostly on points
-of the finer grid alone it can lie half a cell from where it was; the finer grid
-passes through them either way.
+it started on until it ends, and a path until it is ink, and with **Snap** on,
+the arrows move the drawing or a picture by a cell of the grid shown. **Grid
+size** keeps its range of 2 to 10, and saved symbols are not affected. On a
+symbol you open again, the usual grid follows the ends Snap placed, so after
+placing them mostly on points of the finer grid alone it can lie half a cell
+from where it was; the finer grid passes through them either way.
 
 **Help** (?) opens a quick reference for drawing, tracing, and saving, with
 shortcuts beside their actions and a link to the Inkline guide. Close Help or
@@ -622,7 +628,7 @@ a symbol, as [Known limits](./limits.md#symbols-in-a-line-of-text) says.
 
 ## Trace over a picture
 
-Paste a picture with Mod+V, drop one on the editor, or choose **Trace** (T) in
+Paste a picture with Ctrl+V, drop one on the editor, or choose **Trace** (T) in
 the tool column and open one with **Choose picture…** in its row, such as a
 screenshot of a symbol in a game, or an image from Obsidian's file explorer.
 Choose picture… opens your system's file dialog, which reaches files in the
@@ -642,10 +648,14 @@ Inkline knows a symbol's image by the record it saves in the file; a copy
 without it, as a pasted copy of the image usually is, comes as any other
 picture, at its own size.
 
-**Move picture** (M) lets you drag the picture and scale it with the wheel; the
-arrow keys move it from the keyboard. M chooses Trace if another tool is chosen,
-and pressing it again, or choosing another tool, turns it off. **Scale up** (+)
-and **Scale down** (-) scale the picture about its middle while Trace is chosen,
+**Move picture** (M) lets you drag the picture and scale it with the wheel.
+While it is on, a second row below Trace's holds **Up** (↑), **Down** (↓),
+**Left** (←), and **Right** (→), which move the picture a step, as the arrow
+keys do. A drag and a step go by whole pixels of the drawing, or with **Snap**
+on and the grid shown by whole grid cells, in Zoom the finer grid's, as **Move**
+moves the drawing; Shift changes nothing. M chooses Trace if another tool is
+chosen; pressing it again, or another tool, turns it off. **Scale up** (+) and
+**Scale down** (-) scale the picture about its middle while Trace is chosen,
 with Move picture on or off. The wheel scales the picture about its middle,
 wherever the pointer is, by about a twentieth for a notch of a mouse wheel, so
 that about 14 notches double it, and a trackpad in proportion to how far you
@@ -726,14 +736,14 @@ of the path that matched in its folder do not.
 
 ## Save
 
-- **Save** (Mod+Enter) saves and closes the quick editor, and saves and keeps
+- **Save** (Ctrl+Enter) saves and closes the quick editor, and saves and keeps
   the full editor open. For a new symbol, the first save creates the file and,
   unless the symbol came from **Create new ink**, inserts its embed.
-- Mod+S saves and keeps the editor open.
-- **Next** (Mod+Shift+Enter), for a new symbol, saves and inserts it, then opens
-  a blank editor for the symbol that follows it.
+- Ctrl+S saves and keeps the editor open.
+- **Next** (Ctrl+Shift+Enter), for a new symbol, saves and inserts it, then
+  opens a blank editor for the symbol that follows it.
 - A new symbol with nothing drawn, no stroke of Draw and no picture as its base
-  layer, is not saved. Save, Mod+S, and **Next** leave the editor open, and the
+  layer, is not saved. Save, Ctrl+S, and **Next** leave the editor open, and the
   status line says "Not saved: nothing drawn yet", so that a second click on
   Next makes no empty symbol. A symbol that has a file still saves when you
   erase it to nothing.
@@ -791,7 +801,7 @@ refused then, before any note is saved.
 **Readings and translations** beside the name opens two fields to view and edit
 an ink's readings and translations, adding no row to the editor while closed. A
 field holds one value to a line, the main one first, so press Enter between two
-values. Tab moves on from a field, and Mod+Enter saves as it does anywhere in
+values. Tab moves on from a field, and Ctrl+Enter saves as it does anywhere in
 the editor.
 
 They save with the symbol, on the same **Save** as the drawing, and a draft
