@@ -533,8 +533,8 @@ for (const language of ["en", "he"] as const) {
       await browser.$('[data-inkline-button="help"]').click();
       await browser.$(".inkline-help").waitForDisplayed();
       await saveScreenshot(`${language}-help`);
-      await expectInOrder(".inkline-help", "its size beside text.");
-      await expectInOrder(".inkline-help", "the font's upper extent.");
+      await expectInOrder(".inkline-help", "reuse it in your notes.");
+      await expectInOrder(".inkline-help", "the saved image's side edges.");
       // A paragraph's lines start at its start: the right, in a mirrored
       // layout, though each runs left to right.
       const paragraph = await boxOf(".inkline-help p");
