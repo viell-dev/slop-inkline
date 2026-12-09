@@ -129,9 +129,9 @@ export function dragOffset(dx: number, dy: number, cell?: number): DragOffset {
 /**
  * The whole drawing being dragged with Move: the document and the grid's
  * columns as the press took hold of them, where the pointer was pressed and
- * last was, in document pixels, how far that moves the drawing, and the
- * document moved so far, which the session shows as its own until the drag
- * ends.
+ * last was, in document pixels, how far that moves the drawing, whether by
+ * whole grid cells, and the document moved so far, which the session shows as
+ * its own until the drag ends.
  */
 interface DrawingDrag {
   from: InkDocument;
@@ -139,12 +139,19 @@ interface DrawingDrag {
   start: InputPoint;
   at: InputPoint;
   offset: DragOffset;
+  byCells: boolean;
   moved: InkDocument;
 }
 
-/** How far `drag` has moved the drawing across, in pixels. */
-function dragAcross(drag: DrawingDrag): number {
-  return drag.offset.dxUnits / unitsPerPixel;
+/**
+ * How far the grid's columns have gone across with the drawing `drag` moves,
+ * in pixels: as far as the drawing while it goes by whole cells, which lands
+ * each column on another, so that the grid shows still and what Snap put on
+ * it stays there; and nowhere while it moves freely, by pixels, as the grid
+ * then stays where it shows and the drawing moves over it (#675).
+ */
+function columnsMoved(drag: DrawingDrag): number {
+  return drag.byCells ? drag.offset.dxUnits / unitsPerPixel : 0;
 }
 
 /** The way a stroke runs out through one of its ends, in units. */
@@ -681,15 +688,14 @@ export class DrawingSession {
   /**
    * Where the grid's columns pass, in document pixels within one spacing of
    * the usual grid, as columns of a finer one pass there too. It moves with
-   * the drawing when a save moves that, and with a restored one.
+   * the drawing when a save moves that, as the view does, with a restored
+   * one, and with a drag by whole cells, but not with a drag by pixels.
    */
   get gridOrigin(): number {
     const period = this.#period;
-    // The columns go with the drawing as it is dragged across, as they do
-    // when a save moves it: nothing across the drawing area holds them.
     const drag = this.#drag;
     if (drag !== undefined) {
-      return withinSpacing(drag.gridOrigin + dragAcross(drag), period);
+      return withinSpacing(drag.gridOrigin + columnsMoved(drag), period);
     }
     const { document, gridOrigin } = this.#history.present;
     if (gridOrigin !== undefined) return withinSpacing(gridOrigin, period);
@@ -1715,6 +1721,7 @@ export class DrawingSession {
       start: at,
       at,
       offset: { dxUnits: 0, dyUnits: 0 },
+      byCells: this.snap,
       moved: document,
     };
     return true;
@@ -1738,6 +1745,7 @@ export class DrawingSession {
    * while snapping. Returns whether it moved.
    */
   #placeDrag(drag: DrawingDrag): boolean {
+    drag.byCells = this.snap;
     const { dxUnits, dyUnits } = dragOffset(
       drag.at.x - drag.start.x,
       drag.at.y - drag.start.y,
@@ -1757,8 +1765,9 @@ export class DrawingSession {
 
   /**
    * Leaves the drawing being dragged where it is, as one undoable step of its
-   * own, with the grid's columns moved across with it. Returns whether it
-   * moved: a drag that ends where it started changes nothing.
+   * own, with the grid's columns moved across with it if it went by cells
+   * ({@link columnsMoved}). Returns whether it moved: a drag that ends where
+   * it started changes nothing.
    */
   endDrag(): boolean {
     const drag = this.#drag;
@@ -1769,7 +1778,7 @@ export class DrawingSession {
     this.#dropped = undefined;
     this.#history.push({
       document: drag.moved,
-      gridOrigin: drag.gridOrigin + dragAcross(drag),
+      gridOrigin: drag.gridOrigin + columnsMoved(drag),
     });
     return true;
   }

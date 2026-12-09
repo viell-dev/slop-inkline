@@ -6,6 +6,7 @@ import { toUnits } from "../../../src/ink/document.ts";
 import { loadModules } from "../support/browser.ts";
 import {
   chooseTool,
+  clickEach,
   draw,
   drawAndHold,
   drawShifted,
@@ -520,6 +521,89 @@ describe("Dragging the drawing with Move", function () {
     const back = (x2 - x3) / toUnits(spacing / 2);
     expect(Number.isInteger(back) && back > 0).toBe(true);
     await saveScreenshot("move-grid-still", browser.$(".inkline-editor"));
+  });
+
+  it("leaves the grid's dots where they are as it moves freely, in both views and through a save, and lines them up with the drawing opened again", async function () {
+    await openEditor();
+    await turnOnGrid();
+    // The guides hidden, so that only the dots show where they are read.
+    await browser.keys("g");
+    // Drawn with Snap, so that its ends lie on the grid.
+    await draw(stroke);
+    const { spacing } = await editorGrid();
+    const cell = toUnits(spacing);
+    /** Where `units` lies within a cell, in units. */
+    const inCell = (units: number): number => ((units % cell) + cell) % cell;
+    expect(Number.isInteger(spacing)).toBe(false);
+    const [x, y] = await firstPoint();
+    await toggleTo("snap", "s", false);
+    await chooseTool("move");
+    const { columns } = await settledDots();
+    expect(columns.length).toBeGreaterThan(10);
+    // Across only, so that the ink keeps out of the bottom of the drawing
+    // area, where the columns are read.
+    await draw([
+      [0.3, 0.3],
+      [0.4, 0.3],
+      [0.47, 0.3],
+    ]);
+    await browser.waitUntil(async () => (await firstPoint())[0] !== x);
+    expect((await settledDots()).columns).toEqual(columns);
+    // By whole pixels, off the grid's columns.
+    const [x1, y1] = await firstPoint();
+    expect(Number.isInteger((x1 - x) / unitsPerPixel)).toBe(true);
+    expect(inCell(x1 - x)).not.toBe(0);
+    expect(y1).toBe(y);
+    // A save moves the drawing by whole pixels, and the view and the
+    // columns with it.
+    await saveInPlace();
+    const saved = JSON.parse(await recordOf("001.ink.png")) as Saved;
+    const x2 = saved.strokes[0]?.points[0] ?? Number.NaN;
+    expect(Number.isInteger((x2 - x1) / unitsPerPixel)).toBe(true);
+    expect((await settledDots()).columns).toEqual(columns);
+    // In Zoom too, back the other way.
+    await browser.keys("z");
+    await waitForStatus("Zoomed in");
+    const zoomed = (await settledDots()).columns;
+    await draw([
+      [0.6, 0.3],
+      [0.5, 0.3],
+      [0.43, 0.3],
+    ]);
+    await browser.waitUntil(async () => (await firstPoint())[0] !== x2);
+    expect((await settledDots()).columns).toEqual(zoomed);
+    const [x3] = await firstPoint();
+    expect(Number.isInteger((x2 - x3) / unitsPerPixel)).toBe(true);
+    await saveScreenshot("move-grid-still-free", browser.$(".inkline-editor"));
+    // Snap puts a tap on the columns where they stayed, which the save
+    // moved as far as the drawing: off the stroke's ends, by the moves.
+    await browser.keys("z");
+    await waitForStatus("Zoomed out");
+    await toggleTo("snap", "s", true);
+    await chooseTool("draw");
+    await clickEach([0.25, 0.3]);
+    await browser.waitUntil(
+      async () => (await storedDrafts())[0]?.strokes.length === 2,
+    );
+    const tapped = (await storedDrafts())[0]?.strokes[1]?.points[0] ?? 0;
+    expect(inCell(tapped - (x + x2 - x1))).toBe(0);
+    expect(inCell(tapped - x3)).not.toBe(0);
+    // Opened again, the grid lines up with the stroke's two ends, which
+    // outnumber the tap, so that Snap puts the next tap on their columns.
+    await browser.keys(["Control", "Enter"]);
+    await waitClosed();
+    await editFile("001.ink.png");
+    await settledSurface();
+    await turnOnGrid();
+    await clickEach([0.33, 0.3]);
+    await browser.keys(["Control", "Enter"]);
+    await waitClosed();
+    const reopened = JSON.parse(await recordOf("001.ink.png")) as Saved;
+    const [first, , added] = reopened.strokes.map(
+      (saved) => saved.points[0] ?? Number.NaN,
+    );
+    expect(reopened.strokes).toHaveLength(3);
+    expect(inCell((added ?? 0) - (first ?? 0))).toBe(0);
   });
 
   it("moves it both ways with Shift held, by cells only with Snap on and the grid shown", async function () {

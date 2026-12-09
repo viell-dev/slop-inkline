@@ -96,10 +96,10 @@ editor.
 - **Drag with Move to reposition the whole drawing.** A drag moves in both
   directions, even with Shift held. With **Grid** visible and **Snap** on,
   dragging, **Up** and **Down**, and the up and down arrow keys move by grid
-  cells. The grid stays visibly still during a snapped drag, including in Zoom.
-  With Snap off, a drag moves by drawing pixels and the grid's columns follow.
-  Undo takes back the drag. Up and down change where the symbol sits relative to
-  the text baseline. See [Move the drawing](./drawing.md#move-the-drawing).
+  cells. The grid stays still during a drag, including in Zoom. With Snap off, a
+  drag moves by drawing pixels, freely over the grid. Undo takes back the drag.
+  Up and down change where the symbol sits relative to the text baseline. See
+  [Move the drawing](./drawing.md#move-the-drawing).
 - **Choose a numbered brush width.** The four sizes are now 13 widths in drawing
   pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24. Type one in
   **Size**, choose it from the list beside it, or move the slider; − and + step

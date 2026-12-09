@@ -9,6 +9,19 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- The grid stays where it is while **Move** drags the drawing with **Snap** off,
+  in Zoom too, as it does with Snap on
+  ([#675](https://github.com/viell-dev/slop-inkline/issues/675)). A drag with
+  Snap off moves the drawing freely over the grid, by pixels, so strokes you
+  placed with Snap may no longer lie on it, and the next point Snap places goes
+  on the grid where it shows. With Snap on, the drawing still moves by whole
+  cells, and what Snap placed stays on the grid. Saving keeps the grid where it
+  shows. An ink you open again has its grid lined up with the ends Snap put on
+  it, as before; if some went on before a move with Snap off and some after,
+  with whichever there are more of. What a save writes is unchanged.
+
 ## 1.3.3 - 2026-12-09
 
 This is the fourth alpha of 1.4.0, the next public release. You can draw and
