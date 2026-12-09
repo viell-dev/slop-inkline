@@ -25,13 +25,7 @@ import {
 } from "../ink/canvas.ts";
 import type { InkDocument } from "../ink/document.ts";
 import type { DrawableBase } from "../ink/render.ts";
-import {
-  isBlank,
-  noText,
-  showValues,
-  TextFields,
-  textFields,
-} from "../notes/text-fields.ts";
+import { noText, TextFields } from "../notes/text-fields.ts";
 import { defaultBrushWidth, steppedBrushWidth } from "./brushes.ts";
 import {
   buttonStates,
@@ -699,9 +693,6 @@ export class InkEditor extends Component {
       showText: () => {
         this.#showText(true);
       },
-      showTextSummary: () => {
-        this.#showTextSummary();
-      },
       showWaiting: (text) => {
         this.#saveWait?.setText(text);
       },
@@ -1065,14 +1056,15 @@ export class InkEditor extends Component {
 
   /**
    * Puts the symbol's readings and translations behind a button beside its
-   * name, which is no taller than the name, so that the editor gains no row for
-   * a symbol nobody has said anything about. The button shows what they hold.
+   * name, which is no taller than the name, so that the editor gains no row
+   * while the fields are closed. The button always keeps its label (#677).
    */
   #addTextFields(): void {
     const { titleEl, contentEl } = this.#frame;
     const id = `inkline-text-${this.#keeping.draftId}`;
     const toggle = titleEl.createEl("button", {
       cls: "inkline-text-toggle",
+      text: "Readings and translations",
       attr: { type: "button", "aria-expanded": "false", "aria-controls": id },
     });
     const strip = contentEl.createDiv({
@@ -1087,7 +1079,6 @@ export class InkEditor extends Component {
       this.#options.text ?? noText,
       () => {
         this.#line.act(() => {
-          this.#showTextSummary();
           this.#keeping.keepDraft();
         });
       },
@@ -1100,7 +1091,6 @@ export class InkEditor extends Component {
         else this.#surface?.focus({ preventScroll: true });
       });
     });
-    this.#showTextSummary();
     if (this.#options.tools?.textShown === true) this.#showText(true);
   }
 
@@ -1113,7 +1103,6 @@ export class InkEditor extends Component {
     this.#resized(() => {
       this.#textStrip?.toggle(open);
       this.#textToggle?.setAttribute("aria-expanded", String(open));
-      this.#showTextSummary();
       this.#surface?.resizeView();
     });
     this.#render();
@@ -1127,22 +1116,6 @@ export class InkEditor extends Component {
   #resized(change: () => void): void {
     if (this.#surface === undefined) change();
     else this.#surface.resized(change);
-  }
-
-  /** Has the button say what the hidden fields hold, or what they are for. */
-  #showTextSummary(): void {
-    const toggle = this.#textToggle;
-    if (toggle === undefined || this.#textFields === undefined) return;
-    toggle.empty();
-    const { values } = this.#textFields;
-    // The fields show them themselves while they are open.
-    if (isBlank(values) || toggle.getAttribute("aria-expanded") === "true") {
-      toggle.setText("Readings and translations");
-      return;
-    }
-    for (const field of textFields) {
-      if (values[field].length > 0) showValues(toggle, field, values[field]);
-    }
   }
 
   /** What the name field says while the symbol has no name yet. */

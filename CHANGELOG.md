@@ -9,6 +9,14 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- The editor's **Readings and translations** button keeps that label and size
+  when an ink has readings or translations, instead of replacing its text with a
+  summary of them
+  ([#677](https://github.com/viell-dev/slop-inkline/issues/677)). Click the
+  button to view or edit the values in their fields.
+
 ## 1.3.3 - 2026-12-09
 
 This is the fourth alpha of 1.4.0, the next public release. You can draw and

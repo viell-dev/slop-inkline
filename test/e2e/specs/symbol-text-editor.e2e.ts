@@ -17,6 +17,7 @@ import {
   surface,
   symbolFiles,
   topButton,
+  waitForEditor,
   waitForNext,
   waitForStatus,
 } from "../support/editor.ts";
@@ -86,8 +87,37 @@ describe("A symbol's readings and translations", function () {
       await saveScreenshot("text-editor-open");
     });
 
-    it("saves what is typed with a new symbol, and shows it on opening again", async function () {
+    /** The text, size, font, and tooltip attributes of the readings button. */
+    async function toggleBox(): Promise<{
+      readonly text: string;
+      readonly width: number;
+      readonly height: number;
+      readonly font: string;
+      readonly ariaLabel: string | null;
+      readonly title: string | null;
+      readonly children: number;
+    }> {
+      return browser.execute(() => {
+        const button = document.querySelector(".inkline-text-toggle");
+        if (button === null) throw new Error("no .inkline-text-toggle");
+        const box = button.getBoundingClientRect();
+        const style = getComputedStyle(button);
+        return {
+          text: button.textContent.trim(),
+          width: box.width,
+          height: box.height,
+          font: `${style.fontSize} ${style.fontWeight}`,
+          ariaLabel: button.getAttribute("aria-label"),
+          title: button.getAttribute("title"),
+          children: button.childElementCount,
+        };
+      });
+    }
+
+    it("saves what is typed with a new symbol, keeps the button's text and size, and opens the fields with it", async function () {
       await newSymbol();
+      const empty = await toggleBox();
+      expect(empty.text).toBe("Readings and translations");
       await draw([
         [0.3, 0.3],
         [0.5, 0.6],
@@ -103,14 +133,93 @@ describe("A symbol's readings and translations", function () {
         translation: ["field"],
       });
       await editFile(file);
-      // Shown at once, without opening anything.
-      expect(await toggle().getText()).toContain("TA, DA");
-      expect(await toggle().getText()).toContain("field");
+      // The button keeps its label, size, and accessible name with values.
+      const filled = await toggleBox();
+      expect(filled.text).toBe("Readings and translations");
+      expect(filled.width).toBeCloseTo(empty.width, 0);
+      expect(filled.height).toBeCloseTo(empty.height, 0);
+      expect(filled.font).toBe(empty.font);
+      expect(filled.ariaLabel).toBeNull();
+      expect(filled.title).toBeNull();
+      expect(filled.children).toBe(0);
       expect(await browser.$(".inkline-text-strip").isDisplayed()).toBe(false);
       await saveScreenshot("text-editor-values");
       await showFields();
       expect(await area("reading").getValue()).toBe("TA\nDA");
       expect(await area("translation").getValue()).toBe("field");
+      // Closing the fields again leaves the button unchanged.
+      await toggle().click();
+      await browser
+        .$(".inkline-text-strip")
+        .waitForDisplayed({ reverse: true });
+      const closed = await toggleBox();
+      expect(closed.text).toBe("Readings and translations");
+      expect(closed.width).toBeCloseTo(empty.width, 0);
+      expect(closed.height).toBeCloseTo(empty.height, 0);
+    });
+
+    it("keeps the button's text and size with long values in both editors", async function () {
+      const longValues = {
+        reading: ["khor-va-len-tash", "sha-ri-mon-kel", "tu-ra-ve-nis"],
+        translation: [
+          "the northern watchtower at dusk",
+          "stone threshold beside the river",
+        ],
+      };
+      await symbolWith("PlainEmpty.ink.png", {});
+      await symbolWith("ManyValues.ink.png", longValues);
+
+      for (const mode of ["modal", "tab"] as const) {
+        const open = async (filePath: string): Promise<void> => {
+          await browser.executeObsidian(
+            async ({ app, plugins }, target, chosen) => {
+              const file = app.vault.getFileByPath(target);
+              if (file === null) throw new Error(`no ${target}`);
+              await plugins.inkline.editSymbol(file, chosen);
+            },
+            filePath,
+            mode,
+          );
+          await waitForEditor();
+        };
+        const close = async (): Promise<void> => {
+          if (mode === "modal") {
+            await browser.keys(["Escape"]);
+            await browser.$(".inkline-editor").waitForExist({ reverse: true });
+          } else {
+            await browser.executeObsidian(({ app }) => {
+              app.workspace.detachLeavesOfType("inkline-ink-editor");
+            });
+            await browser.$(".inkline-editor").waitForExist({ reverse: true });
+          }
+        };
+
+        await open("PlainEmpty.ink.png");
+        const empty = await toggleBox();
+        await close();
+
+        await open("ManyValues.ink.png");
+        const filled = await toggleBox();
+        expect(filled.text).toBe("Readings and translations");
+        expect(filled.width).toBeCloseTo(empty.width, 0);
+        expect(filled.height).toBeCloseTo(empty.height, 0);
+        expect(filled.font).toBe(empty.font);
+        expect(filled.ariaLabel).toBeNull();
+        expect(filled.title).toBeNull();
+        expect(filled.children).toBe(0);
+        await saveScreenshot(
+          `text-editor-values-${mode}`,
+          browser.$(".inkline-editor"),
+        );
+        await showFields();
+        expect(await area("reading").getValue()).toBe(
+          longValues.reading.join("\n"),
+        );
+        expect(await area("translation").getValue()).toBe(
+          longValues.translation.join("\n"),
+        );
+        await close();
+      }
     });
 
     it("keeps them through saves that change only the drawing", async function () {
@@ -203,11 +312,11 @@ describe("A symbol's readings and translations", function () {
       ]);
     });
 
-    it("keeps each line's direction in a field, and isolates values on the button", async function () {
+    it("keeps each line's direction in a field", async function () {
       const hebrew = "שלום";
       await symbolWith("Right.ink.png", { reading: [hebrew, "TA"] });
       await editFile("Right.ink.png");
-      expect(await toggle().$("bdi", { strict: false }).getText()).toBe(hebrew);
+      expect(await toggle().getText()).toBe("Readings and translations");
       await showFields();
       const style = await browser.execute(() => {
         const field = document.querySelector("textarea");
@@ -294,7 +403,9 @@ describe("A symbol's readings and translations", function () {
         await app.vault.createBinary("Plain.ink.png", said.slice().buffer);
       }, toBase64(bytes));
       await editFile("Plain.ink.png");
-      expect(await toggle().getText()).toContain("TA");
+      expect(await toggle().getText()).toBe("Readings and translations");
+      await showFields();
+      expect(await area("reading").getValue()).toBe("TA");
       await saveAndClose();
       expect((await fieldsOf("Plain.ink.png")).reading).toEqual(["TA"]);
       expect(await recordOf("Plain.ink.png")).toContain("strokes");
@@ -309,6 +420,8 @@ describe("A symbol's readings and translations", function () {
       await browser.keys(["Enter"]);
       await waitForStatus("without its readings and translations");
       expect(await toggle().getText()).toBe("Readings and translations");
+      await showFields();
+      expect(await area("reading").getValue()).toBe("");
       await saveAndClose();
       const made = (await symbolFiles()).find(
         (file) => file !== "Source.ink.png",
