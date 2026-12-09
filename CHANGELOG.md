@@ -9,6 +9,16 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- The settings tab opens with a note linking to the online guide and a
+  **General** heading over **Insert trigger** and **Ink folder**
+  ([#656](https://github.com/viell-dev/slop-inkline/issues/656)). **Ink size**,
+  **Brush size**, and **Grid size** state their defaults in their descriptions;
+  **Brush size**'s description states that its width is in pixels in the editor,
+  its dropdown shows plain numbers, and **Grid size** drops its separate link to
+  the guide.
+
 ## 1.3.2 - 2026-12-08
 
 This is the third alpha of 1.4.0, the next public release. You can find an ink
