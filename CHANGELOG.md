@@ -37,6 +37,15 @@ even one a public release; earlier pre-releases carry a suffix such as
   summary of them
   ([#677](https://github.com/viell-dev/slop-inkline/issues/677)). Click the
   button to view or edit the values in their fields.
+- The ribbon's **Create new ink** button goes last, under Obsidian's own
+  buttons, where 1.3.3 put it first, in a vault that has not had it yet
+  ([#676](https://github.com/viell-dev/slop-inkline/issues/676)). In a vault
+  that had it in 1.3.3, it keeps the place and the hiding it had there, first
+  unless you moved it, so drag it down once to have it last.
+- **Edit ink in new tab** in an ink's menu is now **Edit ink in full editor**,
+  as the command that does the same is named
+  ([#676](https://github.com/viell-dev/slop-inkline/issues/676)).
+
 - Both editors fit the drawing area to the room they have down as well as across
   ([#674](https://github.com/viell-dev/slop-inkline/issues/674)). In a short
   window, a short pane, or a split stacked top and bottom, the drawing area
@@ -71,6 +80,14 @@ even one a public release; earlier pre-releases carry a suffix such as
   nothing. Alt Gr+8 and Alt Gr+9, which type [ and ] there, make the brush
   thinner and thicker on Windows as on Linux, and Option+8 and Option+9 on
   macOS. −, +, and ? go by the sign typed in the same way.
+- A click on an ink in the file explorer selects it there as a click on a note
+  does, so Shift+click selects from it to another file, and the explorer marks
+  an ink as the open file while its full editor's tab is active
+  ([#676](https://github.com/viell-dev/slop-inkline/issues/676)).
+- Ctrl/Cmd+double-click on an ink in Live Preview opens the full editor even
+  when the ink was not selected first
+  ([#676](https://github.com/viell-dev/slop-inkline/issues/676)). The first
+  click with Ctrl or Cmd no longer selects the picture or moves the cursor.
 
 ## 1.3.3 - 2026-12-09
 

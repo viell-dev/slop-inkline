@@ -28,13 +28,13 @@ without saving, the trigger and name stay in your note. See
 
 ## Draw inks ahead of time
 
-Run **Inkline: Create new ink** or click the pencil in Obsidian's ribbon to
-start an ink with or without a note open. Save it as a file, then insert it
-later with the insert trigger, **Insert existing ink**, or the library. To
-choose its folder up front, right-click that folder in the file explorer and
-choose **New ink**. That folder takes precedence over **Ink folder** in the
-settings. The first save tells you which folder the ink went in. See [creating
-an ink without inserting it][create-ink].
+Run **Inkline: Create new ink** or click the pencil in Obsidian's ribbon, last
+among its buttons until you move it, to start an ink with or without a note
+open. Save it as a file, then insert it later with the insert trigger, **Insert
+existing ink**, or the library. To choose its folder up front, right-click that
+folder in the file explorer and choose **New ink**. That folder takes precedence
+over **Ink folder** in the settings. The first save tells you which folder the
+ink went in. See [creating an ink without inserting it][create-ink].
 
 By default, these actions open the **full editor** in a tab. Put it in a split
 or a popout window to draw beside your notes. You can keep several inks open at
@@ -52,12 +52,13 @@ without scrolling.
 
 **Edit ink** comes first in an ink's menu. It opens the editor you choose in
 **Settings → Inkline → Editor → Default editor mode**. While the quick editor is
-your default, the menu also offers **Edit ink in new tab**. An ink already open
-comes forward with its drawing and Undo history.
+your default, the menu also offers **Edit ink in full editor**. An ink already
+open comes forward with its drawing and Undo history.
 
 - Double-click an ink in a note to open the quick editor. Hold Ctrl (Cmd on
   macOS) while double-clicking to open it in a full editor tab.
-- Click an ink in the file explorer to open the full editor. Ctrl/Cmd+click
+- Click an ink in the file explorer to open the full editor. The explorer marks
+  it as it marks an open note, so Shift+click selects from it. Ctrl/Cmd+click
   opens the file as a picture.
 - Give **Create new ink** and **Edit ink** hotkeys in **Settings → Hotkeys**.
   Each command also has **in full editor** and **in quick editor** variants for

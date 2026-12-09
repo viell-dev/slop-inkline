@@ -69,8 +69,8 @@ the drawing area is then about 170 pixels tall.
 **Edit ink**, from an ink's menu, the library, or the command, opens the editor
 that **Default editor mode** in the [settings](./settings.md#editor) chooses:
 the full editor, unless you choose the quick one. A click on an ink in the file
-explorer, Ctrl/Cmd+double-click on one in a note, and **Edit ink in new tab** in
-its menu open the full editor whatever the setting, as
+explorer, Ctrl/Cmd+double-click on one in a note, and **Edit ink in full
+editor** in its menu open the full editor whatever the setting, as
 [Edit a symbol](./notes.md#edit-a-symbol) describes. **Edit ink in full editor**
 and **Edit ink in quick editor** in the command palette open the ink at the
 cursor in the editor they name, whatever the setting. An ink that is open
@@ -103,10 +103,11 @@ explorer and choose **New ink**, beside **New note** and **New canvas**. It
 opens a new ink in the editor **Default editor mode** chooses, saved in that
 folder whatever the **Ink folder** setting says.
 
-Obsidian places the ribbon's buttons. Drag the pencil to move it among them. To
-hide it, right-click an empty part of the ribbon and choose **Create new ink**,
-which clears its check mark; choose it again to show it. The command works with
-the button hidden too.
+The pencil goes last in the ribbon, under Obsidian's own buttons, in a vault
+that has not had it yet. Drag it to move it among the other buttons; Obsidian
+keeps the place you choose. To hide it, right-click an empty part of the ribbon
+and choose **Create new ink**, which clears its check mark; choose it again to
+show it. The command works with the button hidden too.
 
 A new ink is named as any other is, by the name you give it or the next free
 number. Unless it came from a folder's **New ink**, it is saved in the **Ink
