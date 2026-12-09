@@ -529,10 +529,11 @@ tests compare with the code: `docs.test.ts` for the guide and the documents,
 `listing.test.ts` for the listing, and `release.test.ts` for versions. What is
 marked read, author and pull request review read for meaning.
 
-- **A command, button, key, default, or notice:** the guide's keyboard,
-  settings, drawing, and troubleshooting pages, and the README's first steps,
-  checked; the editor's **Help** and its tooltips, and the hand-copying recipe
-  in `test/hand-copy/README.md` where it names one, read.
+- **A command, button, key, default, or notice:** the relevant task and
+  reference pages. The docs tests check the editor controls, keyboard, settings
+  defaults, troubleshooting notices, and the README's first steps. Read the
+  editor's **Help** and tooltips, and the hand-copying recipe in
+  `test/hand-copy/README.md` wherever they name the changed control.
 - **The Obsidian or Node.js version, or the platforms:** `versions.json` records
   the public release's minimum Obsidian version. `manifest.json` and
   `package.json` record the build's requirements. The README, with the public

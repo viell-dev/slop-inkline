@@ -94,12 +94,12 @@ endpoints. **Move** leaves the grid in place while you drag the ink.
 | **Zoom** | Magnifies the editor view by up to twice. It leaves the saved strokes and the size in notes as they are. |
 | **Fit**  | Centers the drawing. In the usual view it fits a wide drawing as well. In Zoom it stays zoomed.          |
 
-The drawing area uses the editor's full width. The usual view is up to one ink
-tall (192 CSS pixels). **Zoom** is up to two inks tall (384 CSS pixels). In a
-short window or pane, the area shrinks in height to fit. Extra width shows more
-of the drawing at the same scale. The usual view shows at least 4.5 em across,
-and the zoomed view at least 2.25 em. One em is the note's font size. A new
-drawing starts in the middle; a wider saved drawing opens whole.
+The drawing area uses the editor's full width. It is up to 192 CSS pixels tall
+in the usual view and 384 with **Zoom**. With room, a drawing pixel shows as one
+CSS pixel, or two with **Zoom**. Extra width shows more of the drawing. A short
+or narrow pane reduces the scale. Even in a narrow pane the usual view shows at
+least 4.5 em across, and the zoomed view at least 2.25 em. One em is the note's
+font size. A new drawing starts in the middle. A wide saved drawing opens whole.
 
 In **Zoom**, use the wheel, the scroll bar, or the left and right arrow keys to
 move along the drawing. With **Move** selected, those keys move the ink. With
