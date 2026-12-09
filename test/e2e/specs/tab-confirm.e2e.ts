@@ -82,7 +82,20 @@ describe("Tab chooses the highlighted ink in the lists", function () {
 
     // Tab also chooses the offer to draw a new ink when no ink matches.
     await type(" ;;moon");
-    await browser.$(".suggestion-item.inkline-suggestion-offer").waitForExist();
+    // The offer shows as soon as no ink matches, which can be partway through
+    // the typing; wait until it names the whole text, as a person would read
+    // it before choosing.
+    // The list renders its rows afresh as the text changes, so each check
+    // looks the offer up again.
+    await browser.waitUntil(
+      async () =>
+        (await browser.execute(
+          () =>
+            activeDocument.querySelector(
+              ".suggestion-item.inkline-suggestion-offer bdi",
+            )?.textContent,
+        )) === "moon",
+    );
     await browser.keys(["Tab"]);
     await waitForEditor();
     expect((await nameField()).value).toBe("moon");
