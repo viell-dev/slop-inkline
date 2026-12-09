@@ -22,6 +22,7 @@ import {
   type,
   waitForNoteFocus,
 } from "../support/insertion.ts";
+import { showLibrary } from "../support/library.ts";
 import { reachablePlaceOf } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import {
@@ -221,7 +222,7 @@ describe("Symbols in a table cell in Live Preview", function () {
     await createSymbol("gate.ink.png");
     await createSymbol("path.ink.png");
     await intoCell("Table.md");
-    await browser.executeObsidianCommand("inkline:show-library");
+    await showLibrary();
     const row = (name: string) =>
       browser.$(
         `//div[contains(@class, "inkline-library-symbol")][.//div[contains(@class, "inkline-library-name")][text()="${name}"]]`,
@@ -254,7 +255,7 @@ describe("Symbols in a table cell in Live Preview", function () {
   it("keeps a symbol from the library through a click on another cell straight after", async function () {
     await createSymbol("gate.ink.png");
     await intoCell("Table.md");
-    await browser.executeObsidianCommand("inkline:show-library");
+    await showLibrary();
     const gate = browser.$(
       `//div[contains(@class, "inkline-library-symbol")][.//div[contains(@class, "inkline-library-name")][text()="gate"]]`,
     );

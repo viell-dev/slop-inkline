@@ -3,11 +3,7 @@
 
 import { browser } from "@wdio/globals";
 
-/** Opens the library in the right sidebar. */
-export async function showLibrary(): Promise<void> {
-  await browser.executeObsidianCommand("inkline:show-library");
-  await browser.$(".inkline-library-list").waitForExist();
-}
+export { showLibrary } from "./library.ts";
 
 /**
  * The library's row for the symbol at `file`: the first library's, when a
