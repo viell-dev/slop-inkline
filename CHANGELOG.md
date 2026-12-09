@@ -11,6 +11,11 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
+- The editor's **Readings and translations** button keeps that label and size
+  when an ink has readings or translations, instead of replacing its text with a
+  summary of them
+  ([#677](https://github.com/viell-dev/slop-inkline/issues/677)). Click the
+  button to view or edit the values in their fields.
 - Both editors fit the drawing area to the room they have down as well as across
   ([#674](https://github.com/viell-dev/slop-inkline/issues/674)). In a short
   window, a short pane, or a split stacked top and bottom, the drawing area

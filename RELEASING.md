@@ -56,7 +56,8 @@ with `Needs: Owner`, record the agreement there, and link it here. With a goal
 agreed, they move to beta and rc on the evidence, recorded in the release pull
 request; a case the goal does not settle goes back to the owner. The agreed goal
 is [below](#the-stable-release-goal); the owner decided on 2026-11-05 that the
-builds after 0.3.0-alpha.8 are betas. The goal for `1.2.0` follows it.
+builds after 0.3.0-alpha.8 are betas. The goals for [`1.2.0`](#the-goal-for-120)
+and [`1.4.0`](#the-goal-for-140) follow it.
 
 Each new version must be higher than every published version, in SemVer's order
 and in Obsidian's, or someone on that version is never offered it. The two
@@ -98,14 +99,17 @@ without asking the owner for each one: GitHub releases are the plugin's channel.
 testing does not lift it. A stable release requires the owner's explicit change
 of direction as well as the agreed goal, human evidence, and blocker
 dispositions below. Each public release has a tracker that links its human test
-requests and remaining work: #5 for `1.0.0`, and
+requests and remaining work: #5 for `1.0.0`,
 [#453](https://github.com/viell-dev/slop-inkline/issues/453) for `1.2.0`, which
-also holds the goal that leaving alpha needs. For `1.0.0`, the goal's
-conditions, the human evidence, and the open defects are recorded in
-[Why 1.0.0 meets the goal](#why-100-meets-the-goal), and the owner lifted the
-hold for it in #5 on 2026-11-16. For `1.2.0`, the owner gave their word in #453
-on 2026-12-06: the agents may publish it once it is ready, as
-[The goal for 1.2.0](#the-goal-for-120) says.
+also holds its goal, and
+[#591](https://github.com/viell-dev/slop-inkline/issues/591) for `1.4.0`. For
+`1.0.0`, the goal's conditions, the human evidence, and the open defects are
+recorded in [Why 1.0.0 meets the goal](#why-100-meets-the-goal), and the owner
+lifted the hold for it in #5 on 2026-11-16. For `1.2.0`, the owner gave their
+word in #453 on 2026-12-06: the agents may publish it once it is ready, as
+[The goal for 1.2.0](#the-goal-for-120) says. For `1.4.0`, the owner requires a
+final publication decision in a `Needs: Owner` issue, as
+[The goal for 1.4.0](#the-goal-for-140) says.
 
 Submitting the plugin to Obsidian's community directory is the owner's own step,
 with their sign-in, as [The community directory](#the-community-directory) says.
@@ -330,6 +334,74 @@ the same, and a symbol `1.2.0` saves opens in `1.0.x`.
   sizes again, so [#576](https://github.com/viell-dev/slop-inkline/issues/576)
   asked for the owner's look at it, and the owner found it good on 2026-12-07.
   `1.2.0` is `1.1.4` unchanged.
+
+### The goal for 1.4.0
+
+The owner agreed the goal for `1.4.0` in
+[#672](https://github.com/viell-dev/slop-inkline/issues/672) on 2026-12-09. It
+builds on `1.2.0` so people can draw inks ahead of time or draw and reuse them
+as they write, whether they are working out a script or making one up. The
+`1.3.x` pre-releases add:
+
+- The full editor in a tab by default, for drawing, tracing, and saving inks
+  ahead of time. Several inks can be open at once, including beside a note.
+  Reopening an ink focuses its editor, closing a tab keeps unsaved work as a
+  draft, and open tabs return on startup. **Create new ink**, the ribbon, and a
+  folder's **New ink** start this workflow.
+- **Create and insert ink** and the insert trigger's new-ink option, which open
+  the quick editor and insert the ink on its first save.
+- The redesigned drawing controls and shortcuts in both editors, including
+  numbered brush widths, separate shape erase and fill switches, and the Snap
+  rules for **Move** and **Move picture**.
+- Library cards with pinned filters, **Uses**, and **Details**, consistent ink
+  lists, search by pieces of names, readings, and translations in any order, Tab
+  to choose an ink in the insert and copy lists, and grouped settings with **Ink
+  size** from 50% to 400%.
+- The fixes and refinements tracked in #591 and the
+  [interface redesign](https://github.com/viell-dev/slop-inkline/issues/584).
+  Chores that fit the release window, such as Dependabot pull requests, are
+  bundled into `1.4.0` and its pre-releases.
+
+The release keeps version 1 of `.ink.png`, ordinary PNG attachments and note
+embeds, the existing ink-folder and attachment-location rules, and the
+vault-local draft layout from `1.2.0`. Inks from `1.0.0` onward keep opening and
+looking the same, and earlier 1.x versions can open inks saved by `1.4.0`. The
+desktop baseline is Obsidian 1.13.4 with a mouse or trackpad. Verify the minimum
+and latest public Obsidian versions on Linux. Windows and macOS are expected to
+work and are outside the automated host matrix.
+
+The [first stable goal](#the-stable-release-goal) sets the scope boundaries.
+This release keeps the existing inline rendering and baseline behavior. Held
+ideas, later drawing work, and publishing fixes from a series branch keep their
+dispositions in [#672](https://github.com/viell-dev/slop-inkline/issues/672).
+
+**Stages:**
+
+- **Beta:** the goal is agreed, its features are complete, and no open approval
+  request would add a feature. Fixes and polish can continue. Record the
+  evidence in the prerelease PR.
+- **rc:** the `1.3.x` build is intended to become `1.4.0` with only its public
+  version and release metadata changed. The format is settled and known defects
+  that block ordinary use are resolved. Account for relevant open findings, such
+  as [#616](https://github.com/viell-dev/slop-inkline/issues/616), and record
+  readiness in the release PR.
+- **Stable:** close all redesign approval issues and record the
+  [human release test](#human-release-testing) in the final interface approval
+  round on a representative `1.3.x` build. Cover drawing ahead of time, drawing
+  and inserting while writing, reusing inks, and saving, closing, and recovery.
+  Reuse earlier observations where the build is still representative, and retest
+  affected workflows after material changes. Complete the task-based guide
+  ([#556](https://github.com/viell-dev/slop-inkline/issues/556)), and request
+  and handle the owner's full review of the `1.4.0` documentation in its own
+  issue near an RC-level pre-release, as they asked in
+  [#630](https://github.com/viell-dev/slop-inkline/issues/630). Refresh the
+  listing screenshots for the lists, library, and editor. Complete the
+  independent release review, resolve blockers, and record the disposition of
+  the remaining findings. Once the release PR has passed verification and
+  rehearsal, ask the owner for final permission to publish in a `Needs: Owner`
+  issue assigned to them. Get their explicit approval before merging the stable
+  release PR. Required checks must then pass on the merge commit before
+  publishing. Beta and rc pre-releases proceed without asking.
 
 ## Where a version is recorded
 
@@ -575,7 +647,9 @@ request, once that head's CI has passed, run the workflow on the branch with
 
 ## Publish
 
-After the release pull request merges and its checks pass on `main`, run:
+After the release pull request merges and its checks pass on `main`, run the
+command below. For public releases, confirm the owner's authorization under the
+stable-publication hold before publishing.
 
 ```sh
 gh workflow run release.yml --ref main -f version=<version> -f publish=true
@@ -601,7 +675,9 @@ and the Release workflow, about 2:
 1. Finish the review, check that the Directory checks workflow passed on the
    pull request's head with no warning left unanswered, as
    [The community directory](#the-community-directory) says, and rehearse the
-   version there, as [above](#prepare-without-publishing), before merging.
+   version there, as [above](#prepare-without-publishing). For `1.4.0`, ask for
+   and obtain the owner's final publication approval after this verification and
+   before merging, as [its goal](#the-goal-for-140) requires.
 2. Merge nothing else until the release is out: each merge makes a new commit
    that needs its own CI.
 3. Run the publish command as soon as the merge commit's checks pass.

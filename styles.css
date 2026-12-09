@@ -96,10 +96,10 @@
 }
 
 /*
- * The symbol's name, in the title's place and at its size, and beside it what
- * shows its readings and translations, which adds no row to the editor. The
- * bottom margin matches the gap between buttons, so Help and Close sit as far
- * above Save and Next as they sit apart (#655).
+ * The symbol's name, in the title's place and at its size, and beside it the
+ * button for its readings and translations, which adds no row to the editor.
+ * The bottom margin matches the gap between buttons, so Help and Close sit as
+ * far above Save and Next as they sit apart (#655).
  */
 .inkline-editor .inkline-header {
   display: flex;
@@ -116,23 +116,11 @@
 
 /*
  * A button of the editor's own size and look, as the others are (#641). It
- * keeps its width, up to half the title's, and the name field gives way:
- * what it says while empty does not shorten, and what it shows of the
- * readings and translations ends in an ellipsis.
+ * keeps its label and width (#677), and the name field gives way.
  */
 .inkline-text-toggle {
   flex: 0 0 auto;
-  display: flex;
-  gap: var(--size-4-3);
-  min-width: 0;
-  max-width: 50%;
   font-weight: var(--font-normal);
-}
-
-.inkline-text-toggle .inkline-values {
-  min-width: 0;
-  font-size: inherit;
-  text-align: start;
 }
 
 .inkline-text-strip {
