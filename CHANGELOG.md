@@ -25,6 +25,18 @@ even one a public release; earlier pre-releases carry a suffix such as
   as the command that does the same is named
   ([#676](https://github.com/viell-dev/slop-inkline/issues/676)).
 
+- Both editors fit the drawing area to the room they have down as well as across
+  ([#674](https://github.com/viell-dev/slop-inkline/issues/674)). In a short
+  window, a short pane, or a split stacked top and bottom, the drawing area
+  keeps its shape and becomes narrower, so that the controls and the whole
+  drawing area show without scrolling, and it grows back as the room does. The
+  controls keep their size, and only a window or pane too short for them
+  scrolls: with Obsidian's default theme, below about 410 pixels of room in the
+  full editor's tab, or a window about 470 pixels tall for the quick editor.
+  Where the drawing area is already as tall as the room allows, **Zoom** cannot
+  show the drawing larger, and widens the drawing area to the editor's width
+  instead.
+
 ### Fixed
 
 - A click on an ink in the file explorer selects it there as a click on a note

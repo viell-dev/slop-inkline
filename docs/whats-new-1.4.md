@@ -44,6 +44,10 @@ still open when you quit. If the drawing changed on disk in the meantime,
 Inkline asks before restoring the draft. See [the full editor and the quick
 editor][editor-modes].
 
+Both editors fit the drawing to the room they have, down as well as across, so a
+short window or a split stacked top and bottom shows the whole drawing area
+without scrolling.
+
 ## Open an ink you already have
 
 **Edit ink** comes first in an ink's menu. It opens the editor you choose in
