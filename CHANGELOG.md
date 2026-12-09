@@ -39,6 +39,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   (`edit-symbol-at-cursor-in-tab`), and **Edit ink in quick editor**
   (`edit-symbol-at-cursor-in-modal`) open the editor they name, whatever
   **Default editor mode** says, each to take a hotkey of its own.
+- A pencil button in Obsidian's ribbon, **Create new ink**, does what the
+  command of that name does, and **New ink** in a folder's menu in the file
+  explorer opens a new ink saved in that folder, whatever the **Ink folder**
+  setting says ([#585](https://github.com/viell-dev/slop-inkline/issues/585)). A
+  new ink's first save from either, or from the **Create new ink** commands,
+  says in a notice which folder it went in. Obsidian places the button; drag it
+  to move it, or right-click the ribbon to hide it.
 - More ways to open an ink
   ([#589](https://github.com/viell-dev/slop-inkline/issues/589)). A click on an
   ink in the file explorer opens it in the full editor, as a click on a note

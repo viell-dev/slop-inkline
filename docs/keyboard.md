@@ -19,15 +19,16 @@ own; give one any of them under **Settings → Hotkeys**.
 | **Inkline: Recover drafts**                 | Lists the unsaved drawings kept as drafts, to get back.                              |
 
 The **Create new ink** commands are offered everywhere, with or without a note
-open; [Drawing](./drawing.md#create-an-ink-without-inserting-it) says where the
-ink is saved. The insert commands are offered in a note in editing view, and the
-**Edit ink** commands only with the cursor on a symbol's embed. In a note, the
-insert trigger, `;;` by default, and a few letters of a symbol's name, or of a
-reading or translation, list your symbols as you type; the arrow keys choose
-one, Enter or Tab inserts it, and Esc closes the list. For a name no ink has,
-the list's last row opens the editor to draw it, and its first save inserts it
-in place of what you typed. Enter or Tab also chooses the highlighted ink in
-**Insert existing ink** and **Copy from**.
+open, and the ribbon's pencil button runs the first;
+[Drawing](./drawing.md#create-an-ink-without-inserting-it) says where the ink is
+saved. The insert commands are offered in a note in editing view, and the **Edit
+ink** commands only with the cursor on a symbol's embed. In a note, the insert
+trigger, `;;` by default, and a few letters of a symbol's name, or of a reading
+or translation, list your symbols as you type; the arrow keys choose one, Enter
+or Tab inserts it, and Esc closes the list. For a name no ink has, the list's
+last row opens the editor to draw it, and its first save inserts it in place of
+what you typed. Enter or Tab also chooses the highlighted ink in **Insert
+existing ink** and **Copy from**.
 
 In the library, Tab reaches the filter, the folder selector, each card's symbol,
 **Uses**, and **Details** buttons, and the notes in an expanded list. Enter

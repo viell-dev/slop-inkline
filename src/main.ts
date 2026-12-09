@@ -5,6 +5,7 @@ import {
   Platform,
   Plugin,
   TFile,
+  TFolder,
   type Editor,
   type MarkdownFileInfo,
   type TAbstractFile,
@@ -324,6 +325,11 @@ export default class InklinePlugin extends Plugin {
         void this.createInk();
       },
     });
+    // The same action on the ribbon, where Obsidian places it and lets people
+    // move or hide it; the command reaches it with the ribbon hidden.
+    this.addRibbonIcon("pencil", "Create new ink", () => {
+      void this.createInk();
+    });
     this.addCommand({
       id: "create-symbol-in-tab",
       name: "Create new ink in full editor",
@@ -459,9 +465,14 @@ export default class InklinePlugin extends Plugin {
     // A symbol file's menu: in the file explorer, on its tab, and wherever
     // Obsidian shows a link's file menu, as in the editor's menu on an
     // embed's text and its image's menu in Live Preview, but for the menus
-    // Inkline builds, which have the items first already.
+    // Inkline builds, which have the items first already. A folder's menu in
+    // the file explorer, which takes New ink.
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file, source) => {
+        if (file instanceof TFolder) {
+          this.#addNewInkItem(menu, file, source);
+          return;
+        }
         if (!(file instanceof TFile) || !isInkPath(file.path)) return;
         if (this.#menusWithEdit.has(menu)) return;
         this.#addEditItems(menu, file, inkMenuSection(source));
@@ -547,6 +558,27 @@ export default class InklinePlugin extends Plugin {
     if (this.#settings.editorMode === "modal") {
       add("Edit ink in new tab", "file-plus", "tab");
     }
+  }
+
+  /**
+   * Puts New ink in the file explorer's menu of `folder`, beside Obsidian's
+   * New note, New canvas and New base, as Obsidian's own plugins add theirs:
+   * a new ink saved in that folder, whatever the Ink folder setting says.
+   * The menu keeps off the keyboard of the editor it opens, as with Edit ink.
+   */
+  #addNewInkItem(menu: Menu, folder: TFolder, source: string): void {
+    if (source !== "file-explorer-context-menu") return;
+    const choice = menu.addChild(new MenuChoice(menu));
+    menu.addItem((item) =>
+      item
+        .setTitle("New ink")
+        .setIcon("pencil")
+        .setSection("action-primary")
+        .onClick(() => {
+          choice.chosen = true;
+          void this.createInk({ folder: folder.isRoot() ? "" : folder.path });
+        }),
+    );
   }
 
   /** {@link showSymbolMenu} for `file`, with its items first. */

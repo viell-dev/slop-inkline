@@ -104,6 +104,11 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   suddenly right after a new ink's first save, its tab can open again at startup
   as a new, empty ink. The ink was saved: open it from the library, and any
   changes after that save are offered back as its draft.
+- **A new ink from a folder's New ink loses that folder if it comes back through
+  Recover drafts.** Until its first save, its draft records the note that was
+  active, not the folder, so **Recover drafts** opens it as a new ink of that
+  note, saved where such an ink goes. Its own tab keeps the folder, at startup
+  too. Move the ink into the folder after saving it.
 - **In a short, wide window, the drawing area is taller than the window.** It is
   a third as tall as it is wide, so in a pane much wider than it is tall the
   editor scrolls. Make the pane narrower, as with a split beside a note, to see
