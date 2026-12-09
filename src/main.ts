@@ -39,6 +39,7 @@ import {
   symbolViewerKey,
 } from "./notes/entries.ts";
 import {
+  explorerViewType,
   layoutListsRibbonButton,
   markOpenInExplorers,
   selectInExplorer,
@@ -589,7 +590,8 @@ export default class InklinePlugin extends Plugin {
    * which only shows one. Inkline has the explorer mark the ink without
    * naming it, as Obsidian's API has nothing for that, and other listeners
    * would take it for the file Obsidian holds open, which it is not. A side
-   * panel, as the explorer itself, changes nothing, as with Obsidian's tabs.
+   * panel changes nothing, as with Obsidian's tabs, nor does the explorer
+   * itself, which can also be a tab or a window of its own.
    */
   #markOpenInks(): void {
     const { workspace } = this.app;
@@ -618,12 +620,13 @@ export default class InklinePlugin extends Plugin {
     const root = leaf.getRoot();
     if (root === workspace.leftSplit || root === workspace.rightSplit) return;
     const { view } = leaf;
+    if (view.getViewType() === explorerViewType) return;
     // A new ink not saved yet has no file to mark.
     const path = view instanceof InkEditorPage ? view.path : undefined;
     const ink = path === undefined ? null : this.app.vault.getFileByPath(path);
     if (ink !== null) {
-      if (ink === this.#inkMarked) return;
       this.#inkMarked = ink;
+      // Again if it is marked, for an explorer opened since.
       markOpenInExplorers(this.app, ink);
       return;
     }

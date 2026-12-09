@@ -23,6 +23,9 @@
 
 import { normalizePath, Platform, type App, type TFile } from "obsidian";
 
+/** The type of the file explorer's view. */
+export const explorerViewType = "file-explorer";
+
 /** The parts of a file explorer view that Inkline uses. */
 interface Explorer {
   readonly items: Readonly<Record<string, unknown>>;
@@ -48,7 +51,7 @@ function method(
 /** The file explorers open in `app`, with the parts Inkline uses. */
 function explorers(app: App): Explorer[] {
   const found: Explorer[] = [];
-  for (const leaf of app.workspace.getLeavesOfType("file-explorer")) {
+  for (const leaf of app.workspace.getLeavesOfType(explorerViewType)) {
     const { view } = leaf;
     const items: unknown = Reflect.get(view, "fileItems");
     const markOpen = method(view, "onFileOpen");

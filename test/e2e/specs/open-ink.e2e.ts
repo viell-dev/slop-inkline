@@ -339,6 +339,29 @@ async function explorerMarks(): Promise<{
   });
 }
 
+/** What each file explorer marks, and whether it is out of the sidebar. */
+async function marksByExplorer(): Promise<
+  { detached: boolean; order: string[]; open: string[]; selected: string[] }[]
+> {
+  return browser.executeObsidian(({ app }) =>
+    app.workspace.getLeavesOfType("file-explorer").map((leaf) => {
+      const titles = Array.from(
+        leaf.view.containerEl.querySelectorAll(".nav-file-title"),
+      );
+      const paths = (marked?: string): string[] =>
+        titles
+          .filter((title) => marked === undefined || title.hasClass(marked))
+          .map((title) => title.getAttribute("data-path") ?? "");
+      return {
+        detached: leaf.getRoot() !== app.workspace.leftSplit,
+        order: paths(),
+        open: paths("is-active"),
+        selected: paths("is-selected"),
+      };
+    }),
+  );
+}
+
 /**
  * Records the files that `file-open` names to its listeners from now on, as
  * {@link fileOpens} gives them, forgetting those named before.
@@ -380,12 +403,16 @@ function range(
   return order.slice(order.indexOf(first), order.indexOf(last) + 1);
 }
 
-/** Makes the tab whose view is `type` the active one. */
+/**
+ * Makes the tab whose view is `type`, in the main area or a window of its
+ * own, the active one.
+ */
 async function activateTab(type: string): Promise<void> {
   await browser.executeObsidian(({ app }, wanted) => {
-    let found: WorkspaceLeaf | undefined;
-    app.workspace.iterateRootLeaves((leaf) => {
-      if (leaf.view.getViewType() === wanted) found ??= leaf;
+    const { workspace } = app;
+    const found = workspace.getLeavesOfType(wanted).find((leaf) => {
+      const root = leaf.getRoot();
+      return root !== workspace.leftSplit && root !== workspace.rightSplit;
     });
     if (found === undefined) throw new Error(`no ${wanted} tab`);
     app.workspace.setActiveLeaf(found, { focus: true });
@@ -871,6 +898,113 @@ describe("Opening an ink", function () {
       // open throughout.
       expect(await fileOpens()).toEqual([]);
     });
+
+    for (const where of ["the main area", "a window of its own"] as const) {
+      it(`keeps the mark and the selection in an explorer in ${where}`, async function () {
+        // The ink opens first, so that the second explorer, beside the
+        // sidebar's, is one that was not there to mark it.
+        await open("Open.md", "live");
+        await click(await placeOf(await explorerItem("One.ink.png")));
+        await browser.waitUntil(() => pageActive("One.ink.png"));
+        const main = await browser.getWindowHandle();
+        const before = await browser.getWindowHandles();
+        const popout = where === "a window of its own";
+        await browser.executeObsidian(async ({ app }, own) => {
+          const leaf = own
+            ? app.workspace.openPopoutLeaf()
+            : app.workspace.getLeaf("split");
+          await leaf.setViewState({ type: "file-explorer", active: true });
+          app.workspace.setActiveLeaf(leaf, { focus: true });
+        }, popout);
+        let handle: string | undefined = main;
+        if (popout) {
+          await browser.waitUntil(
+            async () => {
+              const handles = await browser.getWindowHandles();
+              handle = handles.find((each) => !before.includes(each));
+              return handle !== undefined;
+            },
+            { timeoutMsg: "no popout window" },
+          );
+        }
+        /** Does `act` at `path` in the second explorer. */
+        const at = async (
+          path: string,
+          act: (point: Point) => Promise<void>,
+        ): Promise<void> => {
+          await browser.switchToWindow(handle ?? main);
+          try {
+            await act(
+              await placeOf(
+                `${popout ? "" : ".mod-root "}.workspace-leaf-content[data-type="file-explorer"] .nav-file-title[data-path="${path}"]`,
+              ),
+            );
+          } finally {
+            await browser.switchToWindow(main);
+          }
+        };
+        /** Makes the active tab the full editor's, or the second explorer. */
+        const activate = async (explorer: boolean): Promise<void> => {
+          await activateTab(explorer ? "file-explorer" : pageType);
+          await browser.pause(settleMs);
+        };
+        /** Expects each explorer to mark `path`, and the second to select. */
+        const expectMarks = async (
+          path: string,
+          selected?: string[],
+        ): Promise<void> => {
+          const marks = await marksByExplorer();
+          expect(marks.map(({ detached }) => detached).sort()).toEqual([
+            false,
+            true,
+          ]);
+          expect(marks.map(({ open }) => open)).toEqual([[path], [path]]);
+          if (selected === undefined) return;
+          for (const each of marks) {
+            expect(each.selected).toEqual(each.detached ? selected : []);
+          }
+        };
+        try {
+          // The ink, from the second explorer, which opens its editor again.
+          await at("One.ink.png", click);
+          await browser.waitUntil(() => pageActive("One.ink.png"));
+          await browser.pause(settleMs);
+          await expectMarks("One.ink.png", []);
+          // Back to the explorer, and on to select from the ink.
+          await activate(true);
+          await expectMarks("One.ink.png", []);
+          await activate(false);
+          await at("Two.ink.png", (point) => clickHolding(point, Key.Shift));
+          await browser.pause(settleMs);
+          const [{ order } = { order: [] }] = await marksByExplorer();
+          const selection = range(order, "One.ink.png", "Two.ink.png");
+          expect(selection.length).toBeGreaterThan(2);
+          await expectMarks("One.ink.png", selection);
+          await saveScreenshot(
+            `open-ink-explorer-${popout ? "popout" : "main-area"}`,
+          );
+          // Between the two again, the selection stays.
+          await activate(false);
+          await activate(true);
+          await expectMarks("One.ink.png", selection);
+          // A tab that shows a file takes the mark still.
+          await activateTab("markdown");
+          await browser.pause(settleMs);
+          await expectMarks("Open.md");
+        } finally {
+          await browser.executeObsidian(({ app }) => {
+            for (const leaf of app.workspace.getLeavesOfType("file-explorer")) {
+              if (leaf.getRoot() !== app.workspace.leftSplit) leaf.detach();
+            }
+          });
+          await browser.waitUntil(
+            async () =>
+              (await browser.getWindowHandles()).length === before.length,
+            { timeoutMsg: "the popout window did not close" },
+          );
+        }
+      });
+    }
 
     it("leaves a tab for anyone who asks during the click", async function () {
       // Listeners before Inkline's and after the explorer's, as another
