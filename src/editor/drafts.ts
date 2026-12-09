@@ -21,6 +21,8 @@ import {
 } from "../format/record.ts";
 import { moveDocument, type InkDocument } from "../ink/document.ts";
 import type { TypedText } from "../notes/text-fields.ts";
+import type { Grid } from "./guides.ts";
+import { gridApart } from "./session.ts";
 
 /** A file a new symbol's first save made, or was making. */
 export interface CreatedFile {
@@ -561,8 +563,16 @@ export function restoreDraft(original: InkDocument, draft: Draft): InkDocument {
  * holds, under the name `name`, would bring back nothing: the same strokes, the
  * same base layer in the same place, and the same name, with no text typed. A
  * draft whose kept base layer can no longer be read always brings back
- * something, as what it held is not known. Its grid's origin does not count,
- * as it changes no drawing.
+ * something, as what it held is not known.
+ *
+ * Its grid's origin counts only with `grid`, the grid the editor lays out,
+ * and then only where it lies apart from the ends Snap put on the drawing, as
+ * a move with Snap off leaves it ({@link gridApart}): opening the file would
+ * put the grid back on those ends, and restoring the draft keeps it where it
+ * was, so that the next point Snap places goes where it would have (#675).
+ * Anywhere else, as for a drawing with no such ends, it changes no drawing,
+ * and nothing the grid lines up with. Recover drafts, which lays out no grid,
+ * leaves it out.
  *
  * Nor does a move across by whole pixels of a draft that keeps its own base
  * layer or has none, with its strokes and that layer moved alike. A save moves
@@ -578,6 +588,7 @@ export function restoresNothing(
   draft: Draft,
   opened: InkDocument,
   name: string,
+  grid?: Grid,
 ): boolean {
   if (draft.text !== undefined || draft.base.kind === "lost") return false;
   if (draft.name !== undefined && draft.name !== name) return false;
@@ -585,10 +596,18 @@ export function restoresNothing(
   const across = draft.base.kind === "file" ? 0 : acrossTo(restored, opened);
   if (across === undefined) return false;
   const moved = across === 0 ? restored : moveDocument(restored, across);
-  return (
-    sameLayer(moved.base, opened.base) &&
-    JSON.stringify(recordValue({ strokes: moved.strokes })) ===
+  if (
+    !sameLayer(moved.base, opened.base) ||
+    JSON.stringify(recordValue({ strokes: moved.strokes })) !==
       JSON.stringify(recordValue({ strokes: opened.strokes }))
+  ) {
+    return false;
+  }
+  const { gridOrigin } = draft;
+  return (
+    grid === undefined ||
+    gridOrigin === undefined ||
+    !gridApart(opened, gridOrigin + across, grid)
   );
 }
 
@@ -610,7 +629,8 @@ function acrossTo(from: InkDocument, to: InkDocument): number | undefined {
  * Which of `offered`, the drafts kept for an editor's symbol, newest first,
  * the editor offers back, and which it drops as bringing back nothing. For a
  * symbol's file, a `target` of kind `file`, a draft that would restore
- * nothing over `opened` under `name`, as {@link restoresNothing} says, is
+ * nothing over `opened` under `name`, on the editor's `grid`, as
+ * {@link restoresNothing} says, is
  * dropped, as after a save that ended once Inkline was off, until one that
  * would bring something back, which is offered. A new symbol's draft is
  * always offered, as restoring it can finish its first save. The draft whose
@@ -623,12 +643,13 @@ export function draftOffer(
   opened: InkDocument,
   name: string,
   first?: string,
+  grid?: Grid,
 ): { readonly offer: Draft | undefined; readonly drop: readonly string[] } {
   const drop: string[] = [];
   const chosen = offered.filter(({ id }) => id === first);
   const others = offered.filter(({ id }) => id !== first);
   for (const draft of [...chosen, ...others]) {
-    if (target.kind !== "file" || !restoresNothing(draft, opened, name)) {
+    if (target.kind !== "file" || !restoresNothing(draft, opened, name, grid)) {
       return { offer: draft, drop };
     }
     drop.push(draft.id);

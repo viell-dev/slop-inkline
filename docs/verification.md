@@ -318,6 +318,19 @@ must keep released files readable and looking the same, as
   brush's circle shows over the drawing, centred on the pointer to half a device
   pixel and within 0.3 CSS pixels of the brush's width, and not over the padding
   (the same file, [#378](https://github.com/viell-dev/slop-inkline/issues/378)).
+  So it does where the editor's height makes the drawing area narrower: the
+  quick editor in a short window, at 100% and 125% page zoom, and the full
+  editor in a short pane and in a split stacked over a note (the same file,
+  [#674](https://github.com/viell-dev/slop-inkline/issues/674)).
+- Both editors fit the drawing area to their room down as well as across: the
+  quick editor in a window 600 pixels tall, the full editor in a pane of a
+  window 560 pixels tall, and two full editors stacked top and bottom need no
+  scrolling, with the drawing area narrower than the editor in its usual
+  proportions, and back at its full width as the window grows. Zoom stays within
+  the room. Below the height of the tool column, the editor scrolls, and a
+  window as much taller as it scrolled shows it all
+  ([fit-height.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/fit-height.e2e.ts),
+  [#674](https://github.com/viell-dev/slop-inkline/issues/674)).
 - **Zoom** pressed while a pen or eraser stroke, an ellipse of either, a
   polygon's corner, or a path's handle is drawn, by its key or its button,
   leaves the drawing area as it is until the pointer is let go, and then zooms.
@@ -547,9 +560,11 @@ must keep released files readable and looking the same, as
   ([snap.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/snap.e2e.ts)).
   With **Move**, a drag, its four arrows, and the arrow keys go by whole grid
   cells with Snap on and the grid shown, and by pixels with Snap off or the grid
-  hidden, both ways and with Shift as without; a drag by cells that are not
-  whole pixels leaves the grid's dots where they show, in both views and through
-  a save
+  hidden, both ways and with Shift as without; moved by cells that are not whole
+  pixels, or by pixels with Snap off, dragged or a step at a time, the drawing
+  leaves the grid's dots where they show, in both views and through a save, and
+  Snap then places points on the grid where it stayed; an ink moved with Snap
+  off and opened again has its grid lined up with the most ends Snap placed
   ([move-drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/move-drawing.e2e.ts));
   in both editors, the arrow keys move the drawing all four ways with Move
   chosen, and with another tool leave left and right to the view
@@ -568,8 +583,9 @@ must keep released files readable and looking the same, as
   as wide as its box's longer side; that Move's drag and arrows go by cells
   while snapping, in Zoom the finer grid's, across by exactly whole cells, so
   that the columns go with the drawing onto columns, for every Grid size and in
-  both views, and by whole pixels with Snap off; and when Snap's button is on
-  and available
+  both views, and by whole pixels with Snap off, which leaves the columns where
+  they are, through a save too, and only while Snap is off as it changes during
+  the drag; and when Snap's button is on and available
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts),
   [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts));
   and that Move picture's drag and arrows go by whole cells while snapping and
@@ -674,8 +690,11 @@ must keep released files readable and looking the same, as
   A draft whose strokes and own picture the file holds moved sideways by whole
   pixels, as a save moves them, dropped by the editor and left out of the list
   of drafts, as is one kept as such a save began, after a restart once that save
-  wrote the file
+  wrote the file; one whose drawing moved sideways with Snap off, its grid apart
+  from the ends Snap put on it, offered back and gone on with by the editor,
+  with that grid and where Snap puts the next point, and left out of the list
   ([drafts.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/drafts.test.ts),
+  [keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts),
   [recovery.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/recovery.test.ts),
   [drafts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drafts.e2e.ts),
   and

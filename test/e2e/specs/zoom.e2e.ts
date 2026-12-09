@@ -1555,6 +1555,11 @@ describe("Zoom", function () {
         ]);
         await browser.keys("z");
         await waitForStatus("Zoomed in");
+        // The popout shares the screen with the main window, too short for
+        // Zoom to show the drawing larger: it shows the drawing area as wide
+        // as the editor instead (#674), which can show all of the stroke. Half
+        // of the view along, the stroke reaches past it.
+        await browser.keys(["ArrowRight", "ArrowRight"]);
         // Frames of the popout alone, which nothing here asks the main
         // window to draw: the thumb takes its length from the bar's all the
         // same (#498).

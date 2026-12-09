@@ -15,8 +15,9 @@
 /*
  * The modal is as wide as Obsidian lets a dialog be, so that the drawing has
  * the room the window gives it (#559, #552): a cap of its own left a large
- * window's room unused. The drawing is a third as tall as it is wide, and
- * what is taller than the window scrolls.
+ * window's room unused. The drawing is a third as tall as it is wide, or
+ * narrower where the window is too short for that (#674, surface.ts), and
+ * only controls taller than the window scroll.
  *
  * Its padding at the scroll bar's end gives the place back, so that the
  * editor's margin there is the same as at its other sides (#641): editor.ts

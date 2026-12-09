@@ -1423,40 +1423,123 @@ describe("DrawingSession's drag", () => {
       },
     );
 
-    it("goes by whole pixels with Snap off, and the columns with it", () => {
-      const grid = fontGrid([], 68, 5);
-      const session = sessionOf(emptyDocument);
-      session.grid = grid;
-      session.begin({ x: 40, y: 20 });
-      session.end({ x: 70, y: 20 });
-      const origin = session.gridOrigin;
-      session.startDrag({ x: 0, y: 0 });
-      session.dragTo({ x: 5.4, y: 0 });
-      expect(session.document.strokes[0]?.points[0]).toBe(45 * 16);
-      expect(session.gridOrigin).toBe(phase(origin + 5, grid));
-      session.endDrag();
-      expect(session.gridOrigin).toBe(phase(origin + 5, grid));
-    });
+    it.each(grids)(
+      "leaves the columns where they are as it moves freely, with $name",
+      ({ grid }) => {
+        const session = sessionOf(emptyDocument);
+        session.grid = grid;
+        session.snap = true;
+        session.begin({ x: 40.3, y: 20 }, true);
+        session.end({ x: 70.6, y: 20 });
+        const origin = session.gridOrigin;
+        const before = session.document.strokes[0]?.points[0] ?? 0;
+        session.snap = false;
+        session.startDrag({ x: 0, y: 0 });
+        for (const dx of [5.4, -3.2, 17.7, 5]) {
+          session.dragTo({ x: dx, y: 0 });
+          expect(session.gridOrigin).toBe(origin);
+          // By whole pixels, as far as the pointer went.
+          expect(session.document.strokes[0]?.points[0]).toBe(
+            before + toUnits(Math.round(dx)),
+          );
+        }
+        session.endDrag();
+        expect(session.gridOrigin).toBe(origin);
+        // Opened again, as after a save, the grid lines up with the ends
+        // Snap put on the drawing, which moved off the columns with it.
+        const reopened = sessionOf(session.document);
+        reopened.grid = grid;
+        expect(phase(reopened.gridOrigin, grid)).toBe(phase(origin + 5, grid));
+        // A save moves the drawing and the view by whole pixels, and the
+        // columns with them, so that they stay where they show.
+        session.rebase(-3);
+        expect(session.gridOrigin).toBe(withinPeriod(origin - 3, grid));
+        session.rebase(3);
+        expect(session.gridOrigin).toBe(origin);
+        // A stroke snapped after the move goes on the columns where they
+        // stayed.
+        session.snap = true;
+        session.begin({ x: 23.9, y: 20 }, true);
+        session.end({ x: 23.9, y: 20 });
+        const added = session.document.strokes[1]?.points[0] ?? 0;
+        expect((added - toUnits(origin)) % toUnits(grid.spacing)).toBe(0);
+        session.undo();
+        session.undo();
+        expect(session.gridOrigin).toBe(origin);
+      },
+    );
+
+    it.each(grids)(
+      "takes the columns along only while it goes by cells, as Snap changes during a drag, with $name",
+      ({ grid }) => {
+        const session = sessionOf(emptyDocument);
+        session.grid = grid;
+        session.snap = true;
+        session.begin({ x: 40.3, y: 20 }, true);
+        session.end({ x: 70.6, y: 20 });
+        const origin = session.gridOrigin;
+        const before = session.document.strokes[0]?.points[0] ?? 0;
+        session.startDrag({ x: 0, y: 0 });
+        session.dragTo({ x: 3.3 * grid.spacing, y: 0 });
+        const byCells = before + 3 * toUnits(grid.spacing);
+        expect(session.document.strokes[0]?.points[0]).toBe(byCells);
+        expect(phase(session.gridOrigin, grid)).toBe(phase(origin, grid));
+        // Snap off with the pointer still: the drawing goes to where the
+        // pointer is, and the columns back to where they were.
+        session.snap = false;
+        expect(session.document.strokes[0]?.points[0]).toBe(
+          before + toUnits(Math.round(3.3 * grid.spacing)),
+        );
+        expect(session.gridOrigin).toBe(origin);
+        session.snap = true;
+        expect(session.document.strokes[0]?.points[0]).toBe(byCells);
+        session.endDrag();
+        // As #662 left it: the columns went with the drawing by whole cells.
+        expect(session.gridOrigin).toBe(
+          withinPeriod(origin + 3 * grid.spacing, grid),
+        );
+      },
+    );
   });
 
-  it("moves the grid's columns across with the drawing, and keeps its rows", () => {
+  /** `x` within one spacing of the usual grid, as `gridOrigin` keeps it. */
+  function withinPeriod(x: number, grid: Grid): number {
+    const period = grid.period ?? grid.spacing;
+    return ((x % period) + period) % period;
+  }
+
+  it("leaves the grid's columns and rows where they are as it moves by pixels", () => {
     const session = withStroke();
     const origin = session.gridOrigin;
     const { spacing } = session.grid;
     session.startDrag({ x: 0, y: 0 });
     session.dragTo({ x: 5, y: 7 });
-    const across = (origin + 5) % spacing;
-    expect(session.gridOrigin).toBe(across);
+    expect(session.gridOrigin).toBe(origin);
     session.endDrag();
-    expect(session.gridOrigin).toBe(across);
+    expect(firstPoint(session)).toEqual([15 * 16, 27 * 16]);
+    expect(session.gridOrigin).toBe(origin);
     // A point Snap puts on the grid there lies on its columns.
     session.snap = true;
     session.begin({ x: 60.2, y: 20 });
     expect(((session.activeStrokes[0]?.points[0] ?? 0) / 16) % spacing).toBe(
-      across,
+      origin,
     );
     session.cancel();
     session.undo();
+    expect(session.gridOrigin).toBe(origin);
+  });
+
+  it("leaves the columns where they are as it moves freely in Zoom", () => {
+    const session = withStroke();
+    session.grid = finerGrid(plainGrid);
+    const origin = session.gridOrigin;
+    session.startDrag({ x: 0, y: 0 });
+    session.dragTo({ x: -9.6, y: 2 });
+    expect(session.gridOrigin).toBe(origin);
+    session.endDrag();
+    expect(session.gridOrigin).toBe(origin);
+    // And on zooming out, the usual grid is where it was too.
+    session.grid = plainGrid;
     expect(session.gridOrigin).toBe(origin);
   });
 

@@ -55,6 +55,17 @@ trigger open it, and its first save puts the ink at the cursor; **Next** saves
 and opens another after it. A [double-click on an ink](./notes.md#edit-a-symbol)
 in a note opens it there too, to change it without leaving the note.
 
+Both editors fit the drawing area to the room they have. It is as wide as the
+editor, and a third as tall as it is wide, unless that would be taller than the
+window or pane leaves room for: then it is as tall as the room allows and
+narrower, keeping its shape, so that the controls and the whole drawing area
+show without scrolling, in a short window or in a split stacked top and bottom.
+The controls keep their size. Only a window or pane too short for the controls
+themselves scrolls the editor. With Obsidian's default theme and font size, and
+**Readings and translations** closed, that is below about 410 pixels of room in
+the full editor's tab, or a window about 470 pixels tall for the quick editor;
+the drawing area is then about 170 pixels tall.
+
 **Edit ink**, from an ink's menu, the library, or the command, opens the editor
 that **Default editor mode** in the [settings](./settings.md#editor) chooses:
 the full editor, unless you choose the quick one. A click on an ink in the file
@@ -461,7 +472,9 @@ the ends Snap put on it, if the grid has the same rows as when you drew them.
 The rare freehand end that lies exactly on a row counts as one of them, so with
 very few placed ends it can pull the columns away from those. A symbol with none
 lines up with the ends that share a place within a cell, and else with the start
-of the first stroke.
+of the first stroke. After a [move](#move-the-drawing) with Snap off, the ends
+Snap placed before the move and those it placed after lie on different columns,
+and the grid lines up with whichever there are more of.
 
 **Snap** moves a picture to trace over by whole grid cells too, dragged with
 **Move picture** or moved with its arrows, as it moves the drawing with
@@ -480,11 +493,12 @@ finger drags as the mouse does. Dragging moves the ink, not the view: in Zoom,
 the wheel and the scroll bar still move along the drawing, and so do the left
 and right arrow keys with another tool chosen.
 
-The grid's columns go across with the drawing, so what Snap put on them stays on
-them, and the next point Snap places lines up with it. With **Snap** on, the
-drawing moves by whole cells, so the dots stay where they are while you drag.
-With Snap off, it moves by pixels, and the dots move along with it. The grid's
-rows stay with the guides, as Up and Down move the drawing over them.
+The grid's dots stay where they are while you drag. With **Snap** on, the
+drawing moves by whole cells, so what Snap put on the grid stays on it, and the
+next point Snap places lines up with it. With Snap off, the drawing moves freely
+over the grid, by pixels, so what was on the grid may no longer be on it, and
+the next point Snap places goes on the grid where it shows. The grid's rows stay
+with the guides, as Up and Down move the drawing over them.
 
 While some of the drawing shows in the drawing area, a save crops to what shows
 there, wherever it is across, so a drawing dragged only left or right by whole
@@ -540,6 +554,12 @@ stroke or shape ends where it showed, and the rest of the drag draws nothing; a
 polygon's corner or a path's point or handle being pressed then goes where you
 let go, as ever. Opening or closing **Readings and translations** while you draw
 counts as a change to the editor's size.
+
+In a window or pane too short for the usual view at the editor's full width, the
+drawing area is already as tall as the room allows, so Zoom cannot show the
+drawing larger: it widens the drawing area to the editor's width instead,
+showing more of the drawing at about the same size, a little shorter to make
+room for its scroll bar.
 
 Zoom magnifies about the middle of the view, unless that would show none of the
 drawing, or cut off part of a drawing that the zoomed view has room for, as with

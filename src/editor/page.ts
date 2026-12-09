@@ -390,7 +390,6 @@ export class InkEditorPage extends ItemView {
           !modalOver(contentEl) &&
           (event.composedPath().includes(contentEl) ||
             (event.target === contentEl.doc.body && this.#active())),
-        overflow: () => contentEl.scrollHeight - contentEl.clientHeight,
         staysOpen: true,
         reveal: () => {
           const { workspace } = this.app;

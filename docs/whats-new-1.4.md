@@ -44,6 +44,10 @@ still open when you quit. If the drawing changed on disk in the meantime,
 Inkline asks before restoring the draft. See [the full editor and the quick
 editor][editor-modes].
 
+Both editors fit the drawing to the room they have, down as well as across, so a
+short window or a split stacked top and bottom shows the whole drawing area
+without scrolling.
+
 ## Open an ink you already have
 
 **Edit ink** comes first in an ink's menu. It opens the editor you choose in
@@ -96,11 +100,10 @@ editor.
 - **Drag with Move to reposition the whole drawing.** A drag moves in both
   directions, even with Shift held. With **Grid** visible and **Snap** on,
   dragging, **Up**, **Down**, **Left**, and **Right**, and the arrow keys move
-  by grid cells. The grid stays visibly still during a snapped drag, including
-  in Zoom. With Snap off, a drag moves by drawing pixels and the grid's columns
-  follow. Undo takes back the drag. Up and down change where the symbol sits
-  relative to the text baseline. See
-  [Move the drawing](./drawing.md#move-the-drawing).
+  by grid cells. The grid stays still as the drawing moves, including in Zoom.
+  With Snap off, the drawing moves by drawing pixels, freely over the grid. Undo
+  takes back the drag. Up and down change where the symbol sits relative to the
+  text baseline. See [Move the drawing](./drawing.md#move-the-drawing).
 - **Choose a numbered brush width.** The four sizes are now 13 widths in drawing
   pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24. Type one in
   **Size**, choose it from the list beside it, or move the slider; − and + step

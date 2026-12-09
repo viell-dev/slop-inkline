@@ -109,10 +109,13 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   active, not the folder, so **Recover drafts** opens it as a new ink of that
   note, saved where such an ink goes. Its own tab keeps the folder, at startup
   too. Move the ink into the folder after saving it.
-- **In a short, wide window, the drawing area is taller than the window.** It is
-  a third as tall as it is wide, so in a pane much wider than it is tall the
-  editor scrolls. Make the pane narrower, as with a split beside a note, to see
-  all of it at once.
+- **A window or pane shorter than the editor's controls scrolls.** The drawing
+  area shrinks to fit the room down as well as across, but no shorter than the
+  tool column beside it, so the editor scrolls in less than about 410 pixels of
+  room in the full editor's tab, or a window shorter than about 470 pixels for
+  the quick editor, with Obsidian's default theme and font size. Make the window
+  or pane taller, or close **Readings and translations**, to see all of it at
+  once.
 
 ## Shapes
 
