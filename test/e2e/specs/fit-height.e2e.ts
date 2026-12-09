@@ -219,14 +219,20 @@ describe("The editors' height", function () {
       expect(tiny.overflow).toBeGreaterThan(1);
       expect(tiny.columnBottom).toBeLessThanOrEqual(tiny.toolsBottom + 1);
       expect(tiny.columnBottom).toBeGreaterThan(tiny.toolsBottom - 4);
-      // The smallest window that shows it all: by as much taller as it
-      // scrolls, and a pixel for rounding.
-      const smallest = Math.ceil(tiny.window + tiny.overflow) + 1;
-      console.log(`${editor} editor: smallest window ${String(smallest)} px`, {
+      // A window that shows it all, made taller by as much as the editor
+      // still scrolls until it does not: a modal's most height is a share of
+      // the window's, less a margin, so one step may not be enough.
+      let smallest = tiny.window;
+      let least = tiny;
+      for (let step = 0; step < 10 && least.overflow > 1; step++) {
+        smallest += Math.ceil(least.overflow) + 1;
+        await setWindowHeight(smallest);
+        least = await room();
+      }
+      console.log(`${editor} editor: no scrolling at ${String(smallest)} px`, {
         tiny,
+        least,
       });
-      await setWindowHeight(smallest);
-      const least = await room();
       await saveScreenshot(`fit-height-${editor}-smallest`);
       fits(least);
     });
