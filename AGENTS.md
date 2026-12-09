@@ -303,9 +303,11 @@ the owner in an issue with `Needs: Owner`.
 [RELEASING.md](RELEASING.md) is the process. The maintaining agents publish a
 prerelease on GitHub once it is ready by those steps, without asking the owner
 for each one. The owner's explicit stable-publication hold in
-[#5](https://github.com/viell-dev/slop-inkline/issues/5) remains binding until
-the owner lifts it there, as the release guide explains; the owner lifted it for
-`1.0.0` on 2026-11-16. The owner decided in
+[#5](https://github.com/viell-dev/slop-inkline/issues/5) requires explicit owner
+authorization for each stable release, as the release guide explains. For
+[`1.4.0`](RELEASING.md#the-goal-for-140), ask in a `Needs: Owner` issue once the
+release is otherwise ready and verified, and get approval before merging the
+stable release PR. The owner decided in
 [#141](https://github.com/viell-dev/slop-inkline/issues/141) that `1.0.0` is
 also the first release in Obsidian's community directory. Submitting it there is
 the owner's own step, with their sign-in, once it is published on GitHub, as
