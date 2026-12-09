@@ -870,10 +870,13 @@ export class EditorSurface {
     }
     host.updateControls();
     this.render();
+    // With Move, the left and right arrow keys move the drawing instead.
     host.say(
-      view.magnified
-        ? "Zoomed in: the wheel or the left and right arrow keys move along the drawing"
-        : "Zoomed out",
+      !view.magnified
+        ? "Zoomed out"
+        : host.dragsDrawing()
+          ? "Zoomed in: the wheel moves along the drawing"
+          : "Zoomed in: the wheel or the left and right arrow keys move along the drawing",
     );
   }
 
