@@ -1,6 +1,7 @@
 // The room an editor has, for end-to-end tests: a window made shorter,
-// narrower or wider, as dragging its edges does, a split of full editors stacked top and bottom, and
-// what an editor then shows of its drawing area and whether it scrolls (#674).
+// narrower or wider, as dragging its edges does, a split of full editors
+// stacked top and bottom, and what an editor then shows of its drawing area
+// and whether it scrolls (#674).
 
 import { browser } from "@wdio/globals";
 import { framesDrawn } from "./waits.ts";
