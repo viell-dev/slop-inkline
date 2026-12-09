@@ -36,10 +36,10 @@ import { SymbolSuggest, type SymbolTexts } from "./notes/suggest.ts";
 import {
   createSymbol,
   editSymbol,
-  newInkEditor,
   insertExistingSymbol,
   insertOfferedSymbol,
   insertSymbol,
+  newInkEditor,
   readEditor,
   recoverDrafts,
   type EditorHost,
