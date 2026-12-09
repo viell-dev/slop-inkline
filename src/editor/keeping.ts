@@ -319,8 +319,6 @@ export interface KeepingHost {
   text(): KeepingText | undefined;
   /** Opens the readings and translations' fields. */
   showText(): void;
-  /** Has the fields' button say what they hold. */
-  showTextSummary(): void;
   /** Says that a save waits for Obsidian, and what to do, or nothing for "". */
   showWaiting(text: string): void;
   /** Runs `then` once what runs now has finished, in the editor's window. */
@@ -970,7 +968,6 @@ export class Keeping {
     if (draft.name !== undefined) this.#host.restoreName(draft.name);
     if (draft.text !== undefined) {
       this.#host.text()?.restore(draft.text);
-      this.#host.showTextSummary();
       this.#host.showText();
     }
     drafts.restored?.(draft);
@@ -1099,7 +1096,6 @@ export class Keeping {
     this.#carried = opened.carried;
     this.#watch.tookText(reading);
     const clashing = (this.#host.text()?.take(opened.text) ?? []).length > 0;
-    this.#host.showTextSummary();
     if (clashing) this.#host.showText();
     this.#host.say(
       clashing
@@ -1155,7 +1151,6 @@ export class Keeping {
             if (opened !== undefined) {
               this.#carried = opened.carried;
               this.#host.text()?.take(opened.text);
-              this.#host.showTextSummary();
             }
             then?.();
             this.checkFile();
@@ -1223,7 +1218,6 @@ export class Keeping {
       fields.take(text);
       fields.drop(clashing);
     }
-    this.#host.showTextSummary();
     this.#opened = document;
     this.#session.replace(document);
     this.#session.markSaved(document);
@@ -1480,7 +1474,6 @@ export class Keeping {
         // than the chunks it carried.
         this.#carried = carriedChunks(bytes);
         this.#host.text()?.saved(changes, typedText);
-        this.#host.showTextSummary();
         this.#watch.took(written, drawn);
         this.#session.markSaved(document);
         this.#session.rebase(-left);

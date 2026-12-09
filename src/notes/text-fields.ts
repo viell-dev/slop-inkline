@@ -325,15 +325,6 @@ export class TextFields {
     );
   }
 
-  /** What the fields read as now, whether or not it can be saved. */
-  get values(): SymbolText {
-    const shown = (field: TextField): readonly string[] =>
-      isTouched(this.#given[field], this.#typed(field))
-        ? typedValues(this.#typed(field))
-        : this.#given[field];
-    return { reading: shown("reading"), translation: shown("translation") };
-  }
-
   /** What the file said as last read. */
   get given(): SymbolText {
     return this.#given;

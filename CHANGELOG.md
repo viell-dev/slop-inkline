@@ -32,6 +32,11 @@ even one a public release; earlier pre-releases carry a suffix such as
   macOS, where they said Mod, and the arrow keys as ↑, ↓, ←, and →; the guide
   writes Ctrl, and says to press Cmd on macOS. The insert trigger's list shows
   Tab as ⇥, beside ↵.
+- The editor's **Readings and translations** button keeps that label and size
+  when an ink has readings or translations, instead of replacing its text with a
+  summary of them
+  ([#677](https://github.com/viell-dev/slop-inkline/issues/677)). Click the
+  button to view or edit the values in their fields.
 
 ### Fixed
 
