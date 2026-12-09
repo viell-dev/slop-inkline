@@ -229,10 +229,13 @@ must keep released files readable and looking the same, as
   chosen, and stays inside an editor 420 pixels wide, its rows wrapping. Under
   each, in both themes, **Help** and the close button are squares of a button's
   height, alike in look and on hover, in line with the header, the close button
-  at the content's end; **Readings and translations** has the other buttons'
-  height and text size; the editor's margin is the same at its end as at its
-  start and top; and the size field has room for the widest width's two digits
-  and no more, in its middle
+  at the content's end; **Save** and **Next** form a two-by-two grid of equal
+  squares with them under Icons only, line up on the end edge when showing
+  names, and keep **Save** under the close button's column when editing an
+  existing ink without **Next**; **Readings and translations** has the other
+  buttons' height and text size; the editor's margin is the same at its end as
+  at its start and top; and the size field has room for the widest width's two
+  digits and no more, in its middle
   ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts)).
   Which tool draws what, with which brush, is pinned in
   [tools.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/tools.test.ts).
@@ -272,8 +275,9 @@ must keep released files readable and looking the same, as
   drawing area moves, and the picture ends under the pointer by the point it was
   grabbed at (the same file,
   [#445](https://github.com/viell-dev/slop-inkline/issues/445)).
-- Help explains the drawing tools and guides, closes with Escape, and restores
-  focus to drawing without changing its strokes
+- Help lists the drawing tools and shortcuts by task, fits without horizontal
+  scrolling in both themes at usual and narrow widths, and links to the guide.
+  Escape restores focus to drawing without changing its strokes
   ([editor-feedback.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/editor-feedback.e2e.ts)).
 - The line of text below the drawing area shows the symbol as tall as the same
   symbol in a note in Reading view, at Ink size 50%, 100%, and 200%, as far

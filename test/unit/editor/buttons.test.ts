@@ -124,7 +124,13 @@ describe("controls", () => {
     // One tool in the column, in the column's order.
     expect(row("tools")).toEqual(editorTools);
     expect(row("convert")).toEqual(["light", "apply", "cancel"]);
-    expect(row("keys")).toEqual(["size-0", "size-1", "size-2", "size-3"]);
+    expect(row("keys")).toEqual([
+      "save-only",
+      "size-0",
+      "size-1",
+      "size-2",
+      "size-3",
+    ]);
   });
 
   it("gives each tool's settings row its own buttons", () => {
@@ -182,13 +188,10 @@ describe("controls", () => {
   });
 
   it("leaves the keys that do more than a button's to the controls", () => {
-    // Mod+S saves with no button: the controls give it one handler, before
-    // the buttons' keys, as Obsidian's scope runs only the first that
-    // matches. So do the keys that buttons show but that do more than they
-    // do: the arrow keys also move the picture while Move picture is on, +
+    // The arrow keys also move the picture while Move picture is on, +
     // and − scale it only while Trace has one, and Enter, on the drawing area
     // alone, also ends a shape being placed.
-    const theirs = ["Mod+S", "Shift++", "="];
+    const theirs = ["Shift++", "="];
     for (const control of controls) {
       const apart = control.keys.filter(
         ({ modifiers, key }) =>
@@ -219,7 +222,7 @@ describe("controls", () => {
   it("lets the saving keys work while typing, and offers Copy from and Next only for a new symbol", () => {
     expect(
       controls.filter((control) => control.anywhere).map(({ id }) => id),
-    ).toEqual(["save", "next"]);
+    ).toEqual(["save", "next", "save-only"]);
     expect(
       controls.flatMap(({ id, needs }) =>
         needs === undefined ? [] : [[id, needs]],
@@ -302,6 +305,7 @@ describe("controls", () => {
       zoom: ["toggleZoom"],
       fit: ["fit"],
       save: ["saveAndClose"],
+      "save-only": ["saveOnly"],
       next: ["saveAndNext"],
       ...Object.fromEntries(
         editorTools.map((tool) => [tool, [`selectTool ${tool}`]]),
@@ -670,31 +674,17 @@ describe("buttonStates", () => {
 });
 
 describe("quickStart", () => {
-  const text = [quickStart.intro, ...quickStart.steps].join("\n");
-
-  it("gives a button its key wherever it names the two together", () => {
-    let named = 0;
-    for (const control of controls) {
-      if (control.keys.length === 0 || control.id.startsWith("size-")) {
-        continue;
-      }
-      const name = control.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      for (const match of text.matchAll(
-        new RegExp(`\\b${name} \\(([^)]+)\\)`, "g"),
-      )) {
-        expect(match[1], control.text).toBe(shownKey(control));
-        named++;
-      }
-    }
-    expect(named).toBeGreaterThan(10);
-  });
-
-  it("names the scale's ends and the widths the keys choose", () => {
-    expect(text).toContain(
-      `from ${String(brushWidths[0])} to ${String(brushWidths.at(-1))}:`,
+  it("lists each control with a shortcut once, using the bound definition", () => {
+    const actions = quickStart.sections.flatMap(({ entries }) =>
+      entries.flatMap(({ actions = [] }) => actions),
     );
-    const sizes = controls.filter(({ id }) => id.startsWith("size-"));
-    expect(sizes.map(shownKey)).toEqual(["1", "2", "3", "4"]);
-    expect(text).toContain("the keys 1 to 4 choose 6, 12, 18, and 24.");
+    const listed = actions.filter(({ keys }) => keys.length > 0);
+    const bound = controls.filter(({ keys }) => keys.length > 0);
+    expect(listed.map(({ id }) => id).sort()).toEqual(
+      bound.map(({ id }) => id).sort(),
+    );
+    for (const action of listed) {
+      expect(action, action.id).toBe(bound.find(({ id }) => id === action.id));
+    }
   });
 });

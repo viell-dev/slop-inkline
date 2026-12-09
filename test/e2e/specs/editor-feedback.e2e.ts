@@ -278,7 +278,7 @@ describe("Editor feedback", function () {
     await saveScreenshot("editor-brush-circle");
   });
 
-  it("explains the guides and returns from Help without changing the drawing", async function () {
+  it("shows scannable Help in both themes and returns focus to the drawing", async function () {
     await insert();
     await draw([
       [0.4, 0.3],
@@ -287,20 +287,65 @@ describe("Editor feedback", function () {
     await browser.$('[data-inkline-button="help"]').click();
     const help = browser.$(".inkline-help");
     await help.waitForDisplayed();
-    const text = await help.getText();
-    for (const name of [
-      "Ascender",
-      "Cap height",
-      "x-height",
-      "Baseline",
-      "Descender",
-      "Vertical dashed",
-      "Grid",
-      "Next",
-    ]) {
-      expect(text).toContain(name);
+    const guide = help.$("a.external-link");
+    expect(await guide.getAttribute("href")).toBe(
+      "https://viell-dev.github.io/slop-inkline/",
+    );
+    expect(
+      await browser.execute(() =>
+        [...document.querySelectorAll(".inkline-help h2")].map(
+          (heading) => heading.textContent,
+        ),
+      ),
+    ).toEqual([
+      "Draw and erase",
+      "Draw shapes",
+      "Set the brush size",
+      "Use the grid and guides",
+      "Move and zoom",
+      "Trace a picture",
+      "Save your ink",
+    ]);
+    expect(await help.$("kbd=P").isExisting()).toBe(true);
+    expect(await help.$("kbd=Mod+S").isExisting()).toBe(true);
+    const usual = (await help.getSize()).width;
+    for (const theme of ["light", "dark"]) {
+      for (const narrow of [false, true]) {
+        const layout = await browser.execute(
+          (theme, narrow) => {
+            document.body.removeClass("theme-light", "theme-dark");
+            document.body.addClass(`theme-${theme}`);
+            const modal = document.querySelector(".inkline-help");
+            const content = modal?.querySelector(".modal-content");
+            if (
+              !(modal instanceof HTMLElement) ||
+              !(content instanceof HTMLElement)
+            ) {
+              throw new Error("Help is not open");
+            }
+            modal.style.width = narrow ? "420px" : "";
+            return {
+              width: modal.offsetWidth,
+              overflow: Math.max(
+                modal.scrollWidth - modal.clientWidth,
+                content.scrollWidth - content.clientWidth,
+              ),
+            };
+          },
+          theme,
+          narrow,
+        );
+        expect(layout.overflow).toBe(0);
+        if (narrow) expect(layout.width).toBeLessThan(usual);
+        await saveScreenshot(
+          `editor-help-${narrow ? "narrow" : "usual"}-${theme}`,
+          help,
+        );
+      }
     }
-    await saveScreenshot("editor-quick-start");
+    await guide.scrollIntoView();
+    await expect(guide).toBeDisplayedInViewport();
+    await saveScreenshot("editor-help-narrow-dark-end", help);
     await browser.keys("Escape");
     await help.waitForExist({ reverse: true });
     expect(await surface().isFocused()).toBe(true);
