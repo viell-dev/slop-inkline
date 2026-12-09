@@ -135,8 +135,8 @@ or Space presses them. M and I choose Trace when there is a picture.
 **Zoom** also shows the grid with twice as many cells each way, so while it is
 on, Shift with an arrow key moves the picture by a column of that finer grid.
 
-The **Help** button opens a quick start and guide explanations. Esc closes Help
-and returns focus to the drawing area.
+The **Help** button opens a quick reference with shortcuts. Esc closes Help and
+returns focus to the drawing area.
 
 ## Accessibility
 

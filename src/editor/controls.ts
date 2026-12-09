@@ -24,6 +24,7 @@ import { MenuChoice } from "../notes/entries.ts";
 import { brushWidths, nearestBrushWidth, typedBrushWidth } from "./brushes.ts";
 import {
   buttonFace,
+  contextualKeys,
   controls,
   guidesIcon,
   keyText,
@@ -485,14 +486,6 @@ export class EditorControls {
         return false;
       });
     };
-    key(
-      ["Mod"],
-      "s",
-      () => {
-        editor.saveOnly();
-      },
-      false,
-    );
     // Enter on the drawing area ends a polygon or path being placed where it
     // is, and makes a path that has ended ink, as Finish path does; elsewhere
     // it is left to what has the focus, such as a button. A held Enter that
@@ -500,7 +493,7 @@ export class EditorControls {
     // it ink.
     scope.register(
       [],
-      "Enter",
+      contextualKeys.finish,
       (event) => !line.actIf(() => editor.endShape(event.repeat)),
     );
     // While moving the picture, the arrow keys move it, and in Trace, + and
@@ -534,18 +527,18 @@ export class EditorControls {
       };
       picture([...modifiers], "ArrowLeft", moving, by(-1, 0));
       picture([...modifiers], "ArrowRight", moving, by(1, 0));
-      picture([...modifiers], "ArrowUp", moving, by(0, -1));
-      picture([...modifiers], "ArrowDown", moving, by(0, 1));
+      picture([...modifiers], contextualKeys.moveUp, moving, by(0, -1));
+      picture([...modifiers], contextualKeys.moveDown, moving, by(0, 1));
     }
     const scaling = (): boolean => editor.scalingPicture();
     const scaled = (larger: boolean) => () => {
       editor.scalePictureStep(larger);
     };
     // + takes Shift on many keyboards, and = is the same key without it.
-    picture([], "+", scaling, scaled(true));
-    picture(["Shift"], "+", scaling, scaled(true));
+    picture([], contextualKeys.scaleUp, scaling, scaled(true));
+    picture(["Shift"], contextualKeys.scaleUp, scaling, scaled(true));
     picture([], "=", scaling, scaled(true));
-    picture([], "-", scaling, scaled(false));
+    picture([], contextualKeys.scaleDown, scaling, scaled(false));
     // Then each button's keys.
     for (const control of controls) {
       if (control.keysApart === true || !this.#offers(control)) continue;
@@ -649,12 +642,38 @@ export function openHelp(app: App, hooks: HelpHooks): void {
   help.modalEl.addClass("inkline-help");
   const content = help.contentEl;
   content.createEl("p", { text: quickStart.intro });
-  const steps = content.createEl("ul");
-  for (const text of quickStart.steps) steps.createEl("li", { text });
-  content.createEl("h2", { text: quickStart.guidesTitle });
-  content.createEl("p", { text: quickStart.guidesIntro });
-  const guides = content.createEl("ul");
-  for (const text of quickStart.guides) guides.createEl("li", { text });
+  content.createEl("p", {
+    text: "Mod is Ctrl on Windows and Linux, or Cmd on macOS.",
+  });
+  for (const { heading, entries } of quickStart.sections) {
+    const section = content.createEl("section");
+    section.createEl("h2", { text: heading });
+    const list = section.createEl("ul");
+    for (const { title, actions = [], description } of entries) {
+      const item = list.createEl("li");
+      if (title !== undefined) {
+        item.createEl("strong", { text: title });
+        item.appendText(" ");
+      }
+      for (const { text, keys } of actions) {
+        const action = item.createSpan({ cls: "inkline-help-action" });
+        action.createEl("strong", { text });
+        for (const key of keys) {
+          action.appendText(" ");
+          action.createEl("kbd", { text: keyText(key) });
+        }
+        item.appendText(" ");
+      }
+      if (description !== undefined) {
+        item.appendText(description);
+      }
+    }
+  }
+  content.createEl("p").createEl("a", {
+    cls: "external-link",
+    href: quickStart.guideUrl,
+    text: "Read the Inkline guide",
+  });
   help.onClose = () => {
     hooks.closed(help);
   };
