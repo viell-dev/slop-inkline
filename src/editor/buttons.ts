@@ -539,7 +539,7 @@ export const controls: readonly Control[] = [
     tools: ["move"],
     text: "Left",
     description:
-      "move the whole drawing left a pixel, or a grid cell's width with Snap on; the saved ink is cropped to the drawing across, so this moves it in the drawing area only",
+      "move the whole drawing left a pixel, or a grid cell's width with Snap on; a save crops the drawing across, so a move by whole pixels leaves the saved ink as it was",
     keys: [chord(contextualKeys.moveLeft)],
     keysApart: true,
     run: (editor) => {
@@ -552,7 +552,7 @@ export const controls: readonly Control[] = [
     tools: ["move"],
     text: "Right",
     description:
-      "move the whole drawing right a pixel, or a grid cell's width with Snap on; the saved ink is cropped to the drawing across, so this moves it in the drawing area only",
+      "move the whole drawing right a pixel, or a grid cell's width with Snap on; a save crops the drawing across, so a move by whole pixels leaves the saved ink as it was",
     keys: [chord(contextualKeys.moveRight)],
     keysApart: true,
     run: (editor) => {
@@ -1173,7 +1173,7 @@ export const quickStart: {
             "move-right",
           ),
           description:
-            "Move the drawing a pixel, or a grid cell with Snap on. Across, it moves only in the drawing area, as the saved ink is cropped.",
+            "Move the drawing a pixel, or a grid cell with Snap on. A save crops across, so a move left or right by whole pixels leaves the saved ink as it was.",
         },
         {
           actions: helpActions("zoom"),

@@ -101,9 +101,9 @@ const usual: Readonly<Record<string, string>> = {
   "move-down":
     "Down: move the whole drawing down a pixel, or a grid cell's width with Snap on (↓)",
   "move-left":
-    "Left: move the whole drawing left a pixel, or a grid cell's width with Snap on; the saved ink is cropped to the drawing across, so this moves it in the drawing area only (←)",
+    "Left: move the whole drawing left a pixel, or a grid cell's width with Snap on; a save crops the drawing across, so a move by whole pixels leaves the saved ink as it was (←)",
   "move-right":
-    "Right: move the whole drawing right a pixel, or a grid cell's width with Snap on; the saved ink is cropped to the drawing across, so this moves it in the drawing area only (→)",
+    "Right: move the whole drawing right a pixel, or a grid cell's width with Snap on; a save crops the drawing across, so a move by whole pixels leaves the saved ink as it was (→)",
   erasing:
     "Toggle erase: while on, this shape takes ink away rather than adding it; each shape keeps its own (Shift+E)",
   fill: "Toggle fill: while on, this shape is drawn solid: an ellipse, and a polygon or path closed on its first point; each shape keeps its own, and it doesn't fill what is already drawn (Shift+B)",
