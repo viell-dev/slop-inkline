@@ -317,6 +317,19 @@ must keep released files readable and looking the same, as
   brush's circle shows over the drawing, centred on the pointer to half a device
   pixel and within 0.3 CSS pixels of the brush's width, and not over the padding
   (the same file, [#378](https://github.com/viell-dev/slop-inkline/issues/378)).
+  So it does where the editor's height makes the drawing area narrower: the
+  quick editor in a short window, at 100% and 125% page zoom, and the full
+  editor in a short pane and in a split stacked over a note (the same file,
+  [#674](https://github.com/viell-dev/slop-inkline/issues/674)).
+- Both editors fit the drawing area to their room down as well as across: the
+  quick editor in a window 600 pixels tall, the full editor in a pane of a
+  window 560 pixels tall, and two full editors stacked top and bottom need no
+  scrolling, with the drawing area narrower than the editor in its usual
+  proportions, and back at its full width as the window grows. Zoom stays within
+  the room. Below the height of the tool column, the editor scrolls, and a
+  window as much taller as it scrolled shows it all
+  ([fit-height.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/fit-height.e2e.ts),
+  [#674](https://github.com/viell-dev/slop-inkline/issues/674)).
 - **Zoom** pressed while a pen or eraser stroke, an ellipse of either, a
   polygon's corner, or a path's handle is drawn, by its key or its button,
   leaves the drawing area as it is until the pointer is let go, and then zooms.

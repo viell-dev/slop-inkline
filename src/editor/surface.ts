@@ -90,8 +90,16 @@ export interface SurfaceHost {
   drop(data: DataTransfer | null): void;
   /** Whether the editor has closed, or Inkline was disabled. */
   ended(): boolean;
-  /** How much taller the editor is than it shows, so that it would scroll. */
-  overflow(): number;
+  /**
+   * The element that scrolls when the editor is taller than its frame shows
+   * it: the frame's own.
+   */
+  scroller(): HTMLElement;
+  /**
+   * What stands beside the drawing area and the lines below it, as the tool
+   * column: the editor is as tall as these however short the drawing area.
+   */
+  beside(): readonly HTMLElement[];
   /**
    * Whether the tool chosen draws: a press on the drawing area draws, or
    * else, unless it moves the picture or the drawing, does nothing, as with
@@ -154,6 +162,8 @@ export class EditorSurface {
   #cursorSize:
     | { diameter: number; ratio: number; brush: BrushCursor | undefined }
     | undefined;
+  /** The column the drawing area and the lines below it are in. */
+  readonly #column: HTMLElement;
   readonly #previewLine: HTMLElement;
   readonly #preview: HTMLCanvasElement;
   readonly #fonts: FontFaceSet;
@@ -206,6 +216,7 @@ export class EditorSurface {
   /** Adds the drawing area and the line of text below it to `parent`. */
   constructor(parent: HTMLElement, options: SurfaceOptions) {
     this.#options = options;
+    this.#column = parent;
     const drawing = parent.createDiv({ cls: "inkline-drawing" });
     drawing.createSpan({
       text: "Drawing area",
@@ -284,8 +295,9 @@ export class EditorSurface {
   }
 
   /**
-   * Follows the drawing area's size and the window's from now on, and fits
-   * the surface to its width now, once what is below it is laid out.
+   * Follows the drawing area's size, the editor's frame's, and the window's
+   * from now on, and fits the surface to its room now, once what is below it
+   * is laid out.
    */
   watchSize(): void {
     const { canvas } = this.#view;
@@ -303,7 +315,11 @@ export class EditorSurface {
     if (canvas.parentElement !== null) {
       this.#resize.observe(canvas.parentElement);
     }
-    // A magnified surface's height follows the window's.
+    // Its height follows the room the frame has: a page's frame changes size
+    // with its pane, and a modal's as the window shrinks it, but a modal
+    // smaller than the most it may be stays as it is as the window grows, so
+    // the window is followed too.
+    this.#resize.observe(this.#options.host.scroller());
     canvas.win.addEventListener("resize", this.#windowResized);
     this.resizeView();
   }
@@ -579,11 +595,18 @@ export class EditorSurface {
   }
 
   /**
-   * Fits the surface to its width, with a magnified surface no taller than
-   * the editor's frame has room for without scrolling, so that the controls
-   * stay in view and the width stays what it was (#552, #559). Only that
-   * room limits it: the modal and the page differ in what they leave of the
+   * Fits the surface to its room: as wide as the box it is in, and no taller
+   * than the editor's frame has room for without scrolling, so that the
+   * controls stay in view (#552, #559, #674). Where the height runs out
+   * first, the usual view narrows, keeping its proportions, and a magnified
+   * one keeps its width and shows more of the drawing across. Only that room
+   * limits it: the modal and the page differ in what they leave of the
    * window, and a share of the window's height fitted neither.
+   *
+   * It is first sized to its width alone, as the room it then lacks is what
+   * the frame says by scrolling. It is shortened only as far as that
+   * shortens the editor: what stands beside it keeps the editor as tall,
+   * and below that the frame scrolls.
    */
   resizeView(): void {
     const view = this.#view;
@@ -592,17 +615,31 @@ export class EditorSurface {
     const ratio = canvas.win.devicePixelRatio;
     view.heightLimit = Number.POSITIVE_INFINITY;
     view.resize(width, ratio);
-    if (!view.magnified) return;
-    const over = this.#options.host.overflow();
+    const scroller = this.#options.host.scroller();
+    const over = Math.min(
+      scroller.scrollHeight - scroller.clientHeight,
+      this.#shrinkable(),
+    );
     if (over <= 0) return;
     view.heightLimit = canvas.clientHeight - over;
     view.resize(width, ratio);
   }
 
+  /**
+   * How much a shorter drawing area can shorten the editor, in CSS pixels:
+   * as much as its column is taller than what stands beside it.
+   */
+  #shrinkable(): number {
+    const beside = this.#options.host
+      .beside()
+      .map((element) => element.offsetHeight);
+    return this.#column.offsetHeight - Math.max(0, ...beside);
+  }
+
   readonly #windowResized = (): void => {
     if (this.#options.host.ended()) return;
     this.resized(() => {
-      if (this.#view.magnified) this.resizeView();
+      this.resizeView();
     });
     this.render();
   };
