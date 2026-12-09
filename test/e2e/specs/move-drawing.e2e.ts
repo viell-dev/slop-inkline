@@ -494,11 +494,11 @@ describe("Dragging the drawing with Move", function () {
       [0.47, 0.3],
     ]);
     await browser.waitUntil(async () => (await firstPoint())[0] !== x);
+    expect((await settledDots()).columns).toEqual(columns);
     const [x1, y1] = await firstPoint();
     const across = (x1 - x) / toUnits(spacing);
     expect(Number.isInteger(across) && across > 0).toBe(true);
     expect(y1).toBe(y);
-    expect((await settledDots()).columns).toEqual(columns);
     // A save moves the drawing by whole pixels, and the view with it.
     await saveInPlace();
     const saved = JSON.parse(await recordOf("001.ink.png")) as Saved;
@@ -515,10 +515,10 @@ describe("Dragging the drawing with Move", function () {
       [0.43, 0.3],
     ]);
     await browser.waitUntil(async () => (await firstPoint())[0] !== x2);
+    expect((await settledDots()).columns).toEqual(zoomed);
     const [x3] = await firstPoint();
     const back = (x2 - x3) / toUnits(spacing / 2);
     expect(Number.isInteger(back) && back > 0).toBe(true);
-    expect((await settledDots()).columns).toEqual(zoomed);
     await saveScreenshot("move-grid-still", browser.$(".inkline-editor"));
   });
 
