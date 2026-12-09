@@ -126,7 +126,7 @@ describe("The editor", function () {
     }
     await waitForEditor();
     await browser.keys(["d"]);
-    expect(await nameField()).toMatchObject({ value: "gatep" });
+    expect(await nameField()).toMatchObject({ value: "gated" });
     expect(
       await browser
         .$('[data-inkline-button="erase"]')

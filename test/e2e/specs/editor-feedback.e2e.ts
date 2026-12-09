@@ -31,7 +31,7 @@ import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
 
 /** The Draw button's tooltip, which is its accessible name. */
-const drawTooltip = "Draw: add ink freehand (P)";
+const drawTooltip = "Draw: add ink freehand (D)";
 
 /** The texts of the tooltips Obsidian shows now. */
 async function tooltips(): Promise<string[]> {

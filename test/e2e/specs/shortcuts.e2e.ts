@@ -349,7 +349,8 @@ for (const editor of editors) {
       await browser.keys(["e", "o", "z", "g", "-", "?", "Delete"]);
       await browser.keys(["l", "p"]);
       await browser.waitUntil(
-        async () => (await browser.$(".inkline-name").getValue()) === "lp",
+        async () =>
+          (await browser.$(".inkline-name").getValue()) === "eozg-?lp",
         { timeoutMsg: "the name field didn't get the keys" },
       );
       expect(await pressed("draw")).toBe("true");

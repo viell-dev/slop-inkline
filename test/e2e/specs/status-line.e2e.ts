@@ -313,7 +313,7 @@ describe("The editor's status line", function () {
     // Shift+F, for Flat ends, without the grid and Snap says why it does
     // nothing, at length.
     await dragInWindow(await inWindow(0.3, 0.65), await inWindow(0.6, 0.35), [
-      ["Shift", "f"],
+      [Key.Shift, "f"],
     ]);
     await strokeAt(1);
     const seen = await tops();

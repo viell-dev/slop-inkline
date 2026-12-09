@@ -369,7 +369,7 @@ describe("Inkline settings", function () {
     expect(await draw.$(".inkline-button-icon").isExisting()).toBe(false);
     expect((await draw.getText()).trim()).toBe("Draw");
     expect(await draw.getAttribute("aria-label")).toBe(
-      "Draw: add ink freehand (P)",
+      "Draw: add ink freehand (D)",
     );
   });
 

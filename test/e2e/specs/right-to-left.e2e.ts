@@ -24,7 +24,7 @@ const note = "List.md";
 const narrow = "dot";
 
 /** What the editor's Draw button says when pointed at. */
-const drawTooltip = "Draw: add ink freehand (P)";
+const drawTooltip = "Draw: add ink freehand (D)";
 
 /** A list of symbols, and how to show it. */
 interface List {
