@@ -112,7 +112,7 @@ describe("Ellipse", function () {
     await browser.keys("o");
     expect(await pressed("ellipse")).toBe("true");
     // Draw (P) draws freehand.
-    await browser.keys("p");
+    await browser.keys("d");
     expect(await pressed("ellipse")).toBe("false");
     expect(await pressed("draw")).toBe("true");
     await draw([

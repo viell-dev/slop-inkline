@@ -10,10 +10,10 @@ import {
   moveHint,
   pictureHints,
   quickStart,
+  scopeChords,
   toolName,
   type ButtonInputs,
   type ButtonStates,
-  type Control,
   type ControlRow,
   type EditorCommands,
 } from "../../../src/editor/buttons.ts";
@@ -35,7 +35,7 @@ describe("buttonFace", () => {
   });
 
   it("keeps the text of a button without an icon under every choice", () => {
-    for (const id of ["size-0", "size-3", "light", "apply", "cancel"]) {
+    for (const id of ["thinner", "take-back", "light", "apply", "cancel"]) {
       for (const labels of ["both", "icons", "text"] as const) {
         expect(buttonFace(id, labels)).toEqual({ icon: undefined, text: true });
       }
@@ -85,20 +85,11 @@ describe("keyText", () => {
   });
 });
 
-/** The first key of `control`, as its tooltip shows it. */
-function shownKey(control: Control): string {
-  const [key] = control.keys;
-  if (key === undefined) throw new Error(`${control.id} has no key`);
-  return keyText(key);
-}
-
 describe("controls", () => {
   const ids = controls.map(({ id }) => id);
 
-  it("gives each button its own id, and each key to one button", () => {
+  it("gives each button its own id", () => {
     expect(new Set(ids).size).toBe(ids.length);
-    const keys = controls.flatMap(({ keys }) => keys.map(keyText));
-    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it("puts each button in its place, in the order they show", () => {
@@ -126,10 +117,9 @@ describe("controls", () => {
     expect(row("convert")).toEqual(["light", "apply", "cancel"]);
     expect(row("keys")).toEqual([
       "save-only",
-      "size-0",
-      "size-1",
-      "size-2",
-      "size-3",
+      "thinner",
+      "thicker",
+      "take-back",
     ]);
   });
 
@@ -178,45 +168,23 @@ describe("controls", () => {
     ]);
   });
 
-  it("keeps 1 to 4 on the widths of S, M, L, and XL, with no button of their own", () => {
-    const sizes = controls.filter(({ id }) => id.startsWith("size-"));
-    expect(sizes.map(({ text, label }) => [text, label])).toEqual(
-      ["6", "12", "18", "24"].map((width) => [width, `Brush size ${width}`]),
-    );
-    expect(sizes.map(shownKey)).toEqual(["1", "2", "3", "4"]);
-    expect(sizes.every(({ row }) => row === "keys")).toBe(true);
-  });
-
   it("leaves the keys that do more than a button's to the controls", () => {
-    // The arrow keys also move the picture while Move picture is on, +
-    // and − scale it only while Trace has one, and Enter, on the drawing area
-    // alone, also ends a shape being placed.
-    const theirs = ["Shift++", "="];
+    // The arrow keys also move the picture while Move picture is on, and
+    // Enter, on the drawing area alone, also ends a shape being placed.
     for (const control of controls) {
       const apart = control.keys.filter(
         ({ modifiers, key }) =>
           key.startsWith("Arrow") ||
-          key === "+" ||
-          key === "-" ||
           (key === "Enter" && modifiers.length === 0),
       );
       expect(control.keysApart === true, control.id).toBe(apart.length > 0);
       expect(apart.length, control.id).toBe(
         control.keysApart === true ? control.keys.length : 0,
       );
-      for (const key of control.keys.map(keyText)) {
-        expect(theirs, control.id).not.toContain(key);
-      }
     }
     expect(
       controls.filter((control) => control.keysApart).map(({ id }) => id),
-    ).toEqual([
-      "move-up",
-      "move-down",
-      "finish",
-      "picture-larger",
-      "picture-smaller",
-    ]);
+    ).toEqual(["move-up", "move-down", "finish"]);
   });
 
   it("lets the saving keys work while typing, and offers Copy from and Next only for a new symbol", () => {
@@ -253,9 +221,11 @@ describe("controls", () => {
       finishPath: record("finishPath"),
       toggleFill: record("toggleFill"),
       setSize: record("setSize"),
+      stepSize: record("stepSize"),
       undo: record("undo"),
       redo: record("redo"),
       clear: record("clear"),
+      takeBack: record("takeBack"),
       moveDrawing: record("moveDrawing"),
       toggleGuides: record("toggleGuides"),
       toggleGrid: record("toggleGrid"),
@@ -280,7 +250,7 @@ describe("controls", () => {
       endShape: () => false,
       arrowKey: () => false,
       movingPicture: () => false,
-      scalingPicture: () => false,
+      chosenTool: () => "draw",
       nudgePicture: record("nudgePicture"),
       scalePictureStep: record("scalePictureStep"),
       refocus: record("refocus"),
@@ -324,10 +294,9 @@ describe("controls", () => {
       light: ["toggleLight"],
       apply: ["applyInk"],
       cancel: ["cancelInk"],
-      "size-0": ["setSize 6"],
-      "size-1": ["setSize 12"],
-      "size-2": ["setSize 18"],
-      "size-3": ["setSize 24"],
+      thinner: ["stepSize false"],
+      thicker: ["stepSize true"],
+      "take-back": ["takeBack"],
     });
   });
 });
@@ -679,12 +648,195 @@ describe("quickStart", () => {
       entries.flatMap(({ actions = [] }) => actions),
     );
     const listed = actions.filter(({ keys }) => keys.length > 0);
-    const bound = controls.filter(({ keys }) => keys.length > 0);
+    // Help names its own key above the list.
+    const bound = controls.filter(
+      ({ id, keys }) => keys.length > 0 && id !== "help",
+    );
     expect(listed.map(({ id }) => id).sort()).toEqual(
       bound.map(({ id }) => id).sort(),
     );
     for (const action of listed) {
       expect(action, action.id).toBe(bound.find(({ id }) => id === action.id));
     }
+  });
+});
+
+describe("the editor's keys", () => {
+  /** Each control's keys, as its tooltip and the guide write them. */
+  const keyMap = Object.fromEntries(
+    controls
+      .filter(({ keys }) => keys.length > 0)
+      .map(({ id, keys }) => [id, keys.map(keyText).join(", ")]),
+  );
+
+  // The map that #554 settled, so that a change to it is deliberate.
+  it("gives each tool and action the keys #554 settled", () => {
+    expect(keyMap).toEqual({
+      help: "?",
+      undo: "Mod+Z",
+      redo: "Mod+Shift+Z, Mod+Y",
+      clear: "Mod+Delete, Mod+Backspace",
+      copy: "C",
+      guides: "G",
+      grid: "Shift+G",
+      snap: "S",
+      "flat-ends": "Shift+F",
+      zoom: "Z",
+      fit: "F",
+      save: "Mod+Enter",
+      next: "Mod+Shift+Enter",
+      move: "V",
+      draw: "D",
+      erase: "E",
+      ellipse: "O",
+      polygon: "L",
+      path: "P",
+      trace: "T",
+      "move-up": "ArrowUp",
+      "move-down": "ArrowDown",
+      erasing: "Shift+E",
+      fill: "B",
+      finish: "Enter",
+      "move-picture": "M",
+      "picture-larger": "+",
+      "picture-smaller": "-",
+      ink: "I",
+      "save-only": "Mod+S",
+      thinner: "-, [",
+      thicker: "+, ]",
+      "take-back": "Delete, Backspace",
+    });
+  });
+
+  it("gives every tool a key", () => {
+    for (const tool of editorTools) expect(keyMap[tool], tool).toBeDefined();
+  });
+
+  /**
+   * The keys that work while `tool` is chosen, as the scope is given them,
+   * with the control each runs; the arrow keys and Enter, which the controls
+   * register apart, and Esc and Tab, which the frame keeps, as `apart`.
+   */
+  function keysWhile(tool: (typeof editorTools)[number]): string[][] {
+    return controls
+      .filter(({ keysFor }) => keysFor?.includes(tool) ?? true)
+      .filter(({ keysApart }) => keysApart !== true)
+      .flatMap(({ id, keys }) =>
+        keys.flatMap(scopeChords).map((chord) => [keyText(chord), id]),
+      );
+  }
+  const apart = ["Enter", "Escape", "Tab", "Shift+Tab"].concat(
+    ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].flatMap((key) => [
+      key,
+      `Shift+${key}`,
+    ]),
+  );
+
+  it("runs one control for each key, whichever tool is chosen", () => {
+    for (const tool of editorTools) {
+      const keys = keysWhile(tool);
+      const owners = new Map<string, Set<string>>();
+      for (const [key = "", id = ""] of keys) {
+        owners.set(key, (owners.get(key) ?? new Set()).add(id));
+        expect(apart, `${tool}: ${key}`).not.toContain(key);
+      }
+      for (const [key, ids] of owners) {
+        expect([...ids], `${tool}: ${key}`).toHaveLength(1);
+      }
+    }
+  });
+
+  it("scales the picture with + and − in Trace, and steps the brush elsewhere", () => {
+    const owner = (tool: (typeof editorTools)[number], key: string) =>
+      keysWhile(tool).find(([shown]) => shown === key)?.[1];
+    for (const tool of editorTools) {
+      const trace = tool === "trace";
+      expect(owner(tool, "+"), tool).toBe(trace ? "picture-larger" : "thicker");
+      expect(owner(tool, "="), tool).toBe(trace ? "picture-larger" : "thicker");
+      expect(owner(tool, "-"), tool).toBe(
+        trace ? "picture-smaller" : "thinner",
+      );
+      expect(owner(tool, "]"), tool).toBe(trace ? undefined : "thicker");
+    }
+  });
+
+  /**
+   * Obsidian's default hotkeys, as Obsidian 1.14.5 defines them, written as
+   * `keyText` writes a chord. None takes a key alone but F1 to F3.
+   */
+  const obsidianHotkeys = [
+    "F1",
+    "F2",
+    "F3",
+    "Shift+F3",
+    "Alt+Enter",
+    "Ctrl+PageDown",
+    "Ctrl+PageUp",
+    "Ctrl+Tab",
+    "Ctrl+Shift+Tab",
+    "Meta+Shift+[",
+    "Meta+Shift+]",
+    "Mod+,",
+    "Mod+/",
+    "Mod+;",
+    ...["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((n) => `Mod+${n}`),
+    ...[
+      "B",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "K",
+      "L",
+      "N",
+      "O",
+      "P",
+      "S",
+      "T",
+      "W",
+    ].map((letter) => `Mod+${letter}`),
+    "Mod+Enter",
+    "Mod+Alt+ArrowLeft",
+    "Mod+Alt+ArrowRight",
+    "Mod+Alt+Enter",
+    "Mod+Alt+F",
+    "Mod+Alt+Shift+Enter",
+    "Mod+Shift+F",
+    "Mod+Shift+G",
+    "Mod+Shift+N",
+    "Mod+Shift+T",
+    "Mod+Shift+W",
+  ];
+
+  it("shares only two of Obsidian's own hotkeys, which act on a note", () => {
+    const all = new Set(
+      editorTools.flatMap((tool) => keysWhile(tool).map(([key]) => key)),
+    );
+    // Mod+S saves, as Obsidian's saves the note; Mod+Enter opens the link
+    // at a note's cursor, which the editor has none of. Every other key of
+    // Obsidian's still reaches it from the full editor.
+    expect(obsidianHotkeys.filter((key) => all.has(key)).sort()).toEqual([
+      "Mod+Enter",
+      "Mod+S",
+    ]);
+  });
+
+  it("gives letters as capitals and signs with and without Shift", () => {
+    const shown = (key: string, ...modifiers: ("Mod" | "Shift")[]) =>
+      scopeChords({ modifiers, key }).map(({ modifiers, key }) =>
+        [...modifiers, key].join("+"),
+      );
+    // Obsidian matches a capital by the key's code, as on a Russian layout.
+    expect(shown("p")).toEqual(["P"]);
+    expect(shown("e", "Shift")).toEqual(["Shift+E"]);
+    expect(shown("z", "Mod", "Shift")).toEqual(["Mod+Shift+Z"]);
+    // Layouts differ in whether a sign takes Shift.
+    expect(shown("?")).toEqual(["?", "Shift+?"]);
+    expect(shown("-")).toEqual(["-", "Shift+-"]);
+    expect(shown("+")).toEqual(["+", "Shift++", "=", "Shift+="]);
+    expect(shown("Delete")).toEqual(["Delete"]);
+    expect(shown("Backspace", "Mod")).toEqual(["Mod+Backspace"]);
   });
 });

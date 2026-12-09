@@ -99,14 +99,14 @@ describe("The editor", function () {
     it("starts the next symbol with the same tools", async function () {
       await insert();
       await draw(zigzag);
-      await browser.keys(["e", "3"]);
+      await browser.keys(["e", "]"]);
       await turnOnGrid();
       await browser.keys(["g"]);
       await markEditor();
       await browser.keys(["Control", "Shift", "Enter"]);
       await waitForNext(1);
       expect(await pressed("erase")).toBe("true");
-      expect(await brushSize()).toBe("18");
+      expect(await brushSize()).toBe("12");
       expect(await pressed("grid")).toBe("true");
       expect(await pressed("snap")).toBe("true");
       expect(await pressed("guides")).toBe("false");

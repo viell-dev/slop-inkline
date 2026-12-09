@@ -23,7 +23,7 @@ import {
   type Doc,
   type PathName,
 } from "../support/erasing.ts";
-import { save } from "../support/editing.ts";
+import { save, stepBrushSize } from "../support/editing.ts";
 import { saveScreenshot, saveScreenshotData } from "../support/screenshots.ts";
 import { framesDrawn } from "../support/waits.ts";
 
@@ -42,7 +42,7 @@ async function erase(
   const size = sizes.find((each) => each.label === label);
   if (size === undefined) throw new Error(`no size ${label}`);
   const { view, strokes } = await eraseFilledEllipse(zoom);
-  await browser.keys([size.key]);
+  await stepBrushSize(size.diameter);
   await framesDrawn();
   await record();
   await drag(pointerPath(paths[way], view, speeds.slow), 8);

@@ -1,7 +1,12 @@
 import { browser, expect } from "@wdio/globals";
 import type { PolygonStroke, Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
-import { pressed, save, turnOnGrid } from "../support/editing.ts";
+import {
+  pressed,
+  save,
+  stepBrushSize,
+  turnOnGrid,
+} from "../support/editing.ts";
 import {
   clickEach,
   clickTop,
@@ -27,9 +32,9 @@ async function openPolygon(grid: boolean): Promise<void> {
   await browser.executeObsidianCommand("inkline:insert-symbol");
   await waitForEditor();
   await settledSurface();
-  await browser.keys("4");
+  await stepBrushSize(24);
   if (grid) await turnOnGrid();
-  await browser.keys("y");
+  await browser.keys("l");
   expect(await pressed("polygon")).toBe("true");
   expect(await pressed("draw")).toBe("false");
   expect(await pressed("erasing")).toBe("false");
@@ -244,7 +249,7 @@ describe("Polygon", function () {
     // one Undo brings back both, the shape still being placed (#501).
     await clickSurfacePoints([0.6, 0.3], [0.7, 0.5]);
     const drawn = await draftStrokes(2);
-    await browser.keys("Delete");
+    await browser.keys(["Control", "Delete"]);
     await draftStrokes(0);
     expect(await undo.isEnabled()).toBe(true);
     await browser.keys(["Control", "z"]);
@@ -257,7 +262,7 @@ describe("Polygon", function () {
     // Cleared again, a click starts another shape, which forgets the one
     // Clear dropped, as after Esc: Undo takes back the new one, and then
     // Clear, which brings back the drawing alone.
-    await browser.keys("Delete");
+    await browser.keys(["Control", "Delete"]);
     await draftStrokes(0);
     await clickSurfacePoints([0.2, 0.2], [0.2, 0.2]);
     const [dot] = await draftStrokes(1);

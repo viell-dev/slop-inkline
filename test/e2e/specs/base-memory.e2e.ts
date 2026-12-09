@@ -21,7 +21,7 @@ import { framesDrawn } from "../support/waits.ts";
 
 /** Starts the drawing again from a copy of the symbol `name`. */
 async function copy(name: string): Promise<void> {
-  await browser.keys(["v"]);
+  await browser.keys(["c"]);
   await browser.$(".prompt-input").waitForDisplayed();
   await browser.keys(name);
   await browser.keys(["Enter"]);

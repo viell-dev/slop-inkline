@@ -136,7 +136,7 @@ describe("The editor", function () {
   it("still saves a symbol that has a file when it is erased to nothing", async function () {
     await saveOne();
     await editFile("001.ink.png");
-    await browser.keys(["Delete"]);
+    await browser.keys(["Control", "Delete"]);
     await browser.keys(["Control", "Enter"]);
     await waitClosed();
     expect(await strokeCount("001.ink.png")).toBe(0);

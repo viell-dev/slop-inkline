@@ -1268,7 +1268,7 @@ describe("Draft recovery", function () {
   async function keptBaseThenDelete(): Promise<void> {
     await createSquare();
     await insert();
-    await browser.keys(["v"]);
+    await browser.keys(["c"]);
     await chooseSymbol("square");
     await waitForStatus("Started from a copy of square");
     await draw(zigzag);
@@ -1371,7 +1371,7 @@ describe("Draft recovery", function () {
     });
     try {
       await insert();
-      await browser.keys(["v"]);
+      await browser.keys(["c"]);
       await chooseSymbol("square");
       await waitForStatus("Started from a copy of square");
       await draw(zigzag);

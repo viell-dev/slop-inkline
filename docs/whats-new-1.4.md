@@ -64,16 +64,39 @@ the editor.
   [Move the drawing](./drawing.md#move-the-drawing).
 - **Choose a numbered brush width.** The four sizes are now 13 widths in drawing
   pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24. Type one in
-  **Size**, choose it from the list beside it, or move the slider; the keys 1 to
-  4 still choose 6, 12, 18, and 24. The default is **11**, one drawing pixel
-  thinner than **12**, the old **M**. If you ever saved a setting, your brush
-  size keeps its width, even if you never changed it: S, M, L, and XL become 6,
-  12, 18, and 24, so M stays 12. Only settings that were never saved start
-  at 11. See [Draw and erase](./drawing.md#draw-and-erase).
+  **Size**, choose it from the list beside it, or move the slider; − and + step
+  it a width thinner or thicker, in place of the keys 1 to 4. The default is
+  **11**, one drawing pixel thinner than **12**, the old **M**. If you ever
+  saved a setting, your brush size keeps its width, even if you never changed
+  it: S, M, L, and XL become 6, 12, 18, and 24, so M stays 12. Only settings
+  that were never saved start at 11. See
+  [Draw and erase](./drawing.md#draw-and-erase).
 - **Keep one brush size for every tool.** Draw, Erase, and the shapes now share
   one size, so changing it in one tool changes it in all. Turn off **Shared
   brush size** in the [settings](./settings.md) for each tool to keep its own.
   The change applies the next time you open the editor, including with **Next**.
+
+## New keys in the editor
+
+Every tool now has a key, and the letters follow the tools' names where they
+can. Some keys you may know have moved:
+
+| Was                  | Now                          | For                              |
+| -------------------- | ---------------------------- | -------------------------------- |
+| P                    | D                            | **Draw**                         |
+| A                    | P                            | **Path**                         |
+| Y                    | L                            | **Polygon**                      |
+| V                    | C                            | **Copy from**                    |
+| T                    | Shift+F                      | **Flat ends**                    |
+| Delete, or Backspace | Mod+Delete, or Mod+Backspace | **Clear**                        |
+| 1 to 4               | − and +, or [ and ]          | A brush width thinner or thicker |
+
+**Move** is V, **Trace** is T, **Toggle erase** is Shift+E, and **Help** is ?.
+Delete and Backspace now take back the last corner or point of a polygon or path
+you are placing, as Undo does, rather than clear the whole drawing; with nothing
+being placed, they say how to clear it. The keys work on any keyboard layout,
+including those that type another alphabet. See
+[the editor's keys](./keyboard.md#the-editor-s-keys).
 
 ## Find and reuse inks
 

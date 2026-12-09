@@ -8,6 +8,7 @@ import {
   inklineOn,
   pressed,
   save,
+  stepBrushSize,
   turnOnGrid,
 } from "../support/editing.ts";
 import {
@@ -61,9 +62,9 @@ async function openPath(grid = false): Promise<void> {
   await browser.executeObsidianCommand("inkline:insert-symbol");
   await waitForEditor();
   await settledSurface();
-  await browser.keys("4");
+  await stepBrushSize(24);
   if (grid) await turnOnGrid();
-  await browser.keys("a");
+  await browser.keys("p");
   await browser.waitUntil(async () => (await pressed("path")) === "true");
   expect(await pressed("draw")).toBe("false");
   expect(await pressed("erasing")).toBe("false");
@@ -552,7 +553,7 @@ describe("Path", function () {
       },
     );
     await click([0.5, 0.15]);
-    await browser.keys("y");
+    await browser.keys("l");
     await browser.waitUntil(async () => (await pressed("polygon")) === "true");
     const [, ended] = await draftStrokes(2);
     // At the path's width, 24, which Toggle erase keeps.
@@ -562,7 +563,7 @@ describe("Path", function () {
     // kept until then, and the editor stays open. Undo brings it back as it
     // was, waiting or not, and the draft keeps it again (#489). Path keeps
     // its Toggle erase on, which this turns off.
-    await browser.keys("a");
+    await browser.keys("p");
     await toggleErase(false);
     for (const ended of [false, true]) {
       await click([0.3, 0.8], [0.6, 0.8]);
@@ -616,7 +617,7 @@ describe("Path", function () {
     // and Undo brings it back, which it lost for good before (#501).
     await click([0.3, 0.5], [0.6, 0.5]);
     const [placed] = await draftStrokes(1);
-    await browser.keys("Delete");
+    await browser.keys(["Control", "Delete"]);
     await draftStrokes(0);
     await browser.waitUntil(async () => (await marksShown()).all === 0, {
       timeoutMsg: "the cleared path's controls stayed",
@@ -636,7 +637,7 @@ describe("Path", function () {
     await drag([0.6, 0.8], [0.7, 0.7]);
     await waitForMarks([0.3, 0.8], [0.7, 0.7]);
     const drawn = await draftStrokes(2);
-    await browser.keys("Backspace");
+    await browser.keys(["Control", "Backspace"]);
     await draftStrokes(0);
     await browser.waitUntil(async () => (await marksShown()).all === 0, {
       timeoutMsg: "the cleared path's controls stayed",
@@ -820,7 +821,7 @@ describe("Path", function () {
     await browser.keys("Enter");
     await waitForStatus(waiting("ended"));
     // Something else said in the status line meanwhile.
-    await browser.keys("t");
+    await browser.keys(["Shift", "f"]);
     await waitForStatus("Flat ends is for freehand strokes and paths");
     // A press away from its points and handles places nothing, and says how
     // to finish the path again; a drag there draws nothing.
@@ -996,7 +997,7 @@ describe("Path", function () {
       const kept = await draftStrokes(1);
       for (const [how, dismiss] of Object.entries(dismissals)) {
         // Something else said first, so that what Keep drawing says shows.
-        await browser.keys("t");
+        await browser.keys(["Shift", "f"]);
         await waitForStatus("Flat ends is for freehand strokes and paths");
         await dismiss();
         await waitForTop("Keep drawing");
@@ -1069,7 +1070,7 @@ describe("Path", function () {
       [0.85, 0.9],
     ]);
     await draftStrokes(2);
-    await browser.keys("a");
+    await browser.keys("p");
     await browser.waitUntil(async () => (await pressed("path")) === "true");
     await toggleErase();
     /** The surface's pixels in the eraser's red, which shows what it takes. */
@@ -1121,7 +1122,7 @@ describe("Path", function () {
     await settledSurface();
     expect(await pressed("path")).toBe("false");
     expect((await marksShown()).all).toBe(0);
-    await browser.keys("a");
+    await browser.keys("p");
     await click([0.35, 0.65]);
     await waitForMarks([0.35, 0.65]);
     await browser.keys("Enter");
@@ -1134,7 +1135,7 @@ describe("Path", function () {
 
   it("puts its points on the grid with Snap, and cuts its ends flat there with Flat ends", async function () {
     await openPath(true);
-    await browser.keys("t");
+    await browser.keys(["Shift", "f"]);
     await browser.waitUntil(
       async () => (await pressed("flat-ends")) === "true",
     );

@@ -227,7 +227,7 @@ describe("The editor", function () {
       [0.7, 0.5],
     ]);
     expect((await preview()).width).toBeCloseTo(empty.width, 1);
-    await browser.keys(["p"]);
+    await browser.keys(["d"]);
     // While the stroke is still being drawn, the preview shows it. That is
     // read in the page as the release arrives, before the editor takes it, as
     // a read in a command of its own would come after the press had already

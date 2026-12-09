@@ -408,7 +408,7 @@ describe("The full editor", function () {
       expect(await strokesKept()).toBe(2);
       await saveScreenshot("page-editor-popout");
       // And keys there: Draw again, and a stroke more.
-      await browser.keys("p");
+      await browser.keys("d");
       await browser.waitUntil(
         async () => (await pressedIn("one", "draw")) === "true",
       );

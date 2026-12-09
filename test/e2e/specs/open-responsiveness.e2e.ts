@@ -211,7 +211,7 @@ async function opening(): Promise<string[]> {
 
 /** Starts a new symbol from the note, and asks to copy `name` into it. */
 async function copyFrom(name: string): Promise<void> {
-  await browser.keys(["v"]);
+  await browser.keys(["c"]);
   await browser.$(".prompt-input").waitForDisplayed();
   await browser.keys(name);
   await browser.keys(["Enter"]);

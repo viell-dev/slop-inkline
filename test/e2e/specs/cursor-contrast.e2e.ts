@@ -9,6 +9,7 @@ import {
   waitForStatus,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { stepBrushSize } from "../support/editing.ts";
 
 async function bitmap() {
   return browser.execute(() => {
@@ -42,7 +43,7 @@ describe("Brush cursor contrast", function () {
     await openAtMarker("Editor.md", "HERE");
     await browser.executeObsidianCommand("inkline:insert-symbol");
     await waitForEditor();
-    await browser.keys("4");
+    await stepBrushSize(24);
     await surface().moveTo();
   });
   afterEach(async function () {

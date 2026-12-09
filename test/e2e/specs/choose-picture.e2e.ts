@@ -299,7 +299,7 @@ describe("Choose picture", function () {
     await waitForStatus("Tracing over the picture");
     // Cleared, the drawing area shows the picture alone, where the ink was:
     // faint, so its softest edge pixels can vanish.
-    await browser.keys(["Delete"]);
+    await browser.keys(["Control", "Delete"]);
     let shown: Box | undefined;
     await waitOrSay(
       async () => {

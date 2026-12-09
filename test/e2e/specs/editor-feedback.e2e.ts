@@ -4,7 +4,12 @@ import type { Stroke } from "../../../src/format/record.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
 import { cursorImage, hasBrushCursor } from "../support/cursor.ts";
-import { brushSize, insert, turnOnGrid } from "../support/editing.ts";
+import {
+  brushSize,
+  insert,
+  stepBrushSize,
+  turnOnGrid,
+} from "../support/editing.ts";
 import { settledDots } from "../support/grid.ts";
 import { pointAt, warmUpPointer } from "../support/hover.ts";
 import {
@@ -26,7 +31,7 @@ import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
 
 /** The Draw button's tooltip, which is its accessible name. */
-const drawTooltip = "Draw: add ink freehand (P)";
+const drawTooltip = "Draw: add ink freehand (D)";
 
 /** The texts of the tooltips Obsidian shows now. */
 async function tooltips(): Promise<string[]> {
@@ -153,7 +158,7 @@ describe("Editor feedback", function () {
     await surface().moveTo();
     await browser.waitUntil(hasBrushCursor);
     const small = await cursorImage();
-    await browser.keys("4");
+    await stepBrushSize(24);
     await browser.waitUntil(
       async () => (await cursorImage()).diameter > small.diameter,
     );
@@ -393,10 +398,10 @@ describe("Editor feedback", function () {
     // Each tool keeps its own size: Draw's 6 and Erase's 24, and Draw again.
     await setSetting("sharedBrushSize", false);
     await insert();
-    await browser.keys("1");
+    await stepBrushSize(6);
     await browser.keys("e");
-    await browser.keys("4");
-    await browser.keys("p");
+    await stepBrushSize(24);
+    await browser.keys("d");
     expect(await brushSize()).toBe("6");
     // The grid shown and the guides hidden, so that only the grid's dots are
     // on the edges that settledDots reads.
@@ -404,7 +409,7 @@ describe("Editor feedback", function () {
     await browser.keys("g");
     // Ellipse's 18.
     await browser.keys("o");
-    await browser.keys("3");
+    await stepBrushSize(18);
     await browser.keys("b");
     const usual = await settledSurface();
     await browser.keys("z");
@@ -470,7 +475,7 @@ describe("Editor feedback", function () {
     }
     await browser.keys("e");
     expect(await brushSize()).toBe("24");
-    await browser.keys("p");
+    await browser.keys("d");
     expect(await brushSize()).toBe("6");
     // Ellipse again, which kept its Toggle fill.
     await browser.keys("o");
@@ -491,9 +496,9 @@ describe("Editor feedback", function () {
   it("starts the next symbol with a polygon's tools: its Toggle erase, the grid, Snap and Flat ends", async function () {
     await insert();
     await turnOnGrid();
-    await browser.keys("t");
+    await browser.keys(["Shift", "f"]);
     expect(await pressedStates("flat-ends")).toEqual({ "flat-ends": "true" });
-    await browser.keys("y");
+    await browser.keys("l");
     // A line of the pen, as Next saves no new symbol that has only the
     // eraser's strokes, ended on its last corner; then Toggle erase.
     for (const point of [
@@ -529,7 +534,7 @@ describe("Editor feedback", function () {
     const flatEnds = browser.$('[data-inkline-button="flat-ends"]');
     expect(await flatEnds.isEnabled()).toBe(false);
     // Freehand again, Flat ends is on, as it was.
-    await browser.keys("p");
+    await browser.keys("d");
     expect(await pressedStates("polygon", "flat-ends")).toEqual({
       polygon: "false",
       "flat-ends": "true",

@@ -309,7 +309,7 @@ describe("Fixed brush bitmap", function () {
         () => Reflect.get(window, "inklineHeldCursor") as unknown,
       ),
     ).toBe("grabbing");
-    await browser.keys("p");
+    await browser.keys("d");
     await surface().moveTo();
     await browser.waitUntil(hasBrushCursor);
   });

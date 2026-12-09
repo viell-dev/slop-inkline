@@ -23,7 +23,7 @@ export const defaultBrushWidth = 11;
 /**
  * The widths of the four brush sizes before the scale, S, M, L, and XL, by
  * their position, which is how the `brushSize` setting stores the starting
- * size, and which the keys 1 to 4 still choose.
+ * size.
  */
 export const legacyBrushWidths: readonly number[] = [6, 12, 18, 24];
 
@@ -37,6 +37,18 @@ export function nearestBrushWidth(width: number): number {
     if (Math.abs(step - width) <= Math.abs(nearest - width)) nearest = step;
   }
   return nearest;
+}
+
+/**
+ * The width next to `width` on the scale, `thicker` or thinner, as the keys
+ * that step the brush choose it: from a width between two of the scale's, the
+ * one that way; at either end, that end.
+ */
+export function steppedBrushWidth(width: number, thicker: boolean): number {
+  const next = thicker
+    ? brushWidths.find((step) => step > width)
+    : brushWidths.findLast((step) => step < width);
+  return next ?? nearestBrushWidth(width);
 }
 
 /**

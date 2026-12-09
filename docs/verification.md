@@ -423,14 +423,14 @@ must keep released files readable and looking the same, as
   with M saved untouched, keeps 12, and settings either never saved start at 11
   ([settings.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/settings.test.ts)).
 - Each brush width, drawn with a mouse and measured in the saved symbol, is as
-  wide as its number: 6, 12, 18, and 24, which the keys 1 to 4 choose, and 8,
-  10, 13, 15, and 21, typed in the size field. 12 is within 15% of the stems of
-  regular text, 18 lies between 1.3 times regular and 1.1 times bold, and 24 is
-  at least about as heavy as bold, for the editor's text font and, where the
-  host has them, DejaVu Sans and Noto Serif. In a note in reading view, in light
-  and dark themes, an inline symbol's strokes of 12 show within 20% of the
-  text's stems on the screen. Five strokes of 12 a grid spacing apart stay
-  separate
+  wide as its number: 6, 12, 18, and 24, the four sizes before the numbered
+  scale, and 8, 10, 13, 15, and 21, typed in the size field. 12 is within 15% of
+  the stems of regular text, 18 lies between 1.3 times regular and 1.1 times
+  bold, and 24 is at least about as heavy as bold, for the editor's text font
+  and, where the host has them, DejaVu Sans and Noto Serif. In a note in reading
+  view, in light and dark themes, an inline symbol's strokes of 12 show within
+  20% of the text's stems on the screen. Five strokes of 12 a grid spacing apart
+  stay separate
   ([pen-weights.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/pen-weights.e2e.ts)).
 - A filled polygon, and a filled ellipse, read back from the drawing area's
   pixels, have exactly the outer edge of the same shape unfilled across the same
@@ -443,9 +443,9 @@ must keep released files readable and looking the same, as
   unfilled as one step, and that a reopened drawing's grid goes by the shape as
   if unfilled
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
-- A polygon's corner, at nine turns from 25° to 165° and with each brush width
-  that the keys 1 to 4 choose, drawn as saving draws it and as the editor shows
-  it enlarged, has every pixel that lies wholly inside its shape fully inked: no
+- A polygon's corner, at nine turns from 25° to 165° and with each of the brush
+  widths 6, 12, 18, and 24, drawn as saving draws it and as the editor shows it
+  enlarged, has every pixel that lies wholly inside its shape fully inked: no
   seam shows where the parts its line is drawn in meet, beside where its sides'
   inner edges cross excepted
   ([#422](https://github.com/viell-dev/slop-inkline/issues/422))

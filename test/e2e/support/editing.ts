@@ -3,6 +3,7 @@
 // field, the strokes and the drafts, in end-to-end tests.
 
 import { browser } from "@wdio/globals";
+import { brushWidths } from "../../../src/editor/brushes.ts";
 import { draw, openAtMarker, recordOf, waitForEditor } from "./editor.ts";
 
 /** A stroke of four points across the middle of the surface, for {@link draw}. */
@@ -160,6 +161,24 @@ export async function chooseBrushSize(width: string): Promise<void> {
 }
 
 /**
+ * Steps the brush to `width` with − and +, as a person does at the keyboard,
+ * waiting for the size field to show each step; the drawing area keeps the
+ * focus, so that the editor's keys work on after it.
+ */
+export async function stepBrushSize(width: number): Promise<void> {
+  // At most one step for each width of the scale.
+  for (let steps = brushWidths.length; steps > 0; steps--) {
+    const now = Number(await brushSize());
+    if (now === width) return;
+    await browser.keys(now < width ? "+" : "-");
+    await browser.waitUntil(async () => Number(await brushSize()) !== now, {
+      timeoutMsg: `the brush stayed at ${String(now)} on its way to ${String(width)}`,
+    });
+  }
+  throw new Error(`the brush never came to ${String(width)}`);
+}
+
+/**
  * Types `text` in place of what the settings row's size field holds, as a
  * person does after clicking in it: selects it all and deletes it, checking
  * that the field is empty, types `text`, checking that the field holds just
@@ -172,7 +191,8 @@ export async function typeBrushSize(
   end: "Enter" | "Tab" | "Escape",
 ): Promise<void> {
   await browser.$(".inkline-editor .inkline-size-field").click();
-  // Backspace is the editor's Clear, which waits while the field is typed in.
+  // Backspace is also one of the editor's keys, which waits while the field
+  // is typed in.
   await browser.keys(["Control", "a"]);
   await browser.keys(["Backspace"]);
   await browser.waitUntil(async () => (await brushSize()) === "", {

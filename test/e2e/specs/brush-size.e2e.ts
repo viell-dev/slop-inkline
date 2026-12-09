@@ -125,7 +125,7 @@ describe("The brush's size field", function () {
   it("keeps the editor's keys out of the field while it is typed in", async function () {
     await browser.$(".inkline-editor .inkline-size-field").click();
     await browser.keys(["Control", "a"]);
-    // E would choose Erase, and 4 the width 24, outside the field.
+    // E would choose Erase outside the field.
     await browser.keys(["1", "e", "4"]);
     expect(await pressed("erase")).toBe("false");
     expect(await pressed("draw")).toBe("true");

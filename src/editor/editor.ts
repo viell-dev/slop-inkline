@@ -32,7 +32,7 @@ import {
   TextFields,
   textFields,
 } from "../notes/text-fields.ts";
-import { defaultBrushWidth } from "./brushes.ts";
+import { defaultBrushWidth, steppedBrushWidth } from "./brushes.ts";
 import {
   buttonStates,
   type ButtonLabels,
@@ -160,6 +160,10 @@ function keepScrollbarGutter(element: HTMLElement): void {
 /** What the status line says of a file opened from its pixels, and why. */
 const noStrokes =
   "Opened as a picture to draw over, as this file holds no strokes: inks saved before Inkline 0.9.2 open this way";
+
+/** What the status line says to the brush's keys while Move is chosen. */
+const noBrush =
+  "Brush sizes are for Draw, Erase, and the shapes; choose one first";
 
 export interface EditorOptions extends KeepingOptions {
   readonly base?: DrawableBase;
@@ -528,6 +532,9 @@ export class InkEditor extends Component {
       setSize: (width) => {
         this.#setSize(width);
       },
+      stepSize: (thicker) => {
+        this.#stepSize(thicker);
+      },
       undo: () => {
         this.#undo();
       },
@@ -536,6 +543,9 @@ export class InkEditor extends Component {
       },
       clear: () => {
         this.#clear();
+      },
+      takeBack: () => {
+        this.#takeBack();
       },
       moveDrawing: (direction) => {
         this.#moveDrawing(direction);
@@ -622,8 +632,7 @@ export class InkEditor extends Component {
       arrowKey: (name, shift) => this.#arrowKey(name, shift),
       movingPicture: () =>
         this.#tracing.moving && this.#tracing.picture !== undefined,
-      scalingPicture: () =>
-        this.#tool === "trace" && this.#tracing.picture !== undefined,
+      chosenTool: () => this.#tool,
       nudgePicture: (dx, dy, byCell) => {
         if (this.#tracing.picture === undefined) return;
         // One grid spacing, as the grid is laid out now.
@@ -1528,9 +1537,7 @@ export class InkEditor extends Component {
   #setSize(width: number): void {
     const tool = this.#tool;
     if (!isBrushTool(tool)) {
-      this.#announce(
-        "Brush sizes are for Draw, Erase, and the shapes; choose one first",
-      );
+      this.#announce(noBrush);
       return;
     }
     this.#widths = withWidth(this.#widths, tool, width, this.#shared);
@@ -1539,6 +1546,27 @@ export class InkEditor extends Component {
     this.#updateButtons();
     this.#render();
     this.#placedChanged();
+  }
+
+  /**
+   * Sets the width next to the brush's on the scale, `thicker` or thinner,
+   * as {@link steppedBrushWidth} says; at the end of the scale, says so.
+   */
+  #stepSize(thicker: boolean): void {
+    const tool = this.#tool;
+    if (!isBrushTool(tool)) {
+      this.#announce(noBrush);
+      return;
+    }
+    const width = this.#widths[tool];
+    const next = steppedBrushWidth(width, thicker);
+    if (next === width) {
+      this.#announce(
+        `The brush is at its ${thicker ? "thickest" : "thinnest"}, ${String(width)}`,
+      );
+      return;
+    }
+    this.#setSize(next);
   }
 
   /**
@@ -1574,6 +1602,21 @@ export class InkEditor extends Component {
   #clear(): void {
     this.#session.clear();
     this.#changed();
+  }
+
+  /**
+   * Takes back the last corner or step of a polygon or a path being placed,
+   * as Undo does then, for Delete and Backspace; otherwise they say how to
+   * clear, as they cleared the drawing until 1.4.0.
+   */
+  #takeBack(): void {
+    if (this.#session.placing) {
+      this.#undo();
+      return;
+    }
+    this.#announce(
+      "Delete takes back a point while you place a polygon or path; to clear the drawing, use Clear or Mod+Delete",
+    );
   }
 
   /** After a committed change: update the controls, the surface, the draft. */

@@ -99,7 +99,7 @@ place, by these commands or by **Create and insert ink** there, offers it back.
 
 ## Draw and erase
 
-**Draw** (P) adds ink freehand; **Erase** (E) takes it away. Draw with a mouse
+**Draw** (D) adds ink freehand; **Erase** (E) takes it away. Draw with a mouse
 or a trackpad: every stroke is as wide as the brush. Only the main button draws,
 and only one pointer at a time. A drawing tablet's pen or a touchscreen draws as
 a mouse does, without pressure; Inkline does not support them otherwise.
@@ -108,9 +108,11 @@ They are two of the tools in the tool column, of which one is chosen at a time:
 [Move](#move-the-drawing), which drags the whole drawing and holds Up and Down;
 Draw and Erase; the shapes, [Ellipse](#ellipses-and-circles),
 [Polygon](#polygons), and [Path](#paths); and [Trace](#trace-over-a-picture),
-for a picture to trace over. The settings row above the drawing area starts with
-the name of the tool chosen and holds its own settings. A press on the drawing
-area with Move or Trace chosen draws nothing.
+for a picture to trace over. Each has a key, which its tooltip shows and
+[Keyboard and accessibility](./keyboard.md#the-editor-s-keys) lists. The
+settings row above the drawing area starts with the name of the tool chosen and
+holds its own settings. A press on the drawing area with Move or Trace chosen
+draws nothing.
 
 The **brush size** is the brush's width in the drawing's pixels, which scale
 with the text: the drawing has 128 of them to the font size, an em. It is in the
@@ -119,11 +121,12 @@ settings row's **Size** field, which takes one of 13 widths: 6, 8, 9, 10, 11,
 or leave the field, and the brush takes the nearest width, the larger of two as
 near, so 17 gives 18; text that is not a number, or Esc, puts the width back.
 The button beside the field, or the down arrow key in it, opens the list of
-widths, and the slider beside them steps along them one at a time. The keys 1 to
-4 choose 6, 12, 18, and 24, the widths of the four sizes S, M, L, and XL before
-the numbered scale. While the field has the focus, the editor's keys type in it
-instead. Draw, Erase, and the shapes share one size, so a size chosen in one
-tool is the size in all of them. With **Shared brush size** off in the
+widths, and the slider beside them steps along them one at a time. The keys −
+and + step the brush a width thinner or thicker, as [ and ] do too on a keyboard
+that types them without another key; in Trace, − and + scale the picture
+instead. While the field has the focus, the editor's keys type in it instead.
+Draw, Erase, and the shapes share one size, so a size chosen in one tool is the
+size in all of them. With **Shared brush size** off in the
 [settings](./settings.md), each tool keeps its own size, and a shape keeps its
 one size whether it adds ink or takes it away.
 
@@ -177,21 +180,21 @@ crosshair remains visible instead.
 ## Undo, redo, and clear
 
 **Undo** (Mod+Z) and **Redo** (Mod+Shift+Z, or Mod+Y) step through every stroke,
-clearing, copy, and ink made from a picture. **Clear** (Delete, or Backspace)
-takes away the whole drawing, and Undo brings it back. A polygon or a path you
-are placing goes with it, as does a path waiting to be made ink, and one Undo
-brings back both: the drawing, and the polygon or path as it was.
+clearing, copy, and ink made from a picture. **Clear** (Mod+Delete, or
+Mod+Backspace) takes away the whole drawing, and Undo brings it back. A polygon
+or a path you are placing goes with it, as does a path waiting to be made ink,
+and one Undo brings back both: the drawing, and the polygon or path as it was.
 
 ## Ellipses and circles
 
 **Ellipse** (O) makes dragging draw an ellipse instead of following the pointer:
 drag from one corner of the box it fills to the other, and it is drawn as you
 go. Hold Shift for a circle, as wide as the box's longer side. It adds ink at
-Draw's brush size, or, with **Toggle erase** on in its settings row, takes ink
-away at Erase's, as a ring. A shape that takes ink away is tinted red until it
-is done, as it would show nothing where there is no ink to take away. Choose
-**Draw** or **Erase** to draw freehand. **Next** keeps Ellipse chosen; an editor
-opened afresh starts with Draw.
+Draw's brush size, or, with **Toggle erase** (Shift+E) on in its settings row,
+takes ink away at Erase's, as a ring. A shape that takes ink away is tinted red
+until it is done, as it would show nothing where there is no ink to take away.
+Choose **Draw** or **Erase** to draw freehand. **Next** keeps Ellipse chosen; an
+editor opened afresh starts with Draw.
 
 With [Snap](#straight-lines-and-the-grid) on, both corners of the box go on the
 grid: the first as you press, and the second, which follows the dots as you
@@ -214,23 +217,23 @@ Draw a small ring with a thinner brush.
 
 ## Polygons
 
-**Polygon** (Y) draws a shape with straight sides and sharp corners, such as a
+**Polygon** (L) draws a shape with straight sides and sharp corners, such as a
 triangle, a rectangle, or a lightning bolt. Click where each corner goes; the
 next side follows the pointer from the last corner. Click the first corner again
 to close the shape, or click the last corner again, as a double-click does, or
-press Enter, to leave it open. Undo (Mod+Z) takes back the last corner, and Esc
-drops the shape, as does Clear, with the rest of the drawing. Undo brings back a
-shape that Esc dropped, until you draw or change anything else, and one that
-Clear dropped, with the rest of the drawing in the same Undo, and chooses
-Polygon again if another tool was chosen meanwhile. In the quick editor, the
-close button, or a click outside the editor, leaves the shape as it is and asks
-whether to save, as for any unsaved change; saving makes it ink with the corners
-it has. A press dragged before its release puts the corner where it is released.
-The shape adds ink, or with **Toggle erase** on takes it away, at that brush's
-size; turning Toggle erase on or off, or choosing a size, while placing it
-changes the whole shape, and choosing another tool ends it with the corners it
-has. Choose **Draw** or **Erase** to draw freehand; **Next** keeps Polygon
-chosen.
+press Enter, to leave it open. Undo (Mod+Z), or Delete or Backspace, takes back
+the last corner, and Esc drops the shape, as does Clear, with the rest of the
+drawing. Undo brings back a shape that Esc dropped, until you draw or change
+anything else, and one that Clear dropped, with the rest of the drawing in the
+same Undo, and chooses Polygon again if another tool was chosen meanwhile. In
+the quick editor, the close button, or a click outside the editor, leaves the
+shape as it is and asks whether to save, as for any unsaved change; saving makes
+it ink with the corners it has. A press dragged before its release puts the
+corner where it is released. The shape adds ink, or with **Toggle erase** on
+takes it away, at that brush's size; turning Toggle erase on or off, or choosing
+a size, while placing it changes the whole shape, and choosing another tool ends
+it with the corners it has. Choose **Draw** or **Erase** to draw freehand;
+**Next** keeps Polygon chosen.
 
 Its corners are sharp on the outer side. A very sharp corner, under about 29°,
 has its point cut off square twice the stroke's width past the corner, so that
@@ -259,7 +262,7 @@ or place its corners on the grid with Snap.
 
 ## Paths
 
-**Path** (A) places a curve by its points, for curves that are hard to draw
+**Path** (P) places a curve by its points, for curves that are hard to draw
 steadily with a mouse, such as a quarter circle, an arc, or an S. The path adds
 ink along the curve as Draw would, or with **Toggle erase** on takes it away as
 Erase would, at that brush's size, with round ends.
@@ -293,16 +296,16 @@ Erase would, at that brush's size, with round ends.
 - **Finish path** (Enter) applies the path to the drawing. Press Enter again, or
   the button, once the path has ended or closed. The button also makes a path
   ink while you still place it, with the points it has, leaving it open.
-- Undo (Mod+Z) takes back the last point placed or the last drag, then the
-  ending or closing, back to placing the path, and the path with its first
-  point. Esc drops the path, before it is ink, and Undo brings it back as it
-  was, waiting or not, until you draw or change anything else; Clear drops it
-  with the rest of the drawing, and one Undo brings back both. In the quick
-  editor, the close button, or a click outside the editor, leaves it as it is
-  and asks whether to save, as for any unsaved change: **Save** makes it ink as
-  it is, and **Keep drawing** goes back to it, with the status line saying how
-  to finish it or drop it. Turning Toggle erase on or off, or choosing a brush
-  size, meanwhile changes the whole path; choosing another tool, Save, or
+- Undo (Mod+Z), or Delete or Backspace, takes back the last point placed or the
+  last drag, then the ending or closing, back to placing the path, and the path
+  with its first point. Esc drops the path, before it is ink, and Undo brings it
+  back as it was, waiting or not, until you draw or change anything else; Clear
+  drops it with the rest of the drawing, and one Undo brings back both. In the
+  quick editor, the close button, or a click outside the editor, leaves it as it
+  is and asks whether to save, as for any unsaved change: **Save** makes it ink
+  as it is, and **Keep drawing** goes back to it, with the status line saying
+  how to finish it or drop it. Turning Toggle erase on or off, or choosing a
+  brush size, meanwhile changes the whole path; choosing another tool, Save, or
   **Next** makes it ink with the points it has, open, or closed if you closed
   it. Undo that brings a path back chooses Path again.
 - Until it is ink, the draft that the editor keeps in case of a crash holds the
@@ -416,11 +419,11 @@ run as far apart as the columns from the top of the drawing area to the bottom,
 in Zoom too, through the baseline, and through the x-height if it stays on. The
 guides then show only the lines left on.
 
-**Flat ends** (T) stops a stroke's ends flush with a row of the grid, instead of
-rounding past it, but only the ends that Snap put on the grid, and only along a
-row. It is a switch, off in a new editor, and **Next** keeps it. The button is
-available with the grid and Snap on, with Draw, Erase, and Path, whose ends it
-cuts the same way.
+**Flat ends** (Shift+F) stops a stroke's ends flush with a row of the grid,
+instead of rounding past it, but only the ends that Snap put on the grid, and
+only along a row. It is a switch, off in a new editor, and **Next** keeps it.
+The button is available with the grid and Snap on, with Draw, Erase, and Path,
+whose ends it cuts the same way.
 
 An end that comes in at 45° or steeper stops flush with the row through it, as
 the legs of an A come down to the baseline, judged over the last grid cell or
@@ -452,7 +455,7 @@ over by one column of the grid.
 
 ## Move the drawing
 
-With **Move** chosen, drag anywhere on the drawing area to move the whole
+With **Move** (V) chosen, drag anywhere on the drawing area to move the whole
 drawing with the pointer, every stroke and any ink made from a picture, in any
 direction; the pointer shows a hand. It moves by whole pixels of the drawing, or
 with **Snap** on by whole grid cells each way, in Zoom the finer grid's, as Up
@@ -549,7 +552,7 @@ usual grid follows the ends Snap placed, so after placing them mostly on points
 of the finer grid alone it can lie half a cell from where it was; the finer grid
 passes through them either way.
 
-**Help** opens a quick reference for drawing, tracing, and saving, with
+**Help** (?) opens a quick reference for drawing, tracing, and saving, with
 shortcuts beside their actions and a link to the Inkline guide. Close Help or
 press Esc to return to the drawing. The horizontal guides, top to bottom, are
 the font's upper extent (ascender), the top of a capital such as H (cap height),
@@ -586,8 +589,8 @@ a symbol, as [Known limits](./limits.md#symbols-in-a-line-of-text) says.
 
 ## Trace over a picture
 
-Paste a picture with Mod+V, drop one on the editor, or choose **Trace** in the
-tool column and open one with **Choose picture…** in its row, such as a
+Paste a picture with Mod+V, drop one on the editor, or choose **Trace** (T) in
+the tool column and open one with **Choose picture…** in its row, such as a
 screenshot of a symbol in a game, or an image from Obsidian's file explorer.
 Choose picture… opens your system's file dialog, which reaches files in the
 vault and outside it. The picture shows faintly under the drawing, for you to
@@ -664,7 +667,7 @@ come out wider than they were drawn; see [Limits](./limits.md#files-and-sizes).
 
 ## Start from a copy
 
-In the editor for a new symbol, **Copy from** (V) starts it from a copy of
+In the editor for a new symbol, **Copy from** (C) starts it from a copy of
 another symbol's strokes and ink, chosen from a list of the vault's symbols with
 their pictures, in place of what is drawn so far, for scripts whose symbols
 share parts. Undo takes the copy back.

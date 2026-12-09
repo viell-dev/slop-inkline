@@ -425,7 +425,7 @@ describe("Grid", function () {
     const usual = await openWithGrid();
     const { spacing, rows } = await editorGrid();
     const xHeight = usual.lines["x-height"] ?? 0;
-    await browser.keys("y");
+    await browser.keys("l");
     await clickEach([0.4, 0.3]);
     const held = await zoom("Zoomed in");
     expect(rowsBetween(held.rows, lineBox.baseline, xHeight)).toBe(4);
