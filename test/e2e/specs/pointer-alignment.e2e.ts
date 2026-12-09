@@ -14,6 +14,7 @@ import { loadModules } from "../support/browser.ts";
 import { cursorImage, hasBrushCursor, setPageZoom } from "../support/cursor.ts";
 import { insert } from "../support/editing.ts";
 import {
+  createSymbol,
   draw,
   settledSurface,
   startOver,
@@ -21,6 +22,14 @@ import {
   surface,
   waitForStatus,
 } from "../support/editor.ts";
+import {
+  openFullEditor,
+  restoreWindow,
+  rooms,
+  setWindowHeight,
+  showNote,
+  splitBelow,
+} from "../support/room.ts";
 import { saveScreenshotData } from "../support/screenshots.ts";
 import { framesDrawn } from "../support/waits.ts";
 
@@ -384,6 +393,7 @@ describe("Drawing under the pointer", function () {
   });
   afterEach(async function () {
     await setPageZoom(1);
+    await restoreWindow();
   });
 
   for (const { zoom, zoomed, padded } of [
@@ -450,6 +460,41 @@ describe("Drawing under the pointer", function () {
     }
   }
 
+  // The drawing area narrowed to fit the editor's height (#674), at sizes
+  // that make it narrower than the box it is in.
+  for (const zoom of [1, 1.25]) {
+    it(`shows ink under the pointer at every edge, at ${String(zoom * 100)}%, in the quick editor in a short window`, async function () {
+      await setPageZoom(zoom);
+      await setWindowHeight(600);
+      await insert();
+      await prepare(false);
+      await settledSurface();
+      await expectNarrowed();
+      await checkEdges(`pointer-alignment-${String(zoom * 100)}-quick-short`);
+    });
+  }
+
+  it("shows ink under the pointer at every edge, in a full editor in a short pane", async function () {
+    await createSymbol("one.ink.png");
+    await setWindowHeight(560);
+    await openFullEditor("one.ink.png");
+    await prepare(false);
+    await settledSurface();
+    await expectNarrowed();
+    await checkEdges("pointer-alignment-100-full-short");
+  });
+
+  it("shows ink under the pointer at every edge, in a full editor stacked over a note", async function () {
+    await createSymbol("one.ink.png");
+    await openFullEditor("one.ink.png");
+    await splitBelow();
+    await showNote("Editor.md");
+    await prepare(false);
+    await settledSurface();
+    await expectNarrowed();
+    await checkEdges("pointer-alignment-100-full-stacked");
+  });
+
   // At 100%, on a drawing area whose corner and width are whole CSS pixels,
   // the pointer is mapped as it was before the content box was made whole
   // device pixels: from the box's corner, at the scale of its width, which
@@ -494,6 +539,18 @@ describe("Drawing under the pointer", function () {
     );
   });
 });
+
+/**
+ * Checks that the first editor's drawing area is narrower than the box it
+ * is in, as the editor's height limits it, so that a case meant for that
+ * size tests it.
+ */
+async function expectNarrowed(): Promise<void> {
+  const [first] = await rooms();
+  expect(first).toBeDefined();
+  if (first === undefined) return;
+  expect(first.surface.width).toBeLessThan(first.room - 1);
+}
 
 /**
  * Draws a stroke near each edge of the drawing area, saves a screenshot as

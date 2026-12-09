@@ -16,6 +16,17 @@ even one a public release; earlier pre-releases carry a suffix such as
   summary of them
   ([#677](https://github.com/viell-dev/slop-inkline/issues/677)). Click the
   button to view or edit the values in their fields.
+- Both editors fit the drawing area to the room they have down as well as across
+  ([#674](https://github.com/viell-dev/slop-inkline/issues/674)). In a short
+  window, a short pane, or a split stacked top and bottom, the drawing area
+  keeps its shape and becomes narrower, so that the controls and the whole
+  drawing area show without scrolling, and it grows back as the room does. The
+  controls keep their size, and only a window or pane too short for them
+  scrolls: with Obsidian's default theme, below about 410 pixels of room in the
+  full editor's tab, or a window about 470 pixels tall for the quick editor.
+  Where the drawing area is already as tall as the room allows, **Zoom** cannot
+  show the drawing larger, and widens the drawing area to the editor's width
+  instead.
 - The grid stays where it is while **Move** drags the drawing with **Snap** off,
   in Zoom too, as it does with Snap on
   ([#675](https://github.com/viell-dev/slop-inkline/issues/675)). A drag with

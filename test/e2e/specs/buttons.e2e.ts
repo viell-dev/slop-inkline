@@ -1019,14 +1019,16 @@ describe("The editor", function () {
     );
   });
 
-  // The modal scrolls when the editor is taller than the window allows. Its
+  // The modal scrolls when the controls are taller than the window allows. Its
   // scroll bar took the drawing area's width, which made it shorter, which
   // could take the scroll bar away again: in a band of window heights, the
   // drawing area flipped between two widths, never drawn for the one it had.
-  it("keeps the drawing area's width when the editor scrolls", async function () {
+  // Just shorter than the editor, the drawing area now narrows instead of
+  // scrolling (#674), and it settles there too.
+  it("keeps the drawing area's size when the editor scrolls or narrows it", async function () {
     await insert();
     await settledSurface();
-    const widths = async () =>
+    const sizes = async () =>
       browser.execute(() => {
         const editor = activeDocument.querySelector(".inkline-editor");
         const canvas = activeDocument.querySelector(
@@ -1040,6 +1042,7 @@ describe("The editor", function () {
         }
         return {
           width: canvas.clientWidth,
+          height: canvas.clientHeight,
           // How far the bitmap is from the width it shows at.
           drawnOff: Math.abs(
             canvas.width - canvas.clientWidth * devicePixelRatio,
@@ -1047,25 +1050,40 @@ describe("The editor", function () {
           scrolls: editor.scrollHeight > editor.clientHeight,
         };
       });
-    const before = await widths();
+    /**
+     * Limits the modal's height to `offset` pixels less than it is with no
+     * limit, as a window that short would.
+     */
+    const limit = async (offset: number) => {
+      await browser.execute((offset) => {
+        const editor = activeDocument.querySelector(".inkline-editor");
+        if (editor?.instanceOf(HTMLElement) !== true) throw new Error("none");
+        editor.setCssProps({ "max-height": "" });
+        const most = editor.offsetHeight - offset;
+        editor.setCssProps({ "max-height": `${String(most)}px` });
+      }, offset);
+      await framesDrawn();
+      await settledSurface();
+    };
+    const before = await sizes();
     expect(before.scrolls).toBe(false);
     // Just shorter than the editor, within the band, as a window can be.
-    await browser.execute(() => {
-      const editor = activeDocument.querySelector(".inkline-editor");
-      if (editor?.instanceOf(HTMLElement) !== true) throw new Error("none");
-      editor.setCssProps({
-        "max-height": `${String(editor.offsetHeight - 3)}px`,
-      });
-    });
-    await framesDrawn();
-    await settledSurface();
-    const scrolled = await widths();
-    expect(scrolled.width).toBe(before.width);
-    expect(scrolled.drawnOff).toBeLessThanOrEqual(1);
-    expect(scrolled.scrolls).toBe(true);
+    await limit(3);
+    const narrowed = await sizes();
+    expect(narrowed.scrolls).toBe(false);
+    expect(narrowed.width).toBeLessThan(before.width);
+    expect(narrowed.drawnOff).toBeLessThanOrEqual(1);
     // Many frames later, still.
     for (let frame = 0; frame < 10; frame++) await framesDrawn();
-    expect(await widths()).toEqual(scrolled);
+    expect(await sizes()).toEqual(narrowed);
+    // Shorter than the controls themselves: the editor scrolls, and the
+    // drawing area keeps the size it settled at.
+    await limit(before.height + 200);
+    const scrolled = await sizes();
+    expect(scrolled.scrolls).toBe(true);
+    expect(scrolled.drawnOff).toBeLessThanOrEqual(1);
+    for (let frame = 0; frame < 10; frame++) await framesDrawn();
+    expect(await sizes()).toEqual(scrolled);
   });
 
   it("fills the room beside the tool column, to a device pixel, and settles", async function () {
