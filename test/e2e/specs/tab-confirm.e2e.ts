@@ -195,7 +195,27 @@ describe("Tab chooses the highlighted ink in the lists", function () {
     });
     await openAtMarker("Tab.md", "HERE");
     await type("[[Target");
-    await browser.$(".suggestion-container .suggestion-item").waitForExist();
+    // The keys can still be arriving when typing returns: wait for the whole
+    // text before choosing.
+    await waitForNote("The door reads [[Target.\n");
+    // Obsidian's list can hold more than one row here, depending on the vault,
+    // and lags the typing: wait until the highlighted row is the new note's
+    // and its bold letters show the whole query, so Tab completes all of it.
+    await browser.waitUntil(
+      async () =>
+        await browser.execute(() => {
+          const row = activeDocument.querySelector(
+            ".suggestion-container .suggestion-item.is-selected",
+          );
+          if (row === null) return false;
+          const bold = [...row.querySelectorAll(".suggestion-highlight")]
+            .map((part) => part.textContent)
+            .join("");
+          return (
+            (row.textContent ?? "").includes("TargetNote") && bold === "Target"
+          );
+        }),
+    );
     await browser.keys(["Tab"]);
     // Obsidian's link suggester, not Inkline, handles Tab here: it completes
     // the target. Whether its list then stays open for a heading, block, or
