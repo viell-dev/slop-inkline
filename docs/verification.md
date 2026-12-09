@@ -922,19 +922,27 @@ must keep released files readable and looking the same, as
   instead of the card's text. The viewer opens on none: not on a click there,
   with Shift or Ctrl held too, nor on a click on the selected symbol in Live
   Preview or on Space, which leave it selected, while a click and Space open it
-  on a photo. Enter still shows the selected symbol's link, and a click with
-  Shift or Ctrl in Live Preview leaves the selection as on a photo
+  on a photo. Enter still shows the selected symbol's link, a click with Shift
+  in Live Preview leaves the selection as on a photo, and one with Ctrl leaves
+  the note's selection as it was
   ([double-click.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/double-click.e2e.ts)).
 - Ctrl/Cmd+double-click on a symbol in Live Preview, Reading view, and a canvas
   card opens the full editor in a new tab, with the note's tab and its history
   as they were, and brings an editor open on it already forward; on a photo it
-  opens nothing. Edit ink comes first, with a divider under it, in the menus of
-  Reading view, Live Preview's picture, the editor on an embed's text, the
-  library, the file explorer, an ink's tab and its More options, and a canvas's
-  cards, and last in a callout's and a table's in Live Preview; Edit ink in new
-  tab follows it when the default is the quick editor. A click on an ink in the
-  file explorer opens the full editor without giving any tab another view first
-  and leaves the note's history alone, a photo still opens as a picture in the
+  opens nothing. Its first press on a symbol not selected yet leaves the note's
+  cursor and focus as they were. Edit ink comes first, with a divider under it,
+  in the menus of Reading view, Live Preview's picture, the editor on an embed's
+  text, the library, the file explorer, an ink's tab and its More options, and a
+  canvas's cards, and last in a callout's and a table's in Live Preview; Edit
+  ink in full editor follows it when the default is the quick editor. A click on
+  an ink in the file explorer opens the full editor without giving any tab
+  another view first and leaves the note's history alone. The explorer, in the
+  sidebar, the main area, or a popout window, marks the ink as the open file, as
+  a note, while its full editor's tab is active and as the explorer becomes
+  active after it, without `file-open` naming it to other listeners, and
+  Shift+click and Alt+click select from it as from a note; another listener that
+  asks for a tab during the click gets a real one, and an explorer that cannot
+  select still opens the full editor; a photo still opens as a picture in the
   note's tab, Ctrl/Cmd+click and the file's Open in new tab still open an ink as
   a picture, and the full editor's tab opens again at startup
   ([open-ink.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/open-ink.e2e.ts)).
@@ -1246,7 +1254,10 @@ must keep released files readable and looking the same, as
   **Default editor mode** says and never inserts; **New ink** sits with
   Obsidian's New items in a folder's menu in the file explorer, not in a file's,
   and saves in that folder, nested ones too, over the Ink folder and the active
-  note; the first save names its folder in a notice
+  note; the first save names its folder in a notice. The pencil goes last, under
+  Obsidian's own buttons, in a new vault and in a saved layout that does not
+  list it, keeps the place and the hiding a layout from 1.3.3 gives it, and
+  keeps the place it is dragged to across a restart
   ([create-entries.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/create-entries.e2e.ts)).
 
 ### The keyboard reaches everything but drawing
