@@ -99,6 +99,11 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
 - **The bar above the editor says Ink.** Obsidian sets the title of that bar
   once, as the tab opens, and offers no way to change it, so it names the kind
   of tab. The tab itself and the **Ink name** field show the ink's name.
+- **A new ink saved just before a crash can open again empty.** Obsidian records
+  its open tabs a moment after they change, so if Obsidian or the computer stops
+  suddenly right after a new ink's first save, its tab can open again at startup
+  as a new, empty ink. The ink was saved: open it from the library, and any
+  changes after that save are offered back as its draft.
 - **In a short, wide window, the drawing area is taller than the window.** It is
   a third as tall as it is wide, so in a pane much wider than it is tall the
   editor scrolls. Make the pane narrower, as with a split beside a note, to see

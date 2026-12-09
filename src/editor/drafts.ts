@@ -38,7 +38,10 @@ export interface CreatedFile {
  * The symbol a draft belongs to: a file, or a new one in a note. A new
  * symbol whose first save made its file, or may have, but did not insert its
  * embed names that file too, so that recovering it can finish the save with
- * that file rather than make another.
+ * that file rather than make another. A new ink that no note inserts, as
+ * Create new ink starts, names the file that was active as it started, which
+ * says where it goes, or `""` for none: a path that no note has, which earlier
+ * versions take as a note that is gone.
  */
 export type DraftTarget =
   | { readonly kind: "file"; readonly path: string }
@@ -712,7 +715,9 @@ export function offerQuestion(
  * readings and translations alone leaves the strokes where they were and is
  * taken in, unless the draft would put text back that was typed, which the
  * question warns of. A draft or a file with no fingerprint to compare is asked
- * about too.
+ * about too, but for a new ink's draft drawn over no file, in an editor that
+ * has none either: nothing is there for it to replace, and a file that its
+ * first save made is taken over only while it holds what that save wrote.
  */
 export function resumable(
   draft: Draft,
@@ -721,6 +726,13 @@ export function resumable(
     readonly drawing: string | undefined;
   },
 ): boolean {
+  if (
+    draft.target.kind === "new" &&
+    draft.fingerprint === undefined &&
+    file.fingerprint === undefined
+  ) {
+    return true;
+  }
   if (draft.fingerprint === undefined || file.fingerprint === undefined) {
     return false;
   }

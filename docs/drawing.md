@@ -59,7 +59,9 @@ that **Default editor mode** in the [settings](./settings.md#editor) chooses:
 the full editor, unless you choose the quick one. A click on an ink in the file
 explorer, Ctrl/Cmd+double-click on one in a note, and **Edit ink in new tab** in
 its menu open the full editor whatever the setting, as
-[Edit a symbol](./notes.md#edit-a-symbol) describes. An ink that is open
+[Edit a symbol](./notes.md#edit-a-symbol) describes. **Edit ink in full editor**
+and **Edit ink in quick editor** in the command palette open the ink at the
+cursor in the editor they name, whatever the setting. An ink that is open
 already, in either editor, comes forward instead, as you left it, with its Undo
 history.
 
@@ -71,6 +73,29 @@ Obsidian starts again, each full editor that was open opens again with the
 drawing as you left it, unsaved changes included, or asks first if the ink's
 drawing changed meanwhile. One whose ink is gone or no longer opens closes, and
 a notice says why. [Known limits](./limits.md#the-full-editor) lists the rest.
+
+### Create an ink without inserting it
+
+**Inkline: Create new ink** opens a new ink in the editor that **Default editor
+mode** chooses, to draw symbols ahead of time, such as a whole alphabet, before
+any note uses them. **Create new ink in full editor** and **Create new ink in
+quick editor** open the editor they name instead. Each is offered with or
+without a note open, and none inserts the ink anywhere: the first save creates
+its file, and the editor goes on as that ink's, as **Edit ink** would open it.
+The full editor's tab takes the ink's name, and the quick editor has no
+**Next**.
+
+A new ink is named as any other is, by the name you give it or the next free
+number. It is saved in the **Ink folder** from the [settings](./settings.md),
+when one is set. Otherwise it goes where Obsidian puts a new attachment of the
+file that was active when the editor opened, under **Default location for new
+attachments** in Obsidian's **Files and links** settings, and with no file
+active, where an attachment of a note in the vault's top folder would go.
+
+Closing the full editor's tab before the first save keeps the drawing as a
+draft, as for any ink. **Recover drafts** lists it under the note that was
+active, or as started in no note, and the next new ink started from the same
+place, by these commands or by **Create and insert ink** there, offers it back.
 
 ## Draw and erase
 
@@ -666,8 +691,8 @@ of the path that matched in its folder do not.
 ## Save
 
 - **Save** (Mod+Enter) saves and closes the quick editor, and saves and keeps
-  the full editor open. For a new symbol, the first save creates the file and
-  inserts its embed.
+  the full editor open. For a new symbol, the first save creates the file and,
+  unless the symbol came from **Create new ink**, inserts its embed.
 - Mod+S saves and keeps the editor open.
 - **Next** (Mod+Shift+Enter), for a new symbol, saves and inserts it, then opens
   a blank editor for the symbol that follows it.

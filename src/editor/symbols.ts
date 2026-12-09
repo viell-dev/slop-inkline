@@ -1,10 +1,11 @@
-// Opening the editor on symbols: a new one at a note's cursor, one already in
-// the vault, one started from another, and a kept draft, from the list of
-// drafts or a symbol that does not open, with what each one's save does to the
-// vault and the note. Writing a symbol's file is in src/notes/symbol-writes.ts,
-// renaming it in renames.ts there, where a new one goes in symbol-paths.ts and
-// symbol-folders.ts, and putting its embed in a note in note-insertion.ts; this
-// module puts them together, as the editor's saves.
+// Opening the editor on symbols: a new one at a note's cursor, a new one that
+// no note inserts, one already in the vault, one started from another, and a
+// kept draft, from the list of drafts or a symbol that does not open, with what
+// each one's save does to the vault and the note. Writing a symbol's file is in
+// src/notes/symbol-writes.ts, renaming it in renames.ts there, where a new one
+// goes in symbol-paths.ts and symbol-folders.ts, and putting its embed in a
+// note in note-insertion.ts; this module puts them together, as the editor's
+// saves.
 
 import {
   ConfirmationModal,
@@ -34,6 +35,7 @@ import {
   type CreatedFile,
   type Draft,
   type DraftStore,
+  type DraftTarget,
 } from "./drafts.ts";
 import {
   createdFile,
@@ -144,6 +146,17 @@ export interface EditorHost extends SymbolFiles {
    * {@link readEditor} does, offering the draft whose id is `first` first.
    */
   readonly openPage: (file: TFile, first?: string) => Promise<void>;
+  /**
+   * Opens a new ink that no note inserts in the full editor, in a tab of its
+   * own, with the options {@link newInkEditor} gives.
+   */
+  readonly openNewPage: (place: NewInkPlace) => Promise<void>;
+  /**
+   * The ids of the drafts that full editors' tabs go on with, loaded or not:
+   * Obsidian loads a tab of its layout only once it is shown, so until then
+   * only its state names its draft, which no other editor is to offer.
+   */
+  readonly tabDrafts: () => ReadonlySet<string>;
 }
 
 /** An editor found open on an ink, which {@link EditorHost} brought forward. */
@@ -475,6 +488,9 @@ function newSymbol(
     },
     drafts: {
       store: host.drafts,
+      // A tab not loaded yet goes on with its own, as a new ink's started in
+      // this note can be.
+      taken: host.tabDrafts,
       // Once inserted, the symbol is its file, whatever the note does.
       target: () => {
         if (made !== undefined && inserted) {
@@ -1298,12 +1314,9 @@ function claimed(claim: Claim): CreatedFile {
  * read, writes over nothing.
  */
 function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
-  const { app } = host;
   const { draft, path } = found;
   const { target } = draft;
   const created = createdFile(draft);
-  /** The file the first save of a new symbol's draft made, once restored. */
-  let claim: Claim | undefined;
   /**
    * The folder a first save that makes a file uses, or undefined for a new
    * symbol's draft never saved, which goes where a new symbol of its note
@@ -1319,9 +1332,137 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
     found,
     (stem) => folder !== undefined && nameTaken(host, folder, stem),
   );
+  new InkEditorModal(
+    host.app,
+    standaloneOptions(host, {
+      target,
+      note: path,
+      folder,
+      tools: startingTools(host.settings()),
+      drafts: { recover: name === undefined ? draft : { ...draft, name } },
+    }),
+  ).open();
+}
+
+/**
+ * Where a new ink that no note inserts goes, as Create new ink starts it: in
+ * `folder`, as a folder's New ink would choose, or else where a new ink of the
+ * file at `note` goes, as {@link newSymbolPath} finds it: the Ink folder
+ * setting, or Obsidian's attachment location for that file, the one active as
+ * the editor opened. `note` is `""` when no file was, as for a note in the
+ * vault's top folder.
+ */
+export interface NewInkPlace {
+  readonly note: string;
+  readonly folder?: string;
+}
+
+/** What opening a new ink's full editor again goes by. */
+export interface NewInkRequest {
+  /** The draft to offer first, as the page's own from before. */
+  readonly first?: string;
+  /** Whether `first` is the page's own, to go on with without asking. */
+  readonly resume?: boolean;
+  /** The tools to start with, as the editor before a move to a window left. */
+  readonly tools?: EditorTools;
+  /** Told once the first save has made the ink's file. */
+  readonly made?: (file: TFile) => void;
+}
+
+/**
+ * Opens the editor for a new ink that no note inserts, as Create new ink
+ * does: in the full editor in a tab, or the quick editor in a dialog, as
+ * `mode` says, or else as Default editor mode chooses. Its saves go to
+ * `place`, as {@link NewInkPlace} says, and its draft is a new ink's started
+ * in `place.note`, so that the next new ink started there offers it back, as
+ * in a note. Once its first save has made the file, it is that ink's editor.
+ */
+export async function createSymbol(
+  host: EditorHost,
+  place: NewInkPlace,
+  mode: EditorMode = host.settings().editorMode,
+): Promise<void> {
+  if (host.unloaded.aborted) return;
+  if (mode === "tab") {
+    await host.openNewPage(place);
+    return;
+  }
+  new InkEditorModal(host.app, newInkEditor(host, place)).open();
+}
+
+/**
+ * The options of an editor for a new ink that no note inserts, as
+ * {@link createSymbol} opens, and the full editor opens again from its draft,
+ * as `request` says, at startup or after a move to another window.
+ */
+export function newInkEditor(
+  host: EditorHost,
+  place: NewInkPlace,
+  request: NewInkRequest = {},
+): EditorOptions {
+  const { first, resume, tools, made } = request;
+  return standaloneOptions(host, {
+    target: { kind: "new", note: place.note },
+    note: place.note,
+    folder: place.folder,
+    tools: tools ?? startingTools(host.settings()),
+    copyFrom: true,
+    // A tab that goes on with its own draft takes that one or none, as other
+    // new inks started in the same place have drafts of the same target; a
+    // new one started afresh is offered the newest that no tab goes on with.
+    drafts:
+      first !== undefined && resume === true
+        ? { first, resume, exact: true }
+        : { taken: host.tabDrafts },
+    ...(made === undefined ? {} : { made }),
+  });
+}
+
+/** What {@link standaloneOptions} opens an editor on. */
+interface Standalone {
+  /** The ink the editor's draft is for until the first save makes a file. */
+  readonly target: DraftTarget;
+  /** The file a new ink's place is found from, as {@link NewInkPlace} says. */
+  readonly note: string;
+  /**
+   * The folder the first save makes the file in, or undefined for where a new
+   * ink of `note` goes.
+   */
+  readonly folder: string | undefined;
+  readonly tools: EditorTools;
+  /** Whether the editor offers Copy from, as a new ink's does. */
+  readonly copyFrom?: boolean;
+  readonly drafts: {
+    readonly recover?: Draft;
+    readonly first?: string;
+    readonly resume?: boolean;
+    readonly exact?: boolean;
+    readonly taken?: () => ReadonlySet<string>;
+  };
+  /** Told once the first save has made the ink's file, or taken one over. */
+  readonly made?: (file: TFile) => void;
+}
+
+/**
+ * The options of an editor for a new ink that no note inserts: a draft opened
+ * as a new ink, as {@link recoverDraft} says, or a new ink started on its own,
+ * as {@link createSymbol} does. Its first save makes a file where `spec` says,
+ * or takes over the one that the first save of a new ink's draft restored in
+ * it made, and later saves write that file.
+ */
+function standaloneOptions(host: EditorHost, spec: Standalone): EditorOptions {
+  const { app } = host;
+  const { target, note, folder } = spec;
+  /** The file the first save of a new symbol's draft made, once restored. */
+  let claim: Claim | undefined;
   /** The new symbol's file once made, or taken over. */
   let made: TFile | undefined;
-  new InkEditorModal(app, {
+  /** Keeps `file` as the ink's file, and says so. */
+  const own = (file: TFile): void => {
+    made = file;
+    spec.made?.(file);
+  };
+  return {
     title: "New ink",
     // A field left empty keeps the name of the file it writes over, which is
     // claimed only once the draft is restored, and follows a rename. The save
@@ -1338,7 +1479,7 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
     },
     document: emptyDocument,
     center: visibleWidth / 2,
-    tools: startingTools(host.settings()),
+    tools: spec.tools,
     guideLines: () => shownGuides(host.settings()),
     gridCells: () => host.settings().gridCells,
     sharedBrushSize: host.settings().sharedBrushSize,
@@ -1348,16 +1489,27 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
       // Once made, the symbol is its file, which follows renames.
       target: () =>
         recoveredTarget(target, made?.path, claim && claimed(claim)),
-      recover: name === undefined ? draft : { ...draft, name },
-      // As a new symbol's: the file found by its path follows renames.
-      restored: () => {
-        if (created === undefined) return;
+      ...spec.drafts,
+      // As a new symbol's: the file that the restored draft's first save
+      // made, found by its path, follows renames. A draft opened as a new
+      // ink is the one restored; a new ink's own can restore another's.
+      restored: (draft) => {
+        const created = createdFile(draft);
+        if (made !== undefined || created === undefined) return;
         const found = app.vault.getFileByPath(created.path);
         claim = found === null ? created : { ...created, file: found };
       },
     },
     lifecycle: host.lifecycle,
+    ...(spec.copyFrom === true
+      ? { copyFrom: (closed: AbortSignal) => copySymbol(host, closed) }
+      : {}),
     file: () => made && host.writes.symbolFile(made.path),
+    // Once made, other notes can use the ink while the editor stays open, as
+    // the full editor's does, so saving a changed drawing asks first as an
+    // existing ink's editor does. The file follows renames.
+    uses: () =>
+      made === undefined ? { links: 0, notes: 0 } : usesOf(app, made.path),
     write: async (bytes, _record, keepDraft, holds, typed, check, wait) => {
       stillAlive(host.unloaded);
       if (made === undefined && claim !== undefined) {
@@ -1365,7 +1517,7 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
         if (found === undefined) {
           await waitForOwnPart(app, claim);
         } else {
-          made = found.file;
+          own(found.file);
           holds(found.fingerprint);
           // The draft is the file's from now on, with what it holds, kept
           // before the write, so that a crash during it leaves a draft that
@@ -1377,7 +1529,16 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
       stillAlive(host.unloaded);
       if (made !== undefined) {
         const renaming = renamingOf(host, made, chosen(typed, made));
-        made = await host.writes.save(made, bytes, check, wait.told, holds);
+        const saved = await host.writes.save(
+          made,
+          bytes,
+          check,
+          wait.told,
+          holds,
+        );
+        // A file made again, as after the one saved was deleted, is a new
+        // file of the same name.
+        if (saved !== made) own(saved);
         stillAlive(host.unloaded);
         return rename(host, renaming, wait);
       }
@@ -1386,12 +1547,13 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
       const choice = chosen(typed);
       const fingerprint = await fingerprintOf(bytes);
       const before = claim;
+      let file: TFile;
       try {
-        made = await makeNewSymbol(
+        file = await makeNewSymbol(
           host,
           async () =>
             folder === undefined
-              ? newSymbolPath(host, path, choice, host.settings().symbolFolder)
+              ? newSymbolPath(host, note, choice, host.settings().symbolFolder)
               : symbolPathIn(
                   host,
                   folder === "" ? "" : await makeFolder(app, folder),
@@ -1430,16 +1592,17 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
         }
         throw error;
       }
+      own(file);
       holds(fingerprint);
       // The draft is the file's from now on, which holds what this wrote, so
       // that a crash before the save ends leaves it there rather than on the
       // old symbol, where opening it as a new symbol again would make this
       // symbol a second time.
       keepDraft();
-      await host.texts.refresh(made);
+      await host.texts.refresh(file);
       return true;
     },
-  }).open();
+  };
 }
 
 /**

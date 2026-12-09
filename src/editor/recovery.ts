@@ -52,7 +52,7 @@ export interface AsNewSymbol {
   readonly draft: Draft;
   /**
    * The path of the file it was kept for, or for a new symbol's draft, of the
-   * note it was started in.
+   * note it was started in, `""` for none.
    */
   readonly path: string;
   readonly unopened: Unopened | undefined;
@@ -95,7 +95,8 @@ export async function listDrafts(
         opens: "new",
         draft,
         path: note,
-        unopened: noteGone(note) ? { kind: "gone" } : undefined,
+        // A new ink started in no note has no note to be gone.
+        unopened: note !== "" && noteGone(note) ? { kind: "gone" } : undefined,
       });
       continue;
     }
@@ -207,16 +208,17 @@ export function listedSearchTexts(listed: Listed): string[] {
 /**
  * Where the list of drafts says a draft's symbol was: the folder of its file,
  * which the list shortens to fit as it does every symbol's folder, or for a
- * new symbol a sentence that names its note.
+ * new symbol a sentence that names its note, or says it had none.
  */
 export type ListedPlace =
   { readonly folder: string } | { readonly sentence: string };
 
 /** Where the list of drafts says a draft's symbol was. */
 export function listedPlace({ draft, path }: Listed): ListedPlace {
-  return draft.target.kind === "new"
-    ? { sentence: `Started in ${path}` }
-    : { folder: folderOf(path) };
+  if (draft.target.kind !== "new") return { folder: folderOf(path) };
+  return {
+    sentence: path === "" ? "Started in no note" : `Started in ${path}`,
+  };
 }
 
 /** `text` as a sentence, with a full stop unless it ends with one. */
@@ -272,9 +274,11 @@ export function recoveryQuestion(
     const note = fileName(path).replace(/\.md$/i, "");
     const made = createdFile(draft);
     const what =
-      unopened === undefined
-        ? `Inkline kept the unsaved drawing of a new ink started in ${note}, from ${keptAt}.`
-        : `${note}, the note a new ink was started in, is no longer in the vault, but Inkline kept its unsaved drawing from ${keptAt}.`;
+      path === ""
+        ? `Inkline kept the unsaved drawing of a new ink, from ${keptAt}.`
+        : unopened === undefined
+          ? `Inkline kept the unsaved drawing of a new ink started in ${note}, from ${keptAt}.`
+          : `${note}, the note a new ink was started in, is no longer in the vault, but Inkline kept its unsaved drawing from ${keptAt}.`;
     const where =
       made === undefined
         ? "It can open as a new ink, saved where new inks go, and inserted in no note."

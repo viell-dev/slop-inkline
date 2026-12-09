@@ -760,6 +760,20 @@ must keep released files readable and looking the same, as
   [disk.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/disk.test.ts),
   and
   [keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts)).
+- A new ink from **Create new ink** that is never saved: its closed tab's
+  drawing kept as a draft, listed by **Recover drafts** as started in no note,
+  offered back by the next new ink and saved from there; its tab opened again at
+  startup going on with its draft without asking, and as its ink's once saved;
+  two such tabs started in one place each going on with its own drawing at
+  startup, in either order, and a blank one opened first leaving the other's
+  draft alone, which a new ink started afresh is not offered either while a tab
+  not loaded yet goes on with it; its drawing kept through a move to a popout
+  window; and once saved, a changed drawing of it that notes use more than once
+  asking before it changes everywhere, writing nothing until the answer
+  ([create.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/create.e2e.ts),
+  [keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts),
+  and
+  [recovery.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/recovery.test.ts)).
 
 ### Text it was not asked to change stays as it was
 
@@ -1200,6 +1214,13 @@ must keep released files readable and looking the same, as
   ([symbol-folder.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-folder.e2e.ts)).
   Unit tests refuse folders that leave or hide from the vault or break a name
   ([names.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/names.test.ts)).
+- **Create new ink** and its commands for each editor open the editor that
+  **Default editor mode** or the command names, save without inserting, and put
+  the ink where a new attachment of the active file goes, or of a note in the
+  vault's top folder with no file active, in the Ink folder when one is set, and
+  in a folder given over that; the **Edit ink** commands for each editor are
+  offered only on an embed and open the editor they name
+  ([create.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/create.e2e.ts)).
 
 ### The keyboard reaches everything but drawing
 
