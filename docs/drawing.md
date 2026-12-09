@@ -32,7 +32,9 @@ says. Both have the same parts, from the top:
   drawing area, the line of text, the status line, a save's waiting message
   below it, and the settings row and Make ink's row above it keep their height,
   so that a message that empties or grows there does not move the drawing under
-  the pointer; one that needs more room shows whole once you let go.
+  the pointer; one that needs more room shows whole once you let go. A message
+  that empties leaves its room until the drawing area next changes size or you
+  zoom or fit the drawing, so that letting go does not move the drawing either.
 
 On macOS, press Cmd where the shortcuts below say Ctrl, as the editor's tooltips
 and Help show it. Single-key shortcuts and undo give way to a text field that

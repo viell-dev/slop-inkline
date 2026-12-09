@@ -2,7 +2,8 @@
 // person does replaces it, with what that did or with nothing, and a message
 // about something still under way or still wrong stays while it holds. A
 // message that grows or empties while the pointer is pressed on the drawing
-// area moves nothing under it (#427).
+// area moves nothing under it (#427), nor as the pointer is let go if the
+// press emptied it (#689).
 
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
@@ -10,6 +11,7 @@ import { loadModules } from "../support/browser.ts";
 import { insert, strokeCount, waitClosed } from "../support/editing.ts";
 import {
   clickTop,
+  createSymbol,
   draw,
   fillStorage,
   freeStorage,
@@ -24,6 +26,7 @@ import {
   waitForTop,
 } from "../support/editor.ts";
 import { dragInWindow, inWindow, tops, watchTops } from "../support/pointer.ts";
+import { openFullEditor } from "../support/room.ts";
 import {
   inkShown,
   making,
@@ -112,6 +115,17 @@ async function statusLines(): Promise<number> {
     return Math.round(
       line.getBoundingClientRect().height / Number.parseFloat(style.lineHeight),
     );
+  });
+}
+
+/** Where the drawing area's top is in the window, once it holds still. */
+async function settledTop(): Promise<number> {
+  await settledSurface();
+  await framesDrawn();
+  return browser.execute(() => {
+    const surface = document.querySelector(".inkline-editor .inkline-surface");
+    if (surface === null) throw new Error("no surface");
+    return surface.getBoundingClientRect().top;
   });
 }
 
@@ -272,38 +286,52 @@ describe("The editor's status line", function () {
   // Obsidian keeps the editor in the middle of the window, so a status line
   // that grew or shrank during a press moved the drawing under the pointer
   // (#427). Each drag stays at one place in the window, as a hand does.
-  it("keeps the drawing still under a press that empties a message of two lines", async function () {
-    await insert();
-    await narrow();
-    await browser.keys("z");
-    await waitForStatus("Zoomed in");
-    await settledSurface();
-    expect(await statusLines()).toBe(2);
-    const from = await inWindow(0.3, 0.65);
-    const to = await inWindow(0.6, 0.35);
-    await watchTops();
-    await dragInWindow(from, to);
-    const first = await strokeAt(1);
-    const seen = await tops();
-    expect(seen.map(({ type }) => type)).toContain("pointerdown");
-    expect(seen.at(-1)?.type).toBe("pointerup");
-    // Where it was at the press, until the release.
-    expect(new Set(seen.map(({ top }) => top)).size).toBe(1);
-    // Once it is let go, the emptied line takes its one line again, and the
-    // same drag lands in the drawing as moved by that, at both ends alike:
-    // the first stroke was taken in one place throughout.
-    await settledSurface();
-    expect(await statusLines()).toBe(1);
-    await dragInWindow(from, to);
-    const second = await strokeAt(2);
-    const shift = (index: number): number =>
-      (first.at(index) ?? 0) - (second.at(index) ?? 0);
-    for (const axis of [0, 1]) {
-      expect(
-        Math.abs(shift(axis) - shift(first.length - 2 + axis)),
-      ).toBeLessThanOrEqual(1);
-    }
-  });
+  // Only the quick editor, which Obsidian keeps in the middle of the window,
+  // has moved the drawing after a press; a page stays at the pane's top.
+  for (const editor of ["quick", "full"] as const) {
+    it(`keeps the drawing still under a press that empties a message of two lines, and after it, in the ${editor} editor`, async function () {
+      if (editor === "quick") {
+        await insert();
+      } else {
+        await createSymbol("one.ink.png");
+        await openFullEditor("one.ink.png");
+      }
+      // The full editor's ink has a stroke of its own.
+      const before = editor === "quick" ? 0 : 1;
+      await narrow();
+      await browser.keys("z");
+      await waitForStatus("Zoomed in");
+      await settledSurface();
+      expect(await statusLines()).toBe(2);
+      const top = await settledTop();
+      const from = await inWindow(0.3, 0.65);
+      const to = await inWindow(0.6, 0.35);
+      await watchTops();
+      await dragInWindow(from, to);
+      const first = await strokeAt(before + 1);
+      expect(await status()).toBe("");
+      // Where it was at the press, until the release and after it.
+      const seen = await tops();
+      expect(seen.map(({ type }) => type)).toContain("pointerdown");
+      expect(seen.at(-1)?.type).toBe("pointerup");
+      expect(new Set(seen.map((at) => at.top))).toEqual(new Set([top]));
+      expect(await settledTop()).toBe(top);
+      // So the same drag draws the same stroke again.
+      await dragInWindow(from, to);
+      const second = await strokeAt(before + 2);
+      for (const index of [0, 1, -2, -1]) {
+        expect(
+          Math.abs((first.at(index) ?? 0) - (second.at(index) ?? 0)),
+        ).toBeLessThanOrEqual(1);
+      }
+      expect(await settledTop()).toBe(top);
+      // The emptied line takes its one line again once the drawing area is
+      // fitted to its room again.
+      await browser.keys(["Shift", "f"]);
+      await settledSurface();
+      expect(await statusLines()).toBe(1);
+    });
+  }
 
   it("keeps the drawing still when a message of two lines comes during a press", async function () {
     await insert();

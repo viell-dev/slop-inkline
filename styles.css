@@ -560,10 +560,14 @@
 /*
  * The messages below the line of text, on a line kept for them: what the
  * status line says of what was done, or else the quiet hint, which says what
- * the tool chosen is for. Longer messages wrap.
+ * the tool chosen is for. Longer messages wrap. After a press on the drawing
+ * area, the row stays as tall as it was, as surface.ts sets it, so that
+ * emptying it moves nothing as the pointer is let go.
  */
 .inkline-messages {
-  min-height: 1.5em;
+  /* The height surface.ts takes is the border box's, whatever a theme pads. */
+  box-sizing: border-box;
+  min-height: max(1.5em, var(--inkline-kept-height, 0px));
   margin-top: var(--size-4-2);
   color: var(--text-muted);
   font-size: var(--font-ui-small);

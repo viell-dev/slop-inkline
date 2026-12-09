@@ -256,20 +256,21 @@ must keep released files readable and looking the same, as
   [status.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/status.test.ts)).
   In an editor 420 pixels wide, a drag pressed while **Zoom**'s message takes
   two lines, and one during which **Flat ends**' message of two lines comes,
-  keep the drawing area where it was from the press to the release, and the
-  first stroke lands in the drawing as the same drag does once the line has its
-  one line again, moved alike at both ends; and **Make ink** pressed during a
-  drag over a pasted picture leaves the drawing area where it was until the
-  release, and then opens; pressed again to close it, then Mod+Enter in the same
-  drag, it saves the symbol without ink; and a question that Esc opens during
-  the drag keeps Make ink from opening behind it, or closes it there as asked
-  while the question keeps the focus, and Save there makes no ink (the same
-  file, [#427](https://github.com/viell-dev/slop-inkline/issues/427)). With
-  **Move picture** on, **Make ink** or **Zoom** pressed while the picture is
-  dragged, a picture pasted during the drag that closes Make ink, and **Move
-  picture** turned off during it, or on while drawing, leave the drawing area
-  where it was until the release; then Make ink opens where the drag left the
-  picture, Zoom zooms, and Make ink's row and the picture's arrows go or show
+  keep the drawing area where it was from the press to the release; the first,
+  in both editors, keeps it there after the release too, so that the same drag
+  draws the same stroke again, until **Fit** gives the line its one line back;
+  and **Make ink** pressed during a drag over a pasted picture leaves the
+  drawing area where it was until the release, and then opens; pressed again to
+  close it, then Mod+Enter in the same drag, it saves the symbol without ink;
+  and a question that Esc opens during the drag keeps Make ink from opening
+  behind it, or closes it there as asked while the question keeps the focus, and
+  Save there makes no ink (the same file,
+  [#427](https://github.com/viell-dev/slop-inkline/issues/427)). With **Move
+  picture** on, **Make ink** or **Zoom** pressed while the picture is dragged, a
+  picture pasted during the drag that closes Make ink, and **Move picture**
+  turned off during it, or on while drawing, leave the drawing area where it was
+  until the release; then Make ink opens where the drag left the picture, Zoom
+  zooms, and Make ink's row and the picture's arrows go or show
   ([tracing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tracing.e2e.ts),
   [#444](https://github.com/viell-dev/slop-inkline/issues/444)). With Obsidian's
   page zoom set to 125%, the editor moved and the window told it was resized, or

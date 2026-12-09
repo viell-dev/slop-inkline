@@ -110,11 +110,13 @@ export interface SurfaceHost {
   dragsDrawing(): boolean;
   /**
    * What changes height with what it says, above the drawing area and below
-   * the line of text under it.
+   * the line of text under it, and the status line's row, which is among the
+   * latter.
    */
   around(): {
     readonly above: readonly HTMLElement[];
     readonly below: readonly HTMLElement[];
+    readonly messages: HTMLElement | undefined;
   };
   /** The rows of controls above the drawing area. */
   rows(): HTMLElement | undefined;
@@ -618,6 +620,11 @@ export class EditorSurface {
     const width = view.room();
     // A tab behind another one's has no room to size the surface by.
     if (width <= 0) return;
+    // The drawing area changes place or size now, if it has to: the status
+    // line's row takes no more room than it needs.
+    this.#options.host
+      .around()
+      .messages?.style.removeProperty("--inkline-kept-height");
     const ratio = canvas.win.devicePixelRatio;
     view.heightLimit = Number.POSITIVE_INFINITY;
     view.resize(width, ratio);
@@ -788,8 +795,20 @@ export class EditorSurface {
     this.#rowsHeld = this.#options.host.rowsShown();
   }
 
-  /** Lets what {@link #holdAround} held take its own height again. */
+  /**
+   * Lets what {@link #holdAround} held take its own height again, but for
+   * the status line's row, which gets no shorter until the surface is next
+   * fitted to its room ({@link resizeView}). The press emptied it, and a
+   * modal, which Obsidian keeps in the middle of the window, then moved the
+   * drawing as the pointer was let go, with the stroke just drawn (#689). A
+   * message that needs more room than that still takes it.
+   */
   #letGoAround(): void {
+    const { messages } = this.#options.host.around();
+    messages?.style.setProperty(
+      "--inkline-kept-height",
+      messages.style.getPropertyValue("--inkline-held-height"),
+    );
     for (const element of this.#heldAround) {
       element.removeClass("inkline-held");
       element.style.removeProperty("--inkline-held-height");

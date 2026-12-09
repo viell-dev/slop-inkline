@@ -173,7 +173,7 @@ describe("The editor", function () {
           beside: () => [],
           draws: () => true,
           dragsDrawing: () => false,
-          around: () => ({ above: [], below: [] }),
+          around: () => ({ above: [], below: [], messages: undefined }),
           rows: () => undefined,
           rowsShown: () => undefined,
           watchCss: () => () => undefined,
