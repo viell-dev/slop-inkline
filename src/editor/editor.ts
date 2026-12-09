@@ -335,6 +335,8 @@ export class InkEditor extends Component {
   #controls: EditorControls | undefined;
   /** The tool column, beside the drawing area. */
   #column: HTMLElement | undefined;
+  /** The rows of controls above the drawing area. */
+  #rows: HTMLElement | undefined;
   /** The tool chosen in the tool column. */
   #tool: EditorTool = "draw";
   /** Each shape's own toggles, which the session draws with while chosen. */
@@ -440,6 +442,7 @@ export class InkEditor extends Component {
     // The general controls and the tool's rows above the drawing, and the
     // tool column beside it and the line of text and messages below it.
     const rows = frame.contentEl.createDiv({ cls: "inkline-control-rows" });
+    this.#rows = rows;
     const workspace = frame.contentEl.createDiv({ cls: "inkline-workspace" });
     const column = workspace.createDiv({
       cls: "inkline-tools",
@@ -737,7 +740,8 @@ export class InkEditor extends Component {
           (element) => element !== undefined,
         ),
       }),
-      convertBarShown: () => this.#controls?.convertBarShown(),
+      rows: () => this.#rows,
+      rowsShown: () => this.#controls?.rowsShown(),
       watchCss: (change) => {
         const ref = this.#app.workspace.on("css-change", change);
         return () => {
@@ -1237,9 +1241,7 @@ export class InkEditor extends Component {
     if (this.#tracing.converting !== undefined || this.#keeping.saving) {
       return;
     }
-    const session = this.#session;
-    const step = session.moveStep;
-    if (session.moveDrawing(dx * step, dy * step)) this.#changed();
+    if (this.#session.moveDrawing(dx, dy)) this.#changed();
   }
 
   /**
@@ -1634,7 +1636,7 @@ export class InkEditor extends Component {
     });
     const lost = this.#controls?.show({
       ...states,
-      convertBar: this.#surface?.barHeld ?? states.convertBar,
+      ...this.#surface?.rowsHeld,
     });
     this.#hint?.setText(states.hint);
     this.#surface?.showPointer();

@@ -493,12 +493,12 @@ finger drags as the mouse does. Dragging moves the ink, not the view: in Zoom,
 the wheel and the scroll bar still move along the drawing, and so do the left
 and right arrow keys with another tool chosen.
 
-The grid's dots stay where they are while you drag. With **Snap** on, the
-drawing moves by whole cells, so what Snap put on the grid stays on it, and the
-next point Snap places lines up with it. With Snap off, the drawing moves freely
-over the grid, by pixels, so what was on the grid may no longer be on it, and
-the next point Snap places goes on the grid where it shows. The grid's rows stay
-with the guides, as Up and Down move the drawing over them.
+The grid's dots stay where they are as the drawing moves across. With **Snap**
+on, the drawing moves by whole cells, so what Snap put on the grid stays on it,
+and the next point Snap places lines up with it. With Snap off, the drawing
+moves freely over the grid, by pixels, so what was on the grid may no longer be
+on it, and the next point Snap places goes on the grid where it shows. The
+grid's rows stay with the guides, as Up and Down move the drawing over them.
 
 While some of the drawing shows in the drawing area, a save crops to what shows
 there, wherever it is across, so a drawing dragged only left or right by whole
@@ -514,15 +514,14 @@ on and the grid shown by a grid cell's width, in Zoom the finer grid's, so that
 a shape drawn against a line can sit on it. Their keys do the same, with Shift
 or without: the up and down arrow keys whichever tool is chosen, and the left
 and right ones while Move is chosen; with another tool, those move a zoomed view
-along the drawing. Across, the grid's columns go with the drawing, as with a
-drag, and a save crops the drawing across as above, so **Left** and **Right**
-move it in the drawing area rather than in the saved ink, but for the part of a
-pixel that a grid cell can add. They move every stroke and any ink made from a
-picture, and one Undo takes back moves made in a row. Ink moved past an edge of
-the drawing area stays in the drawing and can be moved back, but it isn't in the
-saved image while it is above or below the area. While **Move picture** is on,
-the arrow keys move the picture instead, and while **Make ink** is open they do
-nothing to the drawing.
+along the drawing. The grid stays where it is, as with a drag. A save crops the
+drawing across as above, so **Left** and **Right** move it in the drawing area
+rather than in the saved ink, but for the part of a pixel that a grid cell can
+add. They move every stroke and any ink made from a picture, and one Undo takes
+back moves made in a row. Ink moved past an edge of the drawing area stays in
+the drawing and can be moved back, but it isn't in the saved image while it is
+above or below the area. While **Move picture** is on, the arrow keys move the
+picture instead, and while **Make ink** is open they do nothing to the drawing.
 
 ## Guides, view, and width
 

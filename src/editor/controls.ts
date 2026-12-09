@@ -39,6 +39,7 @@ import {
   type ArrowKey,
   type ControlGroup,
   type EditorCommands,
+  type RowsShown,
   type ScopeChord,
 } from "./buttons.ts";
 import { keepsArrows, typing } from "./focus.ts";
@@ -675,9 +676,12 @@ export class EditorControls {
     return lost;
   }
 
-  /** Whether the row that makes ink shows now. */
-  convertBarShown(): boolean {
-    return this.#convertBar.isShown();
+  /** Which of the rows that show only at times show now. */
+  rowsShown(): RowsShown {
+    return {
+      arrowsRow: this.#arrowsRow.isShown(),
+      convertBar: this.#convertBar.isShown(),
+    };
   }
 
   /** Opens the system's file dialog, for a picture to trace over. */

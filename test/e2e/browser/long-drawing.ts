@@ -491,7 +491,7 @@ export async function runSequence(
       "move",
       3,
       // Far enough, some of the time, to take ink out of the line box.
-      () => session.moveDrawing(0, toUnits(whole(-6, 6) * 16)),
+      () => session.moveDrawing(0, whole(-6, 6) * (session.snap ? 1 : 16)),
     ],
     [
       "clear",

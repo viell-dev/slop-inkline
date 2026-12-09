@@ -171,7 +171,8 @@ describe("The editor", function () {
           draws: () => true,
           dragsDrawing: () => false,
           around: () => ({ above: [], below: [] }),
-          convertBarShown: () => undefined,
+          rows: () => undefined,
+          rowsShown: () => undefined,
           watchCss: () => () => undefined,
         };
         const picture: SurfacePicture = {

@@ -242,10 +242,10 @@ async function changeDuringPress(
 }
 
 /**
- * Drags the picture with Move on, 30 pixels right and 15 down from the
- * drawing area's middle, pressing `keys` while it is held, and says whether
- * the drawing area, and so the picture on it, stayed where it was in the
- * window from the press to the release.
+ * Drags, which moves the picture with Move picture on, 30 pixels right and 15
+ * down from the drawing area's middle, pressing `keys` while it is held, and
+ * says whether the drawing area, and so the picture on it, stayed where it
+ * was in the window from the press to the release.
  */
 async function dragStill(
   keys: readonly (string | readonly string[])[],
@@ -756,6 +756,30 @@ describe("The editor", function () {
         timeoutMsg: "Make ink's row stayed after the release",
       });
       expect(await pressed("ink")).toBe("false");
+    });
+
+    // As the picture's arrows would, shown or hidden by Move picture's key or
+    // a tool's while the pointer is pressed (#658).
+    it("keeps the picture under the pointer when Move picture is turned off while dragging it, and hides its arrows once let go", async function () {
+      await insert();
+      await pastePicture("red");
+      await waitForPicture((box) => box !== undefined);
+      await browser.keys(["m"]);
+      const row = browser.$(".inkline-editor .inkline-picture-arrows");
+      await row.waitForDisplayed();
+      expect(await dragStill(["m"])).toBe(true);
+      await row.waitForDisplayed({ reverse: true });
+    });
+
+    it("keeps the drawing area where it is when Move picture is turned on while drawing, and shows its arrows once let go", async function () {
+      await insert();
+      await pastePicture("red");
+      await waitForPicture((box) => box !== undefined);
+      await chooseTool("draw");
+      const row = browser.$(".inkline-editor .inkline-picture-arrows");
+      expect(await row.isDisplayed()).toBe(false);
+      expect(await dragStill(["m"])).toBe(true);
+      await row.waitForDisplayed();
     });
 
     // The drawing can still move under a held pointer: the window's size or

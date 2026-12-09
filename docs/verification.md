@@ -266,9 +266,10 @@ must keep released files readable and looking the same, as
   while the question keeps the focus, and Save there makes no ink (the same
   file, [#427](https://github.com/viell-dev/slop-inkline/issues/427)). With
   **Move picture** on, **Make ink** or **Zoom** pressed while the picture is
-  dragged, and a picture pasted during the drag that closes Make ink, leave the
-  drawing area where it was until the release; then Make ink opens where the
-  drag left the picture, Zoom zooms, and Make ink's row goes
+  dragged, a picture pasted during the drag that closes Make ink, and **Move
+  picture** turned off during it, or on while drawing, leave the drawing area
+  where it was until the release; then Make ink opens where the drag left the
+  picture, Zoom zooms, and Make ink's row and the picture's arrows go or show
   ([tracing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tracing.e2e.ts),
   [#444](https://github.com/viell-dev/slop-inkline/issues/444)). With Obsidian's
   page zoom set to 125%, the editor moved and the window told it was resized, or
@@ -325,10 +326,11 @@ must keep released files readable and looking the same, as
 - Both editors fit the drawing area to their room down as well as across: the
   quick editor in a window 600 pixels tall, the full editor in a pane of a
   window 560 pixels tall, and two full editors stacked top and bottom need no
-  scrolling, with the drawing area narrower than the editor in its usual
-  proportions, and back at its full width as the window grows. Zoom stays within
-  the room. Below the height of the tool column, the editor scrolls, and a
-  window as much taller as it scrolled shows it all
+  scrolling, nor do the first two with the picture's arrows or Make ink's row
+  open, with the drawing area narrower than the editor in its usual proportions,
+  and back at its full width as the window grows. Zoom stays within the room.
+  Below the height of the tool column, the editor scrolls, and a window as much
+  taller as it scrolled shows it all
   ([fit-height.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/fit-height.e2e.ts),
   [#674](https://github.com/viell-dev/slop-inkline/issues/674)).
 - **Zoom** pressed while a pen or eraser stroke, an ellipse of either, a
@@ -585,7 +587,8 @@ must keep released files readable and looking the same, as
   that the columns go with the drawing onto columns, for every Grid size and in
   both views, and by whole pixels with Snap off, which leaves the columns where
   they are, through a save too, and only while Snap is off as it changes during
-  the drag; and when Snap's button is on and available
+  the drag or between steps; that a step leaves what a drag as far leaves; and
+  when Snap's button is on and available
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts),
   [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts));
   and that Move picture's drag and arrows go by whole cells while snapping and

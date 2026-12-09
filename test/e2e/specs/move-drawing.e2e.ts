@@ -7,6 +7,7 @@ import { loadModules } from "../support/browser.ts";
 import {
   chooseTool,
   clickEach,
+  createSymbol,
   draw,
   drawAndHold,
   drawShifted,
@@ -29,6 +30,7 @@ import {
   waitClosed,
 } from "../support/editing.ts";
 import { settledDots } from "../support/grid.ts";
+import { openFullEditor } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
 async function openEditor(): Promise<void> {
@@ -605,6 +607,71 @@ describe("Dragging the drawing with Move", function () {
     expect(reopened.strokes).toHaveLength(3);
     expect(inCell((added ?? 0) - (first ?? 0))).toBe(0);
   });
+
+  // Move's arrows and the arrow keys follow the drag's rule (#675): by whole
+  // cells with Snap on, and by pixels with it off, over a grid that stays.
+  for (const editor of ["quick", "full"] as const) {
+    for (const zoomed of [false, true]) {
+      it(`leaves the grid's dots where they are as the arrows and arrow keys step it, by cells and freely, ${zoomed ? "in Zoom, " : ""}in the ${editor} editor`, async function () {
+        if (editor === "quick") {
+          await openEditor();
+        } else {
+          await createSymbol("one.ink.png", [400]);
+          await openFullEditor("one.ink.png");
+          await waitForEditor();
+          await settledSurface();
+        }
+        await turnOnGrid();
+        // The guides hidden, so that only the dots show.
+        await browser.keys(["Shift", "g"]);
+        await draw(stroke);
+        const { spacing } = await editorGrid();
+        expect(Number.isInteger(spacing)).toBe(false);
+        if (zoomed) {
+          await browser.keys("z");
+          await waitForStatus("Zoomed in");
+        }
+        await chooseTool("move");
+        const start = await firstPoint();
+        const { columns } = await settledDots();
+        expect(columns.length).toBeGreaterThan(5);
+        /** Steps the drawing, and checks where it goes and the dots stay. */
+        const step = async (
+          how: "button" | "key",
+          way: "left" | "right",
+          units: number,
+        ): Promise<void> => {
+          const [x, y] = await firstPoint();
+          if (how === "button") {
+            await browser.$(`[data-inkline-button="move-${way}"]`).click();
+          } else {
+            await browser.keys([way === "left" ? "ArrowLeft" : "ArrowRight"]);
+          }
+          await waitForPoint([x + (way === "left" ? -units : units), y]);
+          expect((await settledDots()).columns).toEqual(columns);
+        };
+        const cell = toUnits(zoomed ? spacing / 2 : spacing);
+        await step("button", "right", cell);
+        await step("key", "right", cell);
+        await step("key", "left", cell);
+        await step("button", "left", cell);
+        await step("button", "left", cell);
+        await toggleTo("snap", "s", false);
+        await step("button", "right", unitsPerPixel);
+        await step("key", "right", unitsPerPixel);
+        await step("key", "right", unitsPerPixel);
+        await step("button", "left", unitsPerPixel);
+        await step("key", "left", unitsPerPixel);
+        await step("key", "left", unitsPerPixel);
+        await step("key", "left", unitsPerPixel);
+        // Moves in a row, by cells and pixels, are one step, whose undo
+        // leaves the grid where it was too.
+        await browser.keys(["Control", "z"]);
+        await waitForPoint(start);
+        expect((await settledDots()).columns).toEqual(columns);
+      });
+    }
+  }
 
   it("moves it both ways with Shift held, by cells only with Snap on and the grid shown", async function () {
     await openEditor();

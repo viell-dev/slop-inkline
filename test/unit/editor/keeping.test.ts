@@ -756,12 +756,13 @@ describe("Keeping", () => {
     };
     const existing = { strokes: [onGrid] };
     /**
-     * Opens the ink, drags it 5 pixels across with Snap off, which leaves the
-     * grid where it was, and keeps the draft in `storage`, as a reload then
-     * leaves it.
+     * Opens the ink, moves it 5 pixels across with Snap off, by `move`, which
+     * leaves the grid where it was, and keeps the draft in `storage`, as a
+     * reload then leaves it.
      */
     const movedFreely = async (
       storage: MemoryStorage,
+      move: (session: DrawingSession) => void,
     ): Promise<{ own: string; strokes: readonly Stroke[] }> => {
       const first = await editor({
         existing,
@@ -769,9 +770,7 @@ describe("Keeping", () => {
       });
       const { session, keeping } = first;
       expect(session.gridOrigin).toBe(3);
-      session.startDrag({ x: 0, y: 0 });
-      session.dragTo({ x: 5, y: 0 });
-      session.endDrag();
+      move(session);
       keeping.keepDraft();
       expect(session.gridOrigin).toBe(3);
       return { own: keeping.draftId, strokes: session.document.strokes };
@@ -794,9 +793,13 @@ describe("Keeping", () => {
       expect((x - 3 * 16) % 256).toBe(0);
       expect((x - (strokes[0]?.points[0] ?? 0)) % 256).not.toBe(0);
     };
-    // Opened again, the ink offers the draft rather than dropping it.
+    // Opened again, the ink offers the draft rather than dropping it, dragged.
     const offered = new MemoryStorage();
-    const { strokes } = await movedFreely(offered);
+    const { strokes } = await movedFreely(offered, (session) => {
+      session.startDrag({ x: 0, y: 0 });
+      session.dragTo({ x: 5, y: 0 });
+      session.endDrag();
+    });
     const again = await editor({
       existing,
       drafts: { store: new DraftStore(offered) },
@@ -808,9 +811,13 @@ describe("Keeping", () => {
     ]);
     again.answer("Restore the unsaved drawing?", "Restore");
     goesOn(again.session, strokes);
-    // A tab reopened at startup goes on with it without asking.
+    // A tab reopened at startup goes on with it without asking, moved by
+    // Move's arrows or their keys as by a drag.
     const resumed = new MemoryStorage();
-    const { own, strokes: left } = await movedFreely(resumed);
+    const { own, strokes: left } = await movedFreely(resumed, (session) => {
+      for (let step = 0; step < 5; step++) session.moveDrawing(1, 0);
+    });
+    expect(left).toEqual(strokes);
     const tab = await editor({
       existing,
       drafts: { store: new DraftStore(resumed), first: own, resume: true },

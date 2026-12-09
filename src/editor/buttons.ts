@@ -922,8 +922,19 @@ export interface ButtonInputs {
   readonly saving: boolean;
 }
 
+/**
+ * Whether each row above the drawing area that shows only at times does:
+ * opening or closing one moves the drawing area.
+ */
+export interface RowsShown {
+  /** Whether the row of the picture's arrows shows, while it can move. */
+  readonly arrowsRow: boolean;
+  /** Whether the row that makes ink of the picture shows. */
+  readonly convertBar: boolean;
+}
+
 /** What {@link buttonStates} says the editor's buttons show. */
-export interface ButtonStates {
+export interface ButtonStates extends RowsShown {
   /** Each switch's button, by id, and whether it is pressed. */
   readonly pressed: Readonly<Record<string, boolean>>;
   /** Each button that can be turned off, by id, and whether it is. */
@@ -937,11 +948,7 @@ export interface ButtonStates {
   readonly tool: EditorTool;
   /** The brush width that the size shows while it shows. */
   readonly width: number | undefined;
-  /** Whether the row of the picture's arrows shows, while it can move. */
-  readonly arrowsRow: boolean;
-  /** Whether the row that makes ink of the picture shows. */
-  readonly convertBar: boolean;
-  /** What its threshold reads while it shows. */
+  /** What Make ink's threshold reads while it shows. */
   readonly threshold: number | undefined;
   /** What the quiet hint below the drawing says, while nothing else is. */
   readonly hint: string;

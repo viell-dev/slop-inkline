@@ -12,7 +12,7 @@ import { documentSpan, type InkDocument } from "../ink/document.ts";
 import { lineBox } from "../ink/geometry.ts";
 import type { DrawableBase } from "../ink/render.ts";
 import { ownWindow } from "../windows.ts";
-import type { ArrowKey } from "./buttons.ts";
+import type { ArrowKey, RowsShown } from "./buttons.ts";
 import {
   contrastBrushCursor,
   paintBrushCursor,
@@ -116,8 +116,10 @@ export interface SurfaceHost {
     readonly above: readonly HTMLElement[];
     readonly below: readonly HTMLElement[];
   };
-  /** Whether Make ink's row shows. */
-  convertBarShown(): boolean | undefined;
+  /** The rows of controls above the drawing area. */
+  rows(): HTMLElement | undefined;
+  /** Which of those that show only at times show now. */
+  rowsShown(): RowsShown | undefined;
   /**
    * Calls `change` whenever the theme or a CSS snippet changes, until the
    * function it returns is called.
@@ -183,12 +185,14 @@ export class EditorSurface {
    */
   #waits: { zoom: boolean; fit: boolean } = { zoom: false, fit: false };
   /**
-   * Whether Make ink's row showed at the press, which it keeps doing until
-   * the release, or undefined while the pointer is not pressed. A picture
-   * pasted in place of the one it was open for, ink made by Apply, or Cancel
-   * closes it meanwhile, which would move the drawing under the pointer.
+   * Which of the rows above the drawing area showed at the press, as they go
+   * on doing until the release, or undefined while the pointer is not
+   * pressed. A picture pasted in place of the one Make ink's was open for,
+   * ink made by Apply, or Cancel closes that one meanwhile, and Move picture
+   * or a tool's key opens or closes the picture's arrows, which would move
+   * the drawing under the pointer.
    */
-  #barHeld: boolean | undefined;
+  #rowsHeld: RowsShown | undefined;
   /**
    * Where the pointer pressed to draw last was in the window, while it is,
    * and where that was in the drawing as what is drawn took it.
@@ -320,6 +324,9 @@ export class EditorSurface {
     // smaller than the most it may be stays as it is as the window grows, so
     // the window is followed too.
     this.#resize.observe(this.#options.host.scroller());
+    // So does it follow the rows of controls above, as one opens or closes.
+    const rows = this.#options.host.rows();
+    if (rows !== undefined) this.#resize.observe(rows);
     canvas.win.addEventListener("resize", this.#windowResized);
     this.resizeView();
   }
@@ -353,11 +360,11 @@ export class EditorSurface {
   }
 
   /**
-   * Whether Make ink's row showed at the press, while the pointer is pressed,
-   * as it goes on showing until the release.
+   * Which of the rows above the drawing area showed at the press, while the
+   * pointer is pressed, as they go on showing until the release.
    */
-  get barHeld(): boolean | undefined {
-    return this.#barHeld;
+  get rowsHeld(): RowsShown | undefined {
+    return this.#rowsHeld;
   }
 
   #listen(canvas: HTMLCanvasElement): void {
@@ -752,8 +759,8 @@ export class EditorSurface {
    * a message said meanwhile wraps, moved the drawing under the pointer in
    * the middle of a stroke (#427). What does not fit shows once the pointer
    * is let go, and a screen reader hears it at once, as before. Make ink's
-   * row, which opens or closes whole, shows or not as it did at the press
-   * ({@link #barHeld}).
+   * row and the picture's arrows, which open or close whole, show or not as
+   * they did at the press ({@link #rowsHeld}).
    */
   #holdAround(): void {
     for (const element of this.#heldAround) {
@@ -764,7 +771,7 @@ export class EditorSurface {
       element.style.setProperty("--inkline-held-height", `${String(height)}px`);
       element.addClass("inkline-held");
     }
-    this.#barHeld = this.#options.host.convertBarShown();
+    this.#rowsHeld = this.#options.host.rowsShown();
   }
 
   /** Lets what {@link #holdAround} held take its own height again. */
@@ -773,8 +780,8 @@ export class EditorSurface {
       element.removeClass("inkline-held");
       element.style.removeProperty("--inkline-held-height");
     }
-    if (this.#barHeld === undefined) return;
-    this.#barHeld = undefined;
+    if (this.#rowsHeld === undefined) return;
+    this.#rowsHeld = undefined;
     this.#options.host.updateControls();
   }
 
