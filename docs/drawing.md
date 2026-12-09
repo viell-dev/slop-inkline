@@ -64,9 +64,9 @@ changes as a draft when its tab closes; Esc does not close it. Opening the ink
 again offers them back, and **Recover drafts** lists them, as
 [Saving and recovery](./recovery.md#closing-with-unsaved-changes) says. When
 Obsidian starts again, each full editor that was open opens again with the
-drawing as you left it, unsaved changes included. One whose ink is gone or no
-longer opens closes, and a notice says why.
-[Known limits](./limits.md#the-full-editor) lists the rest.
+drawing as you left it, unsaved changes included, or asks first if the ink's
+drawing changed meanwhile. One whose ink is gone or no longer opens closes, and
+a notice says why. [Known limits](./limits.md#the-full-editor) lists the rest.
 
 ## Draw and erase
 

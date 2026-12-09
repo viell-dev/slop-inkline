@@ -19,7 +19,7 @@ even one a public release; earlier pre-releases carry a suffix such as
   inserts the ink in a note. Its tab closes as other tabs do, keeping unsaved
   changes as a draft, which opening the ink again offers back and **Recover
   drafts** lists. Tabs open when Obsidian closes open again at startup, going on
-  with their drafts.
+  with their drafts, or asking first if the ink's drawing changed meanwhile.
 - **Default editor mode**, under **Editor** in the settings, chooses where
   **Edit ink** opens an ink from its menu, the library, or the command: the full
   editor in a tab, as by default, or the quick editor in a dialog over the note.

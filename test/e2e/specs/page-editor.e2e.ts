@@ -7,7 +7,9 @@ import {
   openAtMarker,
   startOver,
   storedDrafts,
+  topText,
   waitForNotice,
+  waitForTop,
 } from "../support/editor.ts";
 import { strokeCount, zigzag } from "../support/editing.ts";
 import { editorName, pageOpen } from "../support/menus.ts";
@@ -479,6 +481,43 @@ describe("The full editor", function () {
       (await statusOf("one")).includes("Saved"),
     );
     expect(await strokeCount("one.ink.png")).toBe(2);
+  });
+
+  it("asks at startup before going on with a draft over a drawing saved since", async function () {
+    await openInk("one.ink.png");
+    await drawIn("one", zigzag);
+    await drawIn("one", [
+      [0.3, 0.5],
+      [0.35, 0.5],
+    ]);
+    await browser.waitUntil(
+      async () => (await draftStrokes("one.ink.png")) === 3,
+    );
+    await browser.executeObsidian(async ({ app }) => {
+      await app.workspace.requestSaveLayout.run();
+      // Saved elsewhere, as on another device, before Obsidian starts again.
+      const { adapter } = app.vault;
+      await adapter.writeBinary(
+        "one.ink.png",
+        await adapter.readBinary("two.ink.png"),
+      );
+    });
+    await browser.reloadObsidian();
+    await loadModules();
+    await waitForTop("Restore");
+    expect(await topText()).toContain(
+      "The ink was saved again since then, so restoring puts this drawing in place of the saved one.",
+    );
+    expect(await statusOf("one")).not.toBe("Unsaved changes restored");
+    expect(await strokeCount("one.ink.png")).toBe(2);
+    expect(await draftStrokes("one.ink.png")).toBe(3);
+    // Restoring is the person's choice, and saving then replaces that change.
+    await clickTop("Restore");
+    await browser.keys(["Control", "Enter"]);
+    await browser.waitUntil(async () =>
+      (await statusOf("one")).includes("Saved"),
+    );
+    expect(await strokeCount("one.ink.png")).toBe(3);
   });
 
   it("closes a tab whose ink is gone at startup, and says so", async function () {

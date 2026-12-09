@@ -31,6 +31,7 @@ import {
   draftOffer,
   offerQuestion,
   restoreDraft,
+  resumable,
   sameTarget,
   unshownBase,
   type Draft,
@@ -157,8 +158,9 @@ export interface KeepingOptions {
     /**
      * Whether the draft that `first` names is an earlier editor's own, which
      * this one goes on with, as a tab reopened at startup does: it is restored
-     * without asking, as Restore would restore it. Any other draft is offered
-     * as usual.
+     * without asking, as Restore would restore it, while the symbol's file is
+     * still the one it was drawn over, as `resumable` says, and its base layer
+     * can be read. Otherwise, and for any other draft, it is offered as usual.
      */
     readonly resume?: boolean;
   };
@@ -893,16 +895,18 @@ export class Keeping {
       return;
     }
     // The editor's own draft from before, which nobody chose again: the
-    // drawing goes on where it was left.
-    if (drafts.resume === true && draft.id === drafts.first) {
+    // drawing goes on where it was left, while the file is still the one it
+    // was drawn over and its base layer can be read. Otherwise the question
+    // asks, as restoring would replace a change to the file or lose the base
+    // layer without a choice.
+    if (
+      drafts.resume === true &&
+      draft.id === drafts.first &&
+      readable &&
+      resumable(draft, this.#watch)
+    ) {
       this.#restore(drafts, draft);
-      if (readable) {
-        this.#host.say("Unsaved changes restored");
-      } else {
-        this.#host.notice(
-          "The unsaved drawing's base layer cannot be read, so only its strokes came back.",
-        );
-      }
+      this.#host.say("Unsaved changes restored");
       return;
     }
     const { title, content } = offerQuestion(

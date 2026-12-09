@@ -41,10 +41,17 @@ asks **Restore the unsaved drawing?** about them, and **Recover drafts** lists
 them meanwhile, as [the section below](#recover-drafts) says. The full editor
 keeps its draft up to date as you draw, so a crash loses no more than closing
 does. When Obsidian starts again with the tab still open, it goes on with that
-draft without asking. Disabling or updating Inkline closes its tabs, as Obsidian
-closes a plugin's tabs, and keeps their unsaved changes as drafts in the same
-way. Moving the tab to another window keeps the drawing, its unsaved changes,
-and the tools, but not Undo's history, which starts again there.
+draft without asking, unless the ink's drawing changed meanwhile, as when it was
+saved on another device: then it asks **Restore the unsaved drawing?**, saying
+that the ink was saved again, so that nothing replaces that change without your
+choice. A change to the readings or translations alone is taken in, unless you
+had typed in them, which the question then warns of. Disabling or updating
+Inkline closes its tabs, as Obsidian closes a plugin's tabs, and keeps their
+unsaved changes as drafts in the same way. Moving the tab to another window
+keeps the drawing, its unsaved changes, and the tools, but not Undo's history,
+which starts again there. If the ink's drawing changed on disk while you had
+unsaved changes, as when **The ink changed on disk** was still open, it asks
+**Restore the unsaved drawing?** there in the same way.
 
 ## Changing a symbol used elsewhere
 
