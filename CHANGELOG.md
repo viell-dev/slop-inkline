@@ -9,6 +9,16 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- **Help**, the close button, **Save**, and **Next** now line up as a two-by-two
+  grid of equal square buttons with even gaps across and down when **Editor
+  buttons** is **Icons only**
+  ([#655](https://github.com/viell-dev/slop-inkline/issues/655)). When **Save**
+  or **Next** shows its name, the two rows still align on the right edge; when
+  editing an existing ink without **Next**, **Save** stays under the close
+  button's column.
+
 ## 1.3.2 - 2026-12-08
 
 This is the third alpha of 1.4.0, the next public release. You can find an ink
