@@ -897,12 +897,12 @@ must keep released files readable and looking the same, as
   opens nothing. Edit ink comes first, with a divider under it, in the menus of
   Reading view, Live Preview's picture, the editor on an embed's text, the
   library, the file explorer, an ink's tab and its More options, and a canvas's
-  cards, and Edit ink in new tab follows it when the default is the quick
-  editor. A click on an ink in the file explorer opens the full editor without
-  giving any tab another view first and leaves the note's history alone, a photo
-  still opens as a picture in the note's tab, Ctrl/Cmd+click and the file's Open
-  in new tab still open an ink as a picture, and the full editor's tab opens
-  again at startup
+  cards, and last in a callout's and a table's in Live Preview; Edit ink in new
+  tab follows it when the default is the quick editor. A click on an ink in the
+  file explorer opens the full editor without giving any tab another view first
+  and leaves the note's history alone, a photo still opens as a picture in the
+  note's tab, Ctrl/Cmd+click and the file's Open in new tab still open an ink as
+  a picture, and the full editor's tab opens again at startup
   ([open-ink.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/open-ink.e2e.ts)).
 - The library lists symbols and their referring notes, filters by name and
   folder, follows file and link changes, and inserts successive symbols without
