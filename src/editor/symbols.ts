@@ -151,6 +151,12 @@ export interface EditorHost extends SymbolFiles {
    * own, with the options {@link newInkEditor} gives.
    */
   readonly openNewPage: (place: NewInkPlace) => Promise<void>;
+  /**
+   * The ids of the drafts that full editors' tabs go on with, loaded or not:
+   * Obsidian loads a tab of its layout only once it is shown, so until then
+   * only its state names its draft, which no other editor is to offer.
+   */
+  readonly tabDrafts: () => ReadonlySet<string>;
 }
 
 /** An editor found open on an ink, which {@link EditorHost} brought forward. */
@@ -482,6 +488,9 @@ function newSymbol(
     },
     drafts: {
       store: host.drafts,
+      // A tab not loaded yet goes on with its own, as a new ink's started in
+      // this note can be.
+      taken: host.tabDrafts,
       // Once inserted, the symbol is its file, whatever the note does.
       target: () => {
         if (made !== undefined && inserted) {
@@ -1398,10 +1407,13 @@ export function newInkEditor(
     folder: place.folder,
     tools: tools ?? startingTools(host.settings()),
     copyFrom: true,
-    drafts: {
-      ...(first === undefined ? {} : { first }),
-      ...(resume === true ? { resume } : {}),
-    },
+    // A tab that goes on with its own draft takes that one or none, as other
+    // new inks started in the same place have drafts of the same target; a
+    // new one started afresh is offered the newest that no tab goes on with.
+    drafts:
+      first !== undefined && resume === true
+        ? { first, resume, exact: true }
+        : { taken: host.tabDrafts },
     ...(made === undefined ? {} : { made }),
   });
 }
@@ -1424,6 +1436,8 @@ interface Standalone {
     readonly recover?: Draft;
     readonly first?: string;
     readonly resume?: boolean;
+    readonly exact?: boolean;
+    readonly taken?: () => ReadonlySet<string>;
   };
   /** Told once the first save has made the ink's file, or taken one over. */
   readonly made?: (file: TFile) => void;
@@ -1491,6 +1505,11 @@ function standaloneOptions(host: EditorHost, spec: Standalone): EditorOptions {
       ? { copyFrom: (closed: AbortSignal) => copySymbol(host, closed) }
       : {}),
     file: () => made && host.writes.symbolFile(made.path),
+    // Once made, other notes can use the ink while the editor stays open, as
+    // the full editor's does, so saving a changed drawing asks first as an
+    // existing ink's editor does. The file follows renames.
+    uses: () =>
+      made === undefined ? { links: 0, notes: 0 } : usesOf(app, made.path),
     write: async (bytes, _record, keepDraft, holds, typed, check, wait) => {
       stillAlive(host.unloaded);
       if (made === undefined && claim !== undefined) {

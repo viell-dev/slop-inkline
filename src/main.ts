@@ -168,6 +168,7 @@ export default class InklinePlugin extends Plugin {
         openPage(this.app.workspace.getLeaf("tab"), file, first),
       openNewPage: (place) =>
         openNewPage(this.app.workspace.getLeaf("tab"), place),
+      tabDrafts: () => this.#tabDrafts(),
     };
   }
 
@@ -177,6 +178,23 @@ export default class InklinePlugin extends Plugin {
    * not yet shown since startup, which opens as it is shown. Gives it, or
    * undefined if there is none.
    */
+  /**
+   * The ids of the drafts that the full editors' tabs go on with: a loaded
+   * page's editor's, or as a tab not loaded yet keeps it in its state.
+   */
+  #tabDrafts(): Set<string> {
+    const ids = new Set<string>();
+    for (const leaf of this.app.workspace.getLeavesOfType(pageViewType)) {
+      const { view } = leaf;
+      const draft: unknown =
+        view instanceof InkEditorPage
+          ? view.draftId
+          : leaf.getViewState().state?.draft;
+      if (typeof draft === "string") ids.add(draft);
+    }
+    return ids;
+  }
+
   #revealEditor(path: string, page?: InkEditorPage): OpenEditor | undefined {
     for (const editor of this.#editors) {
       if (editor.path !== path || editor === page?.editor) continue;

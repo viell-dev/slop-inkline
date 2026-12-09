@@ -14,8 +14,10 @@ import {
   startOver,
   storedDrafts,
   symbolFiles,
+  topText,
   waitForEditor,
   waitForStatus,
+  waitForTop,
 } from "../support/editor.ts";
 import { pageOpen } from "../support/menus.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
@@ -134,6 +136,97 @@ async function newInkDrafts(note: string): Promise<number[]> {
         Reflect.get(target, "note") === note,
     )
     .map(({ strokes }) => strokes.length);
+}
+
+/**
+ * A selector for the full editor in the tab at `index`, among the full
+ * editors' tabs in their order, once its editor has loaded.
+ */
+async function tabAt(index: number): Promise<string> {
+  const selector = `[data-inkline-test-tab="${String(index)}"]`;
+  await browser.waitUntil(
+    () =>
+      browser.executeObsidian(
+        ({ app }, type, at) => {
+          const leaf = app.workspace.getLeavesOfType(type)[at];
+          if (leaf === undefined) return false;
+          const content = leaf.view.containerEl;
+          content.setAttribute("data-inkline-test-tab", String(at));
+          return content.querySelector(".inkline-surface") !== null;
+        },
+        pageType,
+        index,
+      ),
+    { timeoutMsg: `no full editor in tab ${String(index)}` },
+  );
+  return selector;
+}
+
+/** Makes the full editor's tab at `index` the active one, which loads it. */
+async function activateTab(index: number): Promise<void> {
+  await browser.executeObsidian(
+    ({ app }, type, at) => {
+      const leaf = app.workspace.getLeavesOfType(type)[at];
+      if (leaf === undefined) throw new Error("no such full editor");
+      app.workspace.setActiveLeaf(leaf, { focus: true });
+    },
+    pageType,
+    index,
+  );
+  await tabAt(index);
+}
+
+/** Draws through `points` in the full editor in the tab at `index`. */
+async function drawInTab(
+  index: number,
+  points: readonly (readonly [number, number])[],
+): Promise<void> {
+  const canvas = browser.$(`${await tabAt(index)} .inkline-surface`);
+  await canvas.waitForDisplayed();
+  // Once it stops growing, as the pane lays it out.
+  let size = await canvas.getSize();
+  await browser.waitUntil(async () => {
+    await browser.pause(50);
+    const now = await canvas.getSize();
+    const settled = now.width === size.width && now.height === size.height;
+    size = now;
+    return settled;
+  });
+  const { width, height } = size;
+  const at = ([x, y]: readonly [number, number]) => ({
+    origin: canvas,
+    x: Math.round((x - 0.5) * width),
+    y: Math.round((y - 0.5) * height),
+  });
+  const [first, ...rest] = points;
+  if (first === undefined) return;
+  const action = browser.action("pointer", {
+    parameters: { pointerType: "mouse" },
+  });
+  action.move(at(first)).down();
+  for (const point of rest) action.move({ ...at(point), duration: 20 });
+  action.up();
+  await action.perform();
+}
+
+/** Waits for the status line of the full editor at `index` to say `text`. */
+async function waitForTabStatus(index: number, text: string): Promise<void> {
+  const status = browser.$(`${await tabAt(index)} .inkline-status`);
+  let shown = "";
+  await browser.waitUntil(
+    async () => {
+      shown = await status.getText();
+      return shown.includes(text);
+    },
+    {
+      timeoutMsg: `tab ${String(index)} said "${shown}", not "${text}"`,
+    },
+  );
+}
+
+/** Whether a question, or any other dialog, is open. */
+async function dialogOpen(): Promise<boolean> {
+  return browser.execute(() => document.querySelector(".modal") !== null);
 }
 
 /** Makes the note Notes/Here.md, and opens it with the cursor in its text. */
@@ -380,6 +473,110 @@ describe("Create new ink", function () {
     await loadModules();
     await waitForEditor();
     expect(await tabs()).toEqual(["001"]);
+  });
+
+  it("leaves a drawn new ink's draft to its own tab at startup when a blank one beside it opens first", async function () {
+    expect(await run("create-symbol")).toBe(true);
+    await drawInTab(0, shortZigzag);
+    await browser.waitUntil(async () => (await newInkDrafts("")).length === 1);
+    // A second new ink, started in the same place and left blank, is the
+    // active tab, which Obsidian opens first at startup; the drawn one
+    // waits until it is shown.
+    expect(await run("create-symbol")).toBe(true);
+    await tabAt(1);
+    await browser.executeObsidian(async ({ app }) => {
+      await app.workspace.requestSaveLayout.run();
+    });
+    await browser.reloadObsidian();
+    await loadModules();
+    await tabAt(1);
+    expect(await tabs()).toEqual(["New ink", "New ink"]);
+    // The drawn tab goes on with its own drawing, which the blank one
+    // neither offered nor held.
+    await activateTab(0);
+    await waitForTabStatus(0, "Unsaved changes restored");
+    expect(await dialogOpen()).toBe(false);
+    expect(await newInkDrafts("")).toEqual([1]);
+    await browser.keys(["Control", "Enter"]);
+    await waitForTabStatus(0, "Saved");
+    expect(await symbolFiles()).toEqual(["001.ink.png"]);
+    expect(await strokeCount("001.ink.png")).toBe(1);
+    await browser.executeObsidian(({ app }, type) => {
+      for (const leaf of app.workspace.getLeavesOfType(type)) leaf.detach();
+    }, pageType);
+  });
+
+  it("goes on with each of two drawn new inks' own drawings at startup", async function () {
+    expect(await run("create-symbol")).toBe(true);
+    await drawInTab(0, shortZigzag);
+    expect(await run("create-symbol")).toBe(true);
+    await drawInTab(1, shortZigzag);
+    await drawInTab(1, [
+      [0.6, 0.5],
+      [0.7, 0.5],
+    ]);
+    await browser.waitUntil(async () => {
+      const kept = await newInkDrafts("");
+      return kept.sort().join() === "1,2";
+    });
+    await browser.executeObsidian(async ({ app }) => {
+      await app.workspace.requestSaveLayout.run();
+    });
+    await browser.reloadObsidian();
+    await loadModules();
+    await waitForTabStatus(1, "Unsaved changes restored");
+    await activateTab(0);
+    await waitForTabStatus(0, "Unsaved changes restored");
+    expect(await dialogOpen()).toBe(false);
+    // Each saves its own drawing.
+    await browser.keys(["Control", "Enter"]);
+    await waitForTabStatus(0, "Saved");
+    await activateTab(1);
+    await browser.keys(["Control", "Enter"]);
+    await waitForTabStatus(1, "Saved");
+    expect(await symbolFiles()).toEqual(["001.ink.png", "002.ink.png"]);
+    expect(await strokeCount("001.ink.png")).toBe(1);
+    expect(await strokeCount("002.ink.png")).toBe(2);
+    await browser.executeObsidian(({ app }, type) => {
+      for (const leaf of app.workspace.getLeavesOfType(type)) leaf.detach();
+    }, pageType);
+  });
+
+  it("asks before changing everywhere an ink it saved that notes use more than once", async function () {
+    expect(await run("create-symbol")).toBe(true);
+    await drawInTab(0, shortZigzag);
+    await browser.keys(["Control", "Enter"]);
+    await waitForTabStatus(0, "Saved");
+    expect(await symbolFiles()).toEqual(["001.ink.png"]);
+    // Two embeds of it, made while its tab stays open.
+    await browser.executeObsidian(async ({ app }) => {
+      await app.vault.create(
+        "Uses.md",
+        "One ![[001.ink.png]] and two ![[001.ink.png]].\n",
+      );
+    });
+    await browser.waitUntil(() =>
+      browser.executeObsidian(
+        ({ app }) =>
+          app.metadataCache.resolvedLinks["Uses.md"]?.["001.ink.png"] === 2,
+      ),
+    );
+    await drawInTab(0, [
+      [0.6, 0.5],
+      [0.7, 0.5],
+    ]);
+    await browser.keys(["Control", "Enter"]);
+    await waitForTop("Replace");
+    expect(await topText()).toContain("Change 001 everywhere?");
+    expect(await topText()).toContain("001 is used 2 times, in 1 note.");
+    // Nothing is written before the answer.
+    expect(await strokeCount("001.ink.png")).toBe(1);
+    await clickTop("Replace");
+    await waitForTabStatus(0, "Saved");
+    expect(await strokeCount("001.ink.png")).toBe(2);
+    await browser.executeObsidian(({ app }, type) => {
+      for (const leaf of app.workspace.getLeavesOfType(type)) leaf.detach();
+    }, pageType);
   });
 
   it("goes on in the window its tab moves to, with its drawing", async function () {

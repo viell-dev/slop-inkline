@@ -291,6 +291,10 @@ interface Setup {
     readonly first?: string;
     /** Whether that draft is the editor's own from before, to go on with. */
     readonly resume?: boolean;
+    /** Whether that draft is the only one to offer. */
+    readonly exact?: boolean;
+    /** The drafts that tabs not loaded yet go on with. */
+    readonly taken?: ReadonlySet<string>;
   };
   readonly fields?: Fields;
   readonly decode?: InkCodec["drawableBase"];
@@ -467,6 +471,12 @@ async function editor(setup: Setup = {}) {
             ...(setup.drafts.resume === undefined
               ? {}
               : { resume: setup.drafts.resume }),
+            ...(setup.drafts.exact === undefined
+              ? {}
+              : { exact: setup.drafts.exact }),
+            ...(setup.drafts.taken === undefined
+              ? {}
+              : { taken: () => setup.drafts?.taken ?? new Set() }),
           },
         }),
   };
@@ -776,6 +786,114 @@ describe("Keeping", () => {
       "Restore the unsaved drawing?",
     ]);
     expect(afresh.session.document.strokes).toEqual([]);
+  });
+
+  it("goes on with only its own draft as a new ink's tab, so a blank tab reopened first leaves a drawn one's draft to it", async () => {
+    const storage = new MemoryStorage();
+    const target = (): DraftTarget => ({ kind: "new", note: "" });
+    // Two tabs of new inks started in one place: one drawn, one left blank,
+    // which keeps no draft, as Obsidian quits.
+    const drawn = await editor({
+      drafts: { store: new DraftStore(storage), target },
+    });
+    drawn.draw(30);
+    const drawnId = drawn.keeping.draftId;
+    const strokes = drawn.session.document.strokes;
+    expect(drawn.keeping.retire()).toBe(true);
+    drawn.close();
+    const blank = await editor({
+      drafts: { store: new DraftStore(storage), target },
+    });
+    const blankId = blank.keeping.draftId;
+    blank.keeping.retire();
+    blank.close();
+    // The blank tab loads first, and finds nothing of its own.
+    const store = new DraftStore(storage);
+    const blankAgain = await editor({
+      drafts: { store, target, first: blankId, resume: true, exact: true },
+    });
+    blankAgain.keeping.holdDraft();
+    await blankAgain.keeping.offerDraft();
+    expect(blankAgain.asked).toEqual([]);
+    expect(blankAgain.session.document.strokes).toEqual([]);
+    // The drawn tab goes on with its own, which the blank one left alone.
+    const drawnAgain = await editor({
+      drafts: { store, target, first: drawnId, resume: true, exact: true },
+    });
+    drawnAgain.keeping.holdDraft();
+    await drawnAgain.keeping.offerDraft();
+    expect(drawnAgain.asked).toEqual([]);
+    expect(drawnAgain.said).toContain("Unsaved changes restored");
+    expect(drawnAgain.session.document.strokes).toEqual(strokes);
+  });
+
+  it("goes on with each of two drawn new inks' tabs' own drafts, in either order", async () => {
+    for (const order of [
+      [0, 1],
+      [1, 0],
+    ] as const) {
+      const storage = new MemoryStorage();
+      const target = (): DraftTarget => ({ kind: "new", note: "Notes/A.md" });
+      const kept: { id: string; strokes: unknown }[] = [];
+      for (const length of [30, 60]) {
+        const tab = await editor({
+          drafts: { store: new DraftStore(storage), target },
+        });
+        tab.draw(length);
+        kept.push({
+          id: tab.keeping.draftId,
+          strokes: tab.session.document.strokes,
+        });
+        expect(tab.keeping.retire()).toBe(true);
+        tab.close();
+      }
+      const store = new DraftStore(storage);
+      for (const index of order) {
+        const own = kept[index];
+        if (own === undefined) throw new Error("no draft");
+        const tab = await editor({
+          drafts: { store, target, first: own.id, resume: true, exact: true },
+        });
+        tab.keeping.holdDraft();
+        await tab.keeping.offerDraft();
+        expect(tab.asked).toEqual([]);
+        expect(tab.session.document.strokes).toEqual(own.strokes);
+      }
+    }
+  });
+
+  it("offers a new ink started afresh no draft that a tab not loaded yet goes on with", async () => {
+    const storage = new MemoryStorage();
+    const target = (): DraftTarget => ({ kind: "new", note: "" });
+    const tab = await editor({
+      drafts: { store: new DraftStore(storage), target },
+    });
+    tab.draw(30);
+    const own = tab.keeping.draftId;
+    expect(tab.keeping.retire()).toBe(true);
+    tab.close();
+    const afresh = await editor({
+      drafts: {
+        store: new DraftStore(storage),
+        target,
+        taken: new Set([own]),
+      },
+    });
+    afresh.keeping.holdDraft();
+    await afresh.keeping.offerDraft();
+    expect(afresh.asked).toEqual([]);
+    expect(afresh.session.document.strokes).toEqual([]);
+    // Once no tab goes on with it, it is offered as any new ink's draft is.
+    afresh.keeping.retire();
+    afresh.close();
+    const later = await editor({
+      drafts: { store: new DraftStore(storage), target, taken: new Set() },
+    });
+    later.keeping.holdDraft();
+    await later.keeping.offerDraft();
+    expect(later.asked.map(({ title }) => title)).toEqual([
+      "Restore the unsaved drawing?",
+    ]);
   });
 
   /**

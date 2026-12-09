@@ -163,6 +163,19 @@ export interface KeepingOptions {
      * can be read. Otherwise, and for any other draft, it is offered as usual.
      */
     readonly resume?: boolean;
+    /**
+     * Whether `first` is the only draft to offer, and none when it is gone:
+     * an earlier editor's own, which this one goes on with, for a symbol that
+     * other editors can have drafts of too, as new inks started in one place
+     * do. Another of them is theirs, and the editor opens empty instead.
+     */
+    readonly exact?: boolean;
+    /**
+     * The ids of drafts that other editors go on with, though not open yet,
+     * as tabs that Obsidian keeps in its layout but has not loaded: never
+     * offered here, so that each tab finds its own.
+     */
+    readonly taken?: () => ReadonlySet<string>;
   };
 }
 
@@ -807,8 +820,9 @@ export class Keeping {
 
   /**
    * Offers back the newest draft another editor left for this symbol, or the
-   * one `drafts.first` names, once any base layer it keeps is decoded, holding
-   * it meanwhile so that no other editor offers it too. Dismissing the
+   * one `drafts.first` names, or only that one, as `drafts.exact` says, but
+   * none that `drafts.taken` gives, once any base layer it keeps is decoded,
+   * holding it meanwhile so that no other editor offers it too. Dismissing the
    * question keeps the draft for next time; only Restore or Discard use it up,
    * and Restore only once this editor's own draft has taken its place. An
    * earlier editor's own draft that this one goes on with, as `drafts.resume`
@@ -817,17 +831,21 @@ export class Keeping {
   async offerDraft(): Promise<void> {
     const drafts = this.#options.drafts;
     if (drafts === undefined) return;
-    const { recover } = drafts;
+    const { recover, first, exact } = drafts;
     const offers =
       recover === undefined
         ? drafts.store.offers(drafts.target())
         : { drafts: [], newer: false };
+    const taken = drafts.taken?.();
+    const offered = offers.drafts.filter(({ id }) =>
+      exact === true ? id === first : taken?.has(id) !== true,
+    );
     // A draft for the file that would bring back nothing is dropped. The
     // editor follows the file from its opening, so a change to it after that
     // is taken in or asked about as any other is.
     const { offer, drop } = draftOffer(
       drafts.target(),
-      offers.drafts,
+      offered,
       this.#opened,
       this.#savedName,
       drafts.first,
