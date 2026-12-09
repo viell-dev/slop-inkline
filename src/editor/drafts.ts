@@ -701,6 +701,37 @@ export function offerQuestion(
   };
 }
 
+/**
+ * Whether an editor may go on with `draft`, its own from before, without
+ * asking, as a tab reopened at startup does: only while `file`, the symbol's
+ * file as the editor now follows it, is still the one the draft's strokes were
+ * drawn over. A file whose drawing changed since, as when it was saved
+ * elsewhere while Obsidian was closed, or while a question about that change
+ * went unanswered, is asked about with the draft's question instead, so that
+ * nothing puts the draft over that change without a choice. A change to the
+ * readings and translations alone leaves the strokes where they were and is
+ * taken in, unless the draft would put text back that was typed, which the
+ * question warns of. A draft or a file with no fingerprint to compare is asked
+ * about too.
+ */
+export function resumable(
+  draft: Draft,
+  file: {
+    readonly fingerprint: string | undefined;
+    readonly drawing: string | undefined;
+  },
+): boolean {
+  if (draft.fingerprint === undefined || file.fingerprint === undefined) {
+    return false;
+  }
+  if (draft.fingerprint === file.fingerprint) return true;
+  return (
+    draft.drawing !== undefined &&
+    draft.drawing === file.drawing &&
+    Object.keys(draft.text ?? {}).length === 0
+  );
+}
+
 /** Whether two base layers, or none, are the same picture in the same place. */
 function sameLayer(
   a: BaseLayer | undefined,

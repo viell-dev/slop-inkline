@@ -91,14 +91,24 @@ export async function menuLoaded(): Promise<void> {
   );
 }
 
-/** The name of the symbol the open editor edits, from its title. */
+/**
+ * The name of the symbol the open editor edits, from its title: the quick
+ * editor's, or the full editor's in its tab.
+ */
 export async function editorName(): Promise<string> {
   await waitForEditor();
   return browser.execute(() => {
-    const title = document.querySelector(".inkline-editor .modal-title");
+    const title = document.querySelector(".inkline-editor .inkline-header");
     const field = title?.querySelector("input");
     return field?.value ?? title?.textContent ?? "";
   });
+}
+
+/** Whether the full editor is open in a tab. */
+export async function pageOpen(): Promise<boolean> {
+  return browser.executeObsidian(
+    ({ app }) => app.workspace.getLeavesOfType("inkline-ink-editor").length > 0,
+  );
 }
 
 /**
@@ -147,8 +157,20 @@ export async function escapeState(): Promise<string> {
   });
 }
 
-/** Closes the open editor, which has no changes. */
+/**
+ * Closes the open editor, which has no changes: the quick editor with Esc, or
+ * the full editor's tab, as Mod+W closes the active tab.
+ */
 export async function closeEditor(): Promise<void> {
+  if (await pageOpen()) {
+    await browser.executeObsidian(({ app }) => {
+      for (const leaf of app.workspace.getLeavesOfType("inkline-ink-editor")) {
+        leaf.detach();
+      }
+    });
+    await browser.$(".inkline-editor").waitForExist({ reverse: true });
+    return;
+  }
   const before = await escapeState();
   await browser.keys(["Escape"]);
   try {

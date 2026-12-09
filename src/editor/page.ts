@@ -1,0 +1,419 @@
+// The full editor: the editor in editor.ts, in a tab of its own, as a page of
+// the workspace that can sit in a split or a popout window beside notes, as
+// many at once as there are inks to edit. Its keys hold while its tab is the
+// active one. A tab closes as Obsidian closes it, without asking, so the page
+// keeps unsaved work as a draft, which the ink offers when it opens again and
+// which Recover drafts lists; the workspace's layout keeps each page's ink and
+// draft, so that it reopens where it was at startup.
+
+import {
+  ItemView,
+  Notice,
+  Scope,
+  type TFile,
+  type ViewStateResult,
+  type WorkspaceLeaf,
+} from "obsidian";
+import { InkEditor, type EditorOptions, type EditorTools } from "./editor.ts";
+import type { DraftStore } from "./drafts.ts";
+import type { EditorRequest } from "./symbols.ts";
+import { symbolStem } from "../notes/names.ts";
+import { markNotice } from "../notices.ts";
+
+/** The page's view type, as Obsidian registers and restores it. */
+export const pageViewType = "inkline-ink-editor";
+
+/** What a page is lent by the plugin. */
+export interface PageHost {
+  /** Reads `file` for an editor, as `readEditor` in symbols.ts does. */
+  readonly read: (
+    file: TFile,
+    request: EditorRequest,
+  ) => Promise<EditorOptions | undefined>;
+  /**
+   * Brings forward the editor open on the ink at `path` other than `page`'s,
+   * in a modal or another page, or another page reading it to open; returns
+   * whether there was one.
+   */
+  readonly revealOther: (path: string, page: InkEditorPage) => boolean;
+  /** The vault's drafts. */
+  readonly drafts: DraftStore;
+  /** Aborts as Inkline unloads. */
+  readonly unloaded: AbortSignal;
+}
+
+/**
+ * What the workspace's layout keeps of a page: the path of its ink, the id
+ * of its own draft, which it goes on with as it reopens, and, as it first
+ * opens from the list of drafts, the draft chosen there, to offer first.
+ */
+interface PageState {
+  readonly file?: string;
+  readonly draft?: string;
+  readonly offer?: string;
+}
+
+/** `state` as a page's, from the layout or from {@link openPage}. */
+function pageState(state: unknown): PageState {
+  if (typeof state !== "object" || state === null) return {};
+  const text = (key: keyof PageState): Record<string, string> => {
+    const value: unknown = Reflect.get(state, key);
+    return typeof value === "string" && value !== "" ? { [key]: value } : {};
+  };
+  return { ...text("file"), ...text("draft"), ...text("offer") };
+}
+
+/** The name of the ink at `path`, as the tab's title shows it. */
+function inkName(path: string): string {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  return symbolStem(name) ?? name;
+}
+
+/** Whether a modal is open in `element`'s window, which has the keys then. */
+function modalOver(element: HTMLElement): boolean {
+  return element.doc.querySelector(".modal-container") !== null;
+}
+
+/**
+ * Opens `file` in a new tab's page, which reads it, offering the draft whose
+ * id is `first` first, and resolves once it has opened or said why not.
+ */
+export async function openPage(
+  leaf: WorkspaceLeaf,
+  file: TFile,
+  first?: string,
+): Promise<void> {
+  const state: Record<string, unknown> & PageState = {
+    file: file.path,
+    ...(first === undefined ? {} : { offer: first }),
+  };
+  await leaf.setViewState({ type: pageViewType, active: true, state });
+  // Obsidian makes the tab active once the page has its state, after the
+  // editor loaded.
+  if (leaf.view instanceof InkEditorPage) leaf.view.editor?.focus();
+}
+
+/**
+ * The editor in a page of the workspace. The page reads its ink as Obsidian
+ * gives it its state, from {@link openPage} or the layout at startup, and
+ * loads an editor on it, ending and unloading that editor before the page's
+ * own unloading, as {@link EditorFrame} asks: a tab that closes retires its
+ * editor, which keeps unsaved work as a draft. Each load of an editor has a
+ * scope of its own for its keys. The page stays open as the editor saves, and
+ * Esc never closes it: its tab closes as other tabs do.
+ */
+export class InkEditorPage extends ItemView {
+  override navigation = false;
+  readonly #host: PageHost;
+  /** The path of the ink the page is for, as its state last said. */
+  #path: string | undefined;
+  /** The id of the page's own draft, as the layout kept it. */
+  #draft: string | undefined;
+  /** The editor, once loaded, until it is unloaded. */
+  #editor: InkEditor | undefined;
+  /** Whether the editor has ended, as it does once retired. */
+  #ended = false;
+  /** Counts the page's reads, so that only the newest opens an editor. */
+  #reads = 0;
+  /** Whether the page is reading its ink to open it. */
+  #reading = false;
+  /** Set while the page unloads, as when its tab closes. */
+  #unloading = false;
+
+  constructor(leaf: WorkspaceLeaf, host: PageHost) {
+    super(leaf);
+    this.#host = host;
+  }
+
+  /** The editor on the page, once it has loaded. */
+  get editor(): InkEditor | undefined {
+    return this.#editor;
+  }
+
+  /** The path of the ink the page is for, which follows renames. */
+  get path(): string | undefined {
+    return this.#editor?.path ?? this.#path;
+  }
+
+  /** Whether the page is reading its ink, to open it once read. */
+  get reading(): boolean {
+    return this.#reading;
+  }
+
+  /**
+   * The id of the page's own draft: its editor's, or the one it goes on with
+   * once it opens.
+   */
+  get draftId(): string | undefined {
+    return this.#editor?.draftId ?? this.#draft;
+  }
+
+  /** Brings the page forward, and its editor once it has one. */
+  reveal(): void {
+    const editor = this.#editor;
+    if (editor === undefined) {
+      void this.app.workspace.revealLeaf(this.leaf);
+    } else {
+      editor.reveal();
+    }
+  }
+
+  override getViewType(): string {
+    return pageViewType;
+  }
+
+  override getDisplayText(): string {
+    const { path } = this;
+    return path === undefined ? "Ink" : inkName(path);
+  }
+
+  override getIcon(): string {
+    return "pencil";
+  }
+
+  override getState(): Record<string, unknown> {
+    const { path, draftId: draft } = this;
+    return {
+      ...(path === undefined ? {} : { file: path }),
+      ...(draft === undefined ? {} : { draft }),
+    };
+  }
+
+  /**
+   * Opens the ink that `state` names, going on with the page's own draft from
+   * before, or offering the draft chosen from the list of drafts first. The
+   * same ink, as when Obsidian sets the state again to show a new name, leaves
+   * the editor as it is.
+   */
+  override async setState(
+    state: unknown,
+    result: ViewStateResult,
+  ): Promise<void> {
+    const { file, draft, offer } = pageState(state);
+    await super.setState(state, result);
+    if (
+      file !== undefined &&
+      file === this.path &&
+      this.#editor !== undefined
+    ) {
+      return;
+    }
+    this.#path = file;
+    this.#draft = draft;
+    this.#endEditor();
+    if (file === undefined) {
+      this.#closeLater();
+      return;
+    }
+    await this.#open(file, offer ?? draft, offer === undefined);
+  }
+
+  override onload(): void {
+    super.onload();
+    // A new name shows in the tab, and goes in the layout.
+    this.registerEvent(
+      this.app.vault.on("rename", (file, oldPath) => {
+        if (oldPath !== this.#path && file.path !== this.#editor?.path) return;
+        this.#path = file.path;
+        this.#showState();
+      }),
+    );
+    // The editor's elements, and what it listens to in its window, stay with
+    // the window it opened in, so the page loads it again in the window its
+    // tab moved to, from its draft, with its tools. Its Undo history goes:
+    // nothing outside the editor holds it.
+    this.register(
+      this.containerEl.onWindowMigrated(() => {
+        this.#reload();
+      }),
+    );
+  }
+
+  /** Ends the editor before the page lets go of it, as a tab closes. */
+  override onunload(): void {
+    this.#unloading = true;
+    this.#endEditor();
+    super.onunload();
+  }
+
+  /**
+   * Reads the ink at `path` and loads an editor on it, unless a newer read,
+   * or the page closing, has taken its place; `first` is the draft to offer
+   * first, or the page's own to go on with if `resume`. A file that does not
+   * open says why, and the page closes; so does one that another editor has
+   * open, which comes forward.
+   */
+  async #open(
+    path: string,
+    first: string | undefined,
+    resume: boolean,
+    tools?: EditorTools,
+  ): Promise<void> {
+    const read = ++this.#reads;
+    const wanted = (): boolean =>
+      read === this.#reads && !this.#unloading && !this.#host.unloaded.aborted;
+    const file = this.app.vault.getFileByPath(path);
+    if (file === null) {
+      this.#gone(path);
+      return;
+    }
+    // As when a tab on it is split, or the layout has two.
+    if (this.#host.revealOther(path, this)) {
+      this.#closeLater();
+      return;
+    }
+    const modals = this.containerEl.doc.querySelectorAll(".modal-container");
+    this.#reading = true;
+    let options;
+    try {
+      options = await this.#host.read(file, {
+        ...(first === undefined ? {} : { first }),
+        ...(resume && first !== undefined ? { resume } : {}),
+        wanted,
+        mayAsk: () =>
+          this.containerEl.doc.querySelectorAll(".modal-container").length ===
+          modals.length,
+      });
+    } finally {
+      if (read === this.#reads) this.#reading = false;
+    }
+    if (!wanted()) return;
+    if (options === undefined) {
+      this.#closeLater();
+      return;
+    }
+    // Another editor may have opened it while it was read.
+    if (this.#host.revealOther(path, this)) {
+      this.#closeLater();
+      return;
+    }
+    this.#load(tools === undefined ? options : { ...options, tools });
+  }
+
+  /** Loads an editor with `options`, with a scope of its own for its keys. */
+  #load(options: EditorOptions): void {
+    const { contentEl } = this;
+    contentEl.empty();
+    const titleEl = contentEl.createDiv({ cls: "inkline-page-title" });
+    const bodyEl = contentEl.createDiv({ cls: "inkline-page-body" });
+    // A scope for each load, as the editor never takes its keys out.
+    const scope = new Scope(this.app.scope);
+    this.scope = scope;
+    this.#ended = false;
+    const editor: InkEditor = new InkEditor(
+      this.app,
+      {
+        element: contentEl,
+        titleEl,
+        contentEl: bodyEl,
+        scope,
+        onTop: () => !modalOver(contentEl),
+        takesPaste: (event) =>
+          !modalOver(contentEl) &&
+          (event.composedPath().includes(contentEl) ||
+            (event.target === contentEl.doc.body && this.#active())),
+        overflow: () => contentEl.scrollHeight - contentEl.clientHeight,
+        staysOpen: true,
+        reveal: () => {
+          const { workspace } = this.app;
+          void workspace.revealLeaf(this.leaf);
+          workspace.setActiveLeaf(this.leaf, { focus: true });
+        },
+        close: () => {
+          // The editor has ended of its own accord, as when it retired: the
+          // page unloads it and closes, unless Inkline is unloading, when
+          // Obsidian closes the tab itself. One the page ends itself is no
+          // longer its editor by then.
+          this.#ended = true;
+          if (this.#editor !== editor) return;
+          this.#unload(editor);
+          if (!this.#host.unloaded.aborted) this.#closeLater();
+        },
+      },
+      options,
+    );
+    // Esc drops a shape being placed, or stops a drag, as in the modal.
+    scope.register([], "Escape", (event) => {
+      editor.escape(event);
+      return false;
+    });
+    this.#editor = editor;
+    editor.load();
+    if (this.#active()) editor.focus();
+    // The layout keeps the editor's own draft from now on.
+    this.#showState();
+  }
+
+  /** Whether the page's tab is the active one. */
+  #active(): boolean {
+    return this.app.workspace.getActiveViewOfType(InkEditorPage) === this;
+  }
+
+  /**
+   * Ends the editor, if it is open, keeping unsaved work as a draft, as
+   * {@link InkEditor.dispose} does, and unloads it. The page lets go of it
+   * first, so that its closing as it ends leaves the tab open: the page is
+   * loading another, or closing already.
+   */
+  #endEditor(): void {
+    const editor = this.#editor;
+    if (editor === undefined) return;
+    this.#editor = undefined;
+    if (!this.#ended) editor.dispose();
+    this.#unload(editor);
+  }
+
+  /** Unloads `editor`, which has ended, keeping the id of its draft. */
+  #unload(editor: InkEditor): void {
+    this.#editor = undefined;
+    this.#draft = editor.draftId;
+    this.scope = null;
+    editor.unload();
+  }
+
+  /**
+   * Loads the editor again, from its draft, with its tools, in the window the
+   * page is in now.
+   */
+  #reload(): void {
+    const editor = this.#editor;
+    const path = this.path;
+    if (editor === undefined || this.#ended || path === undefined) return;
+    const tools = editor.handOver();
+    this.#endEditor();
+    void this.#open(path, this.#draft, true, tools);
+  }
+
+  /** Shows the page's name in its tab, and has the layout keep its state. */
+  #showState(): void {
+    if (this.#unloading) return;
+    // Setting the same state again leaves the editor as it is, and has
+    // Obsidian show the name again, which it offers no other way to do.
+    void this.leaf.setViewState(this.leaf.getViewState());
+    this.app.workspace.requestSaveLayout();
+  }
+
+  /** Says that the ink at `path` is gone, and closes the page. */
+  #gone(path: string): void {
+    const kept = this.#host.drafts.forTarget({ kind: "file", path }).length > 0;
+    markNotice(
+      new Notice(
+        kept
+          ? `${inkName(path)} is no longer in the vault, so its editor closed. Its unsaved changes are kept as a draft. To get them back, run Inkline: Recover drafts from the command palette.`
+          : `${inkName(path)} is no longer in the vault, so its editor closed.`,
+      ),
+    );
+    this.#closeLater();
+  }
+
+  /**
+   * Closes the page's tab, once Obsidian has finished giving it its state:
+   * a tab closed within that would leave an empty tab in its place.
+   */
+  #closeLater(): void {
+    if (this.#unloading) return;
+    this.containerEl.win.setTimeout(() => {
+      if (!this.#unloading) this.leaf.detach();
+    });
+  }
+}

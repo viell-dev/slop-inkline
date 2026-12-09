@@ -227,7 +227,7 @@ describe("The editor", function () {
       if (file === null) throw new Error("no file");
       const opened = { done: false };
       Reflect.set(window, "inklineOpened", opened);
-      void plugins.inkline.editSymbol(file).finally(() => {
+      void plugins.inkline.editSymbol(file, "modal").finally(() => {
         opened.done = true;
       });
     });
@@ -514,7 +514,7 @@ describe("The editor", function () {
     await browser.executeObsidian(({ app, plugins }) => {
       const file = app.vault.getFileByPath("large.ink.png");
       if (file === null) throw new Error("no large.ink.png");
-      void plugins.inkline.editSymbol(file);
+      void plugins.inkline.editSymbol(file, "modal");
     });
     await browser
       .$(".notice*=more than a base layer can hold")

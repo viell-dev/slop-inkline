@@ -189,7 +189,10 @@ async function timedSweep(file = "") {
   const swept = await browser.executeObsidian(async ({ app }, wanted) => {
     const { mainThread } = window.inklineTest;
     const manager = Reflect.get(app, "plugins") as {
-      plugins: Record<string, { editSymbol(file: TFile): Promise<void> }>;
+      plugins: Record<
+        string,
+        { editSymbol(file: TFile, mode: "modal"): Promise<void> }
+      >;
       disablePlugin(id: string): Promise<void>;
       enablePlugin(id: string): Promise<void>;
     };
@@ -214,7 +217,7 @@ async function timedSweep(file = "") {
     const inkline = manager.plugins.inkline;
     if (inkline === undefined) throw new Error("no plugin");
     if (opening !== undefined && opening !== null) {
-      void inkline.editSymbol(opening);
+      void inkline.editSymbol(opening, "modal");
     }
     let shownMs: number | undefined;
     while (

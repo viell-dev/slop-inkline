@@ -11,7 +11,7 @@ import {
   placeInCardEditor,
 } from "../support/canvas.ts";
 import { createSymbol } from "../support/editor.ts";
-import { closeEditor, editorName } from "../support/menus.ts";
+import { closeEditor, editorName, pageOpen } from "../support/menus.ts";
 import {
   click,
   doubleClick,
@@ -365,11 +365,19 @@ describe("Double-clicking a symbol", function () {
   });
 
   describe("in Live Preview", function () {
-    it("opens the symbol in the editor, once, with no image viewer", async function () {
+    it("opens the symbol in the quick editor, once, with no image viewer", async function () {
       await open("Double.md", "live");
       const before = await noteState();
       await doubleClick(await placeOf(symbolInText));
       expect(await editorName()).toBe("One");
+      // Over the note, whatever Default editor mode says (#559): it is the
+      // full editor in a tab by default.
+      expect(
+        await browser.execute(
+          () => document.querySelector(".modal.inkline-editor") !== null,
+        ),
+      ).toBe(true);
+      expect(await pageOpen()).toBe(false);
       await saveScreenshot("double-click-live");
       // Neither a second editor nor the viewer comes after it.
       await browser.pause(settleMs);

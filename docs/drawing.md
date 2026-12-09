@@ -2,13 +2,13 @@
 
 ![The editor tracing a sign from a synthetic inscription, with font guides, the tool column, and Make ink in Trace's row.](./screenshots/tracing.png)
 
-The editor opens over the note for a new ink, from **Inkline: Create and insert
-ink**, or for one you have, from **Edit ink** or a
-[double-click on it](./notes.md#edit-a-symbol). Its parts, from the top:
+The editor opens in a tab of its own, as the full editor, or over the note, as
+the quick editor, as [the next section](#the-full-editor-and-the-quick-editor)
+says. Both have the same parts, from the top:
 
 - the **Ink name** field, which holds the ink's name, and, beside it, its
-  [readings and translations](#readings-and-translations), then **Help** and the
-  close button, which show only their icons;
+  [readings and translations](#readings-and-translations), then **Help**, and in
+  the quick editor its close button, which show only their icons;
 - the **general controls**: Undo, Redo, Clear, and Copy from; Guides, Grid,
   Snap, Flat ends, Zoom, and Fit; and Save and Next at the end. The editor's
   other buttons show an icon, a name, or both, as **Editor buttons** in the
@@ -38,6 +38,35 @@ In the shortcuts below, Mod is Ctrl, or Cmd on macOS. Single-key shortcuts and
 undo give way to a text field that has the focus, such as the name field, so
 that typing a name never switches tools; press Enter in the field to go back to
 drawing. [Keyboard and accessibility](./keyboard.md) lists every key.
+
+## The full editor and the quick editor
+
+The **full editor** is a tab, like a note's. It sizes the drawing to its pane,
+and it can sit in a split beside the notes you are working from, or in a popout
+window; several can be open at once, one for each ink. Its keys work while its
+tab is the active one, and leave the other tabs' keys alone. It only saves:
+**Save** keeps it open, and it never inserts the ink in a note. To put the ink
+in a note, use the insert trigger, **Insert existing ink**, or the library.
+
+The **quick editor** opens over the note and closes when you save. It is the one
+that inserts: **Inkline: Create and insert ink** and a new ink from the insert
+trigger open it, and its first save puts the ink at the cursor; **Next** saves
+and opens another after it. A [double-click on an ink](./notes.md#edit-a-symbol)
+in a note opens it there too, to change it without leaving the note.
+
+**Edit ink**, from an ink's menu, the library, or the command, opens the editor
+that **Default editor mode** in the [settings](./settings.md#editor) chooses:
+the full editor, unless you choose the quick one. An ink that is open already,
+in either editor, comes forward instead, as you left it, with its Undo history.
+
+A tab closes without asking, as other tabs do, so the full editor keeps unsaved
+changes as a draft when its tab closes; Esc does not close it. Opening the ink
+again offers them back, and **Recover drafts** lists them, as
+[Saving and recovery](./recovery.md#closing-with-unsaved-changes) says. When
+Obsidian starts again, each full editor that was open opens again with the
+drawing as you left it, unsaved changes included, or asks first if the ink's
+drawing changed meanwhile. One whose ink is gone or no longer opens closes, and
+a notice says why. [Known limits](./limits.md#the-full-editor) lists the rest.
 
 ## Draw and erase
 
@@ -164,14 +193,15 @@ press Enter, to leave it open. Undo (Mod+Z) takes back the last corner, and Esc
 drops the shape, as does Clear, with the rest of the drawing. Undo brings back a
 shape that Esc dropped, until you draw or change anything else, and one that
 Clear dropped, with the rest of the drawing in the same Undo, and chooses
-Polygon again if another tool was chosen meanwhile. The close button, or a click
-outside the editor, leaves the shape as it is and asks whether to save, as for
-any unsaved change; saving makes it ink with the corners it has. A press dragged
-before its release puts the corner where it is released. The shape adds ink, or
-with **Toggle erase** on takes it away, at that brush's size; turning Toggle
-erase on or off, or choosing a size, while placing it changes the whole shape,
-and choosing another tool ends it with the corners it has. Choose **Draw** or
-**Erase** to draw freehand; **Next** keeps Polygon chosen.
+Polygon again if another tool was chosen meanwhile. In the quick editor, the
+close button, or a click outside the editor, leaves the shape as it is and asks
+whether to save, as for any unsaved change; saving makes it ink with the corners
+it has. A press dragged before its release puts the corner where it is released.
+The shape adds ink, or with **Toggle erase** on takes it away, at that brush's
+size; turning Toggle erase on or off, or choosing a size, while placing it
+changes the whole shape, and choosing another tool ends it with the corners it
+has. Choose **Draw** or **Erase** to draw freehand; **Next** keeps Polygon
+chosen.
 
 Its corners are sharp on the outer side. A very sharp corner, under about 29°,
 has its point cut off square twice the stroke's width past the corner, so that
@@ -238,14 +268,14 @@ Erase would, at that brush's size, with round ends.
   ending or closing, back to placing the path, and the path with its first
   point. Esc drops the path, before it is ink, and Undo brings it back as it
   was, waiting or not, until you draw or change anything else; Clear drops it
-  with the rest of the drawing, and one Undo brings back both. The close button,
-  or a click outside the editor, leaves it as it is and asks whether to save, as
-  for any unsaved change: **Save** makes it ink as it is, and **Keep drawing**
-  goes back to it, with the status line saying how to finish it or drop it.
-  Turning Toggle erase on or off, or choosing a brush size, meanwhile changes
-  the whole path; choosing another tool, Save, or **Next** makes it ink with the
-  points it has, open, or closed if you closed it. Undo that brings a path back
-  chooses Path again.
+  with the rest of the drawing, and one Undo brings back both. In the quick
+  editor, the close button, or a click outside the editor, leaves it as it is
+  and asks whether to save, as for any unsaved change: **Save** makes it ink as
+  it is, and **Keep drawing** goes back to it, with the status line saying how
+  to finish it or drop it. Turning Toggle erase on or off, or choosing a brush
+  size, meanwhile changes the whole path; choosing another tool, Save, or
+  **Next** makes it ink with the points it has, open, or closed if you closed
+  it. Undo that brings a path back chooses Path again.
 - Until it is ink, the draft that the editor keeps in case of a crash holds the
   path as the ink it would become, as adjusted so far, so closing Obsidian or a
   crash doesn't lose it: restoring the draft brings it back as ink, as
@@ -437,30 +467,28 @@ uses, and the edges the saved image will have. **Fit** (F) fits the drawing in
 view; a symbol wider than the usual view opens whole.
 
 **Zoom** (Z) shows the drawing up to twice as large, in a taller drawing area,
-for fine detail; it grows no taller than a little over half the window, or than
-leaves the editor's controls in view, and shows more width instead. So the
-drawing is twice as large only in a window about 1.2 times as tall as the
-drawing area is wide, or taller: about 1,060 pixels tall for the editor at its
-full width, as in any window over about 1,050 pixels wide. In a window 976
-pixels tall it is about 1.8 times as large, in one 800 pixels tall about 1.5
-times, in one 700 pixels tall about 1.2 times, and in one 600 pixels tall no
-larger. The wheel, or the left and right arrow keys, move along the drawing,
-unless **Move picture** is on, when they scale and move the picture, and **Fit**
-centres it while staying zoomed. **Next** keeps the zoom for the following
-symbol. Zooming changes only the view: the symbol is the same size in notes, and
-the brushes stay the same size against it. Pressed while you draw a stroke, a
-shape, a polygon's corner, or a path's point or handle, Zoom waits until you let
-go, so that what you draw ends where it shows; pressed twice meanwhile, it
-leaves the view as it is. Fit pressed while you draw waits the same way. Moving
-along with the wheel or the left and right arrow keys while you draw takes what
-you draw with it, on to where the pointer is in the drawing as the view moves,
-so a long stroke can go on past the edge of the view. If the window or the
-editor changes size while you draw a stroke or a shape, or Obsidian's page zoom
-changes (Ctrl+= and Ctrl+−), and that moves the drawing under the pointer, the
-stroke or shape ends where it showed, and the rest of the drag draws nothing; a
-polygon's corner or a path's point or handle being pressed then goes where you
-let go, as ever. Opening or closing **Readings and translations** while you draw
-counts as a change to the editor's size.
+for fine detail; it grows no taller than leaves the editor's controls in view,
+in its tab or over the note, and shows more width instead. Without Zoom, the
+drawing area is a third as tall as it is wide, so Zoom has room to show the
+drawing twice as large when the editor has room for one more drawing area below
+the first, and less in a shorter window or pane. The wheel, or the left and
+right arrow keys, move along the drawing, unless **Move picture** is on, when
+they scale and move the picture, and **Fit** centres it while staying zoomed.
+**Next** keeps the zoom for the following symbol. Zooming changes only the view:
+the symbol is the same size in notes, and the brushes stay the same size against
+it. Pressed while you draw a stroke, a shape, a polygon's corner, or a path's
+point or handle, Zoom waits until you let go, so that what you draw ends where
+it shows; pressed twice meanwhile, it leaves the view as it is. Fit pressed
+while you draw waits the same way. Moving along with the wheel or the left and
+right arrow keys while you draw takes what you draw with it, on to where the
+pointer is in the drawing as the view moves, so a long stroke can go on past the
+edge of the view. If the window or the editor changes size while you draw a
+stroke or a shape, or Obsidian's page zoom changes (Ctrl+= and Ctrl+−), and that
+moves the drawing under the pointer, the stroke or shape ends where it showed,
+and the rest of the drag draws nothing; a polygon's corner or a path's point or
+handle being pressed then goes where you let go, as ever. Opening or closing
+**Readings and translations** while you draw counts as a change to the editor's
+size.
 
 Zoom magnifies about the middle of the view, unless that would show none of the
 drawing, or cut off part of a drawing that the zoomed view has room for, as with
@@ -633,8 +661,9 @@ of the path that matched in its folder do not.
 
 ## Save
 
-- **Save** (Mod+Enter) saves and closes the editor. For a new symbol, the first
-  save creates the file and inserts its embed.
+- **Save** (Mod+Enter) saves and closes the quick editor, and saves and keeps
+  the full editor open. For a new symbol, the first save creates the file and
+  inserts its embed.
 - Mod+S saves and keeps the editor open.
 - **Next** (Mod+Shift+Enter), for a new symbol, saves and inserts it, then opens
   a blank editor for the symbol that follows it.
@@ -653,8 +682,9 @@ the symbol more than once, the first save of a changed drawing asks whether to
 describes the question, and how to make a variant instead.
 
 A save that fails keeps the editor open with the drawing and says why. Closing
-with unsaved changes, by Esc, the close button, or a click outside, asks whether
-to save, discard them, or keep drawing; [Saving and recovery](./recovery.md)
+the quick editor with unsaved changes, by Esc, the close button, or a click
+outside, asks whether to save, discard them, or keep drawing; closing the full
+editor's tab keeps them as a draft. [Saving and recovery](./recovery.md)
 describes the rest.
 
 ## The name

@@ -17,6 +17,18 @@ import {
 } from "./editor/guides.ts";
 import { chooseFolder } from "./notes/names.ts";
 
+/**
+ * The editors an ink opens in: the full editor in a tab of its own, or the
+ * quick editor over the note.
+ */
+export const editorModes = ["tab", "modal"] as const;
+export type EditorMode = (typeof editorModes)[number];
+
+/** Whether `value` names one of the {@link editorModes}. */
+export function isEditorMode(value: unknown): value is EditorMode {
+  return editorModes.some((mode) => mode === value);
+}
+
 /** Inkline's settings. */
 export interface Settings {
   /** What starts typing a symbol's name in a note, as `;;tower`. */
@@ -26,6 +38,12 @@ export interface Settings {
    * Obsidian puts a note's new attachments.
    */
   readonly symbolFolder: string;
+  /**
+   * The editor an ink's menu and the library open it in. Whatever this says,
+   * what opens an ink at its place in a note, as double-clicking it does,
+   * opens the quick editor, which can insert there.
+   */
+  readonly editorMode: EditorMode;
   /**
    * The brush width a new editor starts with, in drawing pixels, on the
    * scale in brushes.ts.
@@ -65,6 +83,7 @@ export interface Settings {
 export const defaultSettings: Settings = {
   trigger: ";;",
   symbolFolder: "",
+  editorMode: "tab",
   brushWidth: defaultBrushWidth,
   brushSize: 1,
   sharedBrushSize: true,
@@ -175,6 +194,7 @@ export type SettingKey = keyof Settings;
 export const settingKeys: readonly SettingKey[] = [
   "trigger",
   "symbolFolder",
+  "editorMode",
   "brushWidth",
   "brushSize",
   "sharedBrushSize",
@@ -195,7 +215,7 @@ export const settingKeys: readonly SettingKey[] = [
  * that `key` can hold: a trigger as {@link triggerProblem} allows, a folder as
  * `chooseFolder` writes it, a brush width, which comes to the nearest on the
  * scale, a position among the four sizes before it, a count of grid cells, a
- * choice of what buttons show, a size, or a boolean.
+ * choice of editor or of what buttons show, a size, or a boolean.
  */
 export function withSetting(
   settings: Settings,
@@ -235,6 +255,10 @@ export function withSetting(
         value >= gridCellRange.min &&
         value <= gridCellRange.max
         ? { ...settings, gridCells: value }
+        : undefined;
+    case "editorMode":
+      return isEditorMode(value)
+        ? { ...settings, editorMode: value }
         : undefined;
     case "buttonLabels":
       return isButtonLabels(value)

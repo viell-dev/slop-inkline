@@ -11,6 +11,20 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Added
 
+- The full editor opens an ink in a tab of its own
+  ([#559](https://github.com/viell-dev/slop-inkline/issues/559)). It sizes the
+  drawing to its pane, can sit in a split beside your notes or in a popout
+  window, and several can be open at once, each with its own drawing, Undo, and
+  keys, which work while its tab is active. **Save** keeps it open, and it never
+  inserts the ink in a note. Its tab closes as other tabs do, keeping unsaved
+  changes as a draft, which opening the ink again offers back and **Recover
+  drafts** lists. Tabs open when Obsidian closes open again at startup, going on
+  with their drafts, or asking first if the ink's drawing changed meanwhile.
+- **Default editor mode**, under **Editor** in the settings, chooses where
+  **Edit ink** opens an ink from its menu, the library, or the command: the full
+  editor in a tab, as by default, or the quick editor in a dialog over the note.
+  Double-clicking an ink in a note, **Create and insert ink**, and a new ink
+  from the insert trigger always use the quick editor, which inserts.
 - Tab chooses the highlighted ink, as Enter does, in the insert trigger's list,
   **Insert existing ink**, and **Copy from**
   ([#657](https://github.com/viell-dev/slop-inkline/issues/657)). Tab still
@@ -19,6 +33,11 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
+- Opening an ink that an editor has open already brings that editor forward,
+  with its drawing and Undo history, rather than opening it again.
+- The quick editor is as wide as Obsidian lets a dialog be, rather than at most
+  960 pixels, and **Zoom** grows as tall as the editor has room for without
+  scrolling, rather than at most a little over half the window.
 - **Help**, the close button, **Save**, and **Next** now line up as a two-by-two
   grid of equal square buttons with even gaps across and down when **Editor
   buttons** is **Icons only**

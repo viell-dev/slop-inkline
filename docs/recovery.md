@@ -14,8 +14,8 @@ not part of it, and stay unsaved.
 
 ## Closing with unsaved changes
 
-Closing the editor with changes that are not saved, by Esc, the close button, or
-a click outside it, asks **Save this ink?**:
+Closing the quick editor with changes that are not saved, by Esc, the close
+button, or a click outside it, asks **Save this ink?**:
 
 - **Save** saves and closes, or, if the save fails, keeps the editor open and
   says why;
@@ -33,6 +33,25 @@ For a symbol your notes use more than once, whose drawing changed, closing asks
 **Save the changes to** the symbol instead, with **Replace**, **Discard**, and
 **Keep drawing**, as [the next section](#changing-a-symbol-used-elsewhere)
 describes.
+
+The full editor's tab closes as other tabs do, without asking, however it
+closes: its close button, Mod+W, or closing its window or Obsidian. Its unsaved
+changes, a shape being placed among them, stay as a draft. Opening the ink again
+asks **Restore the unsaved drawing?** about them, and **Recover drafts** lists
+them meanwhile, as [the section below](#recover-drafts) says. The full editor
+keeps its draft up to date as you draw, so a crash loses no more than closing
+does. When Obsidian starts again with the tab still open, it goes on with that
+draft without asking, unless the ink's drawing changed meanwhile, as when it was
+saved on another device: then it asks **Restore the unsaved drawing?**, saying
+that the ink was saved again, so that nothing replaces that change without your
+choice. A change to the readings or translations alone is taken in, unless you
+had typed in them, which the question then warns of. Disabling or updating
+Inkline closes its tabs, as Obsidian closes a plugin's tabs, and keeps their
+unsaved changes as drafts in the same way. Moving the tab to another window
+keeps the drawing, its unsaved changes, and the tools, but not Undo's history,
+which starts again there. If the ink's drawing changed on disk while you had
+unsaved changes, as when **The ink changed on disk** was still open, it asks
+**Restore the unsaved drawing?** there in the same way.
 
 ## Changing a symbol used elsewhere
 
@@ -108,18 +127,21 @@ already.
 ## Recover drafts
 
 **Inkline: Recover drafts**, in the command palette, lists every unsaved drawing
-that Inkline keeps as a draft, newest first, other than one an open editor has.
-Each row shows a picture of the drawing, the symbol's name and folder, or for a
-new symbol the note it was started in, when the draft was kept, and what
-choosing it does, laid out as the
+that Inkline keeps as a draft, newest first, other than one an open editor has,
+such as a closed full editor's. Each row shows a picture of the drawing, the
+symbol's name and folder, or for a new symbol the note it was started in, when
+the draft was kept, and what choosing it does, laid out as the
 [lists that insert a symbol](./notes.md#insert-a-symbol-you-have) are: the name
 and the folder or note take one line each, and the rest wraps. Type part of a
 name or a path to filter the list. With nothing to list, the list says "There
 are no unsaved drawings to recover." and stays open until you close it.
 
-- **A symbol whose file opens:** choosing it opens the symbol, which asks
-  **Restore the unsaved drawing?** about that draft, as opening it yourself
-  does. For a symbol with more than one draft, it asks about the one you chose.
+- **A symbol whose file opens:** choosing it opens the symbol, in the editor
+  that **Default editor mode** chooses, which asks **Restore the unsaved
+  drawing?** about that draft, as opening it yourself does. For a symbol with
+  more than one draft, it asks about the one you chose. A symbol open in an
+  editor already comes forward instead, and the draft waits until that editor
+  closes.
 - **A new symbol whose note is still there:** choosing it asks **Open the
   unsaved drawing as a new ink?**. The drawing opens as a new ink, saved where
   new symbols go and inserted in no note, as the draft does not record where in

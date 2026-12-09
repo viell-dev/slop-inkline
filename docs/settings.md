@@ -4,17 +4,18 @@ Open **Settings → Inkline** to change these choices. A note at the top links t
 this guide, and the settings are grouped under **General**, **Appearance**,
 **Editor**, and **Grid and guides**, in this order:
 
-| Setting                     | Default             | What it changes                                                                            |
-| --------------------------- | ------------------- | ------------------------------------------------------------------------------------------ |
-| Insert trigger              | `;;`                | These characters and a few letters of a name, reading, or translation list inks to insert. |
-| Ink folder                  | Empty               | The folder in the vault for new inks. Empty puts them where new attachments go.            |
-| Ink size                    | 100%                | Height relative to the usual line height, from 50% to 400%, in steps of 5%.                |
-| Text color                  | On                  | Symbols take the surrounding text color. Turn this off to show their stored gray pixels.   |
-| Editor buttons              | Icons only          | What the editor's buttons show: icons and text, icons only, or text only.                  |
-| Brush size                  | 11 drawing pixels   | The width every tool's brush starts with in a new editor.                                  |
-| Shared brush size           | On                  | Draw, Erase, and the shapes share one brush size. Off, each tool keeps its own.            |
-| Grid size                   | 5 cells             | How many of the grid's cells span the font's x-height, from 2 to 10.                       |
-| Show guides in a new editor | On, with every line | Whether an editor starts with the guides shown, and which font lines they show.            |
+| Setting                     | Default              | What it changes                                                                            |
+| --------------------------- | -------------------- | ------------------------------------------------------------------------------------------ |
+| Insert trigger              | `;;`                 | These characters and a few letters of a name, reading, or translation list inks to insert. |
+| Ink folder                  | Empty                | The folder in the vault for new inks. Empty puts them where new attachments go.            |
+| Ink size                    | 100%                 | Height relative to the usual line height, from 50% to 400%, in steps of 5%.                |
+| Text color                  | On                   | Symbols take the surrounding text color. Turn this off to show their stored gray pixels.   |
+| Default editor mode         | Full editor in a tab | Where an ink opens from its menu or the library: a tab, or the quick editor in a dialog.   |
+| Editor buttons              | Icons only           | What the editor's buttons show: icons and text, icons only, or text only.                  |
+| Brush size                  | 11 drawing pixels    | The width every tool's brush starts with in a new editor.                                  |
+| Shared brush size           | On                   | Draw, Erase, and the shapes share one brush size. Off, each tool keeps its own.            |
+| Grid size                   | 5 cells              | How many of the grid's cells span the font's x-height, from 2 to 10.                       |
+| Show guides in a new editor | On, with every line  | Whether an editor starts with the guides shown, and which font lines they show.            |
 
 Settings are kept in the vault's Inkline plugin data and survive reloading
 Obsidian. Unreadable or invalid preferences use defaults. If a write fails, a
@@ -70,18 +71,26 @@ apart can run together; at 200%, 6 shows mostly as dark as the text and strokes
 
 ## Editor
 
+**Default editor mode** chooses where **Edit ink** opens an ink, from its menu,
+the library, or the command: **Full editor in a tab**, as by default, a tab of
+its own that can sit beside your notes, or **Quick editor in a dialog**, over
+the note. The ways that start at a place in a note always use the quick editor,
+which can put the ink there: double-clicking an ink in a note, **Create and
+insert ink**, and drawing a new ink from the insert trigger.
+[Drawing](./drawing.md#the-full-editor-and-the-quick-editor) explains the two.
+
 **Editor buttons** chooses what the editor's buttons show when an editor opens:
 **Icons only**, an icon from Obsidian's own set for each button, as by default,
 which leaves the most room to draw and puts the general controls on one line;
 **Icons and text**, the icon beside each button's name; or **Text only**. With
 names, the view's buttons take a line of their own below the others. The brush
 size keeps its number, the row that **Make ink** opens keeps its words, and
-**Help**, beside the close button, shows only its icon, under every choice. Each
-button's tooltip still gives its name, and its shortcut where it has one, and
-screen readers read the same names. Icons and text was the default through
-1.3.0. Inkline stores every setting whenever you change one, so in a vault where
-any setting was changed in one of those versions, the buttons keep showing icons
-and text until you choose again.
+**Help**, beside the quick editor's close button, shows only its icon, under
+every choice. Each button's tooltip still gives its name, and its shortcut where
+it has one, and screen readers read the same names. Icons and text was the
+default through 1.3.0. Inkline stores every setting whenever you change one, so
+in a vault where any setting was changed in one of those versions, the buttons
+keep showing icons and text until you choose again.
 
 **Brush size** sets every tool's brush when an editor opens: Draw's, Erase's,
 and the shapes'. It is a width in the drawing's pixels, from the same 13 widths

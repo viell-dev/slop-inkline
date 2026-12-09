@@ -287,6 +287,10 @@ interface Setup {
     readonly target?: () => DraftTarget;
     /** A draft to open with, as one opened as a new symbol. */
     readonly recover?: Draft;
+    /** The draft to offer first, as one chosen from the list of drafts. */
+    readonly first?: string;
+    /** Whether that draft is the editor's own from before, to go on with. */
+    readonly resume?: boolean;
   };
   readonly fields?: Fields;
   readonly decode?: InkCodec["drawableBase"];
@@ -457,6 +461,12 @@ async function editor(setup: Setup = {}) {
             ...(setup.drafts.recover === undefined
               ? {}
               : { recover: setup.drafts.recover }),
+            ...(setup.drafts.first === undefined
+              ? {}
+              : { first: setup.drafts.first }),
+            ...(setup.drafts.resume === undefined
+              ? {}
+              : { resume: setup.drafts.resume }),
           },
         }),
   };
@@ -686,6 +696,211 @@ describe("Keeping", () => {
     // As ending it would have made it.
     session.end();
     expect(session.document.strokes).toEqual([stroke(10), ...waiting]);
+  });
+
+  it("goes on with its own draft from before without asking, as a tab reopened at startup does, and still offers any other", async () => {
+    const storage = new MemoryStorage();
+    const first = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store: new DraftStore(storage) },
+    });
+    first.session.begin({ x: 20, y: 40 });
+    first.session.end({ x: 60, y: 40 });
+    first.keeping.keepDraft();
+    const own = first.keeping.draftId;
+    const drawn = first.session.document.strokes;
+    expect(drawn).toHaveLength(2);
+    // Reopened on its own draft, the drawing comes back as it was left.
+    const again = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store: new DraftStore(storage), first: own, resume: true },
+    });
+    again.keeping.holdDraft();
+    await again.keeping.offerDraft();
+    expect(again.asked).toEqual([]);
+    expect(again.said).toContain("Unsaved changes restored");
+    expect(again.session.document.strokes).toEqual(drawn);
+    // Told to go on with a draft that is not there any more, it offers what
+    // the store holds, as an editor of that symbol would.
+    const other = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: {
+        store: new DraftStore(storage),
+        first: "gone",
+        resume: true,
+      },
+    });
+    other.keeping.holdDraft();
+    await other.keeping.offerDraft();
+    expect(other.asked.map(({ title }) => title)).toEqual([
+      "Restore the unsaved drawing?",
+    ]);
+  });
+
+  /**
+   * An editor of the ink that `existing` and `text` give, with one stroke
+   * drawn and `typed` typed, retired and closed, as a tab is when Obsidian
+   * quits, with the storage holding its draft and that draft's id.
+   */
+  async function retiredWith(
+    existing: InkDocument,
+    { text, typed }: { text?: Partial<SymbolText>; typed?: string } = {},
+  ): Promise<{
+    storage: MemoryStorage;
+    own: string;
+    drawn: readonly Stroke[];
+  }> {
+    const storage = new MemoryStorage();
+    const fields = typed === undefined ? undefined : new Fields();
+    const first = await editor({
+      existing,
+      ...(text === undefined ? {} : { text }),
+      ...(fields === undefined ? {} : { fields }),
+      drafts: { store: new DraftStore(storage) },
+    });
+    if (typed !== undefined) fields?.type("reading", typed);
+    first.draw(30);
+    expect(first.keeping.retire()).toBe(true);
+    first.close();
+    return {
+      storage,
+      own: first.keeping.draftId,
+      drawn: first.session.document.strokes,
+    };
+  }
+
+  it("asks before going on with its own draft from before over a drawing saved since, and writes nothing over it unasked", async () => {
+    const { storage, own, drawn } = await retiredWith({
+      strokes: [stroke(10)],
+    });
+    // Saved elsewhere while Obsidian was closed.
+    const again = await editor({
+      existing: { strokes: [stroke(90)] },
+      drafts: { store: new DraftStore(storage), first: own, resume: true },
+    });
+    again.keeping.holdDraft();
+    await again.keeping.offerDraft();
+    expect(again.asked.map(({ title }) => title)).toEqual([
+      "Restore the unsaved drawing?",
+    ]);
+    expect(again.asked[0]?.content).toContain("The ink was saved again");
+    expect(again.said).not.toContain("Unsaved changes restored");
+    expect(again.session.document.strokes).toEqual([stroke(90)]);
+    // A save meanwhile writes the drawing the file holds, not the draft's.
+    await again.keeping.saveOnly();
+    expect((await heldBy(again.disk.bytes)).strokes).toBe(1);
+    // Restore is the person's choice to put the draft over that drawing.
+    again.answer("Restore the unsaved drawing?", "Restore");
+    expect(again.session.document.strokes).toEqual(drawn);
+  });
+
+  it("goes on with its own draft from before through a change to the text alone, unless it would put typed text back", async () => {
+    const before = { reading: ["TA"] };
+    const after = { reading: ["elsewhere"] };
+    const untyped = await retiredWith(
+      { strokes: [stroke(10)] },
+      { text: before },
+    );
+    const again = await editor({
+      existing: { strokes: [stroke(10)] },
+      text: after,
+      drafts: {
+        store: new DraftStore(untyped.storage),
+        first: untyped.own,
+        resume: true,
+      },
+    });
+    again.keeping.holdDraft();
+    await again.keeping.offerDraft();
+    expect(again.asked).toEqual([]);
+    expect(again.said).toContain("Unsaved changes restored");
+    expect(again.session.document.strokes).toEqual(untyped.drawn);
+
+    const typed = await retiredWith(
+      { strokes: [stroke(10)] },
+      { text: before, typed: "mine" },
+    );
+    const asking = await editor({
+      existing: { strokes: [stroke(10)] },
+      text: after,
+      fields: new Fields(),
+      drafts: {
+        store: new DraftStore(typed.storage),
+        first: typed.own,
+        resume: true,
+      },
+    });
+    asking.keeping.holdDraft();
+    await asking.keeping.offerDraft();
+    expect(asking.asked.map(({ title }) => title)).toEqual([
+      "Restore the unsaved drawing?",
+    ]);
+    expect(asking.asked[0]?.content).toContain(
+      "Its readings or translations changed since then",
+    );
+    expect(asking.session.document.strokes).toEqual([stroke(10)]);
+  });
+
+  it("asks again about a change to the file left unanswered as it moved to another window, rather than keeping the drawing for the person", async () => {
+    const storage = new MemoryStorage();
+    const moving = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store: new DraftStore(storage) },
+    });
+    moving.draw(30);
+    const drawn = moving.session.document.strokes;
+    moving.disk.bytes = await fileOf({ strokes: [stroke(50)] });
+    await moving.settled();
+    expect(moving.asked.map(({ title }) => title)).toEqual([changedOnDisk]);
+    // The tab moves with the question open: the editor retires, and one in
+    // the new window reads the file as it is now and goes on with its draft.
+    expect(moving.keeping.retire()).toBe(true);
+    moving.close();
+    const moved = await editor({
+      existing: { strokes: [stroke(50)] },
+      drafts: {
+        store: new DraftStore(storage),
+        first: moving.keeping.draftId,
+        resume: true,
+      },
+    });
+    moved.keeping.holdDraft();
+    await moved.keeping.offerDraft();
+    expect(moved.asked.map(({ title }) => title)).toEqual([
+      "Restore the unsaved drawing?",
+    ]);
+    expect(moved.session.document.strokes).toEqual([stroke(50)]);
+    await moved.keeping.saveOnly();
+    expect((await heldBy(moved.disk.bytes)).strokes).toBe(1);
+    moved.answer("Restore the unsaved drawing?", "Restore");
+    expect(moved.session.document.strokes).toEqual(drawn);
+  });
+
+  it("asks before going on with its own draft from before whose base layer cannot be read", async () => {
+    const { storage, own } = await retiredWith({ strokes: [stroke(10)] });
+    const store = new DraftStore(storage);
+    const kept = store.list().find(({ id }) => id === own);
+    if (kept === undefined) throw new Error("no draft");
+    // Unit tests decode no base layer, as `drawableBase` rejects here.
+    expect(
+      store.put({
+        ...kept,
+        base: {
+          kind: "kept",
+          layer: { x: 0, y: 0, width: 4, height: imageHeight, png: pixels },
+        },
+      }),
+    ).toBe(true);
+    const again = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store: new DraftStore(storage), first: own, resume: true },
+    });
+    again.keeping.holdDraft();
+    await again.keeping.offerDraft();
+    expect(again.asked.map(({ title }) => title)).toEqual([
+      "Restore the unsaved drawing?",
+    ]);
+    expect(again.asked[0]?.content).toContain("Its base layer cannot be read");
   });
 
   it("keeps a polygon being placed in its draft with the corners it has, and no longer once it is dropped", async () => {
@@ -1112,7 +1327,7 @@ describe("Keeping", () => {
     expect(store.list()).toEqual([]);
     // Nor does it try to, which would fail, as it has no time it was kept.
     expect(editing.notices).toEqual([
-      "Could not save the ink: Inkline was disabled",
+      "Could not save the ink: the editor closed",
     ]);
     // One kept as it retired stays, whatever asks to forget it.
     const other = await editor({

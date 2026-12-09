@@ -175,7 +175,7 @@ async function ask(file: string): Promise<void> {
   await browser.executeObsidian(({ app, plugins }, wanted) => {
     const found = app.vault.getFileByPath(wanted);
     if (found === null) throw new Error(`no ${wanted}`);
-    void plugins.inkline.editSymbol(found);
+    void plugins.inkline.editSymbol(found, "modal");
   }, file);
 }
 

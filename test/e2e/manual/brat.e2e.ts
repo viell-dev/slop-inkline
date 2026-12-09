@@ -323,7 +323,7 @@ async function expectKept(kept: Kept, stage: string): Promise<void> {
   await browser.executeObsidian(async ({ app, plugins }) => {
     const file = app.vault.getFileByPath("001.ink.png");
     if (file === null) throw new Error("The drawing disappeared");
-    await plugins.inkline.editSymbol(file);
+    await plugins.inkline.editSymbol(file, "modal");
   });
   await waitForEditor();
   if (keepsStrokes) {

@@ -80,7 +80,7 @@ describe("The editor", function () {
     await browser.executeObsidian(async ({ app, plugins }, filePath) => {
       const file = app.vault.getFileByPath(filePath);
       if (file === null) throw new Error(`no ${filePath}`);
-      await plugins.inkline.editSymbol(file);
+      await plugins.inkline.editSymbol(file, "modal");
     }, path);
   }
 
@@ -146,7 +146,7 @@ describe("The editor", function () {
         "broken.ink.png",
         new ArrayBuffer(8),
       );
-      await plugins.inkline.editSymbol(file);
+      await plugins.inkline.editSymbol(file, "modal");
     });
     const notice = browser.$(
       ".notice=Could not open broken.ink.png: not a PNG file",

@@ -605,28 +605,24 @@ describe("Zoom", function () {
     const zoomed = await surfaceSize();
     expect(await zoomPressed()).toBe("true");
     expect(zoomed.width).toBe(usual.width);
-    const { limit, scrolls, full } = await browser.execute(() => {
+    const { scrolls, full } = await browser.execute(() => {
       const editor = document.querySelector(".inkline-editor");
       if (!(editor instanceof HTMLElement)) throw new Error("no editor");
       const most = Number.parseFloat(getComputedStyle(editor).maxHeight);
       return {
-        limit: window.innerHeight * 0.55,
         // With a whole pixel of rounding.
         scrolls: editor.scrollHeight > editor.clientHeight + 1,
-        full: Math.abs(editor.getBoundingClientRect().height - most) < 2,
+        // Within 3 pixels: the overflow that limits Zoom is measured in whole
+        // pixels, and the most the modal may be is not a whole number of them.
+        full: Math.abs(editor.getBoundingClientRect().height - most) < 3,
       };
     });
     // The controls stay in view, without a scrollbar that would narrow it.
     expect(scrolls).toBe(false);
-    // Twice as tall, or as tall as the window allows.
-    expect(zoomed.height).toBeLessThanOrEqual(
-      Math.max(limit, usual.height) + 1,
-    );
-    expect(
-      Math.abs(zoomed.height - usual.height * 2) < 2 ||
-        Math.abs(zoomed.height - limit) < 2 ||
-        full,
-    ).toBe(true);
+    // Twice as tall, or as tall as the modal has room for, which no share of
+    // the window limits any more (#559).
+    expect(zoomed.height).toBeLessThanOrEqual(usual.height * 2 + 1);
+    expect(Math.abs(zoomed.height - usual.height * 2) < 2 || full).toBe(true);
     await saveScreenshot("zoom-in");
     await browser.$('[data-inkline-button="zoom"]').click();
     await waitForStatus("Zoomed out");
@@ -1145,15 +1141,15 @@ describe("Zoom", function () {
     await waitForStatus("Zoomed out");
     const end = await tap(0.5, 0.5);
     expect(Math.abs(end.x - start.x)).toBeLessThanOrEqual(1);
-    // Where the window limits the zoom to a width of no whole number of
-    // pixels, as an 803-pixel surface in a 768-pixel window does, rounding
-    // moved the middle a pixel each time: the view alone, a hundred times.
+    // Where the room limits the zoom to a width of no whole number of pixels,
+    // as 422.4 pixels of height do for an 803-pixel surface, rounding moved
+    // the middle a pixel each time: the view alone, a hundred times.
     const middle = await browser.execute(() => {
       const view = new window.inklineTest.view.InkView(createEl("canvas"));
       view.resize(803, 1);
       const before = view.center;
       for (let round = 0; round < 100; round++) {
-        view.heightLimit = 768 * 0.55;
+        view.heightLimit = 422.4;
         view.magnified = true;
         view.resize(803, 1);
         view.magnified = false;

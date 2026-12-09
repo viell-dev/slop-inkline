@@ -8,7 +8,7 @@ import {
   waitForEditor,
   waitForNotice,
 } from "../support/editor.ts";
-import { menuItems } from "../support/menus.ts";
+import { closeEditor, menuItems, pageOpen } from "../support/menus.ts";
 import { showLibrary } from "../support/symbol-text-library.ts";
 import { waitForLinkWithoutSaving } from "../support/vault-files.ts";
 
@@ -463,7 +463,7 @@ describe("The symbol library", function () {
     ).toBe(before);
   });
 
-  it("offers Edit ink in a symbol's menu", async function () {
+  it("offers Edit ink in a symbol's menu, which opens the default editor", async function () {
     await createSymbol("gate.ink.png");
     await showLibrary();
     await waitForNames(["gate"]);
@@ -489,8 +489,9 @@ describe("The symbol library", function () {
           )?.value,
       ),
     ).toBe("gate");
-    await browser.keys(["Escape"]);
-    await browser.$(".inkline-editor").waitForExist({ reverse: true });
+    // The full editor, in a tab, as Default editor mode chooses by default.
+    expect(await pageOpen()).toBe(true);
+    await closeEditor();
   });
 
   it("follows the vault as symbols and notes change", async function () {

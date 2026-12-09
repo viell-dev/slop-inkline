@@ -219,7 +219,7 @@ export interface EditorOptions extends KeepingOptions {
 }
 
 /**
- * The frame an editor shows in, such as a modal: where the editor's parts go,
+ * The frame an editor shows in, a modal or a page: where the editor's parts go,
  * where its keys hold, and what only the frame can say or do. The frame makes
  * the editor, loads it as the frame opens and unloads it as the frame closes,
  * and sends it the frame's own ways of closing ({@link InkEditor.close}) and
@@ -265,6 +265,14 @@ export interface EditorFrame {
   takesPaste(event: ClipboardEvent): boolean;
   /** How much taller the frame is than it shows, so that it would scroll. */
   overflow(): number;
+  /**
+   * Whether the frame stays open as the editor saves, as a page does: Save
+   * then saves and goes on, and Esc never closes it. A modal closes once
+   * saved, and on Esc, as it asks first.
+   */
+  readonly staysOpen: boolean;
+  /** Brings the frame forward and gives it the focus, as when asked again. */
+  reveal(): void;
   /**
    * Closes the frame now, without asking, as the editor has finished; the
    * frame unloads the editor as it closes.
@@ -388,9 +396,35 @@ export class InkEditor extends Component {
     return this.#decoded.placed(this.#session.document.base);
   }
 
-  /** Puts the focus on the drawing area, once the editor is loaded. */
+  /**
+   * Puts the focus on the drawing area, once the editor is loaded, leaving
+   * the frame scrolled as it is: where the window is too short for all of
+   * the editor, scrolling to the drawing would take the controls out of view.
+   */
   focus(): void {
-    this.#surface?.focus();
+    this.#surface?.focus({ preventScroll: true });
+  }
+
+  /** The path of the ink's file, which a new ink has once saved. */
+  get path(): string | undefined {
+    return this.#options.file?.()?.path;
+  }
+
+  /**
+   * The id of the draft that keeps this editor's work, which a page reopens
+   * with, as at startup.
+   */
+  get draftId(): string {
+    return this.#keeping.draftId;
+  }
+
+  /**
+   * Brings the editor's frame forward, with the focus on its drawing unless
+   * one of its questions is open over it.
+   */
+  reveal(): void {
+    this.#frame.reveal();
+    if (this.#frame.onTop()) this.#refocus();
   }
 
   /**
@@ -525,7 +559,11 @@ export class InkEditor extends Component {
       toggleZoom: () => {
         this.#surface?.toggleZoom();
       },
-      saveAndClose: () => void this.#keeping.saveAndClose(),
+      // A page stays open: its Save saves, as Mod+S does.
+      saveAndClose: () =>
+        void (this.#frame.staysOpen
+          ? this.#keeping.saveOnly()
+          : this.#keeping.saveAndClose()),
       saveOnly: () => void this.#keeping.saveOnly(),
       saveAndNext: () => {
         this.#saveAndNext();
@@ -812,8 +850,9 @@ export class InkEditor extends Component {
    * field is put back. The drawing being dragged with Move goes back where the
    * drag took hold of it. A polygon or a path being placed, or
    * a path waiting to be made ink, is dropped, and Undo brings it back;
-   * otherwise Esc closes the editor, as {@link close} does. It does nothing
-   * for an event already handled, and else prevents the default.
+   * otherwise Esc closes the editor, as {@link close} does, unless its frame
+   * stays open, as a page does. It does nothing for an event already handled,
+   * and else prevents the default.
    */
   escape(event: KeyboardEvent): void {
     if (event.defaultPrevented) return;
@@ -832,7 +871,9 @@ export class InkEditor extends Component {
       return;
     }
     if (this.#closing || !this.#session.placing) {
-      this.close();
+      // A page closes as tabs do, and Esc, which Obsidian never closes a tab
+      // with, leaves it as it is.
+      if (!this.#frame.staysOpen) this.close();
       return;
     }
     this.#line.act(() => {
@@ -1691,24 +1732,31 @@ export class InkEditor extends Component {
     const next = this.#options.next;
     if (next === undefined) return;
     void this.#keeping.saveAndNext(() => {
-      const { width } = this.#session;
-      const picture = this.#tracing.handOver();
-      const textShown = this.#textStrip?.isShown() === true;
+      const tools = this.handOver();
       this.#finish();
-      next({
-        tool: this.#tool,
-        shapes: this.#shapes,
-        width,
-        widths: this.#widths,
-        brushTool: this.#brushTool,
-        grid: this.#gridShown,
-        snap: this.#snapOn,
-        flatEnds: this.#session.flatEnds,
-        guides: this.#guidesShown,
-        magnified: this.#surface?.zoomed === true,
-        textShown,
-        ...(picture === undefined ? {} : { picture }),
-      });
+      next(tools);
     });
+  }
+
+  /**
+   * The tools as they are, with the picture to trace, for the editor that
+   * follows this one, which takes the picture over.
+   */
+  handOver(): EditorTools {
+    const picture = this.#tracing.handOver();
+    return {
+      tool: this.#tool,
+      shapes: this.#shapes,
+      width: this.#session.width,
+      widths: this.#widths,
+      brushTool: this.#brushTool,
+      grid: this.#gridShown,
+      snap: this.#snapOn,
+      flatEnds: this.#session.flatEnds,
+      guides: this.#guidesShown,
+      magnified: this.#surface?.zoomed === true,
+      textShown: this.#textStrip?.isShown() === true,
+      ...(picture === undefined ? {} : { picture }),
+    };
   }
 }

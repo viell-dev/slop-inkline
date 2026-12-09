@@ -76,7 +76,12 @@ import {
   takenReason,
 } from "../notes/symbol-writes.ts";
 import { parentPath, present, stillAlive, toBuffer } from "../notes/vault.ts";
-import { shownGuides, symbolScaleRange, type Settings } from "../settings.ts";
+import {
+  shownGuides,
+  symbolScaleRange,
+  type EditorMode,
+  type Settings,
+} from "../settings.ts";
 import { sameInkName, symbolStem, type NameChoice } from "../notes/names.ts";
 import { spansWithin } from "../notes/search.ts";
 import { makeFolder, newSymbolPath } from "../notes/symbol-folders.ts";
@@ -129,6 +134,22 @@ export interface EditorHost extends SymbolFiles {
   readonly drafts: DraftStore;
   /** What the vault's symbols say about themselves, as far as it is read. */
   readonly texts: SymbolTexts;
+  /**
+   * Brings forward the editor open on the ink at `path`, in a modal or a tab,
+   * and gives it, or undefined if none is open.
+   */
+  readonly revealEditor: (path: string) => OpenEditor | undefined;
+  /**
+   * Opens `file` in the full editor, in a tab of its own, which reads it as
+   * {@link readEditor} does, offering the draft whose id is `first` first.
+   */
+  readonly openPage: (file: TFile, first?: string) => Promise<void>;
+}
+
+/** An editor found open on an ink, which {@link EditorHost} brought forward. */
+export interface OpenEditor {
+  /** The id of the draft that keeps its work, once it has loaded. */
+  readonly draftId: string | undefined;
 }
 
 /**
@@ -887,7 +908,10 @@ async function copySymbol(
 let opening: { readonly file: TFile } | undefined;
 
 /**
- * Opens the editor for an existing symbol file, reporting any failure. A large
+ * Opens an existing symbol file in the editor `mode` names, the full editor in
+ * a tab or the quick editor in a modal, reporting any failure; by default, in
+ * the one that Default editor mode chooses. An ink open already, in either,
+ * comes forward instead, with its drawing and history as they are. A large
  * one takes a moment to read, and asking for it again meanwhile, as with a
  * second click, goes on with the same read rather than opening it twice. The
  * draft whose id is `first`, as one chosen from the list of drafts, is the
@@ -896,14 +920,33 @@ let opening: { readonly file: TFile } | undefined;
 export async function editSymbol(
   host: EditorHost,
   file: TFile,
-  first?: string,
+  {
+    first,
+    mode = host.settings().editorMode,
+  }: { readonly first?: string; readonly mode?: EditorMode } = {},
 ): Promise<void> {
   // A symbol's menu can stay open after Inkline unloads, with Edit symbol in it.
   if (host.unloaded.aborted || opening?.file === file) return;
+  const open = host.revealEditor(file.path);
+  if (open !== undefined) {
+    // Another draft of it waits until that editor closes, which keeps its own.
+    if (first !== undefined && first !== open.draftId) {
+      markNotice(
+        new Notice(
+          `${file.name} is open already, so that draft was not restored. Close its editor, then choose the draft again.`,
+        ),
+      );
+    }
+    return;
+  }
   const mine = { file };
   opening = mine;
   try {
-    await openEditor(host, file, () => opening === mine, first);
+    if (mode === "tab") {
+      await host.openPage(file, first);
+    } else {
+      await openEditor(host, file, () => opening === mine, first);
+    }
   } finally {
     if (opening === mine) opening = undefined;
   }
@@ -1013,7 +1056,7 @@ function didNotOpen(
 }
 
 /**
- * Reads `file` and opens the editor on it, unless the person went on to
+ * Reads `file` and opens the quick editor on it, unless the person went on to
  * something else meanwhile. The newest open is the one they want, which
  * `wanted` says. A modal opened since has the keyboard, and an editor coming up
  * over it would take the keys and the pointer from someone typing or drawing
@@ -1026,8 +1069,56 @@ async function openEditor(
   wanted: () => boolean,
   first: string | undefined,
 ): Promise<void> {
-  const { app } = host;
   const modals = modalCount();
+  const options = await readEditor(host, file, {
+    ...(first === undefined ? {} : { first }),
+    wanted,
+    mayAsk: () => modalCount() === modals,
+  });
+  if (options === undefined) return;
+  if (modalCount() > modals) {
+    markNotice(
+      new Notice(
+        `${file.name} did not open, as another window opened while it was being read. Open it again when you are ready.`,
+      ),
+    );
+    return;
+  }
+  new InkEditorModal(host.app, options).open();
+}
+
+/** What opening a symbol's editor goes by, beside its file. */
+export interface EditorRequest {
+  /** The draft to offer first, as one chosen from the list of drafts. */
+  readonly first?: string;
+  /**
+   * Whether `first` is the editor's own from before, which it goes on with
+   * without asking, as a tab reopened at startup does.
+   */
+  readonly resume?: boolean;
+  /** Whether the person still wants this, as the newest request. */
+  readonly wanted: () => boolean;
+  /**
+   * Whether a question can come up now, where the person asked: not once a
+   * modal opened over the one they were in, which it would take the keys from.
+   */
+  readonly mayAsk: () => boolean;
+}
+
+/**
+ * Reads `file` for an editor, and gives the options it opens with, or says
+ * why it does not open and gives undefined: as when it cannot be read, a
+ * newer version of Inkline saved it, or the person went on to something else
+ * meanwhile, as `request` says. A refusal for a file that the vault keeps a
+ * draft of asks whether to open that draft as a new symbol, if it may.
+ */
+export async function readEditor(
+  host: EditorHost,
+  file: TFile,
+  request: EditorRequest,
+): Promise<EditorOptions | undefined> {
+  const { app } = host;
+  const { first, resume, wanted } = request;
   let reading;
   const stopSaying = sayOpening(file.name);
   try {
@@ -1037,37 +1128,29 @@ async function openEditor(
   }
   /** Whether a question can come up now, where the person asked. */
   const free = (): boolean =>
-    !host.unloaded.aborted && wanted() && modalCount() === modals;
+    !host.unloaded.aborted && wanted() && request.mayAsk();
   if (reading.kind === "failed") {
     didNotOpen(host, file, reading, free(), first);
-    return;
+    return undefined;
   }
   // Inkline may have been disabled while the file was read.
-  if (host.unloaded.aborted || !wanted()) return;
+  if (host.unloaded.aborted || !wanted()) return undefined;
   if (reading.kind === "newer") {
     markNotice(
       new Notice(
         `${file.name} was saved by a newer version of Inkline. Update Inkline to edit it.`,
       ),
     );
-    return;
+    return undefined;
   }
   if (reading.kind === "damaged") {
     didNotOpen(host, file, reading, free(), first);
-    return;
-  }
-  if (modalCount() > modals) {
-    markNotice(
-      new Notice(
-        `${file.name} did not open, as another window opened while it was being read. Open it again when you are ready.`,
-      ),
-    );
-    return;
+    return undefined;
   }
   const { opened, fingerprint, drawing, text } = reading;
   /** The symbol's file: the one opened, or the one a save made again. */
   let symbol = file;
-  new InkEditorModal(app, {
+  return {
     title: "Ink",
     tools: startingTools(host.settings()),
     guideLines: () => shownGuides(host.settings()),
@@ -1089,6 +1172,7 @@ async function openEditor(
       // The file's path follows renames.
       target: () => ({ kind: "file", path: symbol.path }),
       ...(first === undefined ? {} : { first }),
+      ...(resume === true ? { resume } : {}),
     },
     lifecycle: host.lifecycle,
     file: () => host.writes.symbolFile(symbol.path),
@@ -1100,7 +1184,7 @@ async function openEditor(
       return rename(host, renaming, wait);
     },
     uses: () => usesOf(app, symbol.path),
-  }).open();
+  };
 }
 
 /**
@@ -1583,6 +1667,6 @@ export async function recoverDrafts(host: EditorHost): Promise<void> {
       askRecovery(host, { draft, path, unopened: { kind: "gone" } });
       return;
     }
-    void editSymbol(host, file, draft.id);
+    void editSymbol(host, file, { first: draft.id });
   }).open();
 }

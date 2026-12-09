@@ -44,6 +44,7 @@ import {
 } from "../support/failed-insertion.ts";
 import { cutCopyAt, waitForListed } from "../support/disk-faults.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { setSetting } from "../support/settings.ts";
 import {
   bytesOfFile,
   createSquare,
@@ -61,6 +62,10 @@ describe("Draft recovery", function () {
 
   beforeEach(async function () {
     await startOver();
+    // A draft chosen from the list opens its ink in the quick editor, whose
+    // close question these tests answer; page-editor.e2e.ts recovers one in
+    // the full editor, which Default editor mode chooses by default.
+    await setSetting("editorMode", "modal");
   });
 
   // A test that fails midway can leave a file operation held or replaced, or
@@ -78,7 +83,7 @@ describe("Draft recovery", function () {
     await browser.executeObsidian(async ({ app, plugins }, filePath) => {
       const file = app.vault.getFileByPath(filePath);
       if (file === null) throw new Error(`no ${filePath}`);
-      await plugins.inkline.editSymbol(file);
+      await plugins.inkline.editSymbol(file, "modal");
     }, path);
   }
 
@@ -1507,7 +1512,7 @@ describe("Draft recovery", function () {
     await browser.executeObsidian(({ app, plugins }) => {
       const file = app.vault.getFileByPath("gate.ink.png");
       if (file === null) throw new Error("no gate.ink.png");
-      void plugins.inkline.editSymbol(file);
+      void plugins.inkline.editSymbol(file, "modal");
     });
     await browser.executeObsidianCommand("command-palette:open");
     await browser.$(".prompt-input").waitForDisplayed();
