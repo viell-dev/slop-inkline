@@ -414,22 +414,32 @@ function mostMarked(
  * Whether a grid whose columns pass through `origin`, in pixels, lies apart
  * from the ends Snap put on `document`, as a move with Snap off leaves it
  * (#675): off the columns, in Zoom the finer grid's, that opening the
- * drawing would put the grid on ({@link gridOriginOf}), so that a draft of it
- * keeps a grid that opening the file would not give back. False for a
- * drawing with no end on a row of `grid`, whose grid says nothing of where
- * Snap put anything.
+ * drawing would put the grid on, so that a draft of it keeps a grid that
+ * opening the file would not give back. The place opening chooses is
+ * {@link gridOriginOf}'s own, counted as the session counts it, by the usual
+ * grid's spacing, and only then compared by the finer one's, as ends a half
+ * cell apart count apart there. False for a drawing with no end on a row of
+ * `grid`, whose grid says nothing of where Snap put anything.
  */
 export function gridApart(
   document: InkDocument,
   origin: number,
   grid: Grid,
 ): boolean {
-  const { ends, placed } = gridMarks(document, grid);
-  if (!placed) return false;
+  if (!gridMarks(document, grid).placed) return false;
+  const opened = gridOriginOf(
+    document,
+    origin,
+    grid.period ?? grid.spacing,
+    grid,
+  );
   const fine = grid.period === undefined ? finerGrid(grid) : grid;
   const spacing = Math.round(fine.spacing * unitsPerPixel);
-  const at = Math.round(origin * unitsPerPixel);
-  return mostMarked(ends, spacing) !== ((at % spacing) + spacing) % spacing;
+  const within = (x: number): number => {
+    const units = Math.round(x * unitsPerPixel);
+    return ((units % spacing) + spacing) % spacing;
+  };
+  return within(opened) !== within(origin);
 }
 
 /** What undo and redo step through: the drawing, and where its grid lies. */

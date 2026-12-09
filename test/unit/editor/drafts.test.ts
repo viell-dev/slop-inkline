@@ -23,7 +23,7 @@ import {
 } from "../../../src/format/record.ts";
 import type { InkDocument } from "../../../src/ink/document.ts";
 import { finerGrid } from "../../../src/editor/guides.ts";
-import { plainGrid } from "../../../src/editor/session.ts";
+import { gridOriginOf, plainGrid } from "../../../src/editor/session.ts";
 import { blank, encodePng } from "../../support/png.ts";
 import { noise, paused } from "../../support/slices.ts";
 
@@ -1737,6 +1737,57 @@ describe("restoresNothing with the editor's grid (#675)", () => {
       gridOrigin: 3,
     });
     expect(restoresNothing(kept, drawn, "001", plainGrid)).toBe(true);
+  });
+
+  describe.each([
+    { view: "the usual view", grid: plainGrid },
+    { view: "Zoom", grid: finerGrid(plainGrid) },
+  ])("with ends in groups a half cell apart, in $view", ({ grid }) => {
+    // One-point strokes on the row 16 pixels down: three on columns through
+    // 0, by the usual grid's 16 pixels, and two each through 5 and 13, which
+    // the finer grid's 8 would count as one group of four.
+    const mixed: InkDocument = {
+      strokes: [0, 16, 32, 5, 21, 13, 29].map((x) => ({
+        tool: "pen",
+        size: 256,
+        points: [x * 16, 16 * 16],
+      })),
+    };
+    /** A draft of `mixed` moved across by `pixels`, its grid through `origin`. */
+    const kept = (pixels: number, origin: number): Draft =>
+      draft({
+        id: "mixed",
+        strokes: mixed.strokes.map((one) => ({
+          ...one,
+          points: one.points.map((point, index) =>
+            index % 2 === 0 ? point + pixels * 16 : point,
+          ),
+        })),
+        base: { kind: "none" },
+        gridOrigin: origin,
+      });
+    const target: DraftTarget = { kind: "file", path: "001.ink.png" };
+
+    it("puts the grid through the largest group on opening", () => {
+      expect(gridOriginOf(mixed, 0, plainGrid.spacing, grid)).toBe(0);
+    });
+
+    it("keeps a draft moved 5 pixels left with Snap off, its grid apart from that", () => {
+      // The grid stayed through 0, which is 5 in the file's place.
+      const moved = kept(-5, 0);
+      expect(restoresNothing(moved, mixed, "001", grid)).toBe(false);
+      expect(
+        draftOffer(target, [moved], mixed, "001", undefined, grid),
+      ).toEqual({ offer: moved, drop: [] });
+    });
+
+    it("drops a draft of the file with the grid where opening puts it", () => {
+      const same = kept(0, 0);
+      expect(restoresNothing(same, mixed, "001", grid)).toBe(true);
+      expect(draftOffer(target, [same], mixed, "001", undefined, grid)).toEqual(
+        { offer: undefined, drop: ["mixed"] },
+      );
+    });
   });
 
   it("offers such a draft back, and drops the others before it", () => {
