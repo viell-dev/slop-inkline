@@ -16,7 +16,13 @@ import {
 } from "../../docs/.vitepress/theme/guides.ts";
 import { compareSemver } from "../../scripts/lib/version.ts";
 import { emptyDocument } from "../../src/ink/document.ts";
-import { controls, keyText, type Chord } from "../../src/editor/buttons.ts";
+import {
+  buttonLabelNames,
+  controls,
+  keyText,
+  quickStart,
+  type Chord,
+} from "../../src/editor/buttons.ts";
 
 /** How the guide, for every system, writes a key: with Ctrl for Mod. */
 const guideKey = (key: Chord): string => keyText(key, false);
@@ -123,7 +129,11 @@ function anchors(text: string, slug = anchor): string[] {
   for (const line of outsideFences(text)) {
     const heading = /^#{1,6} (.+)$/.exec(line);
     if (heading === null) continue;
-    const id = slug(heading[1] ?? "");
+    const title = heading[1] ?? "";
+    // VitePress supports a custom ID at the end of a heading. Keep published
+    // addresses working when the visible heading takes the current wording.
+    const explicit = slug === anchor ? / \{#([\w-]+)\}$/.exec(title) : null;
+    const id = explicit?.[1] ?? slug(title);
     const count = seen.get(id) ?? 0;
     seen.set(id, count + 1);
     found.push(count === 0 ? id : `${id}-${String(count)}`);
@@ -274,7 +284,7 @@ describe("the documentation", () => {
     );
     expect(named.length).toBeGreaterThan(10);
     for (const { file, name } of named) {
-      // The README keeps its published wording until the 1.4.0 doc rewrite.
+      // The README keeps its published wording until the 1.4.0 release PR.
       const current =
         file === "README.md" && name === "Insert symbol"
           ? "Create and insert ink"
@@ -307,43 +317,78 @@ describe("the documentation", () => {
       );
       expect(row?.[1], id).toBe("");
     }
-    // The guide to the editor names the same keys in its text, as
-    // **Pen** (P).
-    const named = [
-      ...page("drawing.md").matchAll(/\*\*([^*]+)\*\* \(([^)]+)\)/g),
-    ].flatMap((match) => {
-      const button = buttons.find(({ text }) => text === match[1]);
-      return button === undefined
-        ? []
-        : [{ text: button.text, key: button.keys[0], named: match[2] ?? "" }];
-    });
-    for (const { text, key, named: keys } of named) {
-      expect(keys.split(/,\s+or\s+/)[0], text).toBe(key);
-    }
-    // Every button with a key is named there, once for buttons of the same
-    // name and key, as Move's arrows and the picture's.
-    expect([...new Set(named.map(({ text }) => text))].sort()).toEqual(
-      [...new Set(buttons.map(({ text }) => text))].sort(),
-    );
     // Esc, which the editor's frame handles rather than a control.
     expect(rows.some((cells) => cells[0] === "Esc")).toBe(true);
     const saveOnly = controls.find(({ id }) => id === "save-only");
     expect(saveOnly?.keys.map(guideKey)).toEqual(["Ctrl+S"]);
   });
 
+  it("describes every editor control in the reference", () => {
+    const listed = tableRows(page("controls.md")).flatMap((row) =>
+      [...(row[0] ?? "").matchAll(/\*\*([^*]+)\*\*/g)].map((match) => match[1]),
+    );
+    for (const { row, text } of controls) {
+      if (row !== "keys") expect(listed).toContain(text);
+    }
+    for (const label of [
+      "Ink name",
+      "Readings and translations",
+      "Close",
+      "Size",
+      "Threshold",
+    ]) {
+      expect(listed).toContain(label);
+    }
+  });
+
   it("gives the defaults the code has", () => {
     const settings = page("settings.md");
     const session = new DrawingSession(emptyDocument);
     expect(session.width).toBe(defaultSettings.brushWidth);
-    expect(settings).toContain(`| \`${defaultSettings.trigger}\``);
-    expect(settings).toContain(
-      `| ${String(defaultSettings.brushWidth)} drawing pixels `,
+    const defaults = new Map(
+      tableRows(settings).map(([name, value]) => [name, value]),
     );
-    expect(settings).toMatch(
-      defaultSettings.sharedBrushSize
-        ? /\| Shared brush size +\| On /
-        : /\| Shared brush size +\| Off /,
+    expect(defaults.get("**Insert trigger**")).toBe(
+      `\`${defaultSettings.trigger}\``,
     );
+    expect(defaults.get("**Brush size**")).toBe(
+      `${String(defaultSettings.brushWidth)} drawing pixels`,
+    );
+    expect(defaults.get("**Shared brush size**")).toBe(
+      defaultSettings.sharedBrushSize ? "On" : "Off",
+    );
+    expect(defaults.get("**Grid size**")).toBe(
+      `${String(defaultSettings.gridCells)} cells`,
+    );
+    expect(defaults.get("**Ink size**")).toBe(
+      `${String(defaultSettings.symbolScale)}%`,
+    );
+    expect(defaults.get("**Text color**")).toBe(
+      defaultSettings.textColor ? "On" : "Off",
+    );
+    expect(defaults.get("**Ink folder**")).toBe(
+      defaultSettings.symbolFolder || "Empty",
+    );
+    expect(defaults.get("**Default editor mode**")).toBe(
+      defaultSettings.editorMode === "tab"
+        ? "Full editor in a tab"
+        : "Quick editor in a dialog",
+    );
+    expect(defaults.get("**Editor buttons**")).toBe(
+      buttonLabelNames[defaultSettings.buttonLabels],
+    );
+    const guides = [
+      ["Show guides in a new editor", defaultSettings.guides],
+      ["Ascender line", defaultSettings.ascenderGuide],
+      ["Cap height line", defaultSettings.capHeightGuide],
+      ["x-height line", defaultSettings.xHeightGuide],
+      ["Baseline", defaultSettings.baselineGuide],
+      ["Descender line", defaultSettings.descenderGuide],
+    ] as const;
+    for (const [label, enabled] of guides) {
+      expect(defaults.get(`**${label}**`)).toBe(enabled ? "On" : "Off");
+    }
+
     expect(page("notes.md")).toContain(`\`${defaultSettings.trigger}\``);
     expect(page("start.md")).toContain(`\`${defaultSettings.trigger}\``);
     expect(source("README.md")).toContain(`\`${defaultSettings.trigger}`);
@@ -489,11 +534,16 @@ describe("the documentation", () => {
     for (const part of quoted) expect(code, part).toContain(part);
   });
 
-  it("links the settings tab to the guide's home page", () => {
+  it("links Settings and editor Help to the guide's home page", () => {
     // The link leads to the latest public release's guide, so it is checked
     // against this checkout's, as a document's links to the site are.
-    expect(guideUrl).toBe(site);
-    expect(documentLinkProblem("src/settings.ts", guideUrl)).toBe(undefined);
+    for (const [file, url] of [
+      ["src/settings.ts", guideUrl],
+      ["src/editor/buttons.ts", quickStart.guideUrl],
+    ] as const) {
+      expect(url).toBe(site);
+      expect(documentLinkProblem(file, url)).toBeUndefined();
+    }
   });
 
   it("links only to pages, headings, and repository files that exist", () => {

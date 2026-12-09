@@ -1,0 +1,38 @@
+# Trace a symbol from a picture
+
+Start an ink in either editor. You can draw over a picture or let Inkline turn
+the visible marks into editable ink.
+
+## Put the symbol in place
+
+1. Choose **Trace**. Drop a picture on the drawing area, paste one, or select
+   **Choose picture…**.
+2. Turn on **Move picture** and drag the symbol into place. Use the wheel or
+   **Scale up** and **Scale down** to resize it. Use the arrow buttons for small
+   moves. If it jumps farther than you want, turn off **Snap**.
+3. Line up the symbol with the guides. **Make ink** converts marks across the
+   whole drawing area. A wider editor can show several symbols at once. Crop the
+   picture first to show only the marks you want, or use **Erase** to remove the
+   extra marks after you apply the conversion.
+
+## Draw over the picture
+
+Choose **Draw** or a shape tool and trace the symbol. Select **Save** to keep
+your drawing. The reference picture stays out of the saved ink and drafts.
+
+## Turn the picture into ink
+
+1. Choose **Trace**, then **Make ink**. Adjust the **Threshold** slider until
+   the strokes you want are visible in the preview. Use **Light ink** for light
+   marks on a dark background.
+2. Select **Apply**. Use **Erase** to clean up stray marks if needed.
+3. Name the ink and select **Save**.
+
+![The Make ink preview of a gate symbol, with the Threshold slider and Apply button above it.](./screenshots/make-ink.png)
+
+If you started from the insert trigger or **Inkline: Create and insert ink**,
+**Next** saves and inserts this ink and carries the reference picture into the
+next drawing. Move the picture to show the next symbol before tracing again.
+
+See [Trace controls](./controls.md#trace-controls) for the conversion and
+cropping rules.

@@ -327,10 +327,10 @@ version, and refuses to start with fewer than 50 left.
 pictures for Obsidian's community directory listing, as
 [listing/README.md](listing/README.md) says.
 
-The guide's pictures in `docs/screenshots/` come from two specs of the suite,
-with synthetic symbols and notes. `test/e2e/specs/journey.e2e.ts` writes
-`journey-tracing.png`, `journey-light.png`, and `journey-dark.png`, which go
-there as `tracing.png`, `reading-light.png`, and `reading-dark.png`.
+The Reading view and library pictures in `docs/screenshots/` come from two specs
+of the suite, with synthetic symbols and notes. `test/e2e/specs/journey.e2e.ts`
+writes `journey-tracing.png`, `journey-light.png`, and `journey-dark.png`, which
+go there as `tracing.png`, `reading-light.png`, and `reading-dark.png`.
 `test/e2e/specs/library-look.e2e.ts` writes the library's, in the default
 sidebar at twice its size, as `library-cards-light.png`,
 `library-cards-dark.png`, `library-details-light.png`, and
@@ -341,6 +341,17 @@ latest Obsidian, and copy them from `test-results/e2e/screenshots/<versions>/`:
 OBSIDIAN_VERSIONS=latest/latest npm run test:e2e:docker -- \
   --spec test/e2e/specs/journey.e2e.ts --spec test/e2e/specs/library-look.e2e.ts
 ```
+
+For the guide's quick editor, full editor, and **Make ink** pictures, run the
+manual capture recipe against the latest Obsidian:
+
+```sh
+OBSIDIAN_VERSIONS=latest/latest npm run test:e2e:docker -- \
+  --spec test/e2e/manual/task-guide-capture.e2e.ts
+```
+
+Look at the three PNGs in the same output folder. Copy them to
+`docs/screenshots/` without the `guide-` prefix.
 
 `test/e2e/manual/eraser-edge.e2e.ts` stays outside it too: it erases a filled
 ellipse along, across, and through its edge with every brush size, slowly and
@@ -529,10 +540,11 @@ tests compare with the code: `docs.test.ts` for the guide and the documents,
 `listing.test.ts` for the listing, and `release.test.ts` for versions. What is
 marked read, author and pull request review read for meaning.
 
-- **A command, button, key, default, or notice:** the guide's keyboard,
-  settings, drawing, and troubleshooting pages, and the README's first steps,
-  checked; the editor's **Help** and its tooltips, and the hand-copying recipe
-  in `test/hand-copy/README.md` where it names one, read.
+- **A command, button, key, default, or notice:** the relevant task and
+  reference pages. The docs tests check the editor controls, keyboard, settings
+  defaults, troubleshooting notices, and the README's first steps. Read the
+  editor's **Help** and tooltips, and the hand-copying recipe in
+  `test/hand-copy/README.md` wherever they name the changed control.
 - **The Obsidian or Node.js version, or the platforms:** `versions.json` records
   the public release's minimum Obsidian version. `manifest.json` and
   `package.json` record the build's requirements. The README, with the public

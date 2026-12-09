@@ -14,11 +14,11 @@ previewed these changes.
   when the drawing extends past the view. Pictures you bring in to trace start
   at their own size, scaled down to fit if needed. The library and pickers
   follow the note's ink height for previews that fit their column. See
-  [tracing a picture](./drawing.md#trace-over-a-picture) and
+  [tracing a picture](./trace.md) and
   [how inks show in notes](./notes.md#how-symbols-show).
 - **Open an ink from the note.** Double-click it in Reading view, an embedded
   note, a hover preview, or a focused canvas card. See
-  [editing an ink](./notes.md#edit-a-symbol).
+  [editing an ink](./edit.md#open-the-editor).
 
 ## Updating
 
