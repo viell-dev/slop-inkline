@@ -131,6 +131,7 @@ export default defineConfig<ThemeConfig>({
         text: "Reference",
         items: [
           { text: "Editor controls", link: "/controls" },
+          { text: "Library and search", link: "/library-reference" },
           { text: "Keyboard and accessibility", link: "/keyboard" },
           { text: "Settings", link: "/settings" },
           { text: "File format", link: "/file-format" },

@@ -9,6 +9,10 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+- The user guide walks through drawing and inserting as you write or creating
+  inks ahead of time. The shared drawing and tracing tasks have their own pages,
+  with controls, shortcuts, settings, and search rules in the reference.
+
 ## 1.3.4 - 2026-12-09
 
 This is the fifth alpha of 1.4.0, the next public release. The full and quick

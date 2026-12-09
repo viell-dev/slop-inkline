@@ -44,10 +44,9 @@ still open when you quit. If the drawing changed on disk in the meantime,
 Inkline asks before restoring the draft. See [the full editor and the quick
 editor][editor-modes].
 
-Both editors fit the drawing to the available height and width. In a short
-window or a split stacked top and bottom, the drawing area shrinks without
-changing shape. Very short panes or windows still scroll to make room for the
-controls. See [the editor's size limits](./limits.md#the-full-editor).
+The drawing area uses the full width in both editors, up to 192 pixels tall in
+the usual view and 384 with **Zoom**. It shrinks in height to fit a short pane
+or window. See [View and preview](./controls.md#view-and-preview).
 
 ## Open an ink you already have
 
@@ -76,8 +75,6 @@ with shared controls such as **Undo**, **Grid**, **Zoom**, and **Save** in the
 row above. Choose **Draw** or **Erase** for freehand strokes, or pick a shape
 and use its own **Toggle erase** and **Toggle fill**. Choose **Trace** to work
 with a reference picture. See [Drawing in the editor](./drawing.md).
-
-![The editor with a reference picture and Trace selected.][editor-image]
 
 The tool column is to the left of the drawing. Trace's controls are in the row
 above it.
@@ -228,5 +225,4 @@ See the [full changelog][changelog] for every change.
 [changelog]: https://github.com/viell-dev/slop-inkline/blob/main/CHANGELOG.md
 [create-ink]: ./drawing.md#create-an-ink-without-inserting-it
 [editor-modes]: ./drawing.md#the-full-editor-and-the-quick-editor
-[editor-image]: ./screenshots/tracing.png
 [cards-image]: ./screenshots/library-cards-light.png

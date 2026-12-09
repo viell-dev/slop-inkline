@@ -1,3 +1,35 @@
 # Trace a symbol from a picture
 
-Open a picture, align it with the guides, and draw over it or use Make ink.
+Start an ink in either editor. You can draw over a picture or let Inkline turn
+the visible marks into editable ink.
+
+## Put the symbol in place
+
+1. Paste or drop a picture on the editor. You can also choose **Trace** and
+   select **Choose picture…** to open an image file.
+2. Turn on **Move picture** and drag the symbol into place. Use the wheel or
+   **Scale up** and **Scale down** to resize it. Use the arrow buttons for small
+   moves. If it jumps farther than you want, turn off **Snap**.
+3. Line up the symbol with the guides. If you plan to use **Make ink**, crop the
+   source picture or move and scale it so only the marks you want are visible in
+   the drawing area.
+
+## Draw over the picture
+
+Choose **Draw** or a shape tool and trace the symbol. Select **Save** to keep
+your drawing. The reference picture stays out of the saved ink and drafts.
+
+## Turn the picture into ink
+
+1. Choose **Trace**, then **Make ink**. Adjust the **Threshold** slider until
+   the strokes you want are visible in the preview. Use **Light ink** for light
+   marks on a dark background.
+2. Select **Apply**. Use **Erase** to clean up stray marks if needed.
+3. Name the ink and select **Save**.
+
+If you started from the insert trigger or **Inkline: Create and insert ink**,
+**Next** saves and inserts this ink and carries the reference picture into the
+next drawing. Move the picture to show the next symbol before tracing again.
+
+See [Trace controls](./controls.md#trace-controls) for the conversion and
+cropping rules.
