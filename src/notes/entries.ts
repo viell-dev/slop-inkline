@@ -1,18 +1,22 @@
 // Where a symbol in a note can be opened for editing from: the embed at the
-// cursor, for a command, and a symbol's image, for a right-click or a
-// double-click, wherever it is. editSymbol in editor/symbols.ts opens it. Also
-// the clicks and keys that would open Obsidian's image viewer on a symbol,
-// which Inkline keeps shut: a symbol is read at the size of the text around
-// it.
+// cursor, for a command, a symbol's image, for a right-click or a
+// double-click, wherever it is, and an ink in the file explorer, for a click.
+// editSymbol in editor/symbols.ts opens it. Also the clicks and keys that
+// would open Obsidian's image viewer on a symbol, which Inkline keeps shut: a
+// symbol is read at the size of the text around it. And where an ink's items
+// go in a menu: first, with a divider under them.
 
 import {
   Component,
+  Keymap,
   Menu,
   parseLinktext,
+  Platform,
   type App,
   type TFile,
   type WorkspaceLeaf,
 } from "obsidian";
+import type { EditorMode } from "../settings.ts";
 import { isInkPath } from "../format/ink-file.ts";
 import { symbolClass } from "../render/symbols.ts";
 import { insideCodeBlock } from "./code.ts";
@@ -139,11 +143,7 @@ export function symbolInBlock(event: MouseEvent): HTMLImageElement | undefined {
     : undefined;
 }
 
-/**
- * Whether `event` is a click of the main button with no key held, as a
- * double-click that opens a symbol is: Shift, Ctrl, Alt, or Cmd with a click
- * keep what Obsidian does with them, as extending a selection.
- */
+/** Whether `event` is a click of the main button with no key held. */
 function plainClick(event: MouseEvent): boolean {
   return (
     event.button === 0 &&
@@ -155,16 +155,46 @@ function plainClick(event: MouseEvent): boolean {
 }
 
 /**
+ * Whether `event` is a click of the main button with Mod alone held: Cmd on
+ * macOS, and Ctrl elsewhere, which Obsidian opens a link in a new tab with.
+ */
+function modClick(event: MouseEvent): boolean {
+  const other = Platform.isMacOS ? event.ctrlKey : event.metaKey;
+  return (
+    event.button === 0 &&
+    Keymap.isModifier(event, "Mod") &&
+    !other &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
+/**
+ * The editor a double-click with the keys of `event` opens a symbol in: the
+ * quick editor with no key held, over its place in the note, and the full
+ * editor in a new tab with Mod alone, as Obsidian opens a link in one. Other
+ * keys with a click keep what Obsidian does with them, as extending a
+ * selection.
+ */
+export function doubleClickEditor(event: MouseEvent): EditorMode | undefined {
+  if (plainClick(event)) return "modal";
+  return modClick(event) ? "tab" : undefined;
+}
+
+/**
  * The symbol that a double-click, or a click after the first of one, lands
- * on in a note, if any: its image in an editor or a rendered note, or one
- * under the sheet a canvas keeps over a card that is not focused. A click
- * that Obsidian answers by redrawing the symbol, as a Live Preview callout
- * shown as text does, leaves the next click nothing to land on.
+ * on in a note, if any, with the keys {@link doubleClickEditor} answers: its
+ * image in an editor or a rendered note, or one under the sheet a canvas
+ * keeps over a card that is not focused. A click that Obsidian answers by
+ * redrawing the symbol, as a Live Preview callout shown as text does, leaves
+ * the next click nothing to land on.
  */
 export function symbolDoubleClicked(
   event: MouseEvent,
 ): HTMLImageElement | undefined {
-  if (event.detail < 2 || !plainClick(event)) return undefined;
+  if (event.detail < 2 || doubleClickEditor(event) === undefined) {
+    return undefined;
+  }
   const image = asSymbol(event.targetNode);
   if (image === undefined) return symbolUnderCardSheet(event);
   return noteAround(image) === null ? undefined : image;
@@ -236,6 +266,53 @@ export function symbolViewerKey(
   return undefined;
 }
 
+/**
+ * The path of the file that `event`, a click of the main button with no key
+ * held, lands on in Obsidian's file explorer, if any, other than one being
+ * renamed there, whose name takes the click. The explorer opens a file on
+ * such a click, in the tab it would open a note in, unless the click's
+ * default is prevented by then, as in Obsidian 1.13.4 and 1.15.1. A click with
+ * a key held, or of another button, and the keys that open a file there, keep
+ * what Obsidian does, and so open an ink as a picture.
+ */
+export function explorerFileClicked(event: MouseEvent): string | undefined {
+  if (!plainClick(event)) return undefined;
+  const target = event.targetNode;
+  const element =
+    target?.instanceOf(Element) === true ? target : target?.parentElement;
+  const title = element?.closest(
+    '.workspace-leaf-content[data-type="file-explorer"] .nav-file-title',
+  );
+  if (
+    title === null ||
+    title === undefined ||
+    title.hasClass("is-being-renamed")
+  ) {
+    return undefined;
+  }
+  return title.getAttr("data-path") ?? undefined;
+}
+
+/**
+ * The section of a menu that an ink's items go in, so that they come first,
+ * with a divider under them, as Obsidian draws between sections. `source` is
+ * what the menu's `file-menu` event names it, if it has one.
+ *
+ * A menu orders its items by section: first the sections it names, in its
+ * order, then any other, in the order their first items came. The menus
+ * Obsidian builds for a file or a link name `title` first, which holds on the
+ * desktop at most a label naming the file; a tab's More options menu names
+ * `close` first, which holds nothing on the desktop. Those names are what
+ * their open menus show in `data-section`, as Obsidian's API suggests reading
+ * them, in Obsidian 1.13.4 and 1.15.1. A menu that Inkline builds names none,
+ * and takes the ink's items before any other, so they come first there too.
+ * A menu that names neither section, as a callout's and a table's in Live
+ * Preview, takes them last, as before.
+ */
+export function inkMenuSection(source?: string): string {
+  return source === "more-options" ? "close" : "title";
+}
+
 /** The leaf whose view holds `element`, if any, as a hover preview has none. */
 function leafOf(app: App, element: Element): WorkspaceLeaf | undefined {
   let found: WorkspaceLeaf | undefined;
@@ -284,19 +361,21 @@ export class MenuChoice extends Component {
 }
 
 /**
- * Shows the menu Obsidian shows for a link to `file`, as from `leaf`, at
- * the pointer of `event`, as Live Preview's menu for an image holds it: open in a new tab or to the right, rename, and the file's menu
- * with every plugin's items, Inkline's Edit symbol among them. A path that
- * does not read back as a link to the file, as one with a `#`, gets the
- * file's menu alone.
+ * Shows the menu Obsidian shows for a link to `file`, as from `leaf`, at the
+ * pointer of `event`, as Live Preview's menu for an image holds it, after the
+ * items `first` adds: open in a new tab or to the right, rename, and the
+ * file's menu with every plugin's items. A path that does not read back as a
+ * link to the file, as one with a `#`, gets the file's menu alone.
  */
 export function showLinkMenu(
   app: App,
   file: TFile,
   leaf: WorkspaceLeaf | undefined,
   event: MouseEvent,
+  first: (menu: Menu) => void,
 ): void {
   const menu = new Menu();
+  first(menu);
   const linked = app.metadataCache.getFirstLinkpathDest(
     parseLinktext(file.path).path,
     "",
@@ -315,6 +394,7 @@ export function showSymbolMenu(
   file: TFile,
   image: HTMLImageElement,
   event: MouseEvent,
+  first: (menu: Menu) => void,
 ): void {
-  showLinkMenu(app, file, leafOf(app, image), event);
+  showLinkMenu(app, file, leafOf(app, image), event, first);
 }

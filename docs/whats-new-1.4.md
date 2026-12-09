@@ -126,6 +126,11 @@ mode** in the settings chooses which one **Edit ink** opens, the full editor by
 default. See
 [The full editor and the quick editor](./drawing.md#the-full-editor-and-the-quick-editor).
 
+**Edit ink** now comes first in an ink's menu. A click on an ink in the file
+explorer opens it in the full editor, and Ctrl/Cmd+double-click on an ink in a
+note opens it in the full editor in a new tab. See
+[Edit a symbol](./notes.md#edit-a-symbol).
+
 ## Updating
 
 Existing inks and drafts carry over. Ink size preferences and command hotkeys

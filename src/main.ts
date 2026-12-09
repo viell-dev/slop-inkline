@@ -14,6 +14,9 @@ import { InkEditorPage, openPage, pageViewType } from "./editor/page.ts";
 import { isInkPath } from "./format/ink-file.ts";
 import { libraryViewType, SymbolLibraryView } from "./library/view.ts";
 import {
+  doubleClickEditor,
+  explorerFileClicked,
+  inkMenuSection,
   MenuChoice,
   showSymbolMenu,
   symbolAt,
@@ -295,7 +298,15 @@ export default class InklinePlugin extends Plugin {
     });
     this.registerView(
       libraryViewType,
-      (leaf) => new SymbolLibraryView(leaf, this.#texts, this.#symbolFiles),
+      (leaf) =>
+        new SymbolLibraryView(
+          leaf,
+          this.#texts,
+          this.#symbolFiles,
+          (menu, file) => {
+            this.#addEditItems(menu, file, inkMenuSection());
+          },
+        ),
     );
     // The full editor's tabs, which the layout reopens at startup.
     this.registerView(
@@ -393,11 +404,13 @@ export default class InklinePlugin extends Plugin {
     );
     // A symbol file's menu: in the file explorer, on its tab, and wherever
     // Obsidian shows a link's file menu, as in the editor's menu on an
-    // embed's text and its image's menu in Live Preview.
+    // embed's text and its image's menu in Live Preview, but for the menus
+    // Inkline builds, which have the items first already.
     this.registerEvent(
-      this.app.workspace.on("file-menu", (menu, file) => {
+      this.app.workspace.on("file-menu", (menu, file, source) => {
         if (!(file instanceof TFile) || !isInkPath(file.path)) return;
-        this.#addEditItem(menu, file);
+        if (this.#menusWithEdit.has(menu)) return;
+        this.#addEditItems(menu, file, inkMenuSection(source));
       }),
     );
   }
@@ -456,19 +469,41 @@ export default class InklinePlugin extends Plugin {
     }
   }
 
-  /** Puts Edit ink for `file` in `menu`. */
-  #addEditItem(menu: Menu, file: TFile): void {
+  /**
+   * Puts the items that open `file` in `menu`, in its `section`: Edit ink,
+   * in the editor Default editor mode chooses, and Edit ink in new tab, in
+   * the full editor, when that is the quick editor.
+   */
+  #addEditItems(menu: Menu, file: TFile, section: string): void {
     this.#menusWithEdit.add(menu);
     const choice = menu.addChild(new MenuChoice(menu));
-    menu.addItem((item) =>
-      item
-        .setTitle("Edit ink")
-        .setIcon("pencil")
-        .onClick(() => {
-          choice.chosen = true;
-          void this.editSymbol(file);
-        }),
-    );
+    const add = (title: string, icon: string, mode?: EditorMode): void => {
+      menu.addItem((item) =>
+        item
+          .setTitle(title)
+          .setIcon(icon)
+          .setSection(section)
+          .onClick(() => {
+            choice.chosen = true;
+            void this.editSymbol(file, mode);
+          }),
+      );
+    };
+    add("Edit ink", "pencil");
+    if (this.#settings.editorMode === "modal") {
+      add("Edit ink in new tab", "file-plus", "tab");
+    }
+  }
+
+  /** {@link showSymbolMenu} for `file`, with its items first. */
+  #showSymbolMenu(
+    file: TFile,
+    image: HTMLImageElement,
+    event: MouseEvent,
+  ): void {
+    showSymbolMenu(this.app, file, image, event, (menu) => {
+      this.#addEditItems(menu, file, inkMenuSection());
+    });
   }
 
   /**
@@ -494,10 +529,11 @@ export default class InklinePlugin extends Plugin {
    * Edit ink. Where Obsidian builds a menu, for the image or for a block
    * around it, that menu takes the item; where it shows none, Inkline shows
    * the symbol's. A double-click that reaches a symbol opens it in the quick
-   * editor, over its place in the note, and the clicks and keys that would
-   * open Obsidian's image viewer on a symbol leave it shut. Once for each
-   * document, for as long as it lasts: a canvas card's editor makes a new one
-   * each time it opens.
+   * editor, over its place in the note, or with Mod in the full editor, and
+   * the clicks and keys that would open Obsidian's image viewer on a symbol
+   * leave it shut. A click on an ink in the file explorer opens it in the
+   * full editor. Once for each document, for as long as it lasts: a canvas
+   * card's editor makes a new one each time it opens.
    */
   #offerEditing(doc: Document): void {
     const view = doc.defaultView;
@@ -517,7 +553,7 @@ export default class InklinePlugin extends Plugin {
         const file = image && symbolOfImage(this.app, image);
         if (image === undefined || file === undefined) return;
         event.preventDefault();
-        showSymbolMenu(this.app, file, image, event);
+        this.#showSymbolMenu(file, image, event);
       },
       { capture: true, signal },
     );
@@ -531,13 +567,15 @@ export default class InklinePlugin extends Plugin {
         if (image === undefined || file === undefined) return;
         if (!event.defaultPrevented) {
           event.preventDefault();
-          showSymbolMenu(this.app, file, image, event);
+          this.#showSymbolMenu(file, image, event);
           return;
         }
         // One menu for each event, shown once the event is over, so that it
-        // still takes an item, unless `file-menu` gave it one.
+        // still takes the items, unless `file-menu` gave them.
         const menu = Menu.forEvent(event);
-        if (!this.#menusWithEdit.has(menu)) this.#addEditItem(menu, file);
+        if (!this.#menusWithEdit.has(menu)) {
+          this.#addEditItems(menu, file, inkMenuSection());
+        }
       },
       { signal },
     );
@@ -588,8 +626,27 @@ export default class InklinePlugin extends Plugin {
         const file = image && symbolOfImage(this.app, image);
         if (image === undefined || file === undefined) return;
         event.preventDefault();
-        // At its place in the note, which the quick editor stays over.
-        void this.editSymbol(file, "modal");
+        // At its place in the note, which the quick editor stays over, or in
+        // a new tab with Mod held.
+        void this.editSymbol(file, doubleClickEditor(event));
+      },
+      { capture: true, signal },
+    );
+    // A click on an ink in the file explorer opens it in the full editor, as
+    // a click on a note opens the note, before the explorer opens it as a
+    // picture: the explorer leaves a click whose default is prevented. So no
+    // picture shows meanwhile, and no tab's history changes. Every other way
+    // the explorer opens a file opens an ink as a picture still.
+    doc.addEventListener(
+      "click",
+      (event) => {
+        if (event.defaultPrevented) return;
+        const path = explorerFileClicked(event);
+        const file =
+          path === undefined ? null : this.app.vault.getFileByPath(path);
+        if (file === null || !isInkPath(file.path)) return;
+        event.preventDefault();
+        void this.editSymbol(file, "tab");
       },
       { capture: true, signal },
     );

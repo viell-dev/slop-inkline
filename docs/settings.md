@@ -76,7 +76,10 @@ the library, or the command: **Full editor in a tab**, as by default, a tab of
 its own that can sit beside your notes, or **Quick editor in a dialog**, over
 the note. The ways that start at a place in a note always use the quick editor,
 which can put the ink there: double-clicking an ink in a note, **Create and
-insert ink**, and drawing a new ink from the insert trigger.
+insert ink**, and drawing a new ink from the insert trigger. A click on an ink
+in the file explorer, Ctrl/Cmd+double-click on one in a note, and **Edit ink in
+new tab**, which an ink's menu offers when this chooses the quick editor, always
+use the full editor.
 [Drawing](./drawing.md#the-full-editor-and-the-quick-editor) explains the two.
 
 **Editor buttons** chooses what the editor's buttons show when an editor opens:
