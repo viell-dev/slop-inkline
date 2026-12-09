@@ -1,8 +1,8 @@
 # Settings
 
-Open **Settings → Inkline** to change these choices. The first two apply to all
-of Inkline; the others are grouped under **Appearance**, **Editor**, and **Grid
-and guides**, in this order:
+Open **Settings → Inkline** to change these choices. A note at the top links to
+this guide, and the settings are grouped under **General**, **Appearance**,
+**Editor**, and **Grid and guides**, in this order:
 
 | Setting                     | Default             | What it changes                                                                            |
 | --------------------------- | ------------------- | ------------------------------------------------------------------------------------------ |
@@ -27,14 +27,16 @@ configuration directory if it uses another. When you update Inkline by hand,
 replace only the plugin's three files there, as [Update](./install.md#update)
 says: replacing the whole folder puts every setting back to its default.
 
-## Insert trigger
+## General
+
+### Insert trigger
 
 The trigger changes at once. It has one to eight characters, no whitespace or
 `[`, `]`, or `|`, and at least one character that is not a letter or digit. An
 invalid trigger is refused, keeping the last valid one. Choose another if you
 type `;;` for something else.
 
-## Ink folder
+### Ink folder
 
 New inks go where Obsidian puts a note's new attachments, as **Settings → Files
 and links → Default location for new attachments** says, unless **Ink folder**

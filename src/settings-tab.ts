@@ -7,13 +7,14 @@ import {
   type Plugin,
   type SettingDefinitionItem,
 } from "obsidian";
-import { brushWidths } from "./editor/brushes.ts";
 import { buttonLabelNames } from "./editor/buttons.ts";
 import { gridCellRange, guideNames, type GuideName } from "./editor/guides.ts";
 import {
+  brushWidthOptions,
   defaultSettings,
-  gridSizeGuide,
   guideSettings,
+  guideUrl,
+  settingDescriptions,
   settingKeys,
   symbolFolderProblem,
   symbolScaleRange,
@@ -41,16 +42,13 @@ const guideDescriptions: Readonly<Record<GuideName, string>> = {
 };
 
 /**
- * Grid size's description: what the number means, and a link to the guide,
- * which explains how the grid's rows follow the guides and Zoom.
+ * The note at the top of the settings tab, linking to the guide's home page.
  */
-function gridDescription(): DocumentFragment {
+function guideNote(): DocumentFragment {
   return createFragment((fragment) => {
-    fragment.appendText(
-      "How many grid cells fit in the height of a lowercase x in the note's font. More cells make a finer grid. See ",
-    );
-    fragment.createEl("a", { text: "how the grid works", href: gridSizeGuide });
-    fragment.appendText(".");
+    fragment.appendText("See the ");
+    fragment.createEl("a", { text: "Inkline user guide", href: guideUrl });
+    fragment.appendText(" for how Inkline and these settings work.");
   });
 }
 
@@ -76,33 +74,50 @@ export class InklineSettingTab extends PluginSettingTab {
   }
 
   override getSettingDefinitions(): SettingDefinitionItem[] {
-    // Grouped as Obsidian's guidelines for plugin settings say: the settings
-    // for the whole plugin first, without a heading, then a heading for each
-    // part of Inkline that has settings of its own.
+    // A note linking to the guide comes first, followed by a General heading
+    // for the plugin-wide settings (by the owner's decision in #656) and one
+    // heading for each part of Inkline that has settings of its own.
+    const descriptions = settingDescriptions();
     return [
       {
-        name: "Insert trigger",
-        desc: "Type these characters in a note, then part of an ink's name, reading, or translation, to list inks to insert. Change them if you type these characters for something else.",
-        aliases: ["type to insert", "suggest"],
-        control: {
-          type: "text",
-          key: "trigger",
-          defaultValue: defaultSettings.trigger,
-          placeholder: defaultSettings.trigger,
-          validate: (value) => triggerProblem(value),
+        // Obsidian skips a SettingDefinitionEmpty with no control, action, or
+        // render, so SettingDefinitionRender shows the note inside the
+        // declarative API without overriding display().
+        name: "",
+        searchable: false,
+        render: (setting) => {
+          setting.setDesc(guideNote());
         },
       },
       {
-        name: "Ink folder",
-        desc: "The vault folder where new inks are saved, created with the first one. Leave this blank to save them where Obsidian puts new attachments.",
-        aliases: ["symbol folder", "attachment folder", "location"],
-        control: {
-          type: "text",
-          key: "symbolFolder",
-          defaultValue: defaultSettings.symbolFolder,
-          placeholder: "Same as new attachments",
-          validate: (value) => symbolFolderProblem(value),
-        },
+        type: "group",
+        heading: "General",
+        items: [
+          {
+            name: "Insert trigger",
+            desc: descriptions.trigger,
+            aliases: ["type to insert", "suggest"],
+            control: {
+              type: "text",
+              key: "trigger",
+              defaultValue: defaultSettings.trigger,
+              placeholder: defaultSettings.trigger,
+              validate: (value) => triggerProblem(value),
+            },
+          },
+          {
+            name: "Ink folder",
+            desc: descriptions.symbolFolder,
+            aliases: ["symbol folder", "attachment folder", "location"],
+            control: {
+              type: "text",
+              key: "symbolFolder",
+              defaultValue: defaultSettings.symbolFolder,
+              placeholder: "Same as new attachments",
+              validate: (value) => symbolFolderProblem(value),
+            },
+          },
+        ],
       },
       {
         type: "group",
@@ -110,7 +125,7 @@ export class InklineSettingTab extends PluginSettingTab {
         items: [
           {
             name: "Ink size",
-            desc: "How tall inks show in notes, the editor's preview, and the lists of inks. At 100%, an ink is as tall as a line of text, 1.5 times the font size. An embed with a size of its own keeps it.",
+            desc: descriptions.symbolScale,
             aliases: ["symbol size", "scale", "height"],
             control: {
               type: "slider",
@@ -124,7 +139,7 @@ export class InklineSettingTab extends PluginSettingTab {
           },
           {
             name: "Text color",
-            desc: "Symbols take the color of the text around them. Turn this off to show their stored gray pixels.",
+            desc: descriptions.textColor,
             control: {
               type: "toggle",
               key: "textColor",
@@ -140,7 +155,7 @@ export class InklineSettingTab extends PluginSettingTab {
         items: [
           {
             name: "Editor buttons",
-            desc: "What the editor's buttons show. Icons only leaves the most room to draw, and each button still shows its name and shortcut when you point at it.",
+            desc: descriptions.buttonLabels,
             aliases: ["icons", "toolbar", "labels"],
             control: {
               type: "dropdown",
@@ -151,23 +166,18 @@ export class InklineSettingTab extends PluginSettingTab {
           },
           {
             name: "Brush size",
-            desc: "The width each tool's brush starts with in a new editor. Every ink is 192 drawing pixels tall.",
+            desc: descriptions.brushWidth,
             aliases: ["width", "stroke"],
             control: {
               type: "dropdown",
               key: "brushWidth",
               defaultValue: String(defaultSettings.brushWidth),
-              options: Object.fromEntries(
-                brushWidths.map((width) => [
-                  String(width),
-                  `${String(width)} drawing pixels`,
-                ]),
-              ),
+              options: { ...brushWidthOptions },
             },
           },
           {
             name: "Shared brush size",
-            desc: "Draw, Erase, and the shapes use one brush size, so changing it in one tool changes it in all. Turn this off to have each tool keep its own size.",
+            desc: descriptions.sharedBrushSize,
             aliases: ["sync", "same size"],
             control: {
               type: "toggle",
@@ -183,7 +193,7 @@ export class InklineSettingTab extends PluginSettingTab {
         items: [
           {
             name: "Grid size",
-            desc: gridDescription(),
+            desc: descriptions.gridCells,
             aliases: ["snap", "cells"],
             control: {
               type: "slider",
@@ -199,7 +209,7 @@ export class InklineSettingTab extends PluginSettingTab {
           },
           {
             name: "Show guides in a new editor",
-            desc: "A new editor shows the font's lines turned on below to draw on. G shows or hides them there.",
+            desc: descriptions.guides,
             control: {
               type: "toggle",
               key: "guides",

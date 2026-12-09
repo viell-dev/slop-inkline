@@ -106,11 +106,13 @@ intended cell even if you immediately click another cell.
 
 ## Find your settings
 
-**Insert trigger** and **Ink folder** come first, followed by **Appearance**,
-**Editor**, and **Grid and guides**. Look under **Appearance** for **Text
-color** and **Ink size**, which now ranges from 50–400%, with the same 100%
-default. **Brush size** shows widths in drawing pixels and **Grid size** shows
-its value in cells. See [Settings](./settings.md).
+A note at the top of **Settings → Inkline** links to the guide, and the settings
+are grouped under **General**, **Appearance**, **Editor**, and **Grid and
+guides**. Look under **Appearance** for **Text color** and **Ink size**, which
+now ranges from 50–400%, with the same 100% default. **Ink size**, **Brush
+size**, and **Grid size** state their defaults in their descriptions, **Brush
+size** lists its widths as plain numbers, and **Grid size** shows its value in
+cells. See [Settings](./settings.md).
 
 ## Planned for 1.4
 
