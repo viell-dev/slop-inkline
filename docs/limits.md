@@ -57,6 +57,13 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   opens the full editor, but Enter opens the picture, as for any image: Inkline
   can tell the explorer's clicks, not its keys. Right-click the ink for **Edit
   ink**.
+- **The file explorer marks an ink's full editor through parts of Obsidian
+  outside its API.** Obsidian offers plugins no way to select a file in the
+  explorer or mark one as open there, so Inkline uses the explorer's own,
+  checked in Obsidian 1.13.4 and 1.15.1. Should a later Obsidian change them, a
+  click on an ink still opens the full editor, but the explorer neither selects
+  nor marks it. A new ink's tab is marked once the ink has a file, from its
+  first save, the next time its tab becomes the active one.
 - **Obsidian's image viewer, opened on another picture, shows symbols too.** It
   goes through every picture in the note with the arrow keys, symbols among
   them, at their full size, and Inkline cannot leave them out of that list.

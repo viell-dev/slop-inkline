@@ -91,11 +91,11 @@ explorer and choose **New ink**, beside **New note** and **New canvas**. It
 opens a new ink in the editor **Default editor mode** chooses, saved in that
 folder whatever the **Ink folder** setting says.
 
-The pencil first goes last in the ribbon, under Obsidian's own buttons. Drag it
-to move it among the other buttons; Obsidian keeps the place you choose. To hide
-it, right-click an empty part of the ribbon and choose **Create new ink**, which
-clears its check mark; choose it again to show it. The command works with the
-button hidden too.
+The pencil goes last in the ribbon, under Obsidian's own buttons, in a vault
+that has not had it yet. Drag it to move it among the other buttons; Obsidian
+keeps the place you choose. To hide it, right-click an empty part of the ribbon
+and choose **Create new ink**, which clears its check mark; choose it again to
+show it. The command works with the button hidden too.
 
 A new ink is named as any other is, by the name you give it or the next free
 number. Unless it came from a folder's **New ink**, it is saved in the **Ink

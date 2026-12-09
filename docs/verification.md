@@ -917,11 +917,13 @@ must keep released files readable and looking the same, as
   ink in full editor follows it when the default is the quick editor. A click on
   an ink in the file explorer opens the full editor without giving any tab
   another view first and leaves the note's history alone. The explorer marks the
-  ink as the open file, as a note, while its full editor's tab is active, and
-  Shift+click and Alt+click select from it as from a note; a photo still opens
-  as a picture in the note's tab, Ctrl/Cmd+click and the file's Open in new tab
-  still open an ink as a picture, and the full editor's tab opens again at
-  startup
+  ink as the open file, as a note, while its full editor's tab is active,
+  without `file-open` naming it to other listeners, and Shift+click and
+  Alt+click select from it as from a note; another listener that asks for a tab
+  during the click gets a real one, and an explorer that cannot select still
+  opens the full editor; a photo still opens as a picture in the note's tab,
+  Ctrl/Cmd+click and the file's Open in new tab still open an ink as a picture,
+  and the full editor's tab opens again at startup
   ([open-ink.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/open-ink.e2e.ts)).
 - The library lists symbols and their referring notes, filters by name and
   folder, follows file and link changes, and inserts successive symbols without
@@ -1232,8 +1234,9 @@ must keep released files readable and looking the same, as
   Obsidian's New items in a folder's menu in the file explorer, not in a file's,
   and saves in that folder, nested ones too, over the Ink folder and the active
   note; the first save names its folder in a notice. The pencil goes last, under
-  Obsidian's own buttons, at the first startup whose saved layout does not list
-  it, and keeps the place it is dragged to across a restart
+  Obsidian's own buttons, in a new vault and in a saved layout that does not
+  list it, keeps the place and the hiding a layout from 1.3.3 gives it, and
+  keeps the place it is dragged to across a restart
   ([create-entries.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/create-entries.e2e.ts)).
 
 ### The keyboard reaches everything but drawing

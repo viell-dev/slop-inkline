@@ -17,10 +17,10 @@ even one a public release; earlier pre-releases carry a suffix such as
   ([#677](https://github.com/viell-dev/slop-inkline/issues/677)). Click the
   button to view or edit the values in their fields.
 - The ribbon's **Create new ink** button goes last, under Obsidian's own
-  buttons, the first time Obsidian starts with it, and then keeps the place you
-  drag it to ([#676](https://github.com/viell-dev/slop-inkline/issues/676)). In
-  1.3.3 it went first. After updating from 1.3.3, it moves last once, and shows
-  again once if you had hidden it.
+  buttons, where 1.3.3 put it first, in a vault that has not had it yet
+  ([#676](https://github.com/viell-dev/slop-inkline/issues/676)). In a vault
+  that had it in 1.3.3, it keeps the place and the hiding it had there, first
+  unless you moved it, so drag it down once to have it last.
 - **Edit ink in new tab** in an ink's menu is now **Edit ink in full editor**,
   as the command that does the same is named
   ([#676](https://github.com/viell-dev/slop-inkline/issues/676)).

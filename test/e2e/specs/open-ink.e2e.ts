@@ -339,6 +339,38 @@ async function explorerMarks(): Promise<{
   });
 }
 
+/**
+ * Records the files that `file-open` names to its listeners from now on, as
+ * {@link fileOpens} gives them, forgetting those named before.
+ */
+async function recordFileOpens(): Promise<void> {
+  await browser.executeObsidian(({ app }) => {
+    const before: unknown = Reflect.get(window, "inklineFileOpenRef");
+    if (before !== undefined) {
+      app.workspace.offref(
+        before as Parameters<typeof app.workspace.offref>[0],
+      );
+    }
+    const named: (string | null)[] = [];
+    Reflect.set(window, "inklineFileOpens", named);
+    Reflect.set(
+      window,
+      "inklineFileOpenRef",
+      app.workspace.on("file-open", (file) => {
+        named.push(file?.path ?? null);
+      }),
+    );
+  });
+}
+
+/** The files `file-open` named since {@link recordFileOpens}. */
+async function fileOpens(): Promise<(string | null)[]> {
+  return browser.execute(() => {
+    const named: unknown = Reflect.get(window, "inklineFileOpens");
+    return Array.isArray(named) ? (named as (string | null)[]) : [];
+  });
+}
+
 /** The explorer's items from `first` to `last`, as Shift+click selects. */
 function range(
   order: readonly string[],
@@ -760,6 +792,7 @@ describe("Opening an ink", function () {
       );
       // An ink the same way, from a click that opens it in the full editor.
       await recordViews();
+      await recordFileOpens();
       await click(await placeOf(await explorerItem("One.ink.png")));
       await browser.waitUntil(() => pageActive("One.ink.png"));
       await browser.waitUntil(async () => {
@@ -791,6 +824,9 @@ describe("Opening an ink", function () {
       // Selecting opened nothing more, and no picture.
       await browser.pause(settleMs);
       expect(await pages()).toEqual(["One.ink.png"]);
+      // Only the explorer marks the ink: Obsidian holds the note open still,
+      // and nothing told the other listeners otherwise.
+      expect(await fileOpens()).toEqual([]);
       expect(
         (await viewsSet()).filter((view) => view.type !== pageType),
       ).toEqual([]);
@@ -798,6 +834,7 @@ describe("Opening an ink", function () {
 
     it("moves the mark with the active tab, as for a note's", async function () {
       await open("Open.md", "live");
+      await recordFileOpens();
       await click(await placeOf(await explorerItem("One.ink.png")));
       await browser.waitUntil(() => pageActive("One.ink.png"));
       await browser.waitUntil(async () =>
@@ -830,6 +867,90 @@ describe("Opening an ink", function () {
         async () => (await explorerMarks()).open.includes("Open.md"),
         { timeoutMsg: "the note is not marked after the tab closed" },
       );
+      // No listener heard of an ink, nor of the note again: Obsidian held it
+      // open throughout.
+      expect(await fileOpens()).toEqual([]);
+    });
+
+    it("leaves a tab for anyone who asks during the click", async function () {
+      // Listeners before Inkline's and after the explorer's, as another
+      // plugin's could be, that ask for the tab a file would open in.
+      await open("Open.md", "live");
+      await browser.executeObsidian(({ app }) => {
+        const asked: string[] = [];
+        Reflect.set(window, "inklineAsked", asked);
+        const ask = (): void => {
+          const leaf = app.workspace.getLeaf(false);
+          asked.push(`${leaf.view.getViewType()} ${typeof leaf.setViewState}`);
+        };
+        Reflect.set(window, "inklineAsk", ask);
+        window.addEventListener("click", ask, { capture: true });
+        document.addEventListener("click", ask);
+      });
+      try {
+        await recordViews();
+        await click(await placeOf(await explorerItem("One.ink.png")));
+        await browser.waitUntil(() => pageActive("One.ink.png"), {
+          timeoutMsg: "no full editor on One",
+        });
+        await browser.pause(settleMs);
+        expect(await pages()).toEqual(["One.ink.png"]);
+        expect(
+          (await viewsSet()).filter((view) => view.type !== pageType),
+        ).toEqual([]);
+        // Each had a real tab.
+        const asked = await browser.execute((): unknown =>
+          Reflect.get(window, "inklineAsked"),
+        );
+        expect(asked).toEqual([
+          expect.stringMatching(/ function$/),
+          expect.stringMatching(/ function$/),
+        ]);
+      } finally {
+        await browser.execute(() => {
+          const ask: unknown = Reflect.get(window, "inklineAsk");
+          if (typeof ask !== "function") return;
+          window.removeEventListener("click", ask as () => void, {
+            capture: true,
+          });
+          document.removeEventListener("click", ask as () => void);
+        });
+      }
+    });
+
+    it("still opens the full editor when the explorer cannot select", async function () {
+      // An explorer without what Inkline selects with, as a later Obsidian
+      // could be: the click opens the full editor alone, as in 1.3.3.
+      await open("Open.md", "live");
+      await explorerItem("One.ink.png");
+      await browser.executeObsidian(({ app }) => {
+        const [leaf] = app.workspace.getLeavesOfType("file-explorer");
+        const tree: unknown = Reflect.get(leaf?.view ?? {}, "tree");
+        if (typeof tree !== "object" || tree === null) {
+          throw new Error("no tree");
+        }
+        Reflect.set(tree, "handleItemSelection", undefined);
+      });
+      try {
+        await recordViews();
+        await click(await placeOf(await explorerItem("One.ink.png")));
+        await browser.waitUntil(() => pageActive("One.ink.png"), {
+          timeoutMsg: "no full editor on One",
+        });
+        await browser.pause(settleMs);
+        expect(await pages()).toEqual(["One.ink.png"]);
+        expect(
+          (await viewsSet()).filter((view) => view.type !== pageType),
+        ).toEqual([]);
+      } finally {
+        await browser.executeObsidian(({ app }) => {
+          const [leaf] = app.workspace.getLeavesOfType("file-explorer");
+          const tree: unknown = Reflect.get(leaf?.view ?? {}, "tree");
+          if (typeof tree === "object" && tree !== null) {
+            Reflect.deleteProperty(tree, "handleItemSelection");
+          }
+        });
+      }
     });
 
     it("opens an ordinary picture as before", async function () {
