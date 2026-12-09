@@ -1,9 +1,9 @@
 # What's new in 1.4
 
-The drawing tools have a new layout. You can draw a missing symbol without
-leaving your note, or find one you already drew by typing pieces of its name,
-readings, or translations. The library uses cards so you can see an ink's
-details and where you use it.
+Draw in a tab beside your notes, or draw and insert a symbol as you write. The
+drawing tools have a new layout and keyboard shortcuts. To reuse an ink, find it
+by pieces of its name, readings, or translations, or browse the library's cards
+to see its details and where you use it.
 
 ::: info In development
 
@@ -13,19 +13,54 @@ previews and changes still ahead of the next preview. See
 
 :::
 
+A **symbol** is the character you draw or trace. An **ink** is the saved item
+you reuse, including its drawing, readings, and translations.
+
 ## Draw as you write
 
-Type the insert trigger and an ink name in your note. Pick a match to reuse it,
-or choose **Draw moon as a new ink**, for example, to open the editor over the
-note with `moon` filled in. The first save inserts the ink at the trigger. If
-you close without saving, the trigger and name stay in your note. You can also
-open the editor over the note with **Inkline: Create and insert ink**. See
+In a note, run **Inkline: Create and insert ink** to draw in the **quick
+editor**, a dialog over your note. Its first save puts the ink at the cursor.
+You can also type the insert trigger and an ink name. Pick a match to reuse it,
+or choose **Draw moon as a new ink**, for example, to open the quick editor with
+`moon` filled in. The first save inserts the ink at the trigger. If you close
+without saving, the trigger and name stay in your note. See
 [inserting from a note](./notes.md#insert-a-new-symbol).
 
-A **symbol** is the character you draw or trace. An **ink** is the saved item
-you reuse, including its drawing, readings, and translations. Look for **Insert
-existing ink**, **Edit ink**, and **Show ink library** in the command palette.
-Existing hotkeys still work.
+## Draw inks ahead of time
+
+Run **Inkline: Create new ink** or click the pencil in Obsidian's ribbon to
+start an ink with or without a note open. Save it as a file, then insert it
+later with the insert trigger, **Insert existing ink**, or the library. To
+choose its folder up front, right-click that folder in the file explorer and
+choose **New ink**. That folder takes precedence over **Ink folder** in the
+settings. The first save tells you which folder the ink went in. See [creating
+an ink without inserting it][create-ink].
+
+By default, these actions open the **full editor** in a tab. Put it in a split
+or a popout window to draw beside your notes. You can keep several inks open at
+once, each with its own Undo history. **Save** keeps the tab open. Closing the
+tab keeps unsaved changes as a draft, and Obsidian reopens editors that were
+still open when you quit. If the drawing changed on disk in the meantime,
+Inkline asks before restoring the draft. See [the full editor and the quick
+editor][editor-modes].
+
+## Open an ink you already have
+
+**Edit ink** comes first in an ink's menu. It opens the editor you choose in
+**Settings → Inkline → Editor → Default editor mode**. While the quick editor is
+your default, the menu also offers **Edit ink in new tab**. An ink already open
+comes forward with its drawing and Undo history.
+
+- Double-click an ink in a note to open the quick editor. Hold Ctrl (Cmd on
+  macOS) while double-clicking to open it in a full editor tab.
+- Click an ink in the file explorer to open the full editor. Ctrl/Cmd+click
+  opens the file as a picture.
+- Give **Create new ink** and **Edit ink** hotkeys in **Settings → Hotkeys**.
+  Each command also has **in full editor** and **in quick editor** variants for
+  separate hotkeys. Existing command hotkeys carry over.
+
+See [editing an ink](./notes.md#edit-a-symbol) and
+[all the commands](./keyboard.md#commands).
 
 ## Use the redesigned drawing tools
 
@@ -41,10 +76,12 @@ The tool column is to the left of the drawing. Trace's controls are in the row
 above it.
 
 New settings start with **Icons only** for **Editor buttons**. A vault with
-settings saved before the update keeps its choice. **Help** and the close button
-show only their icons, as squares, under every choice. Strokes track the pointer
-more closely at fractional zoom, and the drawing returns sooner after resizing
-the editor.
+settings saved before the update keeps its choice. In the quick editor,
+**Help**, Close, **Save**, and **Next** form an evenly spaced square grid under
+**Icons only** when all four are present. **Help** groups controls by task, with
+keys beside each action and a link to the guide. Strokes track the pointer more
+closely at fractional zoom, and the drawing returns sooner after resizing the
+editor.
 
 - **Use Shift for straight or regular shapes.** Hold it to draw or erase a
   straight line, or make a circle with **Ellipse**.
@@ -59,9 +96,10 @@ the editor.
 - **Drag with Move to reposition the whole drawing.** A drag moves in both
   directions, even with Shift held. With **Grid** visible and **Snap** on,
   dragging, **Up** and **Down**, and the up and down arrow keys move by grid
-  cells. Otherwise they move by drawing pixels. Undo takes back the drag. Up and
-  down change where the symbol sits relative to the text baseline. See
-  [Move the drawing](./drawing.md#move-the-drawing).
+  cells. The grid stays visibly still during a snapped drag, including in Zoom.
+  With Snap off, a drag moves by drawing pixels and the grid's columns follow.
+  Undo takes back the drag. Up and down change where the symbol sits relative to
+  the text baseline. See [Move the drawing](./drawing.md#move-the-drawing).
 - **Choose a numbered brush width.** The four sizes are now 13 widths in drawing
   pixels: 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24. Type one in
   **Size**, choose it from the list beside it, or move the slider; − and + step
@@ -78,24 +116,24 @@ the editor.
 
 ## New keys in the editor
 
-Every tool now has a key, and the letters follow the tools' names where they
-can. Some keys you may know have moved:
+The same keys work in both editors. In the full editor, they work while its tab
+is active. Mod means Ctrl, or Cmd on macOS. Some familiar keys have moved.
 
-| Was                  | Now                          | For                              |
-| -------------------- | ---------------------------- | -------------------------------- |
-| P                    | D                            | **Draw**                         |
-| A                    | P                            | **Path**                         |
-| Y                    | L                            | **Polygon**                      |
-| V                    | C                            | **Copy from**                    |
-| T                    | Shift+F                      | **Flat ends**                    |
-| Delete, or Backspace | Mod+Delete, or Mod+Backspace | **Clear**                        |
-| 1 to 4               | − and +, or [ and ]          | A brush width thinner or thicker |
+| Was                | Now                        | For                      |
+| ------------------ | -------------------------- | ------------------------ |
+| P                  | D                          | **Draw**                 |
+| A                  | P                          | **Path**                 |
+| Y                  | L                          | **Polygon**              |
+| V                  | C                          | **Copy from**            |
+| T                  | Shift+F                    | **Flat ends**            |
+| Delete / Backspace | Mod+Delete / Mod+Backspace | **Clear**                |
+| 1 to 4             | − and +, or [ and ]        | Thinner or thicker brush |
 
 **Move** is V, **Trace** is T, **Toggle erase** is Shift+E, and **Help** is ?.
-Delete and Backspace now take back the last corner or point of a polygon or path
-you are placing, as Undo does, rather than clear the whole drawing; with nothing
-being placed, they say how to clear it. The keys work on any keyboard layout,
-including those that type another alphabet. See
+Delete and Backspace take back the last corner or point of a polygon or path you
+are placing. With nothing being placed, they tell you which keys clear the
+drawing. In **Trace**, − and + scale the picture. The letter keys also work on
+layouts that type another alphabet. See
 [the editor's keys](./keyboard.md#the-editor-s-keys).
 
 ## Find and reuse inks
@@ -120,7 +158,8 @@ Find an ink by pieces of its name, readings, and translations, typed in any
 order. For example, `;;nounsing` finds an ink translated _Singular Abstract Noun
 Marker_. These matches come after the usual ones. The insert trigger's list,
 **Insert existing ink**, and **Copy from** show the letters that matched in
-bold. See [inserting an ink you have](./notes.md#insert-a-symbol-you-have).
+bold. Press Tab or Enter to choose the highlighted ink in any of those three
+lists. See [inserting an ink you have](./notes.md#insert-a-symbol-you-have).
 
 The insert, copy, and draft lists align names beside a shared symbol column, so
 you can scan the names even when symbols have different widths. When you insert
@@ -131,43 +170,21 @@ intended cell even if you immediately click another cell.
 
 A note at the top of **Settings → Inkline** links to the guide, and the settings
 are grouped under **General**, **Appearance**, **Editor**, and **Grid and
-guides**. Look under **Appearance** for **Text color** and **Ink size**, which
-now ranges from 50–400%, with the same 100% default. **Ink size**, **Brush
-size**, and **Grid size** state their defaults in their descriptions, **Brush
-size** lists its widths as plain numbers, and **Grid size** shows its value in
-cells. See [Settings](./settings.md).
+guides**. **Insert trigger** and **Ink folder** are under **General**.
+**Appearance** holds **Text color** and **Ink size**, which now ranges from
+50–400%. **Default editor mode** is first under **Editor**.
 
-## Two ways to work
-
-The **full editor** opens an ink in a tab of its own, so you can draw and edit
-inks on their own, beside your notes in a split or in a popout window, several
-at once, then insert them from the library when you need them. Its tab closes as
-other tabs do and keeps unsaved changes as a draft, and it opens again at
-startup. The **quick editor** opens over your note so you can draw and insert as
-you write, or change an ink in place with a double-click. **Default editor
-mode** in the settings chooses which one **Edit ink** opens, the full editor by
-default.
-
-To draw inks ahead of time, such as a whole alphabet before any note uses it,
-run **Inkline: Create new ink**, or click the pencil in Obsidian's ribbon. It
-opens a new ink in the same default editor and saves it without inserting it
-anywhere, with or without a note open. **New ink** in a folder's menu in the
-file explorer does the same, saving the ink in that folder. The **Create new
-ink** and **Edit ink** commands each have a version for the full editor and one
-for the quick editor, to give a hotkey of its own. See
-[The full editor and the quick editor](./drawing.md#the-full-editor-and-the-quick-editor).
-
-**Edit ink** now comes first in an ink's menu. A click on an ink in the file
-explorer opens it in the full editor, and Ctrl/Cmd+double-click on an ink in a
-note opens it in the full editor in a new tab. See
-[Edit a symbol](./notes.md#edit-a-symbol).
+The descriptions give the defaults for **Ink size** (100%), **Brush size** (11
+pixels in the editor), and **Grid size** (5 cells). The **Brush size** menu
+shows plain numbers. See [Settings](./settings.md).
 
 ## Updating
 
 Existing inks and drafts carry over. Ink size preferences and command hotkeys
 carry over too. If you update by ZIP, keep `data.json` to retain your settings.
 A release before 1.3.1 reads an Ink size above 200% as 100% and can overwrite it
-when saving settings. See [how to update](./install.md#update).
+when saving settings. For installation and rollback, see
+[how to update](./install.md#update).
 
 The guide has one **What's new** page per public minor version. This page
 includes the 1.3.x previews that lead to 1.4. You can also find the archived
@@ -176,5 +193,7 @@ includes the 1.3.x previews that lead to 1.4. You can also find the archived
 See the [full changelog][changelog] for every change.
 
 [changelog]: https://github.com/viell-dev/slop-inkline/blob/main/CHANGELOG.md
+[create-ink]: ./drawing.md#create-an-ink-without-inserting-it
+[editor-modes]: ./drawing.md#the-full-editor-and-the-quick-editor
 [editor-image]: ./screenshots/tracing.png
 [cards-image]: ./screenshots/library-cards-light.png
