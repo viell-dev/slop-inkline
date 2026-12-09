@@ -14,6 +14,7 @@ import {
   insert,
   nameField,
   nameSymbol,
+  stepBrushSize,
   waitClosed,
   zigzag,
 } from "../support/editing.ts";
@@ -124,7 +125,7 @@ describe("The editor", function () {
       });
     }
     await waitForEditor();
-    await browser.keys(["p"]);
+    await browser.keys(["d"]);
     expect(await nameField()).toMatchObject({ value: "gatep" });
     expect(
       await browser
@@ -481,7 +482,7 @@ describe("The editor", function () {
   it("saves a stroke drawn in straight parts with Shift as a stroke for each part, which meet round outside a corner and sharp inside it", async function () {
     await insert();
     await settledSurface();
-    await browser.keys("4");
+    await stepBrushSize(24);
     // In one press: down with Shift, on a little freehand along the line
     // across, and across with Shift. An L, its corner turning a right angle.
     await drawShifted([

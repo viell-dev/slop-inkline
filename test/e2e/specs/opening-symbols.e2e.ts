@@ -126,7 +126,7 @@ describe("The editor", function () {
     await writeWithRecord("harmed.ink.png", [0, 0, 0, 1, 0xff, 0xff]);
     const before = await bytesOfFile("harmed.ink.png");
     await insert();
-    await browser.keys(["v"]);
+    await browser.keys(["c"]);
     await chooseSymbol("harmed");
     await waitForStatus("Started from a copy of harmed");
     await browser.keys(["Control", "Enter"]);

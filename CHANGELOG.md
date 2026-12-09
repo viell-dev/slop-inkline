@@ -33,6 +33,17 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
+- The editor's keys are redesigned to use one key per tool or action, mnemonic
+  where possible, and the same in the quick editor and the full editor
+  ([#554](https://github.com/viell-dev/slop-inkline/issues/554)). **Draw** moves
+  from P to D, **Polygon** from Y to L, **Path** from A to P, **Flat ends** from
+  T to Shift+F, and **Copy from** from V to C. **Move** is now V, **Trace** T,
+  **Toggle erase** Shift+E, and **Help** ?. − and + (or [ and ]) step the brush
+  a width thinner or thicker on the numbered scale, in place of 1 to 4; in
+  Trace, they still scale the picture. **Clear** takes Mod+Delete or
+  Mod+Backspace; Delete and Backspace alone take back the last corner or point
+  of a shape being placed. Letters work on any keyboard layout, by the key in
+  their place on an English one. Help and the keyboard reference list them all.
 - Opening an ink that an editor has open already brings that editor forward,
   with its drawing and Undo history, rather than opening it again.
 - The quick editor is as wide as Obsidian lets a dialog be, rather than at most

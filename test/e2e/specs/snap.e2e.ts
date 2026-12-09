@@ -314,7 +314,7 @@ describe("Snap", function () {
 
   it("puts each corner of a polygon on the grid as Snap is at its click, and closes on the first", async function () {
     const grid = await openOnGrid(false);
-    await browser.keys("y");
+    await browser.keys("l");
     expect(await pressed("polygon")).toBe("true");
     const first = cellMiddle(grid, 10, 4);
     const second = cellMiddle(grid, 22, 4);
@@ -356,7 +356,7 @@ describe("Snap", function () {
 
   it("shows a polygon's next corner where a click would put it, as Snap is now", async function () {
     const grid = await openOnGrid(false);
-    await browser.keys("y");
+    await browser.keys("l");
     // The brush's ink reaches 6 pixels each way from a side, so the pixels
     // past the pointer tell whether the side stops at it or at the grid
     // point, 0.4 of a cell further on.

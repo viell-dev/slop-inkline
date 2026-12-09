@@ -667,7 +667,7 @@ describe("The editor", function () {
     await waitForStatus(
       "Toggle fill is for Ellipse, Polygon, and Path; choose one first",
     );
-    await browser.keys("t");
+    await browser.keys(["Shift", "f"]);
     await waitForStatus(
       "Flat ends is for freehand strokes and paths on the grid",
     );
@@ -691,7 +691,7 @@ describe("The editor", function () {
     await toggleErase();
     await showing({ fill: "true on", erasing: "true on" });
     // Each shape keeps its own.
-    await browser.keys("y");
+    await browser.keys("l");
     await showing({
       ellipse: "false on",
       polygon: "true on",
@@ -710,20 +710,20 @@ describe("The editor", function () {
     });
     await browser.keys("s");
     await showing({ snap: "true on", "flat-ends": "false off" });
-    await browser.keys("p");
+    await browser.keys("d");
     await showing({
       draw: "true on",
       erasing: "hidden",
       fill: "hidden",
       "flat-ends": "false on",
     });
-    await browser.keys("t");
+    await browser.keys(["Shift", "f"]);
     await showing({ "flat-ends": "true on" });
-    await browser.keys("y");
+    await browser.keys("l");
     await showing({ polygon: "true on", "flat-ends": "false off" });
     // A path keeps it, as it cuts a path's ends as it cuts a freehand one's,
     // and shows Finish path.
-    await browser.keys("a");
+    await browser.keys("p");
     await showing({
       polygon: "false on",
       path: "true on",
@@ -869,18 +869,22 @@ describe("The editor", function () {
     expect(await brushSize()).toBe(next);
     await chooseTool("draw");
     expect(await brushSize()).toBe(next);
-    // The keys set it as before, to the widths of S, M, L, and XL. The focus
-    // is on the slider, which keeps only the arrow keys.
-    await browser.keys(["1"]);
-    await browser.waitUntil(async () => (await brushSize()) === "6");
-    // Move and Trace draw nothing, so have no size, and a size key says so.
-    await chooseTool("trace");
-    await browser.keys(["2"]);
+    // − and + step it along the scale. The focus is on the slider, which
+    // keeps only the arrow keys.
+    await browser.keys(["-"]);
+    await browser.waitUntil(
+      async () => (await brushSize()) === String(defaultBrushWidth),
+    );
+    await browser.keys(["+"]);
+    await browser.waitUntil(async () => (await brushSize()) === next);
+    // Move draws nothing, so has no size, and the brush's keys say so.
+    await chooseTool("move");
+    await browser.keys(["-"]);
     await waitForStatus(
       "Brush sizes are for Draw, Erase, and the shapes; choose one first",
     );
     await chooseTool("draw");
-    expect(await brushSize()).toBe("6");
+    expect(await brushSize()).toBe(next);
   });
 
   it("shows Trace's rows: the picture's own, and Make ink's while it is open", async function () {

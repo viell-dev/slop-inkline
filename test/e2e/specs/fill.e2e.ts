@@ -1,7 +1,12 @@
 import { browser, expect } from "@wdio/globals";
 import type { Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
-import { pressed, save, turnOnGrid } from "../support/editing.ts";
+import {
+  pressed,
+  save,
+  stepBrushSize,
+  turnOnGrid,
+} from "../support/editing.ts";
 import {
   clickEach,
   draw,
@@ -225,7 +230,7 @@ describe("Fill", function () {
   it("fills a polygon closed on its first corner, and not an open one", async function () {
     await openEditor();
     await turnOnGrid();
-    await browser.keys("y");
+    await browser.keys("l");
     await browser.keys("b");
     expect(await pressed("fill")).toBe("true");
     // A triangle, closed; then a wedge left open, ended with Enter.
@@ -260,8 +265,8 @@ describe("Fill", function () {
     // From #342: a filled shape lost half the brush's width round it.
     await openEditor();
     await hideGuides();
-    await browser.keys("4");
-    await browser.keys("y");
+    await stepBrushSize(24);
+    await browser.keys("l");
     const corners = [
       [0.3, 0.8],
       [0.42, 0.2],
@@ -306,7 +311,7 @@ describe("Fill", function () {
   it("draws a filled ellipse as the ellipse unfilled, filled within, shows it so while dragging, and takes it back with one Undo", async function () {
     await openEditor();
     await hideGuides();
-    await browser.keys("4");
+    await stepBrushSize(24);
     await browser.keys("o");
     const from = [0.3, 0.25] as const;
     const to = [0.6, 0.75] as const;
@@ -343,7 +348,7 @@ describe("Fill", function () {
   it("erases a hole of an ellipse's shape from a filled block, out to the eraser line's edge", async function () {
     await openEditor();
     await hideGuides();
-    await browser.keys("y");
+    await browser.keys("l");
     await browser.keys("b");
     await clickSurfacePoints(
       [0.2, 0.15],
@@ -358,7 +363,7 @@ describe("Fill", function () {
     expect(await pressed("fill")).toBe("false");
     // The eraser at 24, which an erasing shape takes.
     await toggleErase();
-    await browser.keys("4");
+    await stepBrushSize(24);
     // The same ellipse unfilled first, to compare the hole with.
     const from = [0.42, 0.3] as const;
     const to = [0.58, 0.7] as const;

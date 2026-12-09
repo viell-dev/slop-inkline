@@ -4,6 +4,7 @@ import {
   defaultBrushWidth,
   legacyBrushWidths,
   nearestBrushWidth,
+  steppedBrushWidth,
   typedBrushWidth,
 } from "../../../src/editor/brushes.ts";
 import { limits, unitsPerPixel } from "../../../src/format/record.ts";
@@ -34,6 +35,34 @@ describe("brushWidths", () => {
     // S, M, L, and XL, by the positions the old setting stored.
     expect(legacyBrushWidths).toEqual([6, 12, 18, 24]);
     for (const width of legacyBrushWidths) expect(brushWidths).toContain(width);
+  });
+});
+
+describe("steppedBrushWidth", () => {
+  it("steps one width along the scale", () => {
+    brushWidths.forEach((width, index) => {
+      expect(steppedBrushWidth(width, true)).toBe(
+        brushWidths[index + 1] ?? width,
+      );
+      expect(steppedBrushWidth(width, false)).toBe(
+        brushWidths[index - 1] ?? width,
+      );
+    });
+  });
+
+  it("steps from a width off the scale to the next one that way", () => {
+    expect(steppedBrushWidth(17, true)).toBe(18);
+    expect(steppedBrushWidth(17, false)).toBe(16);
+    expect(steppedBrushWidth(7, false)).toBe(6);
+  });
+
+  it("stays at an end, or comes onto the scale from beyond it", () => {
+    expect(steppedBrushWidth(24, true)).toBe(24);
+    expect(steppedBrushWidth(6, false)).toBe(6);
+    expect(steppedBrushWidth(40, true)).toBe(24);
+    expect(steppedBrushWidth(40, false)).toBe(24);
+    expect(steppedBrushWidth(2, false)).toBe(6);
+    expect(steppedBrushWidth(2, true)).toBe(6);
   });
 });
 

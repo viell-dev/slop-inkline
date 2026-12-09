@@ -884,7 +884,7 @@ describe("Inkline settings", function () {
       // Copy from in the editor.
       await browser.executeObsidianCommand("inkline:insert-symbol");
       await waitForEditor();
-      await browser.keys(["v"]);
+      await browser.keys(["c"]);
       await checkList(
         ".prompt .suggestion-item",
         ".prompt-results",

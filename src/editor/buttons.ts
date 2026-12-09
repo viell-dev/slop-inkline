@@ -7,8 +7,12 @@
 // module, so that unit tests can check it; controls.ts makes the buttons and
 // keys from it, and editor.ts implements the commands.
 
-import { legacyBrushWidths, nearestBrushWidth } from "./brushes.ts";
-import { isShapeTool, type EditorTool, type ShapeSettings } from "./tools.ts";
+import {
+  editorTools,
+  isShapeTool,
+  type EditorTool,
+  type ShapeSettings,
+} from "./tools.ts";
 
 /** What the editor's buttons show: an icon and text, an icon, or text. */
 export type ButtonLabels = "both" | "icons" | "text";
@@ -39,9 +43,16 @@ export interface EditorCommands {
   toggleFill(): void;
   /** Sets the brush width of the tool chosen, in drawing pixels. */
   setSize(width: number): void;
+  /** Sets the next width on the scale, `thicker` or thinner. */
+  stepSize(thicker: boolean): void;
   undo(): void;
   redo(): void;
   clear(): void;
+  /**
+   * Takes back the last corner of a polygon, or the last step of a path,
+   * being placed, as Undo does then; otherwise says how to clear.
+   */
+  takeBack(): void;
   /** Moves the drawing up or down, by a pixel, or a cell while snapping. */
   moveDrawing(direction: -1 | 1): void;
   toggleGuides(): void;
@@ -80,17 +91,14 @@ export interface EditorCommands {
    */
   endShape(repeats: boolean): boolean;
   /**
-   * What `name`, an arrow key or + or −, does while no picture is moving, with
-   * Shift held or not. Returns whether it did anything.
+   * What `name`, an arrow key, does while no picture is moving, with Shift
+   * held or not. Returns whether it did anything.
    */
   arrowKey(name: PictureKey, shift: boolean): boolean;
   /** Whether Move picture is on, with a picture to move. */
   movingPicture(): boolean;
-  /**
-   * Whether + and − scale the picture: while Trace is chosen with a picture,
-   * as its Scale up and Scale down are there.
-   */
-  scalingPicture(): boolean;
+  /** The tool chosen, which decides what a key of {@link Control.keysFor} does. */
+  chosenTool(): EditorTool;
   /** Moves the picture a pixel, or with `byCell` a cell, each way asked. */
   nudgePicture(dx: -1 | 0 | 1, dy: -1 | 0 | 1, byCell: boolean): void;
   /** Scales the picture a step, `larger` or smaller, about its middle. */
@@ -99,9 +107,8 @@ export interface EditorCommands {
   refocus(): void;
 }
 
-/** The keys that move and scale the picture, while Move picture is on. */
-export type PictureKey =
-  "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "+" | "=" | "-";
+/** The keys that move the picture, while Move picture is on. */
+export type PictureKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 
 /** A key, and the modifiers held with it, as Obsidian's `Scope` takes them. */
 export interface Chord {
@@ -119,13 +126,27 @@ export const contextualKeys = {
   finish: "Enter",
   moveUp: "ArrowUp",
   moveDown: "ArrowDown",
-  scaleUp: "+",
-  scaleDown: "-",
 } as const;
 
 /** How a tooltip and the guide write `chord`: P, Shift+G, or Mod+Shift+Z. */
 export function keyText({ modifiers, key }: Chord): string {
   return [...modifiers, key.length === 1 ? key.toUpperCase() : key].join("+");
+}
+
+/**
+ * The chords that the editor gives Obsidian's scope for `chord`, which match
+ * the key on every layout that has it, as `EditorControls.registerKeys` says:
+ * a letter as a capital, the name of its key code; and a sign pressed alone,
+ * with Shift and without, and + also as =, the same key without Shift on an
+ * English layout.
+ */
+export function scopeChords({ modifiers, key }: Chord): Chord[] {
+  if (/^[a-z0-9]$/i.test(key)) return [chord(key.toUpperCase(), ...modifiers)];
+  if (key.length > 1 || modifiers.length > 0) return [chord(key, ...modifiers)];
+  return (key === "+" ? ["+", "="] : [key]).flatMap((typed) => [
+    chord(typed),
+    chord(typed, "Shift"),
+  ]);
 }
 
 /**
@@ -165,6 +186,12 @@ export interface Control {
   /** Whether its keys work while a text field has the focus, as saving's do. */
   readonly anywhere?: true;
   /**
+   * The tools while which its keys work, for keys that another control has
+   * while other tools are chosen: + and − scale the picture in Trace, and set
+   * the brush's width elsewhere. Its keys work whatever the tool without it.
+   */
+  readonly keysFor?: readonly EditorTool[];
+  /**
    * Whether its keys do more than the button, so that the controls give
    * each of them one handler of its own and do not register them as this
    * control's: the arrow keys also move the picture while Move picture is on
@@ -184,12 +211,11 @@ export interface Control {
 const shapes: readonly EditorTool[] = ["ellipse", "polygon", "path"];
 
 /**
- * The widths that the keys 1 to 4 choose: those of the four sizes before the
- * scale, S, M, L, and XL, as the keys chose them, until #554 reviews the
- * editor's keys.
+ * The tools but Trace, where + and − scale the picture rather than set the
+ * brush's width; Move says that it has no brush.
  */
-const keyWidths: readonly number[] = legacyBrushWidths.map((width) =>
-  nearestBrushWidth(width),
+const sizing: readonly EditorTool[] = editorTools.filter(
+  (tool) => tool !== "trace",
 );
 
 /**
@@ -201,7 +227,7 @@ export const controls: readonly Control[] = [
     id: "help",
     row: "header",
     text: "Help",
-    keys: [],
+    keys: [chord("?")],
     run: (editor) => {
       editor.help();
     },
@@ -231,8 +257,9 @@ export const controls: readonly Control[] = [
     row: "general",
     group: "history",
     text: "Clear",
-    // A Mac's key labelled Delete sends Backspace.
-    keys: [chord("Delete"), chord("Backspace")],
+    // With Mod, as Delete alone takes back a point being placed; a Mac's key
+    // labelled Delete sends Backspace.
+    keys: [chord("Delete", "Mod"), chord("Backspace", "Mod")],
     run: (editor) => {
       editor.clear();
     },
@@ -243,7 +270,7 @@ export const controls: readonly Control[] = [
     group: "history",
     text: "Copy from",
     description: "start from a copy of another ink",
-    keys: [chord("v")],
+    keys: [chord("c")],
     needs: "copyFrom",
     run: (editor) => {
       editor.copy();
@@ -289,7 +316,7 @@ export const controls: readonly Control[] = [
     text: "Flat ends",
     description:
       "with Snap on, ends of strokes drawn with Draw or Erase, and of paths, that Snap puts on a row, coming in at 45° or steeper, stop flush with it, rather than rounding past it",
-    keys: [chord("t")],
+    keys: [chord("f", "Shift")],
     run: (editor) => {
       editor.toggleFlatEnds();
     },
@@ -349,7 +376,7 @@ export const controls: readonly Control[] = [
     text: "Move",
     description:
       "drag the whole drawing anywhere, or move it with Up and Down or the up and down arrow keys; with Snap on, it goes by whole grid cells",
-    keys: [],
+    keys: [chord("v")],
     run: (editor) => {
       editor.selectTool("move");
     },
@@ -359,7 +386,7 @@ export const controls: readonly Control[] = [
     row: "tools",
     text: "Draw",
     description: "add ink freehand",
-    keys: [chord("p")],
+    keys: [chord("d")],
     run: (editor) => {
       editor.selectTool("draw");
     },
@@ -391,7 +418,7 @@ export const controls: readonly Control[] = [
     text: "Polygon",
     description:
       "click each corner of a shape with straight sides; click the first corner again to close it, or the last to end it",
-    keys: [chord("y")],
+    keys: [chord("l")],
     run: (editor) => {
       editor.selectTool("polygon");
     },
@@ -402,7 +429,7 @@ export const controls: readonly Control[] = [
     text: "Path",
     description:
       "place a curve by its points: click for a corner, or drag for a smooth point and its handles; drag a point or a handle's end to move it; click the first point to close the path, or the last to end it, and Finish path applies it to the drawing",
-    keys: [chord("a")],
+    keys: [chord("p")],
     run: (editor) => {
       editor.selectTool("path");
     },
@@ -413,7 +440,7 @@ export const controls: readonly Control[] = [
     text: "Trace",
     description:
       "choose a picture to trace over, move and scale it, or make ink of it",
-    keys: [],
+    keys: [chord("t")],
     run: (editor) => {
       editor.selectTool("trace");
     },
@@ -451,7 +478,7 @@ export const controls: readonly Control[] = [
     text: "Toggle erase",
     description:
       "while on, this shape takes ink away rather than adding it; each shape keeps its own",
-    keys: [],
+    keys: [chord("e", "Shift")],
     run: (editor) => {
       editor.toggleErase();
     },
@@ -512,8 +539,8 @@ export const controls: readonly Control[] = [
     tools: ["trace"],
     text: "Scale up",
     description: "make the picture a step larger, about its middle",
-    keys: [chord(contextualKeys.scaleUp)],
-    keysApart: true,
+    keys: [chord("+")],
+    keysFor: ["trace"],
     run: (editor) => {
       editor.scalePictureStep(true);
     },
@@ -525,8 +552,8 @@ export const controls: readonly Control[] = [
     tools: ["trace"],
     text: "Scale down",
     description: "make the picture a step smaller, about its middle",
-    keys: [chord(contextualKeys.scaleDown)],
-    keysApart: true,
+    keys: [chord("-")],
+    keysFor: ["trace"],
     run: (editor) => {
       editor.scalePictureStep(false);
     },
@@ -591,16 +618,39 @@ export const controls: readonly Control[] = [
       editor.saveOnly();
     },
   },
-  ...keyWidths.map((width, index): Control => ({
-    id: `size-${String(index)}`,
+  {
+    id: "thinner",
     row: "keys",
-    text: String(width),
-    label: `Brush size ${String(width)}`,
-    keys: [chord(String(index + 1))],
+    text: "Thinner",
+    description: "the next brush width down the scale",
+    keys: [chord("-"), chord("[")],
+    keysFor: sizing,
     run: (editor) => {
-      editor.setSize(width);
+      editor.stepSize(false);
     },
-  })),
+  },
+  {
+    id: "thicker",
+    row: "keys",
+    text: "Thicker",
+    description: "the next brush width up the scale",
+    keys: [chord("+"), chord("]")],
+    keysFor: sizing,
+    run: (editor) => {
+      editor.stepSize(true);
+    },
+  },
+  {
+    id: "take-back",
+    row: "keys",
+    text: "Take back",
+    description:
+      "the last corner of a polygon, or the last point of a path, being placed",
+    keys: [chord("Delete"), chord("Backspace")],
+    run: (editor) => {
+      editor.takeBack();
+    },
+  },
 ];
 
 /**
@@ -900,6 +950,11 @@ export const quickStart: {
             "Apply the path to the drawing. The shortcut first ends a polygon or path you’re still placing.",
         },
         {
+          actions: helpActions("take-back"),
+          description:
+            "Take back the last corner or point of a polygon or path you’re placing.",
+        },
+        {
           actions: helpActions("fill"),
           description: "Draw a solid ellipse, closed polygon, or closed path.",
         },
@@ -918,7 +973,8 @@ export const quickStart: {
             "Type a width in drawing pixels, pick one from the list, or use the slider.",
         },
         {
-          actions: controls.filter(({ id }) => id.startsWith("size-")),
+          actions: helpActions("thinner", "thicker"),
+          description: "Step to the next width down or up the scale.",
         },
       ],
     },

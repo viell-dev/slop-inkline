@@ -153,7 +153,7 @@ describe("The editor's status line", function () {
     await pastePicture("red");
     await waitForStatus("Tracing over the picture");
     // As reported: a polygon dropped, then Make ink.
-    await browser.keys("y");
+    await browser.keys("l");
     await dropPolygon();
     await browser.keys("i");
     expect(await settledStatus()).toBe(making);
@@ -176,7 +176,7 @@ describe("The editor's status line", function () {
     // Make ink is Trace's: choosing another tool closes it, making none.
     await browser.keys("i");
     expect(await settledStatus()).toBe(making);
-    await browser.keys("y");
+    await browser.keys("l");
     await waitForStatus("No ink made");
     expect(await inkShown()).toBe(false);
   });
@@ -195,7 +195,7 @@ describe("The editor's status line", function () {
       async () => browser.keys([Key.Shift, "g"]),
       async () => browser.keys("s"),
       async () => browser.keys("e"),
-      async () => browser.keys("3"),
+      async () => browser.keys("+"),
       async () => browser.keys(["Control", "z"]),
       async () => browser.$('[data-inkline-button="redo"]').click(),
       async () => browser.keys("ArrowUp"),
@@ -210,7 +210,7 @@ describe("The editor's status line", function () {
     // a key that does nothing here leaves the line as it is. Flat ends
     // refuses with the grid hidden, which pauses Snap.
     await browser.keys([Key.Shift, "g"]);
-    await browser.keys("t");
+    await browser.keys(["Shift", "f"]);
     await waitForStatus(
       "Flat ends is for freehand strokes and paths on the grid",
     );
@@ -222,7 +222,7 @@ describe("The editor's status line", function () {
     await browser.keys("z");
     await waitForStatus("Zoomed in");
     await browser.$(".inkline-editor .inkline-name").click();
-    await browser.keys("a");
+    await browser.keys("p");
     expect(await settledStatus()).toBe("");
   });
 
@@ -310,10 +310,10 @@ describe("The editor's status line", function () {
     await narrow();
     expect(await statusLines()).toBe(1);
     await watchTops();
-    // T, for Flat ends, without the grid and Snap says why it does nothing, at
-    // length.
+    // Shift+F, for Flat ends, without the grid and Snap says why it does
+    // nothing, at length.
     await dragInWindow(await inWindow(0.3, 0.65), await inWindow(0.6, 0.35), [
-      "t",
+      ["Shift", "f"],
     ]);
     await strokeAt(1);
     const seen = await tops();

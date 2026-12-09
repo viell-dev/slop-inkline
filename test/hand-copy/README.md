@@ -406,11 +406,12 @@ Each symbol is copied twice, at two sizes within the line:
 Keep the symbol's proportions at both: a `line` copy is the `letter` copy
 enlarged, gaps and all. That takes a thicker brush at `line`: choose the brush
 for each size from the table's `Brush weight` line, and change it with its key
-(`1` to `4` for S to XL, which are 6, 12, 18, and 24 drawing pixels in a release
-with the numbered scale, whose Size field also takes any width on it). Copy half
-the symbols at `letter` first and half at `line` first, so that practice does
-not favour one size. Three symbols at `letter`, then all six at `line`, then the
-other three at `letter` does that with two changes of brush.
+(`1` to `4` for S to XL, which are 6, 12, 18, and 24 drawing pixels; in a
+release with the numbered scale, `−` and `+` step down and up it, and its Size
+field takes any width on it). Copy half the symbols at `letter` first and half
+at `line` first, so that practice does not favour one size. Three symbols at
+`letter`, then all six at `line`, then the other three at `letter` does that
+with two changes of brush.
 
 The rules of every command, in short; the rest of this step says how and why:
 
@@ -556,22 +557,24 @@ an enlarged look, and then press `"here"`.
 **Tools.** Use what the editor offers, as someone who has read `docs/drawing.md`
 would: the brush sizes, Shift for straight lines, the grid, Snap, Flat ends,
 Zoom, the shape tools, the Path tool, Toggle fill (`B`) for solid shapes (it
-works once a shape tool is chosen), Erase to cut a gap, Clear (`Delete`) to
-start the drawing again. Say which you chose for a symbol, and why.
+works once a shape tool is chosen), Erase to cut a gap, Clear (`Mod+Delete`, or
+`Delete` in a release before 1.4.0) to start the drawing again. Say which you
+chose for a symbol, and why.
 
-- The tool column holds one chosen tool. **Draw** (`P`) and **Erase** (`E`) draw
-  freehand; **Ellipse** (`O`), **Polygon** (`Y`), and **Path** (`A`) draw their
-  shapes. A shape tool stays chosen after its shape is drawn, and through Next,
-  until you choose another. A stroke sent while Polygon is chosen is not a
-  stroke: its two ends become corners of a polygon. Each shape keeps its own
-  Toggle fill and Toggle erase, in its settings row above the drawing; with
-  Toggle erase on, the shape takes ink away. The `Tool` line of
-  `geometry --table` names the brush and the shape, as `pen, polygon` or
-  `eraser, freehand`. Before a freehand stroke that follows a shape, press `P`
-  or `E`, and see in the look that the stroke came out as one. A release from
-  before the tool column has **Pen** (`P`) and **Eraser** (`E`) instead, which
-  choose between drawing and erasing and leave a shape tool on, and there a
-  shape's key turns it off again.
+- The tool column holds one chosen tool. **Draw** (`D`) and **Erase** (`E`) draw
+  freehand; **Ellipse** (`O`), **Polygon** (`L`), and **Path** (`P`) draw their
+  shapes. A release before 1.4.0 has Draw on `P`, Polygon on `Y`, and Path on
+  `A`; the editor's Help lists the keys of the release in hand. A shape tool
+  stays chosen after its shape is drawn, and through Next, until you choose
+  another. A stroke sent while Polygon is chosen is not a stroke: its two ends
+  become corners of a polygon. Each shape keeps its own Toggle fill and Toggle
+  erase, in its settings row above the drawing; with Toggle erase on, the shape
+  takes ink away. The `Tool` line of `geometry --table` names the brush and the
+  shape, as `pen, polygon` or `eraser, freehand`. Before a freehand stroke that
+  follows a shape, press Draw's key or `E`, and see in the look that the stroke
+  came out as one. A release from before the tool column has **Pen** (`P`) and
+  **Eraser** (`E`) instead, which choose between drawing and erasing and leave a
+  shape tool on, and there a shape's key turns it off again.
 - With **Shared brush size** on, the default, every tool uses one brush size,
   and a size key sets it for all of them. With it off, each tool keeps its own,
   so choose the tool first and its size after. A release before it has two

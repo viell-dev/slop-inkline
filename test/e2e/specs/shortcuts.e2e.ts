@@ -1,28 +1,78 @@
 import { browser, expect } from "@wdio/globals";
+import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { loadModules } from "../support/browser.ts";
 import { brushSize, pressed } from "../support/editing.ts";
 import {
+  clickEach,
   clickTop,
+  createSymbol,
   draw,
+  noteText,
   openAtMarker,
   settledSurface,
   startOver,
   storedDrafts,
   topButton,
   waitForEditor,
+  waitForStatus,
   waitForTop,
 } from "../support/editor.ts";
+import { setSetting } from "../support/settings.ts";
 
 /**
- * Every single key of the editor, pressed in real Obsidian, with what it
- * should change read back from the buttons. The owner's review of
- * 0.3.0-alpha.8 pointed out that a person shouldn't be asked to try these; the
- * keys that save or close have their own tests in `saving.e2e.ts`.
+ * Every key of the editor, pressed in real Obsidian, in the quick editor and
+ * the full editor alike, with what it should change read back from the
+ * buttons, the brush's size, and the draft. The owner's review of
+ * 0.3.0-alpha.8 pointed out that a person shouldn't be asked to try these;
+ * the keys that save or close have their own tests in `saving.e2e.ts`.
  */
 
-async function openEditor(): Promise<void> {
-  await openAtMarker("Editor.md", "HERE");
-  await browser.executeObsidianCommand("inkline:insert-symbol");
+/** The ink the full editor opens, which holds one stroke. */
+const inkPath = "Keys/keys.ink.png";
+
+/** The full editor's view type. */
+const pageType = "inkline-ink-editor";
+
+/** How a test opens its editor, and the strokes it holds as it opens. */
+interface Opening {
+  readonly name: string;
+  readonly open: () => Promise<void>;
+  readonly strokes: number;
+  /** Whether it is the quick editor, a modal that asks before it closes. */
+  readonly modal: boolean;
+}
+
+const editors: readonly Opening[] = [
+  {
+    name: "the quick editor",
+    strokes: 0,
+    modal: true,
+    open: async () => {
+      await openAtMarker("Editor.md", "HERE");
+      await browser.executeObsidianCommand("inkline:insert-symbol");
+      await waitForEditor();
+      await settledSurface();
+    },
+  },
+  {
+    name: "the full editor",
+    strokes: 1,
+    modal: false,
+    open: async () => {
+      await setSetting("editorMode", "tab");
+      await createSymbol(inkPath);
+      await openInk();
+    },
+  },
+];
+
+/** Opens the ink at {@link inkPath} in a full editor, as Edit ink does. */
+async function openInk(): Promise<void> {
+  await browser.executeObsidian(async ({ app, plugins }, path) => {
+    const file = app.vault.getFileByPath(path);
+    if (file === null) throw new Error(`no ${path}`);
+    await plugins.inkline.editSymbol(file, "tab");
+  }, inkPath);
   await waitForEditor();
   await settledSurface();
 }
@@ -39,14 +89,43 @@ async function press(
   });
 }
 
+/** Presses `key`, and waits for the brush's size to be `width`. */
+async function sized(key: string | string[], width: number): Promise<void> {
+  await browser.keys(key);
+  await browser.waitUntil(async () => (await brushSize()) === String(width), {
+    timeoutMsg: `${String(key)} did not set the brush to ${String(width)}`,
+  });
+}
+
 /**
- * Waits for the editor's draft to hold `count` strokes, or none to be kept
- * for no strokes, as after Undo back to the start or Clear.
+ * Presses `key` in the page as a layout would send it: `key` as the character
+ * it types, with the key code of the key in its place on an English layout.
+ * WebDriver types as the container's US layout does, so the event is made in
+ * the page; Obsidian still reads the key code, which the DOM's types call
+ * deprecated, so it is set on the event rather than named in its options.
  */
-async function waitForStrokes(count: number, problem?: string): Promise<void> {
-  await browser.waitUntil(
-    async () => ((await storedDrafts())[0]?.strokes.length ?? 0) === count,
-    { timeoutMsg: problem ?? `the draft never held ${String(count)} strokes` },
+async function pressAs(
+  key: string,
+  keyCode: number,
+  shiftKey = false,
+): Promise<void> {
+  await browser.execute(
+    (typed, code, shift) => {
+      const target = activeDocument.activeElement ?? activeDocument.body;
+      const event = new KeyboardEvent("keydown", {
+        key: typed,
+        shiftKey: shift,
+        bubbles: true,
+        cancelable: true,
+      });
+      for (const legacy of ["keyCode", "which"]) {
+        Object.defineProperty(event, legacy, { value: code });
+      }
+      target.dispatchEvent(event);
+    },
+    key,
+    keyCode,
+    shiftKey,
   );
 }
 
@@ -55,144 +134,415 @@ const stroke: readonly [number, number][] = [
   [0.6, 0.6],
 ];
 
-describe("The editor's shortcuts", function () {
+for (const editor of editors) {
+  describe(`The editor's shortcuts, in ${editor.name}`, function () {
+    /** The strokes of the editor's draft, or of its ink without one. */
+    const strokes = async (): Promise<number> =>
+      (await storedDrafts())[0]?.strokes.length ?? editor.strokes;
+
+    /** Waits for the editor's drawing to hold `count` strokes more. */
+    async function waitForStrokes(
+      count: number,
+      problem?: string,
+    ): Promise<void> {
+      const total = editor.strokes + count;
+      await browser.waitUntil(async () => (await strokes()) === total, {
+        timeoutMsg:
+          problem ?? `the drawing never held ${String(total)} strokes`,
+      });
+    }
+
+    before(async function () {
+      await loadModules();
+    });
+    beforeEach(async function () {
+      await startOver();
+      await editor.open();
+    });
+
+    it("chooses each tool with its letter, and a shape's toggles", async function () {
+      expect(await pressed("draw")).toBe("true");
+      for (const [key, tool] of [
+        ["v", "move"],
+        ["e", "erase"],
+        ["o", "ellipse"],
+        ["l", "polygon"],
+        ["p", "path"],
+        ["t", "trace"],
+        ["d", "draw"],
+      ] as const) {
+        await press(key, tool, true);
+        // One tool is chosen at a time.
+        for (const other of ["move", "draw", "erase", "trace"]) {
+          if (other !== tool) {
+            expect([key, other, await pressed(other)]).toEqual([
+              key,
+              other,
+              "false",
+            ]);
+          }
+        }
+      }
+      // A shape's key again keeps it, so B fills it and Shift+E makes it
+      // erase.
+      await press("o", "ellipse", true);
+      await browser.keys("o");
+      await press("b", "fill", true);
+      await press(["Shift", "e"], "erasing", true);
+      expect(await pressed("ellipse")).toBe("true");
+      // Each shape keeps its own toggles.
+      await press("l", "polygon", true);
+      expect(await pressed("fill")).toBe("false");
+      expect(await pressed("erasing")).toBe("false");
+      await press("o", "ellipse", true);
+      expect(await pressed("fill")).toBe("true");
+      expect(await pressed("erasing")).toBe("true");
+      await press(["Shift", "e"], "erasing", false);
+      await press("b", "fill", false);
+      // A tool with no shape says that its toggles are a shape's.
+      await press("d", "draw", true);
+      await browser.keys(["Shift", "e"]);
+      await waitForStatus(
+        "Toggle erase is for Ellipse, Polygon, and Path; choose one first",
+      );
+    });
+
+    it("steps the brush thinner and thicker with − and +, or [ and ]", async function () {
+      expect(await brushSize()).toBe(String(defaultBrushWidth));
+      await sized("+", 12);
+      await sized("]", 13);
+      await sized("-", 12);
+      await sized("[", 11);
+      // Each tool that draws has a size; at the end of the scale, the key
+      // says so and leaves it.
+      await press("e", "erase", true);
+      for (const width of [10, 9, 8, 6]) await sized("-", width);
+      await browser.keys("-");
+      await waitForStatus("The brush is at its thinnest, 6");
+      expect(await brushSize()).toBe("6");
+      // Move draws nothing, so its keys say so.
+      await press("v", "move", true);
+      await browser.keys("+");
+      await waitForStatus(
+        "Brush sizes are for Draw, Erase, and the shapes; choose one first",
+      );
+      // In Trace, − and + are the picture's, and leave the brush.
+      await press("t", "trace", true);
+      await browser.keys(["+", "-", "]"]);
+      await press("d", "draw", true);
+      expect(await brushSize()).toBe("6");
+    });
+
+    it("switches the guides, the grid, Snap, flat ends and zoom", async function () {
+      await press("g", "guides", false);
+      await press("g", "guides", true);
+      await press(["Shift", "g"], "grid", true);
+      await press("s", "snap", true);
+      await press(["Shift", "f"], "flat-ends", true);
+      await press(["Shift", "f"], "flat-ends", false);
+      await press("s", "snap", false);
+      await press(["Shift", "g"], "grid", false);
+      await press("z", "zoom", true);
+      await press("z", "zoom", false);
+    });
+
+    it("undoes, redoes, and clears with Mod, and leaves Delete alone to a shape being placed", async function () {
+      await draw(stroke);
+      await waitForStrokes(1);
+      await browser.keys(["Control", "z"]);
+      await waitForStrokes(0, "Mod+Z left the stroke");
+      await browser.keys(["Control", "Shift", "z"]);
+      await waitForStrokes(1);
+      await browser.keys(["Control", "z"]);
+      await waitForStrokes(0);
+      // Mod+Y is the other way to redo.
+      await browser.keys(["Control", "y"]);
+      await waitForStrokes(1);
+      // Delete and Backspace alone keep the drawing, and say how to clear.
+      for (const key of ["Delete", "Backspace"]) {
+        await browser.keys(key);
+        await waitForStatus("to clear the drawing, use Clear or Mod+Delete");
+        expect([key, await strokes()]).toEqual([key, editor.strokes + 1]);
+      }
+      // While a polygon is placed, they take back its last corner.
+      await press("l", "polygon", true);
+      await clickEach([0.2, 0.3], [0.3, 0.6], [0.4, 0.3]);
+      await waitForStrokes(2);
+      const corners = async (): Promise<number> =>
+        (await storedDrafts())[0]?.strokes.at(-1)?.points.length ?? 0;
+      expect(await corners()).toBe(6);
+      await browser.keys("Delete");
+      await browser.waitUntil(async () => (await corners()) === 4, {
+        timeoutMsg: "Delete did not take back the last corner",
+      });
+      await browser.keys("Backspace");
+      await browser.waitUntil(async () => (await corners()) === 2, {
+        timeoutMsg: "Backspace did not take back the last corner",
+      });
+      expect(await strokes()).toBe(editor.strokes + 2);
+      // Mod+Delete and Mod+Backspace clear it all, and Undo brings it back.
+      await browser.keys(["Control", "Delete"]);
+      await browser.waitUntil(async () => (await strokes()) === 0, {
+        timeoutMsg: "Mod+Delete left the drawing",
+      });
+      await browser.keys(["Control", "z"]);
+      await waitForStrokes(2);
+      await browser.keys(["Escape"]);
+      await waitForStrokes(1);
+      await browser.keys(["Control", "Backspace"]);
+      await browser.waitUntil(async () => (await strokes()) === 0, {
+        timeoutMsg: "Mod+Backspace left the drawing",
+      });
+    });
+
+    it("opens Help with ?, which names the keys, and Esc closes it", async function () {
+      await browser.keys(["Shift", "?"]);
+      const help = browser.$(".modal.inkline-help");
+      await help.waitForDisplayed();
+      expect(await help.getText()).toContain("? opens this help.");
+      const keys = await browser.execute(() =>
+        [...document.querySelectorAll(".inkline-help kbd")].map(
+          (key) => key.textContent,
+        ),
+      );
+      expect(keys).toEqual(
+        expect.arrayContaining(
+          ["V", "D", "E", "O", "L", "P", "T", "Shift+E", "B"].concat([
+            "-",
+            "+",
+            "Delete",
+            "Mod+Delete",
+            "Shift+G",
+            "Shift+F",
+          ]),
+        ),
+      );
+      await browser.keys("Escape");
+      await help.waitForDisplayed({ reverse: true });
+      // The drawing area has the keys again.
+      await press("e", "erase", true);
+    });
+
+    // Obsidian matches a key by what it types, or by the name of its key
+    // code, which for a letter is the capital: so a layout that types
+    // another alphabet still reaches each letter's control by the key in its
+    // place on an English layout.
+    it("chooses the tools from a layout that types another alphabet, as a Russian one", async function () {
+      // Russian ЙЦУКЕН: в is on D's key, з on P's, д on L's, and е on E's.
+      await pressAs("з", 80);
+      await browser.waitUntil(async () => (await pressed("path")) === "true");
+      await pressAs("д", 76);
+      await browser.waitUntil(
+        async () => (await pressed("polygon")) === "true",
+      );
+      await pressAs("Е", 69, true);
+      await browser.waitUntil(
+        async () => (await pressed("erasing")) === "true",
+      );
+      await pressAs("в", 68);
+      await browser.waitUntil(async () => (await pressed("draw")) === "true");
+    });
+
+    it("leaves the single keys to the name field while it has the focus", async function () {
+      await browser.$(".inkline-name").click();
+      await browser.keys(["Control", "a"]);
+      await browser.keys(["e", "o", "z", "g", "-", "?", "Delete"]);
+      await browser.keys(["l", "p"]);
+      await browser.waitUntil(
+        async () => (await browser.$(".inkline-name").getValue()) === "lp",
+        { timeoutMsg: "the name field didn't get the keys" },
+      );
+      expect(await pressed("draw")).toBe("true");
+      expect(await pressed("ellipse")).toBe("false");
+      expect(await pressed("zoom")).toBe("false");
+      expect(await pressed("guides")).toBe("true");
+      expect(await brushSize()).toBe(String(defaultBrushWidth));
+      expect(await browser.$(".modal.inkline-help").isExisting()).toBe(false);
+    });
+
+    // The full editor's tab closes without asking.
+    if (editor.modal)
+      it("gives the single keys back to the drawing after Esc in a field and Keep drawing", async function () {
+        await draw(stroke);
+        await waitForStrokes(1);
+        await browser.$(".inkline-text-toggle").click();
+        const fields = {
+          name: ".inkline-name",
+          reading: 'textarea[data-inkline-field="reading"]',
+          translation: 'textarea[data-inkline-field="translation"]',
+        };
+        // Keep drawing, from its button or with Esc, goes back to the drawing
+        // area rather than to the field Esc left, whose keys would type (#528).
+        const keepDrawing = {
+          "its button": async () => {
+            await clickTop("Keep drawing");
+          },
+          Esc: async () => {
+            await waitForTop("Keep drawing");
+            await browser.keys("Escape");
+          },
+        };
+        for (const [field, selector] of Object.entries(fields)) {
+          for (const [how, answer] of Object.entries(keepDrawing)) {
+            const typed = browser.$(selector);
+            await typed.click();
+            await typed.setValue("ring");
+            await browser.keys("Escape");
+            await answer();
+            await browser.waitUntil(
+              async () => (await topButton("Keep drawing")) === undefined,
+              { timeoutMsg: "the question stayed open" },
+            );
+            await browser.keys("e");
+            await browser.waitUntil(
+              async () => (await pressed("erase")) === "true",
+              {
+                timeoutMsg: `after Keep drawing by ${how} from the ${field}, E did not choose Erase`,
+              },
+            );
+            expect([field, how, await typed.getValue()]).toEqual([
+              field,
+              how,
+              "ring",
+            ]);
+            await press("d", "draw", true);
+          }
+        }
+      });
+  });
+}
+
+describe("The full editor's keys beside a note", function () {
+  /** The note in the pane beside the full editor, and its text. */
+  const notePath = "Editor.md";
+  let noteStart = "";
+
   before(async function () {
     await loadModules();
   });
   beforeEach(async function () {
     await startOver();
-    await openEditor();
+    await setSetting("editorMode", "tab");
+    await createSymbol(inkPath);
+    // The note in a tab, then the full editor in a split to its right.
+    await openAtMarker(notePath, "HERE");
+    noteStart = await noteText();
+    await browser.executeObsidian(({ app }) => {
+      const leaf = app.workspace.getLeaf("split", "vertical");
+      app.workspace.setActiveLeaf(leaf, { focus: true });
+    });
+    await openInk();
   });
-  it("chooses the tools and the shapes", async function () {
+
+  /** The text of the note, read from its own view, whichever is active. */
+  async function noteBeside(): Promise<string> {
+    return browser.executeObsidian(({ app, obsidian }, path) => {
+      for (const leaf of app.workspace.getLeavesOfType("markdown")) {
+        const view = leaf.view;
+        if (view instanceof obsidian.MarkdownView && view.file?.path === path) {
+          return view.editor.getValue();
+        }
+      }
+      throw new Error(`no view of ${path}`);
+    }, notePath);
+  }
+
+  /** Makes the note's pane active, with its cursor at the end of its text. */
+  async function focusNote(): Promise<void> {
+    await browser.executeObsidian(({ app, obsidian }, path) => {
+      for (const leaf of app.workspace.getLeavesOfType("markdown")) {
+        const view = leaf.view;
+        if (view instanceof obsidian.MarkdownView && view.file?.path === path) {
+          app.workspace.setActiveLeaf(leaf, { focus: true });
+          const { editor } = view;
+          editor.focus();
+          editor.setCursor(editor.offsetToPos(editor.getValue().length));
+          return;
+        }
+      }
+      throw new Error(`no view of ${path}`);
+    }, notePath);
+  }
+
+  /** Makes the full editor's pane active, with its drawing area focused. */
+  async function focusEditor(): Promise<void> {
+    await browser.executeObsidian(({ app }, type) => {
+      const [leaf] = app.workspace.getLeavesOfType(type);
+      if (leaf === undefined) throw new Error("no full editor");
+      app.workspace.setActiveLeaf(leaf, { focus: true });
+    }, pageType);
+    await browser.$(".inkline-editor .inkline-surface").click();
+  }
+
+  it("keeps every key to the editor while it is active, and leaves them to the note while it is", async function () {
+    await focusEditor();
+    // Each key acts in the editor, and none types in the note or edits it.
+    // Keys that open a menu or a window, as C and ?, have their own tests.
+    const keys: (string | string[])[] = [
+      "v",
+      "e",
+      "o",
+      "b",
+      ["Shift", "e"],
+      "l",
+      "p",
+      "t",
+      "d",
+      "-",
+      "+",
+      "[",
+      "]",
+      "g",
+      ["Shift", "g"],
+      "s",
+      ["Shift", "f"],
+      "z",
+      "Delete",
+      "Backspace",
+      "ArrowUp",
+      "ArrowDown",
+      ["Control", "z"],
+      ["Control", "Delete"],
+      ["Control", "Backspace"],
+    ];
+    for (const key of keys) await browser.keys(key);
+    await browser.waitUntil(async () => (await pressed("zoom")) === "true", {
+      timeoutMsg: "the editor did not get the keys",
+    });
     expect(await pressed("draw")).toBe("true");
-    await press("e", "erase", true);
-    expect(await pressed("draw")).toBe("false");
-    await press("p", "draw", true);
-    await press("o", "ellipse", true);
-    expect(await pressed("draw")).toBe("false");
-    // One tool is chosen at a time: its key again keeps it, so B fills it.
-    await browser.keys("o");
-    await press("b", "fill", true);
-    expect(await pressed("ellipse")).toBe("true");
-    await press("y", "polygon", true);
-    expect(await pressed("ellipse")).toBe("false");
-    // Each shape keeps its own fill.
-    expect(await pressed("fill")).toBe("false");
-    await press("a", "path", true);
-    expect(await pressed("polygon")).toBe("false");
-    expect(await pressed("fill")).toBe("false");
-    await press("o", "ellipse", true);
-    expect(await pressed("fill")).toBe("true");
-    await press("b", "fill", false);
-    await press("p", "draw", true);
-    expect(await pressed("ellipse")).toBe("false");
-  });
-
-  it("chooses the widths of S, M, L, and XL with 1 to 4", async function () {
-    for (const [key, label] of [
-      ["1", "6"],
-      ["2", "12"],
-      ["3", "18"],
-      ["4", "24"],
-    ] as const) {
-      await browser.keys(key);
-      await browser.waitUntil(async () => (await brushSize()) === label, {
-        timeoutMsg: `${key} did not choose ${label}`,
-      });
-    }
-  });
-
-  it("switches the guides, the grid, Snap, flat ends and zoom", async function () {
-    await press("g", "guides", false);
-    await press("g", "guides", true);
-    await press(["Shift", "g"], "grid", true);
-    await press("s", "snap", true);
-    await press("t", "flat-ends", true);
-    await press("t", "flat-ends", false);
-    await press("s", "snap", false);
-    await press(["Shift", "g"], "grid", false);
-    await press("z", "zoom", true);
-    await press("z", "zoom", false);
-  });
-
-  it("undoes, redoes, and clears", async function () {
-    await draw(stroke);
-    await waitForStrokes(1);
-    await browser.keys(["Control", "z"]);
-    await waitForStrokes(0, "Mod+Z left the stroke");
-    await browser.keys(["Control", "Shift", "z"]);
-    await waitForStrokes(1);
-    await browser.keys(["Control", "z"]);
-    await waitForStrokes(0);
-    // Mod+Y is the other way to redo.
-    await browser.keys(["Control", "y"]);
-    await waitForStrokes(1);
-    await browser.keys(["Delete"]);
-    await waitForStrokes(0, "Delete left the drawing");
-    await browser.keys(["Control", "z"]);
-    await waitForStrokes(1);
-    await browser.keys(["Backspace"]);
-    await waitForStrokes(0, "Backspace left the drawing");
-  });
-
-  it("leaves the single keys to the name field while it has the focus", async function () {
-    await browser.$(".inkline-name").click();
-    await browser.keys(["e", "o", "z", "g"]);
+    expect(await pressed("snap")).toBe("true");
+    expect(await brushSize()).toBe(String(defaultBrushWidth));
+    expect(await noteBeside()).toBe(noteStart);
+    // In the note, the same keys type, and the editor stays as it was.
+    await focusNote();
+    await browser.keys(["e", "-", "l"]);
     await browser.waitUntil(
-      async () => (await browser.$(".inkline-name").getValue()) === "eozg",
-      { timeoutMsg: "the name field didn't get the keys" },
+      async () => (await noteBeside()) === `${noteStart}e-l`,
+      { timeoutMsg: "the note did not get the keys" },
     );
     expect(await pressed("draw")).toBe("true");
-    expect(await pressed("ellipse")).toBe("false");
-    expect(await pressed("zoom")).toBe("false");
-    expect(await pressed("guides")).toBe("true");
+    expect(await pressed("erase")).toBe("false");
+    expect(await pressed("zoom")).toBe("true");
+    expect(await brushSize()).toBe(String(defaultBrushWidth));
+    // Back in the editor, its keys work again, and the note keeps its text.
+    await focusEditor();
+    await press("e", "erase", true);
+    expect(await noteBeside()).toBe(`${noteStart}e-l`);
   });
 
-  it("gives the single keys back to the drawing after Esc in a field and Keep drawing", async function () {
-    await draw(stroke);
-    await waitForStrokes(1);
-    await browser.$(".inkline-text-toggle").click();
-    const fields = {
-      name: ".inkline-name",
-      reading: 'textarea[data-inkline-field="reading"]',
-      translation: 'textarea[data-inkline-field="translation"]',
-    };
-    // Keep drawing, from its button or with Esc, goes back to the drawing
-    // area rather than to the field Esc left, whose keys would type (#528).
-    const keepDrawing = {
-      "its button": async () => {
-        await clickTop("Keep drawing");
-      },
-      Esc: async () => {
-        await waitForTop("Keep drawing");
-        await browser.keys("Escape");
-      },
-    };
-    for (const [field, selector] of Object.entries(fields)) {
-      for (const [how, answer] of Object.entries(keepDrawing)) {
-        const typed = browser.$(selector);
-        await typed.click();
-        await typed.setValue("ring");
-        await browser.keys("Escape");
-        await answer();
-        await browser.waitUntil(
-          async () => (await topButton("Keep drawing")) === undefined,
-          { timeoutMsg: "the question stayed open" },
-        );
-        await browser.keys("e");
-        await browser.waitUntil(
-          async () => (await pressed("erase")) === "true",
-          {
-            timeoutMsg: `after Keep drawing by ${how} from the ${field}, E did not choose Erase`,
-          },
-        );
-        expect([field, how, await typed.getValue()]).toEqual([
-          field,
-          how,
-          "ring",
-        ]);
-        await press("p", "draw", true);
-      }
-    }
+  it("leaves the keys to a text field of the full editor", async function () {
+    await focusEditor();
+    const name = browser.$(".inkline-editor .inkline-name");
+    await name.click();
+    await browser.keys(["Control", "a"]);
+    await browser.keys(["e", "-", "l", "?"]);
+    await browser.waitUntil(async () => (await name.getValue()) === "e-l?", {
+      timeoutMsg: "the name field didn't get the keys",
+    });
+    expect(await pressed("draw")).toBe("true");
+    expect(await pressed("polygon")).toBe("false");
+    expect(await brushSize()).toBe(String(defaultBrushWidth));
+    expect(await browser.$(".modal.inkline-help").isExisting()).toBe(false);
+    expect(await noteBeside()).toBe(noteStart);
   });
 });

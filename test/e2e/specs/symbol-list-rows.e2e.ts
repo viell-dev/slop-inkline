@@ -94,7 +94,7 @@ const copyFrom: List = {
     await openAtMarker("List.md", "HERE");
     await browser.executeObsidianCommand("inkline:insert-symbol");
     await waitForEditor();
-    await browser.keys(["v"]);
+    await browser.keys(["c"]);
   },
 };
 

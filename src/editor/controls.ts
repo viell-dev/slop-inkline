@@ -28,6 +28,7 @@ import {
   controls,
   guidesIcon,
   keyText,
+  scopeChords,
   quickStart,
   toolName,
   type ButtonLabels,
@@ -462,30 +463,21 @@ export class EditorControls {
   }
 
   /**
-   * Registers the editor's keys in `scope`: those with no button of their own,
-   * then each button's. Those that would also edit text, the single keys and
-   * undo and redo, yield to a text field that has the focus; saving does not.
+   * Registers the editor's keys in `scope`: those that depend on where the
+   * focus is or on Move picture, then each control's. Those that would also
+   * edit text, the single keys, undo and redo, and Clear, yield to a text
+   * field that has the focus; saving does not.
    *
    * Obsidian's scope runs only the first handler that matches a key, and it
-   * matches a handler by the character the key types or by the key's code.
-   * So one key can match two handlers, as on a Czech layout, where the key in
-   * 1's place types + with 1's code: + and − come before the brush sizes, so
-   * that such a key scales the picture in Trace, as + does elsewhere.
+   * matches a handler by the character the key types, whatever its case, or
+   * by the name of its key code, which is a capital for a letter, as `P`. So
+   * a letter is registered as a capital, and matches on a layout that types
+   * another alphabet, as a Russian one, by the key in its place on an English
+   * one. A key that types a sign, as + or ?, takes Shift on some layouts and
+   * not others, so it is registered with Shift and without.
    */
   registerKeys(scope: Scope): void {
     const { commands: editor, line } = this.#options;
-    const key = (
-      modifiers: ("Mod" | "Shift")[],
-      name: string,
-      action: () => void,
-      yields = true,
-    ): void => {
-      scope.register(modifiers, name, () => {
-        if (yields && typing(activeDocument.activeElement)) return true;
-        line.act(action);
-        return false;
-      });
-    };
     // Enter on the drawing area ends a polygon or path being placed where it
     // is, and makes a path that has ended ink, as Finish path does; elsewhere
     // it is left to what has the focus, such as a button. A held Enter that
@@ -496,18 +488,17 @@ export class EditorControls {
       contextualKeys.finish,
       (event) => !line.actIf(() => editor.endShape(event.repeat)),
     );
-    // While moving the picture, the arrow keys move it, and in Trace, + and
-    // − scale it; otherwise they keep what they do.
+    // While moving the picture, the arrow keys move it; otherwise they keep
+    // what they do.
     const picture = (
       modifiers: "Shift"[],
       name: PictureKey,
-      applies: () => boolean,
       action: () => void,
     ): void => {
       scope.register(modifiers, name, () => {
         // Otherwise a magnified view moves along the drawing, as Obsidian's
         // scope runs only the first handler for a key.
-        if (!applies()) {
+        if (!editor.movingPicture()) {
           return !line.actIf(() => editor.arrowKey(name, modifiers.length > 0));
         }
         // A text field, or a slider, keeps its own keys.
@@ -516,7 +507,6 @@ export class EditorControls {
         return false;
       });
     };
-    const moving = (): boolean => editor.movingPicture();
     for (const [modifiers, byCell] of [
       [[], false],
       // With Shift, by a grid cell's width.
@@ -525,32 +515,43 @@ export class EditorControls {
       const by = (dx: -1 | 0 | 1, dy: -1 | 0 | 1) => () => {
         editor.nudgePicture(dx, dy, byCell);
       };
-      picture([...modifiers], "ArrowLeft", moving, by(-1, 0));
-      picture([...modifiers], "ArrowRight", moving, by(1, 0));
-      picture([...modifiers], contextualKeys.moveUp, moving, by(0, -1));
-      picture([...modifiers], contextualKeys.moveDown, moving, by(0, 1));
+      picture([...modifiers], "ArrowLeft", by(-1, 0));
+      picture([...modifiers], "ArrowRight", by(1, 0));
+      picture([...modifiers], contextualKeys.moveUp, by(0, -1));
+      picture([...modifiers], contextualKeys.moveDown, by(0, 1));
     }
-    const scaling = (): boolean => editor.scalingPicture();
-    const scaled = (larger: boolean) => () => {
-      editor.scalePictureStep(larger);
-    };
-    // + takes Shift on many keyboards, and = is the same key without it.
-    picture([], contextualKeys.scaleUp, scaling, scaled(true));
-    picture(["Shift"], contextualKeys.scaleUp, scaling, scaled(true));
-    picture([], "=", scaling, scaled(true));
-    picture([], contextualKeys.scaleDown, scaling, scaled(false));
-    // Then each button's keys.
+    // Then each control's keys, the controls that share one together, as
+    // + and − do, for the tools each has them in.
+    const shared = new Map<string, Control[]>();
     for (const control of controls) {
       if (control.keysApart === true || !this.#offers(control)) continue;
-      for (const { modifiers, key: name } of control.keys) {
-        key(
-          [...modifiers],
-          name,
-          () => {
-            control.run(editor);
-          },
-          control.anywhere !== true,
-        );
+      for (const chord of control.keys) {
+        for (const variant of scopeChords(chord)) {
+          const name = keyText(variant);
+          const sharing = shared.get(name);
+          if (sharing === undefined) {
+            shared.set(name, [control]);
+            scope.register([...variant.modifiers], variant.key, () => {
+              const tool = editor.chosenTool();
+              const control = shared
+                .get(name)
+                ?.find(({ keysFor }) => keysFor?.includes(tool) ?? true);
+              if (control === undefined) return true;
+              if (
+                control.anywhere !== true &&
+                typing(activeDocument.activeElement)
+              ) {
+                return true;
+              }
+              line.act(() => {
+                control.run(editor);
+              });
+              return false;
+            });
+          } else if (!sharing.includes(control)) {
+            sharing.push(control);
+          }
+        }
       }
     }
   }
@@ -642,8 +643,12 @@ export function openHelp(app: App, hooks: HelpHooks): void {
   help.modalEl.addClass("inkline-help");
   const content = help.contentEl;
   content.createEl("p", { text: quickStart.intro });
+  const opens = controls.find(({ id }) => id === "help")?.keys ?? [];
   content.createEl("p", {
-    text: "Mod is Ctrl on Windows and Linux, or Cmd on macOS.",
+    text: [
+      "Mod is Ctrl on Windows and Linux, or Cmd on macOS.",
+      ...opens.map((key) => `${keyText(key)} opens this help.`),
+    ].join(" "),
   });
   for (const { heading, entries } of quickStart.sections) {
     const section = content.createEl("section");

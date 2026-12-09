@@ -1,7 +1,12 @@
 import { browser, expect } from "@wdio/globals";
 import { legacyBrushWidths } from "../../../src/editor/brushes.ts";
 import { loadModules } from "../support/browser.ts";
-import { brushSize, save, typeBrushSize } from "../support/editing.ts";
+import {
+  brushSize,
+  save,
+  stepBrushSize,
+  typeBrushSize,
+} from "../support/editing.ts";
 import {
   draw,
   editorGrid,
@@ -219,14 +224,14 @@ describe("Brush sizes beside text", function () {
     await startOver();
   });
 
-  // The widths of the four sizes before the scale, which the keys 1 to 4
-  // choose: S, M, L, and XL, 6, 12, 18, and 24 drawing pixels.
+  // The widths of the four sizes before the scale: S, M, L, and XL, 6, 12,
+  // 18, and 24 drawing pixels.
   it("draws 12 about as heavy as regular text, 18 near bold, 6 finer and 24 heavier", async function () {
     await openEditor();
     const fonts = await fontStems();
     // One upright stroke a size, with the mouse, so with no pressure.
-    for (const [index] of legacyBrushWidths.entries()) {
-      await browser.keys(String(index + 1));
+    for (const [index, width] of legacyBrushWidths.entries()) {
+      await stepBrushSize(width);
       const x = 0.2 + index * 0.15;
       await draw([
         [x, 0.3],
@@ -394,7 +399,7 @@ describe("Brush sizes beside text", function () {
 
   it("keeps strokes of M a grid spacing apart distinct, for dense symbols", async function () {
     await openEditor();
-    await browser.keys("2");
+    await stepBrushSize(12);
     // Five level strokes, a default grid spacing apart in a line box 192
     // tall: 14 document pixels in a font such as Inter.
     const { spacing } = await editorGrid();

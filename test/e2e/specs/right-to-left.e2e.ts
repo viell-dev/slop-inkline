@@ -58,7 +58,7 @@ const lists: readonly List[] = [
       await openAtMarker(note, "HERE");
       await browser.executeObsidianCommand("inkline:insert-symbol");
       await waitForEditor();
-      await browser.keys(["v"]);
+      await browser.keys(["c"]);
     },
   },
 ];

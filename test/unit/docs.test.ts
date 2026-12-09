@@ -282,7 +282,6 @@ describe("the documentation", () => {
 
   it("gives each of the editor's buttons the keys its tooltip shows", () => {
     // Shortcuts without buttons are checked below.
-    const size = ({ id }: { id: string }): boolean => id.startsWith("size-");
     const buttons = controls
       .filter((control) => control.keys.length > 0 && control.row !== "keys")
       .map(({ text, keys }) => ({ text, keys: keys.map(keyText) }));
@@ -293,16 +292,18 @@ describe("the documentation", () => {
       expect(row, text).toBeDefined();
       expect(row?.[0], text).toBe(keys.join(", or "));
     }
-    // The brush sizes' keys, 1 to 4, which choose four of the widths.
-    const sizes = controls.filter(size);
-    expect(sizes).toHaveLength(4);
-    const sizeRow = rows.find((cells) => cells[1]?.startsWith("Widths "));
-    expect(sizeRow?.[1]).toBe(
-      `Widths ${sizes.map(({ text }) => text).join(", ")}`,
+    // The keys with no button: each has a row of its own, with no button
+    // named.
+    const unnamed = controls.filter(({ row }) => row === "keys");
+    expect(unnamed.map(({ id }) => id).sort()).toEqual(
+      ["save-only", "take-back", "thicker", "thinner"].sort(),
     );
-    expect(sizeRow?.[0]).toBe(
-      sizes.flatMap(({ keys }) => keys.map(keyText)).join(", "),
-    );
+    for (const { id, keys } of unnamed) {
+      const row = rows.find(
+        (cells) => cells[0] === keys.map(keyText).join(", or "),
+      );
+      expect(row?.[1], id).toBe("");
+    }
     // The guide to the editor names the same keys in its text, as
     // **Pen** (P).
     const named = [
@@ -314,17 +315,14 @@ describe("the documentation", () => {
         : [{ text: button.text, key: button.keys[0], named: match[2] ?? "" }];
     });
     for (const { text, key, named: keys } of named) {
-      expect(keys.split(", or ")[0], text).toBe(key);
+      expect(keys.split(/,\s+or\s+/)[0], text).toBe(key);
     }
-    // Every button with a key is named there, apart from the brush sizes,
-    // which it names together.
+    // Every button with a key is named there.
     expect([...new Set(named.map(({ text }) => text))].sort()).toEqual(
       buttons.map(({ text }) => text).sort(),
     );
-    // Keys with no button of their own.
-    for (const key of ["Mod+S", "Esc"]) {
-      expect(rows.some((cells) => cells[0] === key)).toBe(true);
-    }
+    // Esc, which the editor's frame handles rather than a control.
+    expect(rows.some((cells) => cells[0] === "Esc")).toBe(true);
     const saveOnly = controls.find(({ id }) => id === "save-only");
     expect(saveOnly?.keys.map(keyText)).toEqual(["Mod+S"]);
   });

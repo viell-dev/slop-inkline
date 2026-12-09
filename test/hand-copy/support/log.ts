@@ -221,6 +221,11 @@ const keyCommands: Partial<Record<string, string>> = {
   "Mod+Z": "undo",
   "Mod+Shift+Z": "redo",
   "Mod+Y": "redo",
+  "Mod+Delete": "clear",
+  "Mod+Backspace": "clear",
+  // Clear's keys in releases before 1.4.0. From 1.4.0, they take back a
+  // point of a shape being placed instead, which this map does not tell
+  // apart from Clear.
   Delete: "clear",
   Backspace: "clear",
   Escape: "drop",

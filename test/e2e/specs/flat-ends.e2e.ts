@@ -3,7 +3,12 @@ import { Key } from "webdriverio";
 import { type Stroke, unitsPerPixel } from "../../../src/format/record.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
-import { pressed, save, turnOnGrid } from "../support/editing.ts";
+import {
+  pressed,
+  save,
+  stepBrushSize,
+  turnOnGrid,
+} from "../support/editing.ts";
 import {
   clickEach,
   draw,
@@ -42,10 +47,10 @@ async function openOnGrid(flat = true): Promise<void> {
   await browser.executeObsidianCommand("inkline:insert-symbol");
   await waitForEditor();
   await settledSurface();
-  await browser.keys("4");
+  await stepBrushSize(24);
   await turnOnGrid();
   if (!flat) return;
-  await browser.keys("t");
+  await browser.keys(["Shift", "f"]);
   await browser.waitUntil(async () => (await pressed("flat-ends")) === "true");
 }
 
@@ -287,8 +292,8 @@ async function eraserOverInk(): Promise<[Place, Place, Place, Place]> {
     [0.62, 0.97],
   ]);
   await browser.keys("e");
-  await browser.keys("4");
-  await browser.keys("t");
+  await stepBrushSize(24);
+  await browser.keys(["Shift", "f"]);
   await browser.waitUntil(async () => (await pressed("flat-ends")) === "false");
   return [
     await gridPoint([0.2, 0.6]),
@@ -561,7 +566,7 @@ describe("Flat ends on the grid", function () {
     // the stroke, ending on its row.
     await clickEach([0.5, 0.25]);
     await browser.keys("e");
-    await browser.keys("4");
+    await stepBrushSize(24);
     const from = await gridPoint([0.6, 0.3]);
     const to = await gridPoint([0.6, 0.5]);
     await drawHoldingShift([fractions(from), fractions(to)]);

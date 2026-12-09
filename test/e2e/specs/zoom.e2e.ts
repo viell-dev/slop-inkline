@@ -755,7 +755,7 @@ describe("Zoom", function () {
   it("shows a polygon being placed at the left, with nothing else drawn, when zoomed in", async function () {
     await openEditor();
     await browser.keys("g");
-    await browser.keys("y");
+    await browser.keys("l");
     // Where the symbol of the test above is, which magnified about the
     // middle of the view shows none of.
     await clickAt(await inWindow(0.04, 0.4));
@@ -847,7 +847,7 @@ describe("Zoom", function () {
 
   it("waits until a polygon's corner is let go", async function () {
     await openEditor();
-    await browser.keys("y");
+    await browser.keys("l");
     const usual = await surfaceSize();
     const first = await inWindow(0.3, 0.65);
     const second = await inWindow(0.6, 0.35);
@@ -872,7 +872,7 @@ describe("Zoom", function () {
 
   it("waits until a path's handle is let go", async function () {
     await openEditor();
-    await browser.keys("a");
+    await browser.keys("p");
     const usual = await surfaceSize();
     const first = await inWindow(0.3, 0.65);
     const second = await inWindow(0.6, 0.35);
@@ -1046,7 +1046,7 @@ describe("Zoom", function () {
       await browser.keys("g");
       await browser.keys("z");
       await waitForStatus("Zoomed in");
-      await browser.keys("a");
+      await browser.keys("p");
       await clickAt(await inWindow(0.3, 0.65));
       // Pressed where a smooth point goes, its handle dragged out, and the
       // view moved along while it is held.

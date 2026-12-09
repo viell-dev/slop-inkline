@@ -63,7 +63,7 @@ describe("The editor", function () {
     it("starts a new symbol from a copy of another, which Undo takes back", async function () {
       await writeSymbol("Glyphs/tower.ink.png", [800, 1600]);
       await insert();
-      await browser.keys(["v"]);
+      await browser.keys(["c"]);
       await chooseSymbol("tower");
       await waitForStatus("Started from a copy of tower");
       await browser.waitUntil(
@@ -140,10 +140,10 @@ describe("The editor", function () {
       });
       await insert();
       await draw(zigzag);
-      await browser.keys(["v"]);
+      await browser.keys(["c"]);
       await chooseSymbol("bad");
       await waitForNotice("Could not open bad.ink.png");
-      await browser.keys(["v"]);
+      await browser.keys(["c"]);
       await browser.$(".prompt-input").waitForDisplayed();
       await browser.keys(["Escape"]);
       await browser.$(".prompt").waitForExist({ reverse: true });
@@ -159,7 +159,7 @@ describe("The editor", function () {
       await holdAfter("create");
       await browser.keys(["Control", "Enter"]);
       await waitForHeld();
-      await browser.keys(["v"]);
+      await browser.keys(["c"]);
       await browser.$(".prompt-input").waitForDisplayed();
       await letGo();
       await waitClosed();
@@ -169,7 +169,7 @@ describe("The editor", function () {
     it("closes the choice when Inkline is disabled", async function () {
       await writeSymbol("tower.ink.png", [800]);
       await insert();
-      await browser.keys(["v"]);
+      await browser.keys(["c"]);
       await browser.$(".prompt-input").waitForDisplayed();
       await obsidianPage.disablePlugin("inkline");
       await browser.$(".prompt").waitForExist({ reverse: true });
@@ -179,7 +179,7 @@ describe("The editor", function () {
 
     it("says when there is no symbol to start from", async function () {
       await insert();
-      await browser.keys(["v"]);
+      await browser.keys(["c"]);
       await waitForNotice("There are no inks to start from yet.");
       expect(await browser.$(".prompt").isExisting()).toBe(false);
     });
@@ -190,7 +190,7 @@ describe("The editor", function () {
       expect(await browser.$('[data-inkline-button="copy"]').isExisting()).toBe(
         false,
       );
-      await browser.keys(["v"]);
+      await browser.keys(["c"]);
       await browser.pause(500);
       expect(await browser.$(".prompt").isExisting()).toBe(false);
     });

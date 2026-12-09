@@ -32,6 +32,7 @@ import {
   speeds,
   type Analysis,
 } from "../support/erasing.ts";
+import { stepBrushSize } from "../support/editing.ts";
 import { outputDirectory } from "../support/harness.ts";
 import { saveScreenshotData } from "../support/screenshots.ts";
 import { framesDrawn } from "../support/waits.ts";
@@ -68,7 +69,7 @@ describe("Erasing along an edge (#341)", function () {
       for (const [pathName, way] of Object.entries(paths)) {
         for (const [speedName, step] of Object.entries(speeds)) {
           for (const size of sizes) {
-            await browser.keys([size.key]);
+            await stepBrushSize(size.diameter);
             await framesDrawn();
             await record();
             await drag(pointerPath(way, at, step), 8);

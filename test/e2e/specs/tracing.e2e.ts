@@ -520,7 +520,7 @@ describe("The editor", function () {
       if (shrunk === undefined) throw new Error("no picture");
 
       // Draw draws again, and leaves the picture where it is.
-      await browser.keys(["p"]);
+      await browser.keys(["d"]);
       expect(await pressed("move-picture")).toBe("false");
       expect(await pressed("draw")).toBe("true");
       await draw([
@@ -767,7 +767,7 @@ describe("The editor", function () {
     it("leaves a paste into a text field to the field", async function () {
       await writeSymbol("tower.ink.png", [800]);
       await insert();
-      await browser.keys(["v"]);
+      await browser.keys(["c"]);
       await browser.$(".prompt-input").waitForDisplayed();
       await pastePicture("red");
       await browser.pause(500);
