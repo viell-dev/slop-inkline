@@ -7,11 +7,7 @@
 // module, so that unit tests can check it; controls.ts makes the buttons and
 // keys from it, and editor.ts implements the commands.
 
-import {
-  brushWidths,
-  legacyBrushWidths,
-  nearestBrushWidth,
-} from "./brushes.ts";
+import { legacyBrushWidths, nearestBrushWidth } from "./brushes.ts";
 import { isShapeTool, type EditorTool, type ShapeSettings } from "./tools.ts";
 
 /** What the editor's buttons show: an icon and text, an icon, or text. */
@@ -118,6 +114,15 @@ const chord = (key: string, ...modifiers: ("Mod" | "Shift")[]): Chord => ({
   key,
 });
 
+/** Keys with context-sensitive handlers in EditorControls.registerKeys. */
+export const contextualKeys = {
+  finish: "Enter",
+  moveUp: "ArrowUp",
+  moveDown: "ArrowDown",
+  scaleUp: "+",
+  scaleDown: "-",
+} as const;
+
 /** How a tooltip and the guide write `chord`: P, Shift+G, or Mod+Shift+Z. */
 export function keyText({ modifiers, key }: Chord): string {
   return [...modifiers, key.length === 1 ? key.toUpperCase() : key].join("+");
@@ -128,8 +133,7 @@ export function keyText({ modifiers, key }: Chord): string {
  * in the general controls above the drawing, in one of their groups; in the
  * tool column beside the drawing; in the settings row of the tool chosen,
  * which starts with its name; or in Make ink's row, while Make ink is open.
- * The brush sizes' keys have no button of their own, as the settings row's
- * size field, its list, and its slider choose the size.
+ * The keys row has shortcuts with no button of their own.
  */
 export type ControlRow =
   "header" | "general" | "tools" | "settings" | "convert" | "keys";
@@ -421,7 +425,7 @@ export const controls: readonly Control[] = [
     text: "Up",
     description:
       "move the whole drawing up a pixel, or a grid cell's width with Snap on",
-    keys: [chord("ArrowUp")],
+    keys: [chord(contextualKeys.moveUp)],
     keysApart: true,
     run: (editor) => {
       editor.moveDrawing(-1);
@@ -434,7 +438,7 @@ export const controls: readonly Control[] = [
     text: "Down",
     description:
       "move the whole drawing down a pixel, or a grid cell's width with Snap on",
-    keys: [chord("ArrowDown")],
+    keys: [chord(contextualKeys.moveDown)],
     keysApart: true,
     run: (editor) => {
       editor.moveDrawing(1);
@@ -471,7 +475,7 @@ export const controls: readonly Control[] = [
     text: "Finish path",
     description:
       "apply the path to the drawing, whether it has ended or is still being placed; Enter first ends a path being placed, for adjusting",
-    keys: [chord("Enter")],
+    keys: [chord(contextualKeys.finish)],
     keysApart: true,
     run: (editor) => {
       editor.finishPath();
@@ -508,7 +512,7 @@ export const controls: readonly Control[] = [
     tools: ["trace"],
     text: "Scale up",
     description: "make the picture a step larger, about its middle",
-    keys: [chord("+")],
+    keys: [chord(contextualKeys.scaleUp)],
     keysApart: true,
     run: (editor) => {
       editor.scalePictureStep(true);
@@ -521,7 +525,7 @@ export const controls: readonly Control[] = [
     tools: ["trace"],
     text: "Scale down",
     description: "make the picture a step smaller, about its middle",
-    keys: [chord("-")],
+    keys: [chord(contextualKeys.scaleDown)],
     keysApart: true,
     run: (editor) => {
       editor.scalePictureStep(false);
@@ -575,6 +579,16 @@ export const controls: readonly Control[] = [
     keys: [],
     run: (editor) => {
       editor.cancelInk();
+    },
+  },
+  {
+    id: "save-only",
+    row: "keys",
+    text: "Save and keep drawing",
+    keys: [chord("s", "Mod")],
+    anywhere: true,
+    run: (editor) => {
+      editor.saveOnly();
     },
   },
   ...keyWidths.map((width, index): Control => ({
@@ -812,41 +826,185 @@ export function buttonStates(state: ButtonInputs): ButtonStates {
   };
 }
 
-/**
- * What Help says: how to draw, with the buttons' keys as {@link controls}
- * gives them, and what each guide means.
- */
-export const quickStart = {
+/** A row in the quick start can explain a tool or group related controls. */
+interface HelpEntry {
+  readonly title?: string;
+  readonly actions?: readonly Control[];
+  readonly description?: string;
+}
+
+interface HelpSection {
+  readonly heading: string;
+  readonly entries: readonly HelpEntry[];
+}
+
+/** Get each action's current label and shortcuts from the controls table. */
+function helpActions(...ids: string[]): Control[] {
+  return ids.map((id) => {
+    const control = controls.find((candidate) => candidate.id === id);
+    if (control === undefined) throw new Error(`Unknown Help action: ${id}`);
+    return control;
+  });
+}
+
+/** The quick reference shown while a drawing is open. */
+export const quickStart: {
+  readonly title: string;
+  readonly intro: string;
+  readonly guideUrl: string;
+  readonly sections: readonly HelpSection[];
+} = {
   title: "Drawing quick start",
-  intro:
-    "Draw a symbol once, save it as an ink, and reuse that ink in your notes. The preview below the drawing shows the symbol at its size beside text.",
-  steps: [
-    "Choose a tool in the column beside the drawing: the row above the drawing starts with its name and holds its settings. Draw (P) adds ink, and Erase (E) takes it away, freehand.",
-    `Size is the brush's width in drawing pixels, from ${String(brushWidths[0])} to ${String(brushWidths.at(-1))}: type it, choose it from the list, or move the slider beside it, and the keys 1 to 4 choose ${keyWidths.slice(0, -1).join(", ")}, and ${String(keyWidths.at(-1))}. A typed width goes to the nearest size, the larger of two as near. Every tool uses the same size, unless Shared brush size is off in the settings: then each tool keeps its own. A change to that setting applies from the next editor you open. Sizes last until you close the editor, including through Next. The circle shows the brush's diameter.`,
-    "Ellipse (O) draws an ellipse: drag across the box it fills, and hold Shift for a circle. Each shape has its own Toggle erase, which makes it take ink away rather than add it, and its own Toggle fill. A shape that erases is tinted until it is done.",
-    "Polygon (Y) draws a shape with straight sides and sharp corners: click each corner, then click the first corner again to close it, or the last corner, or press Enter, to leave it open. Undo takes back a corner, and Esc drops the shape, which Undo then brings back. Choosing another tool ends it where it is.",
-    "Path (A) places a curve by its points, as a stroke would follow it: click for a corner, or press and drag for a smooth point, whose handle follows the pointer and sets the curve's direction there. Drag any point or handle's end to move it; a handle dragged back onto its point leaves a corner. Click the first point to close the path, or the last point, or press Enter, to leave it open. It then waits for you to adjust its points and handles, with no curve following the pointer and nothing else drawn, until you apply it to the drawing with Finish path or by pressing Enter again. Finish path also works while you place it. Undo takes back the last point, move, or ending, and Esc drops the path, which Undo then brings back. An unfinished path counts as unsaved work. Closing the editor asks about it, and the draft records how it would affect the drawing. Once applied, it is like any other stroke.",
-    "Toggle fill (B) is a switch in a shape's row, not a tool to click a shape with: while it is on, that shape, an ellipse or a closed polygon or path, is drawn solid, with its line at the brush size as without fill and everything inside it filled. A shape that draws makes a solid shape, and one that erases a hole of its shape.",
-    "Hold Shift while you drag to keep to a straight line with Draw and Erase, and to a circle with Ellipse.",
-    "Grid (Shift+G) shows dots as a guide. Its rows pass through each guide line the settings choose, and divide the space between lines evenly; the settings also set how many cells span the x-height. Snap (S), with the grid on, puts each point you place on the nearest dot: the start and end of a stroke, the end of a straight line, the corners of an ellipse's box and of a polygon, and the points and handles of a path, and Move goes by whole grid cells. A circle drawn with Shift is as wide as its box's longer side, so its far corner can miss the dots where the cells aren't square. It is off until you turn it on, and hiding the grid pauses it.",
-    "Flat ends (T), with Snap on, stops an end of a stroke drawn with Draw or Erase, or of a path, that Snap put on a row flush with that row, rather than rounding past it, if it comes in at 45° or steeper; one running along the row stays round. It is off until you turn it on, and ellipses and polygons are never cut.",
-    "Undo (Mod+Z) and Redo (Mod+Shift+Z) step through changes. Clear removes the drawing, with a polygon or path you are placing, and one Undo brings back all of it.",
-    "Move lets you drag the whole drawing anywhere in the drawing area, by whole grid cells with Snap on; Esc puts it back before you let go, and one Undo takes back a drag. Its Up and Down move the drawing a pixel at a time, or with Snap on a grid cell's width, as to sit a shape on a line; the up and down arrow keys do the same with any tool. One Undo takes back moves made in a row. While some of the drawing is in the drawing area, only up and down change the saved ink: a save crops to the drawing, wherever it is across.",
-    "Zoom (Z) shows the drawing up to twice as large in a taller view, for fine detail; the scroll bar below it, which shows where the view is while the drawing reaches past it, moves along it, and so do the wheel and the left and right arrow keys while Move picture is off: with it on, they move and scale the picture. Fit (F) centers the drawing. Pressed while you draw, Zoom and Fit wait until you let go, so that what you draw ends where it shows, and moving along carries what you draw with the view. While zoomed, the grid has twice as many cells each way, and keeps every point of the usual grid. Saved inks stay the same size in notes.",
-    "Paste or drop a picture to trace, or choose one in Trace's row (Choose picture…). It comes at its own size, scaled down only to fit the drawing area, and an ink's own image lies over the strokes it shows. Move picture (M) positions it; the wheel, or Scale up (+) and Scale down (-), scale it about its middle in small steps. Make ink (I) converts the visible picture into editable ink. The picture stays in view while you draw over it with the other tools; it is not saved itself.",
-    "Name the ink, then Save (Mod+Enter). For a new ink, Next (Mod+Shift+Enter) saves it and starts another. Mod is Ctrl on Windows/Linux, Cmd on macOS.",
-    "Readings and translations, beside the name, say how the symbol is read and what it means, one per line, the main one first. Saving keeps them with the ink, and you can use them to find the ink in the lists. The library changes them without opening the editor.",
-    "Saving a changed ink that your notes use more than once first asks whether to Replace it everywhere. For a variant, start a new ink with Copy from instead.",
+  intro: "Draw a symbol once, save it as an ink, and reuse it in your notes.",
+  guideUrl: "https://viell-dev.github.io/slop-inkline/",
+  sections: [
+    {
+      heading: "Draw and erase",
+      entries: [
+        {
+          actions: helpActions("draw", "erase"),
+          description:
+            "Drag to add or remove ink. Hold Shift for straight lines.",
+        },
+        { actions: helpActions("undo", "redo") },
+        {
+          actions: helpActions("clear"),
+          description: "Clear the drawing. Undo brings it back.",
+        },
+        {
+          actions: helpActions("copy"),
+          description: "Start a new ink from a copy of an existing one.",
+        },
+      ],
+    },
+    {
+      heading: "Draw shapes",
+      entries: [
+        {
+          actions: helpActions("ellipse"),
+          description: "Drag from corner to corner. Hold Shift for a circle.",
+        },
+        {
+          actions: helpActions("polygon"),
+          description:
+            "Click each corner. Click the first corner again to close the shape or the last to leave it open.",
+        },
+        {
+          actions: helpActions("path"),
+          description:
+            "Click for a corner or drag for a smooth point. Click the first point to close the path or the last to leave it open, then adjust points and handles.",
+        },
+        {
+          actions: helpActions("finish"),
+          description:
+            "Apply the path to the drawing. The shortcut first ends a polygon or path you’re still placing.",
+        },
+        {
+          actions: helpActions("fill"),
+          description: "Draw a solid ellipse, closed polygon, or closed path.",
+        },
+        {
+          actions: helpActions("erasing"),
+          description: "Use the shape to remove ink.",
+        },
+      ],
+    },
+    {
+      heading: "Set the brush size",
+      entries: [
+        {
+          title: "Size",
+          description:
+            "Type a width in drawing pixels, pick one from the list, or use the slider.",
+        },
+        {
+          actions: controls.filter(({ id }) => id.startsWith("size-")),
+        },
+      ],
+    },
+    {
+      heading: "Use the grid and guides",
+      entries: [
+        {
+          actions: helpActions("grid"),
+          description: "Show a grid of dots.",
+        },
+        {
+          actions: helpActions("snap"),
+          description: "Place points on the nearest dot while the grid is on.",
+        },
+        {
+          actions: helpActions("flat-ends"),
+          description:
+            "With Snap on, end steep strokes from Draw, Erase, and Path flush with a grid row.",
+        },
+        {
+          actions: helpActions("guides"),
+          description:
+            "Show the font's guide lines and the saved image's side edges.",
+        },
+      ],
+    },
+    {
+      heading: "Move and zoom",
+      entries: [
+        {
+          actions: helpActions("move"),
+          description:
+            "Drag the whole drawing. With Snap on, move it by grid cells.",
+        },
+        { actions: helpActions("move-up", "move-down") },
+        {
+          actions: helpActions("zoom"),
+          description:
+            "Magnify the view. Scroll to see more of a wide drawing.",
+        },
+        {
+          actions: helpActions("fit"),
+          description: "Center the drawing in the view.",
+        },
+      ],
+    },
+    {
+      heading: "Trace a picture",
+      entries: [
+        {
+          actions: helpActions("trace"),
+          description:
+            "Paste, drop, or choose a picture to use as a temporary guide for your drawing.",
+        },
+        {
+          actions: helpActions(
+            "move-picture",
+            "picture-larger",
+            "picture-smaller",
+          ),
+          description: "Drag to position the picture and scroll to scale it.",
+        },
+        {
+          actions: helpActions("ink"),
+          description:
+            "Adjust the threshold, then choose Apply to add the picture's marks to the drawing.",
+        },
+      ],
+    },
+    {
+      heading: "Save your ink",
+      entries: [
+        {
+          actions: helpActions("save"),
+          description: "Name the ink, then save and close the editor.",
+        },
+        { actions: helpActions("save-only") },
+        {
+          actions: helpActions("next"),
+          description: "When creating inks, save this one and start another.",
+        },
+        {
+          title: "Readings and translations",
+          description: "Record how the symbol is read and what it means.",
+        },
+      ],
+    },
   ],
-  guidesTitle: "What the guides mean",
-  guidesIntro:
-    "The horizontal guides follow your note font, from top to bottom, each in its own color; a font may put some at the same height or outside the drawing area. Toggle them together with the guide button or its shortcut; the plugin's settings choose which lines show.",
-  guides: [
-    "Ascender (purple): the font's upper extent.",
-    "Cap height (blue): the top of a capital such as H.",
-    "x-height (green): the top of a lowercase letter such as x.",
-    "Baseline (orange, solid): where letters sit.",
-    "Descender (pink): the font's lower extent, for parts below the baseline.",
-    "Vertical dashed lines: the saved image's left and right edges, including spacing. They follow the ink as you draw.",
-  ],
-} as const;
+};

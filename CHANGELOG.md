@@ -9,6 +9,10 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+- The editor's Help groups tools by task, lists their keyboard shortcuts beside
+  them, and links to the Inkline guide
+  ([#653](https://github.com/viell-dev/slop-inkline/issues/653)).
+
 ## 1.3.2 - 2026-12-08
 
 This is the third alpha of 1.4.0, the next public release. You can find an ink
