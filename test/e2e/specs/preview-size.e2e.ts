@@ -290,9 +290,11 @@ describe("The editor's line of text", function () {
   });
 
   it("shrinks a symbol wider than the line to fit it, as a note does", async function () {
-    await symbolSize(200);
-    // Strokes from x 0 to about 3,930 pixels: at 200% in 16-pixel text, 980
-    // pixels wide at its height, wider than the editor's line.
+    await symbolSize(400);
+    // Strokes from x 0 to about 3,930 pixels: at 400% in 16-pixel text, about
+    // 1,960 pixels wide at its height, wider than the window, and so than the
+    // editor's line, which the quick editor makes as wide as a dialog can be.
+    // An ink is at most 4,096 pixels wide, so the size makes it wide enough.
     const xs: number[] = [];
     for (let x = 0; x <= 3900; x += 300) xs.push(x * 16);
     await createSymbol("Wide.ink.png", xs);
@@ -300,10 +302,10 @@ describe("The editor's line of text", function () {
     await settledSurface();
     await framesDrawn();
     const shown = await preview();
-    await saveScreenshot("preview-size-200-wide");
+    await saveScreenshot("preview-size-400-wide");
     expect(shown.drawnWidth).toBeGreaterThan(shown.lineWidth);
     expect(shown.within).toBe(true);
-    expect(shown.height).toBeCloseTo(1.5 * fontSize * 2, 1);
+    expect(shown.height).toBeCloseTo(1.5 * fontSize * 4, 1);
     expect(shown).toMatchObject({ scrollsAcross: false, shown: true });
   });
 });

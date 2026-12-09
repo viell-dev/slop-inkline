@@ -83,6 +83,19 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   at other zoom levels, and in Obsidian's default 16-pixel text at 100% zoom a
   symbol stands exactly on the letters' baseline.
 
+## The full editor
+
+- **A tab moved to another window loses its Undo history.** The editor opens
+  again there with the drawing, its unsaved changes, and the tools you chose,
+  but Undo starts over.
+- **The bar above the editor says Ink.** Obsidian sets the title of that bar
+  once, as the tab opens, and offers no way to change it, so it names the kind
+  of tab. The tab itself and the **Ink name** field show the ink's name.
+- **In a short, wide window, the drawing area is taller than the window.** It is
+  a third as tall as it is wide, so in a pane much wider than it is tall the
+  editor scrolls. Make the pane narrower, as with a split beside a note, to see
+  all of it at once.
+
 ## Shapes
 
 - **A filled shape reaches past its corners.** A filled ellipse or polygon is

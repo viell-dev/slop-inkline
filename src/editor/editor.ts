@@ -396,9 +396,13 @@ export class InkEditor extends Component {
     return this.#decoded.placed(this.#session.document.base);
   }
 
-  /** Puts the focus on the drawing area, once the editor is loaded. */
+  /**
+   * Puts the focus on the drawing area, once the editor is loaded, leaving
+   * the frame scrolled as it is: where the window is too short for all of
+   * the editor, scrolling to the drawing would take the controls out of view.
+   */
   focus(): void {
-    this.#surface?.focus();
+    this.#surface?.focus({ preventScroll: true });
   }
 
   /** The path of the ink's file, which a new ink has once saved. */
@@ -847,8 +851,8 @@ export class InkEditor extends Component {
    * drag took hold of it. A polygon or a path being placed, or
    * a path waiting to be made ink, is dropped, and Undo brings it back;
    * otherwise Esc closes the editor, as {@link close} does, unless its frame
-   * stays open, as a page does. It does nothing
-   * for an event already handled, and else prevents the default.
+   * stays open, as a page does. It does nothing for an event already handled,
+   * and else prevents the default.
    */
   escape(event: KeyboardEvent): void {
     if (event.defaultPrevented) return;

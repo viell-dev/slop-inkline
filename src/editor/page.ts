@@ -191,7 +191,11 @@ export class InkEditorPage extends ItemView {
   ): Promise<void> {
     const { file, draft, offer } = pageState(state);
     await super.setState(state, result);
-    if (file !== undefined && file === this.path && this.#editor !== undefined) {
+    if (
+      file !== undefined &&
+      file === this.path &&
+      this.#editor !== undefined
+    ) {
       return;
     }
     this.#path = file;
@@ -316,13 +320,13 @@ export class InkEditorPage extends ItemView {
           workspace.setActiveLeaf(this.leaf, { focus: true });
         },
         close: () => {
-          // The editor has ended, as when it retired: the page unloads it,
-          // unless it is unloading or loading it again already, and closes,
-          // unless Inkline is unloading, as for an update, after which the
-          // layout opens it again.
+          // The editor has ended of its own accord, as when it retired: the
+          // page unloads it and closes, unless Inkline is unloading, as for
+          // an update, after which the layout opens it again. One the page
+          // ends itself is no longer its editor by then.
           this.#ended = true;
-          if (this.#editor !== editor || this.#unloading) return;
-          this.#unloadEditor();
+          if (this.#editor !== editor) return;
+          this.#unload(editor);
           if (!this.#host.unloaded.aborted) this.#closeLater();
         },
       },
@@ -347,21 +351,22 @@ export class InkEditorPage extends ItemView {
 
   /**
    * Ends the editor, if it is open, keeping unsaved work as a draft, as
-   * {@link InkEditor.dispose} does, and unloads it.
+   * {@link InkEditor.dispose} does, and unloads it. The page lets go of it
+   * first, so that its closing as it ends leaves the tab open: the page is
+   * loading another, or closing already.
    */
   #endEditor(): void {
     const editor = this.#editor;
     if (editor === undefined) return;
+    this.#editor = undefined;
     if (!this.#ended) editor.dispose();
-    this.#unloadEditor();
+    this.#unload(editor);
   }
 
-  /** Unloads the editor, which has ended. */
-  #unloadEditor(): void {
-    const editor = this.#editor;
-    if (editor === undefined) return;
-    this.#draft = editor.draftId;
+  /** Unloads `editor`, which has ended, keeping the id of its draft. */
+  #unload(editor: InkEditor): void {
     this.#editor = undefined;
+    this.#draft = editor.draftId;
     this.scope = null;
     editor.unload();
   }

@@ -4,11 +4,9 @@ import {
   clickTop,
   createSymbol,
   openAtMarker,
-  settledSurface,
   startOver,
   storedDrafts,
   waitForNotice,
-  waitForStatus,
 } from "../support/editor.ts";
 import { strokeCount, zigzag } from "../support/editing.ts";
 import { editorName, pageOpen } from "../support/menus.ts";
@@ -34,13 +32,18 @@ async function openInk(path: string, mode?: "tab" | "modal"): Promise<void> {
   );
 }
 
-/** The names of the inks the full editors show, in the order of their tabs. */
+/**
+ * The names of the inks the full editors show, in the order of their tabs.
+ * These helpers read a name field's `value` rather than test it with
+ * `instanceof`: in a popout window, its elements can come from another
+ * window's realm, which `instanceof` does not recognize.
+ */
 async function pages(): Promise<string[]> {
   return browser.executeObsidian(
     ({ app }, type) =>
       app.workspace.getLeavesOfType(type).map((leaf) => {
         const field = leaf.view.containerEl.querySelector(".inkline-name");
-        return field instanceof HTMLInputElement ? field.value : "";
+        return String(field === null ? "" : Reflect.get(field, "value"));
       }),
     pageType,
   );
@@ -52,7 +55,7 @@ async function activePage(): Promise<string> {
     const view = app.workspace.getMostRecentLeaf()?.view;
     if (view?.getViewType() !== type) return "";
     const field = view.containerEl.querySelector(".inkline-name");
-    return field instanceof HTMLInputElement ? field.value : "";
+    return String(field === null ? "" : Reflect.get(field, "value"));
   }, pageType);
 }
 
@@ -70,8 +73,9 @@ async function page(name: string): Promise<string> {
             `.workspace-leaf-content[data-type="${type}"]`,
           )) {
             const field = content.querySelector(".inkline-name");
-            if (!(field instanceof HTMLInputElement)) continue;
-            if (field.value !== wanted) continue;
+            if (field === null || Reflect.get(field, "value") !== wanted) {
+              continue;
+            }
             content.setAttribute("data-inkline-test-page", wanted);
             return content.querySelector(".inkline-surface") !== null;
           }
@@ -91,7 +95,7 @@ async function activate(name: string): Promise<void> {
     ({ app }, wanted, type) => {
       const leaf = app.workspace.getLeavesOfType(type).find((candidate) => {
         const field = candidate.view.containerEl.querySelector(".inkline-name");
-        return field instanceof HTMLInputElement && field.value === wanted;
+        return field !== null && Reflect.get(field, "value") === wanted;
       });
       if (leaf === undefined) throw new Error(`no full editor on ${wanted}`);
       app.workspace.setActiveLeaf(leaf, { focus: true });
@@ -109,7 +113,16 @@ async function drawIn(
 ): Promise<void> {
   const canvas = browser.$(`${await page(name)} .inkline-surface`);
   await canvas.waitForDisplayed();
-  const { width, height } = await canvas.getSize();
+  // Once it stops growing, as the pane lays it out.
+  let size = await canvas.getSize();
+  await browser.waitUntil(async () => {
+    await browser.pause(50);
+    const now = await canvas.getSize();
+    const settled = now.width === size.width && now.height === size.height;
+    size = now;
+    return settled;
+  });
+  const { width, height } = size;
   const at = ([x, y]: readonly [number, number]) => ({
     origin: canvas,
     x: Math.round((x - 0.5) * width),
@@ -155,7 +168,7 @@ async function closePage(name: string): Promise<void> {
     ({ app }, wanted, type) => {
       for (const leaf of app.workspace.getLeavesOfType(type)) {
         const field = leaf.view.containerEl.querySelector(".inkline-name");
-        if (field instanceof HTMLInputElement && field.value === wanted) {
+        if (field !== null && Reflect.get(field, "value") === wanted) {
           leaf.detach();
         }
       }
@@ -179,7 +192,6 @@ async function openSideBySide(): Promise<void> {
   });
   await openInk("two.ink.png");
   await page("two");
-  await settledSurface();
 }
 
 describe("The full editor", function () {
@@ -196,7 +208,10 @@ describe("The full editor", function () {
 
   it("opens Edit ink in a tab by default, and in the quick editor as the setting chooses", async function () {
     await browser.executeObsidian(async ({ app }) => {
-      await app.vault.create("Uses.md", "A ![[one.ink.png]] HERE in a note.\n");
+      await app.vault.create(
+        "Uses.md",
+        "A ![[one.ink.png]] HERE in a note, and THERE.\n",
+      );
     });
     await openAtMarker("Uses.md", "HERE");
     // The cursor on the embed's text, where the command edits it.
@@ -214,7 +229,7 @@ describe("The full editor", function () {
     await saveScreenshot("page-editor-tab");
     await closePage("one");
     await setSetting("editorMode", "modal");
-    await openAtMarker("Uses.md", "HERE");
+    await openAtMarker("Uses.md", "THERE");
     await browser.executeObsidian(({ app, obsidian }) => {
       const editor = app.workspace.getActiveViewOfType(
         obsidian.MarkdownView,
@@ -373,12 +388,21 @@ describe("The full editor", function () {
       return popout !== undefined;
     });
     if (popout === undefined) throw new Error("no popout window");
+    /** The draft's strokes, read in the main window, which has the modules. */
+    const strokesKept = async (): Promise<number> => {
+      await browser.switchToWindow(main);
+      try {
+        return await draftStrokes("one.ink.png");
+      } finally {
+        await browser.switchToWindow(popout ?? main);
+      }
+    };
     try {
       await browser.switchToWindow(popout);
       // The editor there has the drawing, its draft, and the tool chosen.
       await page("one");
       expect(await pressedIn("one", "erase")).toBe("true");
-      expect(await draftStrokes("one.ink.png")).toBe(2);
+      expect(await strokesKept()).toBe(2);
       await saveScreenshot("page-editor-popout");
       // And keys there: Draw again, and a stroke more.
       await browser.keys("p");
@@ -389,9 +413,7 @@ describe("The full editor", function () {
         [0.3, 0.5],
         [0.35, 0.5],
       ]);
-      await browser.waitUntil(
-        async () => (await draftStrokes("one.ink.png")) === 3,
-      );
+      await browser.waitUntil(async () => (await strokesKept()) === 3);
     } finally {
       await browser.switchToWindow(main);
       await browser.executeObsidian(({ app }, type) => {
@@ -413,8 +435,10 @@ describe("The full editor", function () {
     await browser.reloadObsidian();
     await loadModules();
     // The active tab opens at once, and the other as it is shown.
-    await page("one");
-    await waitForStatus("Unsaved changes restored");
+    await browser.waitUntil(
+      async () => (await statusOf("one")) === "Unsaved changes restored",
+      { timeoutMsg: "one did not go on with its draft" },
+    );
     expect(await draftStrokes("one.ink.png")).toBe(2);
     expect(await strokeCount("one.ink.png")).toBe(1);
     expect(

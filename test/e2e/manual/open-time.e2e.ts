@@ -189,7 +189,10 @@ async function timedSweep(file = "") {
   const swept = await browser.executeObsidian(async ({ app }, wanted) => {
     const { mainThread } = window.inklineTest;
     const manager = Reflect.get(app, "plugins") as {
-      plugins: Record<string, { editSymbol(file: TFile, mode: "modal"): Promise<void> }>;
+      plugins: Record<
+        string,
+        { editSymbol(file: TFile, mode: "modal"): Promise<void> }
+      >;
       disablePlugin(id: string): Promise<void>;
       enablePlugin(id: string): Promise<void>;
     };

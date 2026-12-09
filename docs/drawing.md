@@ -66,6 +66,7 @@ again offers them back, and **Recover drafts** lists them, as
 Obsidian starts again, each full editor that was open opens again with the
 drawing as you left it, unsaved changes included. One whose ink is gone or no
 longer opens closes, and a notice says why.
+[Known limits](./limits.md#the-full-editor) lists the rest.
 
 ## Draw and erase
 

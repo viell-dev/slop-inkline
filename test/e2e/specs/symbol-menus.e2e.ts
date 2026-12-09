@@ -21,6 +21,7 @@ import {
 } from "../support/menus.ts";
 import { click, placeOf, rightClick, type Point } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { setSetting } from "../support/settings.ts";
 
 /** What a card's text holds, to tell cards apart. */
 const textCard = "Plain words";
@@ -699,6 +700,9 @@ describe("Edit ink in Obsidian's own menus", function () {
     };
 
     it("offers the command on an embed, and only there", async function () {
+      // The quick editor, over the canvas, leaves the card's editor open with
+      // its cursor for the next command, where a tab would take its place.
+      await setSetting("editorMode", "modal");
       await openCanvas("Board.canvas");
       await editCard("Two.ink.png");
       await saveScreenshot("card-editor");

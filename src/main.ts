@@ -495,8 +495,9 @@ export default class InklinePlugin extends Plugin {
    * around it, that menu takes the item; where it shows none, Inkline shows
    * the symbol's. A double-click that reaches a symbol opens it in the quick
    * editor, over its place in the note, and the clicks and keys that would
-   * open Obsidian's image viewer on a symbol leave it shut. Once for each document, for as long as
-   * it lasts: a canvas card's editor makes a new one each time it opens.
+   * open Obsidian's image viewer on a symbol leave it shut. Once for each
+   * document, for as long as it lasts: a canvas card's editor makes a new one
+   * each time it opens.
    */
   #offerEditing(doc: Document): void {
     const view = doc.defaultView;

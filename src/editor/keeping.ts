@@ -476,8 +476,8 @@ export class Keeping {
    * Retires the editor without asking, as when the plugin unloads or its tab
    * closes: unsaved strokes are kept as a draft, and nothing more is saved or
    * written as a draft, even by a save still running, which only settles that
-   * draft as it ends ({@link #settleDraft}). Returns whether it was not retired already,
-   * for the editor to close then.
+   * draft as it ends ({@link #settleDraft}). Returns whether it was not
+   * retired already, for the editor to close then.
    */
   retire(): boolean {
     if (this.#retired) return false;

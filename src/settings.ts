@@ -215,7 +215,9 @@ export function withSetting(
         ? { ...settings, gridCells: value }
         : undefined;
     case "editorMode":
-      return isEditorMode(value) ? { ...settings, editorMode: value } : undefined;
+      return isEditorMode(value)
+        ? { ...settings, editorMode: value }
+        : undefined;
     case "buttonLabels":
       return isButtonLabels(value)
         ? { ...settings, buttonLabels: value }
