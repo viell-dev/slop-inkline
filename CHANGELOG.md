@@ -9,6 +9,39 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.3.3 - 2026-12-09
+
+This is the fourth alpha of 1.4.0, the next public release. You can draw and
+edit inks in tabs beside your notes, or use the quick editor to draw and insert
+as you write. A ribbon button and new commands start an ink with or without a
+note open. There are new ways to open a saved ink and new keys in both editors.
+
+The [owner's test of 1.3.2][owner-testing-1-3-2] led to shorter sections in
+Help, aligned header buttons, clearer settings, Tab to choose an ink, and a fix
+for the grid jitter with Snap on. The choice of how the keys move a picture in
+Trace still waits on [#658][move-picture-1-3-3]. The guide rewrite and approval
+of the remaining interface changes are still to come. See [What's new in
+1.4][alpha-1-3-3-guide] in the development guide.
+
+Obsidian's community plugins still offer 1.2.0. To try 1.3.3, install
+`inkline-1.3.3.zip` from this release's assets, or choose version `1.3.3` in
+BRAT. For an existing installation, save any open drawing and turn Inkline off
+before copying the ZIP's three plugin files, `main.js`, `manifest.json`, and
+`styles.css`, into its folder. Keep `data.json` for your settings and turn
+Inkline back on. BRAT's **latest** choice moves to 1.3.3 automatically. To go
+back, use the ZIP for 1.3.2 or 1.2.0, or choose that version explicitly in BRAT.
+See the [install guide][install-guide-1-3-3] for both methods.
+
+Inks still use the same file format, and drafts keep the layout used since
+0.9.2. If you go back a version with an unsaved draft started without a note,
+**Recover drafts** treats it as a draft from a missing note and lets you open it
+as a new ink.
+
+[owner-testing-1-3-2]: https://github.com/viell-dev/slop-inkline/issues/652
+[move-picture-1-3-3]: https://github.com/viell-dev/slop-inkline/issues/658
+[alpha-1-3-3-guide]: https://viell-dev.github.io/slop-inkline/next/whats-new-1.4
+[install-guide-1-3-3]: https://viell-dev.github.io/slop-inkline/install
+
 ### Added
 
 - The full editor opens an ink in a tab of its own
@@ -20,11 +53,12 @@ even one a public release; earlier pre-releases carry a suffix such as
   changes as a draft, which opening the ink again offers back and **Recover
   drafts** lists. Tabs open when Obsidian closes open again at startup, going on
   with their drafts, or asking first if the ink's drawing changed meanwhile.
-- **Default editor mode**, under **Editor** in the settings, chooses where
-  **Edit ink** opens an ink from its menu, the library, or the command: the full
-  editor in a tab, as by default, or the quick editor in a dialog over the note.
-  Double-clicking an ink in a note, **Create and insert ink**, and a new ink
-  from the insert trigger always use the quick editor, which inserts.
+- **Default editor mode**, under **Editor** in the settings, chooses whether
+  **Edit ink** from an ink's menu, the library, or the command opens the full
+  editor in a tab or the quick editor in a dialog. The full editor is the
+  default. Double-clicking an ink in a note goes to the quick editor. **Create
+  and insert ink** and a new ink from the insert trigger also use the quick
+  editor and insert on the first save.
 - **Create new ink** (`create-symbol`) opens a new ink in the editor that
   **Default editor mode** chooses and saves it without inserting it anywhere, to
   draw inks ahead of time
@@ -61,17 +95,21 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
+- **Create and insert ink** keeps the ID and hotkey of the earlier **Insert
+  symbol** command (`insert-symbol`). It opens the quick editor from a note in
+  editing view and inserts at the cursor on the first save
+  ([#586](https://github.com/viell-dev/slop-inkline/issues/586)).
 - The editor's keys are redesigned to use one key per tool or action, mnemonic
   where possible, and the same in the quick editor and the full editor
   ([#554](https://github.com/viell-dev/slop-inkline/issues/554)). **Draw** moves
   from P to D, **Polygon** from Y to L, **Path** from A to P, **Flat ends** from
   T to Shift+F, and **Copy from** from V to C. **Move** is now V, **Trace** T,
   **Toggle erase** Shift+E, and **Help** ?. − and + (or [ and ]) step the brush
-  a width thinner or thicker on the numbered scale, in place of 1 to 4; in
-  Trace, they still scale the picture. **Clear** takes Mod+Delete or
-  Mod+Backspace; Delete and Backspace alone take back the last corner or point
-  of a shape being placed. Letters work on any keyboard layout, by the key in
-  their place on an English one. Help and the keyboard reference list them all.
+  a width thinner or thicker on the numbered scale, in place of 1 to 4. In
+  Trace, − and + scale the picture. **Clear** takes Mod+Delete or Mod+Backspace.
+  Delete and Backspace alone take back the last corner or point of a shape being
+  placed. Letter shortcuts also work on layouts that type another alphabet. Help
+  and the keyboard reference list them all.
 - Opening an ink that an editor has open already brings that editor forward,
   with its drawing and Undo history, rather than opening it again.
 - **Edit ink** comes first in an ink's menu, with a divider under it, rather
@@ -80,11 +118,11 @@ even one a public release; earlier pre-releases carry a suffix such as
 - The quick editor is as wide as Obsidian lets a dialog be, rather than at most
   960 pixels, and **Zoom** grows as tall as the editor has room for without
   scrolling, rather than at most a little over half the window.
-- **Help**, the close button, **Save**, and **Next** now line up as a two-by-two
-  grid of equal square buttons with even gaps across and down when **Editor
-  buttons** is **Icons only**
+- In the quick editor, **Help**, the close button, **Save**, and **Next** now
+  line up as a two-by-two grid of equal square buttons with even gaps across and
+  down when **Editor buttons** is **Icons only**
   ([#655](https://github.com/viell-dev/slop-inkline/issues/655)). When **Save**
-  or **Next** shows its name, the two rows still align on the right edge; when
+  or **Next** shows its name, the two rows still align on the right edge. When
   editing an existing ink without **Next**, **Save** stays under the close
   button's column.
 - The settings tab opens with a note linking to the online guide and a
@@ -100,15 +138,13 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Fixed
 
-- The grid no longer jitters while **Move** drags the drawing across with
-  **Snap** on ([#654](https://github.com/viell-dev/slop-inkline/issues/654)).
-  The grid's columns go with the drawing, so that what Snap placed stays on
-  them, but a drag by cells moved the drawing by the nearest whole pixel, and a
-  cell is often not a whole number of pixels, so the dots shifted by part of a
-  pixel at each cell. The drawing now moves across by exactly whole cells, as Up
-  and Down move it, and the dots stay where they are, in Zoom too. That can move
-  the ink by part of a pixel in the saved image. With Snap off, the drawing
-  still moves by whole pixels, and the dots with it.
+- The grid stays visibly still while **Move** drags the drawing across with
+  **Snap** on, in Zoom too
+  ([#654](https://github.com/viell-dev/slop-inkline/issues/654)). The grid's
+  columns follow the drawing so that snapped points stay on them. **Move** now
+  shifts the columns by exactly whole cells, so each lands on another column.
+  That can move the ink by part of a pixel in the saved image. With Snap off,
+  the drawing still moves by whole pixels, and the dots with it.
 
 ## 1.3.2 - 2026-12-08
 
