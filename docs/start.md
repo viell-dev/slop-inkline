@@ -60,9 +60,11 @@ has the name you typed, the list's last row offers to draw it, as
 
 Right-click the symbol and choose **Edit ink**, or put the cursor on its embed
 and run **Inkline: Edit ink**. In Live Preview and Reading view, a double-click
-on the symbol opens it too. The editor opens with every stroke as you drew it.
-Change the name in its field to rename the ink: Obsidian updates the links to it
-in your notes, as its setting for updating internal links says.
+on the symbol opens it too, over the note, and Ctrl/Cmd+double-click opens it in
+a tab of its own. A click on the ink in the file explorer opens it in a tab as
+well. The editor opens with every stroke as you drew it. Change the name in its
+field to rename the ink: Obsidian updates the links to it in your notes, as its
+setting for updating internal links says.
 
 Next: [Drawing in the editor](./drawing.md) describes every tool, and
 [Symbols in notes](./notes.md) how symbols behave in your notes.

@@ -250,7 +250,10 @@ The library shows each symbol on a card of its own, at the same size, as
 
 **Edit ink** opens a saved ink in the editor again, with every stroke as drawn:
 in the full editor's tab, or in the quick editor over the note, as **Default
-editor mode** in the [settings](./settings.md#editor) chooses. It is offered:
+editor mode** in the [settings](./settings.md#editor) chooses. It comes first in
+an ink's menu, with a divider under it. When the setting chooses the quick
+editor, **Edit ink in new tab** follows it, to open the full editor instead.
+They are offered:
 
 - in a symbol file's menu, in the file explorer and on its tab;
 - in Live Preview, in Obsidian's menu for the symbol's picture, on right-click;
@@ -261,8 +264,18 @@ editor mode** in the [settings](./settings.md#editor) chooses. It is offered:
 - as the command **Inkline: Edit ink**, with the cursor on a symbol's embed,
   outside code and front matter.
 
+A click on an ink in the file explorer opens it in the full editor, in a tab of
+its own, whatever the setting chooses, as a click on a note opens the note. The
+tab you were in stays as it was. To open an ink as a picture, click it with Ctrl
+or Cmd held, which opens it in a new tab as for any file, or choose **Open in
+new tab** or **Open to the right** in its menu. Opening an ink from the file
+explorer with the keyboard, as with Enter, opens it as a picture too.
+
 Double-clicking a symbol opens it in the quick editor, over the note, whatever
-the setting chooses, where the second click reaches the symbol:
+the setting chooses. With Ctrl held, or Cmd on macOS, a double-click opens it in
+the full editor in a new tab instead, as Ctrl/Cmd and a click open a link in a
+new tab, and the note stays where it is. Either works where the second click
+reaches the symbol:
 
 - in Live Preview, a table in it included, and in popout windows;
 - on a canvas, in a card or a note that is not focused, and in a text card's own

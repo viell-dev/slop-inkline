@@ -49,6 +49,14 @@ What Inkline does not do, or does not do everywhere, and what to do instead. The
   ([#264](https://github.com/viell-dev/slop-inkline/issues/264),
   [#474](https://github.com/viell-dev/slop-inkline/issues/474)). Right-click the
   symbol there for **Edit ink**.
+- **In a callout's or a table's menu in Live Preview, Edit ink comes last.**
+  Obsidian builds those menus in an order that a plugin's items can only follow,
+  so **Edit ink** is at the bottom there, under a divider, rather than at the
+  top as in an ink's other menus.
+- **The file explorer opens an ink as a picture from the keyboard.** A click
+  opens the full editor, but Enter opens the picture, as for any image: Inkline
+  can tell the explorer's clicks, not its keys. Right-click the ink for **Edit
+  ink**.
 - **Obsidian's image viewer, opened on another picture, shows symbols too.** It
   goes through every picture in the note with the arrow keys, symbols among
   them, at their full size, and Inkline cannot leave them out of that list.

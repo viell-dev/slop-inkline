@@ -13,6 +13,7 @@ import {
   Keymap,
   MarkdownView,
   Notice,
+  type Menu,
   Scope,
   setIcon,
   setTooltip,
@@ -245,6 +246,8 @@ export class SymbolLibraryView extends ItemView {
    * then, and a save or rename still waiting writes nothing.
    */
   readonly #symbolFiles: SymbolFiles;
+  /** Adds an ink's own items to its menu, ahead of Obsidian's. */
+  readonly #inkMenu: (menu: Menu, file: TFile) => void;
   /** What the filter holds. */
   #query = "";
   /** The folder shown, or undefined for every folder. */
@@ -301,10 +304,16 @@ export class SymbolLibraryView extends ItemView {
     true,
   );
 
-  constructor(leaf: WorkspaceLeaf, texts: SymbolTexts, files: SymbolFiles) {
+  constructor(
+    leaf: WorkspaceLeaf,
+    texts: SymbolTexts,
+    files: SymbolFiles,
+    inkMenu: (menu: Menu, file: TFile) => void,
+  ) {
     super(leaf);
     this.#texts = texts;
     this.#symbolFiles = files;
+    this.#inkMenu = inkMenu;
   }
 
   /** Shows what changed, such as text the index has read since. */
@@ -780,7 +789,9 @@ export class SymbolLibraryView extends ItemView {
         this.#refresh();
         return;
       }
-      showLinkMenu(this.app, file, this.leaf, event);
+      showLinkMenu(this.app, file, this.leaf, event, (menu) => {
+        this.#inkMenu(menu, file);
+      });
     });
     const expanded = this.#expanded.has(entry.path);
     const actions = body.createDiv({ cls: "inkline-library-actions" });
