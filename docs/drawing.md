@@ -770,11 +770,11 @@ refused then, before any note is saved.
 
 ## Readings and translations
 
-The button beside the name shows a symbol's readings and translations, and opens
-two fields to fill them in. It adds no row to the editor, and a symbol that has
-some shows them on the button. A field holds one value to a line, the main one
-first, so press Enter between two values. Tab moves on from a field, and
-Mod+Enter saves as it does anywhere in the editor.
+**Readings and translations** beside the name opens two fields to view and edit
+an ink's readings and translations, adding no row to the editor while closed. A
+field holds one value to a line, the main one first, so press Enter between two
+values. Tab moves on from a field, and Mod+Enter saves as it does anywhere in
+the editor.
 
 They save with the symbol, on the same **Save** as the drawing, and a draft
 keeps what you typed as it keeps a new name. Spaces around a value and blank

@@ -402,7 +402,6 @@ async function editor(setup: Setup = {}) {
     showText: () => {
       calls.push("showText");
     },
-    showTextSummary: () => undefined,
     showWaiting: (text) => {
       waiting.push(text);
     },
@@ -1360,6 +1359,7 @@ describe("Keeping", () => {
       });
       expect(editing.writes).toHaveLength(1);
       expect(editing.asked).toHaveLength(0);
+      expect(editing.calls).not.toContain("showText");
       // The change taken in, and the field it did not change as it was.
       const held = await heldBy(editing.disk.bytes);
       expect(held.strokes).toBe(2);

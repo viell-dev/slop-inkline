@@ -11,6 +11,11 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Changed
 
+- The editor's **Readings and translations** button keeps that label and size
+  when an ink has readings or translations, instead of replacing its text with a
+  summary of them
+  ([#677](https://github.com/viell-dev/slop-inkline/issues/677)). Click the
+  button to view or edit the values in their fields.
 - The grid stays where it is while **Move** drags the drawing with **Snap** off,
   in Zoom too, as it does with Snap on
   ([#675](https://github.com/viell-dev/slop-inkline/issues/675)). A drag with

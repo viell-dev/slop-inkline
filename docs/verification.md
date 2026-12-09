@@ -938,14 +938,15 @@ must keep released files readable and looking the same, as
   a press whose release never came stops holding it back at the next move
   ([library.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library.e2e.ts)).
 - A symbol's readings and translations: typed in the editor and saved with a new
-  symbol, shown on opening again, kept through later saves and in a draft, and
-  refused over the format's limit; changed from the library with every chunk but
-  their own as it was, byte for byte, no note touched, on a file with no record,
-  a damaged one, or a list Inkline cannot read, which stays; a file that is not
-  a whole PNG left alone; a change on disk followed, warned of, or asked about,
-  and never written over unseen; a value at the limit, and bidirectional
-  controls kept to their own value; a name and a reading that disagree, through
-  a rename; and Copy from leaving them behind
+  symbol, shown in the fields on opening again while the **Readings and
+  translations** button keeps its text and size in both editors, kept through
+  later saves and in a draft, and refused over the format's limit; changed from
+  the library with every chunk but their own as it was, byte for byte, no note
+  touched, on a file with no record, a damaged one, or a list Inkline cannot
+  read, which stays; a file that is not a whole PNG left alone; a change on disk
+  followed, warned of, or asked about, and never written over unseen; a value at
+  the limit, and bidirectional controls kept to their own value; a name and a
+  reading that disagree, through a rename; and Copy from leaving them behind
   ([symbol-text-editor.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-editor.e2e.ts)
   and
   [symbol-text-library.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-library.e2e.ts)).
