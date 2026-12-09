@@ -492,13 +492,14 @@ usual grid follows the ends Snap placed, so after placing them mostly on points
 of the finer grid alone it can lie half a cell from where it was; the finer grid
 passes through them either way.
 
-**Help** opens a built-in quick start with an explanation of each guide, the
-grid, drawing, tracing, and saving. Close Help or press Esc to return to the
-drawing. The horizontal guides, top to bottom, are the font's upper extent
-(ascender), the top of a capital such as H (cap height), the top of a lowercase
-x (x-height), the solid baseline where letters sit, and the font's lower extent
-(descender). Some fonts put guides at the same height or outside the drawing
-area. The vertical dashed lines mark the saved image's edges, including spacing.
+**Help** opens a quick reference for drawing, tracing, and saving, with
+shortcuts beside their actions and a link to the Inkline guide. Close Help or
+press Esc to return to the drawing. The horizontal guides, top to bottom, are
+the font's upper extent (ascender), the top of a capital such as H (cap height),
+the top of a lowercase x (x-height), the solid baseline where letters sit, and
+the font's lower extent (descender). Some fonts put guides at the same height or
+outside the drawing area. The vertical dashed lines mark the saved image's
+edges, including spacing.
 
 Each font line has a colour of its own, from your theme: ascender purple, cap
 height blue, x-height green, baseline orange, and descender pink; light themes
