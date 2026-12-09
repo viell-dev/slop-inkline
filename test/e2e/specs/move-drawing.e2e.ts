@@ -1,6 +1,6 @@
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
-import { visibleWidth } from "../../../src/editor/view.ts";
+import { areaShown } from "../support/drawing-area.ts";
 import { unitsPerPixel } from "../../../src/format/record.ts";
 import { toUnits } from "../../../src/ink/document.ts";
 import { loadModules } from "../support/browser.ts";
@@ -206,23 +206,14 @@ async function waitForPoint(point: readonly [number, number]): Promise<void> {
 /**
  * How far a drag with {@link draw} from `from` to `to`, fractions of the
  * surface as `draw` takes them, moves the pointer in a new symbol's drawing,
- * in drawing pixels: it shows visibleWidth pixels across its content box.
+ * in drawing pixels.
  */
 async function dragDistance(
   from: readonly [number, number],
   to: readonly [number, number],
 ): Promise<[number, number]> {
   const { width, height } = await settledSurface();
-  const content = await browser.execute(() => {
-    const canvas = document.querySelector(".inkline-editor .inkline-surface");
-    if (!(canvas instanceof HTMLCanvasElement)) throw new Error("no surface");
-    const style = getComputedStyle(canvas);
-    const side = (name: string): number =>
-      Number.parseFloat(style.getPropertyValue(`border-${name}-width`)) +
-      Number.parseFloat(style.getPropertyValue(`padding-${name}`));
-    return canvas.getBoundingClientRect().width - side("left") - side("right");
-  });
-  const scale = content / visibleWidth;
+  const { scale } = await areaShown();
   // As draw() places the pointer: whole CSS pixels from the centre.
   const along = (a: number, b: number, size: number): number =>
     (Math.round((b - 0.5) * size) - Math.round((a - 0.5) * size)) / scale;
@@ -797,7 +788,8 @@ describe("Dragging the drawing with Move", function () {
       [1.05, 0.5],
     ]);
     const [x2] = await firstPoint();
-    expect(x2 / unitsPerPixel).toBeGreaterThan(visibleWidth);
+    const { left, across } = await areaShown();
+    expect(x2 / unitsPerPixel).toBeGreaterThan(left + across);
     await draw([
       [0.5, 0.05],
       [0.5, 1.1],

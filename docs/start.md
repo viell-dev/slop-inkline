@@ -27,6 +27,8 @@ between the two ways of working at any time.
    drawing area. You can also [trace it from a picture](./trace.md).
 4. Check **Ink name** at the top. If it's empty, type `tower`. Select **Save**.
 
+![The quick editor shows the tower symbol on the orange baseline and in the text preview.](./screenshots/quick-editor.png)
+
 The quick editor closes. Inkline saves the drawing as `tower.ink.png` and
 inserts the embed in your note. If you started by typing `;;tower`, the embed
 takes the place of those characters.

@@ -74,20 +74,21 @@ function scaled(box: Box, factor: number, x: number, y: number): Box {
 
 /**
  * Where a new symbol's surface first shows a picture of `width` × `height`
- * pixels: at its own size, or scaled down to fit the 576 × 192 pixels the
- * surface shows if larger, with its middle across in the middle and halfway
+ * pixels: at its own size, or scaled down to fit what the surface shows if
+ * larger, with its middle across in the middle and halfway
  * between the cap height and the baseline, kept on the surface.
  */
 async function placedBox(width: number, height: number): Promise<Box> {
-  const { factor, capTop } = await surfaceLayout();
-  const scale = Math.min(1, 576 / width, 192 / height);
+  const layout = await surfaceLayout();
+  const { factor, middle, capTop } = layout;
+  const scale = Math.min(1, layout.across / width, 192 / height);
   const across = width * scale;
   const down = height * scale;
   const top = Math.min(Math.max((capTop + 144) / 2 - down / 2, 0), 192 - down);
   return {
-    left: (288 - across / 2) * factor,
+    left: middle - (across / 2) * factor,
     top: top * factor,
-    right: (288 + across / 2) * factor,
+    right: middle + (across / 2) * factor,
     bottom: (top + down) * factor,
   };
 }

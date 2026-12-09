@@ -33,19 +33,23 @@ import {
   clickTop,
   waitForStatus,
 } from "../support/editor.ts";
+import { areaShown } from "../support/drawing-area.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
 /**
  * Where the surface's drawing starts on the screen, inside its border, and
- * how many CSS pixels a new symbol's document pixel takes.
+ * how it shows a new symbol's document there: its x, and how many CSS pixels
+ * a document pixel takes.
  */
 async function surfaceOrigin(): Promise<{
   left: number;
   top: number;
+  x: number;
   scale: number;
   border: number;
 }> {
-  return browser.execute(() => {
+  const { left: x, scale, border } = await areaShown();
+  const corner = await browser.execute(() => {
     const canvas = document.querySelector(".inkline-editor .inkline-surface");
     if (!(canvas instanceof HTMLCanvasElement)) throw new Error("no surface");
     const rect = canvas.getBoundingClientRect();
@@ -56,10 +60,9 @@ async function surfaceOrigin(): Promise<{
     return {
       left: snap(rect.left + canvas.clientLeft),
       top: snap(rect.top + canvas.clientTop),
-      scale: canvas.clientWidth / 576,
-      border: canvas.clientLeft,
     };
   });
+  return { ...corner, x, scale, border };
 }
 
 /** Clicks the mouse at a point in the window, in CSS pixels. */
@@ -170,7 +173,7 @@ describe("The editor", function () {
           beside: () => [],
           draws: () => true,
           dragsDrawing: () => false,
-          around: () => ({ above: [], below: [] }),
+          around: () => ({ above: [], below: [], messages: undefined }),
           rows: () => undefined,
           rowsShown: () => undefined,
           watchCss: () => () => undefined,
@@ -276,7 +279,8 @@ describe("The editor", function () {
     const [pointX, pointY] = draft?.strokes[0]?.points ?? [];
     expect(
       Math.abs(
-        (pointX ?? Number.NaN) - ((x - origin.left) / origin.scale) * 16,
+        (pointX ?? Number.NaN) -
+          (origin.x + (x - origin.left) / origin.scale) * 16,
       ),
     ).toBeLessThanOrEqual(0.5);
     expect(

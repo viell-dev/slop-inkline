@@ -97,9 +97,11 @@ endpoints. **Move** leaves the grid in place while you drag the ink.
 The drawing area uses the editor's full width. It is up to 192 CSS pixels tall
 in the usual view and 384 with **Zoom**. With room, a drawing pixel shows as one
 CSS pixel, or two with **Zoom**. Extra width shows more of the drawing. A short
-or narrow pane makes the drawing appear smaller. **Zoom** may have little effect
-when space is tight. A new drawing starts in the middle. A wide saved drawing
-opens whole.
+or narrow pane reduces the scale. In a short window, **Zoom** may show the
+drawing at the same size or slightly smaller to leave room for the scroll bar.
+
+A new drawing starts in the middle. A wide saved drawing opens whole. If you
+narrow the editor and the drawing would go out of view, it moves to the center.
 
 In **Zoom**, use the wheel, the scroll bar, or the left and right arrow keys to
 move along the drawing. With **Move** selected, those keys move the ink. With

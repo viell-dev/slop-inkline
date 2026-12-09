@@ -18,6 +18,7 @@ import {
   waitForStatus,
 } from "../support/editor.ts";
 import { setPageZoom } from "../support/cursor.ts";
+import { inkAcross } from "../support/drawing-area.ts";
 import {
   boxOf,
   doubleClick,
@@ -552,37 +553,6 @@ async function previewInk(): Promise<number> {
   });
 }
 
-/**
- * Where the drawing area shows anything across, as fractions of its width,
- * or undefined where it shows nothing: with the guides hidden, and the grid
- * off as a new editor has it, that is the ink alone.
- */
-async function inkAcross(): Promise<
-  { left: number; right: number } | undefined
-> {
-  const span = await browser.execute(() => {
-    const surface = document.querySelector(".inkline-editor .inkline-surface");
-    if (!(surface instanceof HTMLCanvasElement)) throw new Error("no surface");
-    const context = surface.getContext("2d");
-    if (context === null) throw new Error("no context");
-    const { width, height } = surface;
-    const { data } = context.getImageData(0, 0, width, height);
-    let left = width;
-    let right = 0;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        if ((data[(y * width + x) * 4 + 3] ?? 0) > 0) {
-          left = Math.min(left, x);
-          right = Math.max(right, x + 1);
-        }
-      }
-    }
-    // Null, as WebDriver gives undefined back.
-    return left < right ? { left: left / width, right: right / width } : null;
-  });
-  return span ?? undefined;
-}
-
 describe("Zoom", function () {
   before(async function () {
     await loadModules();
@@ -621,8 +591,10 @@ describe("Zoom", function () {
     expect(scrolls).toBe(false);
     // Twice as tall, or as tall as the modal has room for, which no share of
     // the window limits any more (#559).
-    expect(zoomed.height).toBeLessThanOrEqual(usual.height * 2 + 1);
-    expect(Math.abs(zoomed.height - usual.height * 2) < 2 || full).toBe(true);
+    const border = 2;
+    const twice = (usual.height - border) * 2 + border;
+    expect(zoomed.height).toBeLessThanOrEqual(twice + 1);
+    expect(Math.abs(zoomed.height - twice) < 1 || full).toBe(true);
     await saveScreenshot("zoom-in");
     await browser.$('[data-inkline-button="zoom"]').click();
     await waitForStatus("Zoomed out");
@@ -634,6 +606,7 @@ describe("Zoom", function () {
 
   it("maps the pointer to the drawing at either size, about the same middle", async function () {
     await openEditor();
+    const usualAcross = await shownAcross();
     const middle = await tap(0.5, 0.5);
     await browser.keys("z");
     await waitForStatus("Zoomed in");
@@ -647,7 +620,7 @@ describe("Zoom", function () {
     expect(Math.abs(right.x - again.x - across / 4)).toBeLessThanOrEqual(1.5);
     expect(Math.abs(right.y - lineBox.height / 4)).toBeLessThanOrEqual(1.5);
     // Shown larger, the drawing is still one line of text tall.
-    expect(across).toBeLessThan(4.5 * lineBox.pxPerEm * 0.75);
+    expect(across).toBeLessThan(usualAcross * 0.75);
   });
 
   it("moves along the drawing with the wheel and the arrow keys", async function () {

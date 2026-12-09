@@ -16,6 +16,8 @@ you need it.
 4. Type `moon` in **Filter inks**, then click the ink's picture. Inkline inserts
    the embed at the cursor. Click more pictures to insert more inks.
 
+![The full editor shows a saved moon symbol in a tab beside a note.](./screenshots/full-editor.png)
+
 You can keep several full editors open, including in a split beside a note.
 **Save** keeps the tab open. If you close it with unsaved changes, Inkline keeps
 a [draft](./recovery.md).

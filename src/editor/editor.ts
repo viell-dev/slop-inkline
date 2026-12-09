@@ -739,6 +739,7 @@ export class InkEditor extends Component {
         below: [this.#messages, this.#saveWait].filter(
           (element) => element !== undefined,
         ),
+        messages: this.#messages,
       }),
       rows: () => this.#rows,
       rowsShown: () => this.#controls?.rowsShown(),

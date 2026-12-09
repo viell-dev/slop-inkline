@@ -15,9 +15,9 @@
 /*
  * The modal is as wide as Obsidian lets a dialog be, so that the drawing has
  * the room the window gives it (#559, #552): a cap of its own left a large
- * window's room unused. The drawing is a third as tall as it is wide, or
- * narrower where the window is too short for that (#674, surface.ts), and
- * only controls taller than the window scroll.
+ * window's room unused. The drawing takes the whole width, at a height of its
+ * own, or a smaller one where the window is too short for that (#687, #674,
+ * view.ts and surface.ts), and only controls taller than the window scroll.
  *
  * Its padding at the scroll bar's end gives the place back, so that the
  * editor's margin there is the same as at its other sides (#641): editor.ts
@@ -423,13 +423,14 @@
   /* The content box, as many whole device pixels across and down as the
      bitmap, which the browser then paints without moving or stretching it,
      and the border and padding that the border box adds to it; view.ts sets
-     them all. */
+     them all. Until then, it is as tall as a symbol's image, as the usual
+     view is at most. */
   width: calc(
     var(--inkline-surface-content-width, 100%) +
       var(--inkline-surface-frame-width, 0px)
   );
   height: calc(
-    var(--inkline-surface-content-height, 288px) +
+    var(--inkline-surface-content-height, 192px) +
       var(--inkline-surface-frame-height, 0px)
   );
   color: var(--text-normal);
@@ -559,10 +560,14 @@
 /*
  * The messages below the line of text, on a line kept for them: what the
  * status line says of what was done, or else the quiet hint, which says what
- * the tool chosen is for. Longer messages wrap.
+ * the tool chosen is for. Longer messages wrap. After a press on the drawing
+ * area, the row stays as tall as it was, as surface.ts sets it, so that
+ * emptying it moves nothing as the pointer is let go.
  */
 .inkline-messages {
-  min-height: 1.5em;
+  /* The height surface.ts takes is the border box's, whatever a theme pads. */
+  box-sizing: border-box;
+  min-height: max(1.5em, var(--inkline-kept-height, 0px));
   margin-top: var(--size-4-2);
   color: var(--text-muted);
   font-size: var(--font-ui-small);

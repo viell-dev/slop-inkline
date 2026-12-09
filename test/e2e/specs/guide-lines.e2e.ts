@@ -58,7 +58,13 @@ async function linesShown(): Promise<LineShown[]> {
     };
     const style = view.getComputedStyle(canvas);
     const ground = rgb(style.backgroundColor);
-    const factor = canvas.width / 576;
+    // The line box, 192 document pixels tall, fills the surface's height.
+    const factor =
+      (Number.parseFloat(
+        canvas.style.getPropertyValue("--inkline-surface-height"),
+      ) /
+        192) *
+      view.devicePixelRatio;
     const pixels = canvas
       .getContext("2d")
       ?.getImageData(0, 0, canvas.width, canvas.height);

@@ -12,6 +12,7 @@ import { toUnits } from "../../../src/ink/document.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
 import { cursorImage, hasBrushCursor, setPageZoom } from "../support/cursor.ts";
+import { expectSize, type Limit } from "../support/drawing-area.ts";
 import { insert } from "../support/editing.ts";
 import {
   createSymbol,
@@ -25,8 +26,8 @@ import {
 import {
   openFullEditor,
   restoreWindow,
-  rooms,
-  setWindowHeight,
+  setWindowSize,
+  shortenWindow,
   showNote,
   splitBelow,
 } from "../support/room.ts";
@@ -231,8 +232,8 @@ async function boxes(): Promise<{
 /**
  * Where to put the drawing area against the screen's device pixels: how far
  * past one its content box's top and left edges fall, as fractions of a
- * device pixel, and the width it has room for, in device pixels up to
- * {@link narrowing} less than the box it is in had at first.
+ * device pixel, and the width it has room for, in device pixels more than
+ * {@link narrowing} less than {@link narrowRoom}.
  */
 interface Placement {
   readonly top: number;
@@ -276,7 +277,8 @@ async function place(
       };
     });
   const before = await parts();
-  const room = Math.floor(before.room) - narrowing + placement.room;
+  const room =
+    Math.floor(narrowRoom * before.ratio) - narrowing + placement.room;
   await browser.execute(
     (width) => {
       document
@@ -307,7 +309,13 @@ async function place(
   return { top, left, room: narrowed.room };
 }
 
-/** How much narrower than at first a {@link Placement} can make the room. */
+/**
+ * A room, in CSS pixels, too narrow for the drawing at its own size, so that
+ * the line box's height follows the room's width.
+ */
+const narrowRoom = 560;
+
+/** How much narrower than that a {@link Placement} can make the room. */
 const narrowing = 8;
 
 /**
@@ -460,28 +468,45 @@ describe("Drawing under the pointer", function () {
     }
   }
 
-  // The drawing area narrowed to fit the editor's height (#674), at sizes
-  // that make it narrower than the box it is in.
-  for (const zoom of [1, 1.25]) {
-    it(`shows ink under the pointer at every edge, at ${String(zoom * 100)}%, in the quick editor in a short window`, async function () {
-      await setPageZoom(zoom);
-      await setWindowHeight(600);
-      await insert();
-      await prepare(false);
-      await settledSurface();
-      await expectNarrowed();
-      await checkEdges(`pointer-alignment-${String(zoom * 100)}-quick-short`);
-    });
+  // The drawing area's size in windows of every shape (#687): in a wide one,
+  // the drawing is as large as it is shown; in a narrow one, the width
+  // decides how large, and in a short one, the height (#674).
+  for (const editor of ["quick", "full"] as const) {
+    for (const [window, limit] of [
+      ["wide", "most"],
+      ["narrow", "width"],
+      ["short", "height"],
+    ] as const satisfies readonly (readonly [string, Limit])[]) {
+      for (const zoomed of [false, true]) {
+        it(`shows ink under the pointer at every edge, in the ${editor} editor in a ${window} window${zoomed ? ", zoomed" : ""}`, async function () {
+          await openIn(editor);
+          if (window === "wide") await setWindowSize({ width: 2400 });
+          else if (window === "narrow")
+            // The full editor shares the window with the file explorer.
+            await setWindowSize({ width: editor === "quick" ? 720 : 900 });
+          else if (zoomed) await setWindowSize({ height: 600 });
+          else await shortenWindow();
+          if (zoomed) {
+            await browser.keys("z");
+            await waitForStatus("Zoomed in");
+          }
+          await settledSurface();
+          await expectSize(limit, zoomed);
+          await checkEdges(
+            `pointer-alignment-${editor}-${window}${zoomed ? "-zoomed" : ""}`,
+          );
+        });
+      }
+    }
   }
 
-  it("shows ink under the pointer at every edge, in a full editor in a short pane", async function () {
-    await createSymbol("one.ink.png");
-    await setWindowHeight(560);
-    await openFullEditor("one.ink.png");
-    await prepare(false);
+  it("shows ink under the pointer at every edge, at 125%, in the quick editor in a short window", async function () {
+    await setPageZoom(1.25);
+    await openIn("quick");
+    await shortenWindow();
     await settledSurface();
-    await expectNarrowed();
-    await checkEdges("pointer-alignment-100-full-short");
+    await expectSize("height", false);
+    await checkEdges("pointer-alignment-125-quick-short");
   });
 
   it("shows ink under the pointer at every edge, in a full editor stacked over a note", async function () {
@@ -491,7 +516,6 @@ describe("Drawing under the pointer", function () {
     await showNote("Editor.md");
     await prepare(false);
     await settledSurface();
-    await expectNarrowed();
     await checkEdges("pointer-alignment-100-full-stacked");
   });
 
@@ -540,16 +564,16 @@ describe("Drawing under the pointer", function () {
   });
 });
 
-/**
- * Checks that the first editor's drawing area is narrower than the box it
- * is in, as the editor's height limits it, so that a case meant for that
- * size tests it.
- */
-async function expectNarrowed(): Promise<void> {
-  const [first] = await rooms();
-  expect(first).toBeDefined();
-  if (first === undefined) return;
-  expect(first.surface.width).toBeLessThan(first.room - 1);
+/** Opens the quick editor for a new symbol, or the full editor for a small one. */
+async function openIn(editor: "quick" | "full"): Promise<void> {
+  if (editor === "quick") {
+    await insert();
+  } else {
+    await createSymbol("one.ink.png");
+    await openFullEditor("one.ink.png");
+  }
+  await prepare(false);
+  await settledSurface();
 }
 
 /**

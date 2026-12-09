@@ -64,10 +64,10 @@ Check the preview before saving.
 
 ## Guides, view, and width
 
-**Guides** shows lines from the current font. **Zoom** enlarges the drawing in
-the editor. **Fit** brings the drawing back to the middle. Saving crops the
-image to the ink across its width and leaves a little space at each side. See
-[View and preview](./controls.md#view-and-preview) for the sizing rules.
+**Guides** shows lines from the current font. **Zoom** can enlarge the drawing
+when there's room. **Fit** brings the drawing back to the middle. Saving crops
+the image to the ink across its width and leaves a little space at each side.
+See [View and preview](./controls.md#view-and-preview) for the sizing rules.
 
 ## Start from a copy
 

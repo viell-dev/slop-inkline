@@ -133,7 +133,7 @@ async function inkInPicture(
   fy: number,
   side: number,
 ): Promise<boolean> {
-  const { factor, capTop } = await surfaceLayout();
+  const { factor, middle, capTop } = await surfaceLayout();
   const top = (capTop + 144) / 2 - side / 2;
   return browser.execute(
     (x, y) => {
@@ -145,7 +145,7 @@ async function inkInPicture(
       }
       return window.inklineTest.pictures.inkAt(canvas, x, y).ink;
     },
-    Math.round((288 - side / 2 + fx * side) * factor),
+    Math.round(middle + (fx - 0.5) * side * factor),
     Math.round((top + fy * side) * factor),
   );
 }
@@ -344,10 +344,10 @@ describe("The editor", function () {
         height: 20,
         colour: "black",
       });
-      await pasteMarked(400, 40, "white", [
+      await pasteMarked(800, 40, "white", [
         square(10),
-        square(190),
-        square(370),
+        square(390),
+        square(770),
       ]);
       await enlarge();
       await browser.keys(["i"]);

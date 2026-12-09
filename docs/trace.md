@@ -5,15 +5,15 @@ the visible marks into editable ink.
 
 ## Put the symbol in place
 
-1. Drop a picture on the drawing area, or click the drawing area and paste a
-   picture there. You can also choose **Trace** and select **Choose picture…**.
-2. Choose **Trace**, then turn on **Move picture**, or press M to do both. Drag
-   the symbol into place. Use the wheel or **Scale up** and **Scale down** to
-   resize it. Use the arrow buttons for small moves. If it jumps farther than
-   you want, turn off **Snap**.
-3. Line up the symbol with the guides. If you plan to use **Make ink**, crop the
-   source picture or move and scale it so only the marks you want are visible in
-   the drawing area.
+1. Choose **Trace**. Drop a picture on the drawing area, paste one, or select
+   **Choose picture…**.
+2. Turn on **Move picture** and drag the symbol into place. Use the wheel or
+   **Scale up** and **Scale down** to resize it. Use the arrow buttons for small
+   moves. If it jumps farther than you want, turn off **Snap**.
+3. Line up the symbol with the guides. **Make ink** converts marks across the
+   whole drawing area. A wider editor can show several symbols at once. Crop the
+   picture first to show only the marks you want, or use **Erase** to remove the
+   extra marks after you apply the conversion.
 
 ## Draw over the picture
 
@@ -27,6 +27,8 @@ your drawing. The reference picture stays out of the saved ink and drafts.
    marks on a dark background.
 2. Select **Apply**. Use **Erase** to clean up stray marks if needed.
 3. Name the ink and select **Save**.
+
+![The Make ink preview of a gate symbol, with the Threshold slider and Apply button above it.](./screenshots/make-ink.png)
 
 If you started from the insert trigger or **Inkline: Create and insert ink**,
 **Next** saves and inserts this ink and carries the reference picture into the
