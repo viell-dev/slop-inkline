@@ -678,7 +678,12 @@ describe("What Inkline started, once it unloads", function () {
     }
     await obsidianPage.enablePlugin("inkline");
     expect(await inklineCommands()).toEqual([
+      "inkline:create-symbol",
+      "inkline:create-symbol-in-modal",
+      "inkline:create-symbol-in-tab",
       "inkline:edit-symbol-at-cursor",
+      "inkline:edit-symbol-at-cursor-in-modal",
+      "inkline:edit-symbol-at-cursor-in-tab",
       "inkline:insert-existing-symbol",
       "inkline:insert-symbol",
       "inkline:recover-drafts",
