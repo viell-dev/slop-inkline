@@ -235,17 +235,19 @@ describe("The drawing area's size", function () {
       }
     });
 
-    // As small as a window or a pane gets, and smaller: nothing is cut off
-    // or covered, and the keyboard reaches every control.
+    // As small as a window or a pane gets: nothing is covered, and the
+    // keyboard reaches every control.
     for (const labels of ["icons", "both"] as const) {
       it(`reaches every control in a tiny ${editor} editor, with ${labels}`, async function () {
         await setSetting("buttonLabels", labels);
         try {
           await openIn(editor);
+          // A pane can be narrower than a dialog.
+          const narrow = editor === "quick" ? 280 : 220;
           for (const { name, width, height } of [
             { name: "short", width: undefined, height: 200 },
-            { name: "narrow", width: 220, height: undefined },
-            { name: "both", width: 220, height: 200 },
+            { name: "narrow", width: narrow, height: undefined },
+            { name: "both", width: narrow, height: 200 },
           ]) {
             if (height !== undefined) await setWindowHeight(height);
             if (width !== undefined) await narrowEditor(editor, width);

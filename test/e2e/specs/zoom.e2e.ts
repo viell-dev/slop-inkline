@@ -169,7 +169,8 @@ interface Watched {
 /**
  * What the page does while the mouse is held, as {@link watchPress} says:
  * clicks Zoom or Fit, as a key on the button could; makes the editor 120
- * pixels narrower, which changes the drawing area's size; or moves the
+ * pixels narrower from its right, which changes the drawing area's size and
+ * where its middle is; or moves the
  * editor 60 pixels right and tells the window it was resized, as when a
  * window's size changes and the editor stays in its middle; sets Obsidian's
  * page zoom to 125% at once, as Ctrl+= does by a smaller step, about 109.5%,
@@ -233,7 +234,10 @@ async function watchPress(during?: During): Promise<void> {
         );
         if (button?.instanceOf(HTMLElement) === true) button.click();
       } else if (action === "narrower") {
+        // In the window's middle, it would keep the drawing where it is.
         editor.style.width = `${String(editor.offsetWidth - 120)}px`;
+        editor.style.position = "relative";
+        editor.style.left = "-60px";
       } else if (action === "moved") {
         editor.style.position = "relative";
         editor.style.left = "60px";

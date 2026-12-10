@@ -205,9 +205,10 @@ describe("A drawing wider than the drawing area", function () {
     ]);
     const erased = (await strokesOnce(5)).at(-1);
     expect(erased?.tool).toBe("eraser");
-    expect(
-      Math.abs((erased?.points[0] ?? 0) / unitsPerPixel - (from - 20)),
-    ).toBeLessThanOrEqual(1.5);
+    // As the area the eraser went over, on both sides of that.
+    const across = (erased?.points ?? []).filter((_, index) => index % 2 === 0);
+    const erasedAt = (Math.min(...across) + Math.max(...across)) / 2;
+    expect(Math.abs(erasedAt / unitsPerPixel - from)).toBeLessThanOrEqual(1.5);
     await saveScreenshot("wide-drawing-far-along");
     // Moved with the pointer, while the view stays.
     await chooseTool("move");
