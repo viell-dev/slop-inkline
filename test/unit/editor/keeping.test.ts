@@ -10,6 +10,7 @@ import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { fileReturnWait } from "../../../src/editor/disk.ts";
 import {
   DraftStore,
+  restoreDraft,
   type CreatedFile,
   type Draft,
   type DraftTarget,
@@ -1901,6 +1902,90 @@ async function heldPrint(disk: SymbolOnDisk): Promise<string> {
   return fingerprintOf(disk.bytes);
 }
 
+/** A base layer, as a file with one opens with. */
+const layer = { x: 0, y: 0, width: 4, height: imageHeight, png: pixels };
+
+/** Has `editing` go on as if its file opened with {@link layer}, which needs a canvas. */
+function openBase({ session }: Awaited<ReturnType<typeof editor>>): void {
+  const opened = { strokes: [stroke(10)], base: layer };
+  session.replace(opened);
+  session.markSaved(opened);
+}
+
+describe("Keeping a base layer in the draft while the file holds another drawing", () => {
+  const replacement = { strokes: [stroke(50)] };
+
+  /** An editor with unsaved strokes over a base layer its file holds. */
+  async function overBase() {
+    const store = new DraftStore(new MemoryStorage());
+    const existing = { strokes: [stroke(10)] };
+    const editing = await editor({ existing, drafts: { store } });
+    openBase(editing);
+    editing.draw(30);
+    const base = () => store.list()[0]?.base;
+    expect(base()).toEqual({ kind: "file" });
+    return { editing, store, base, existing };
+  }
+
+  it("keeps it from the change's being noticed until the drawing is saved over it", async () => {
+    const { editing, store, base } = await overBase();
+    editing.disk.bytes = await fileOf(replacement);
+    await editing.settled();
+    // Before the question is answered, as Obsidian can close meanwhile.
+    expect(base()).toEqual({ kind: "kept", layer });
+    editing.dismiss(changedOnDisk);
+    await editing.settled();
+    editing.draw(40);
+    expect(base()).toEqual({ kind: "kept", layer });
+    // A save asks again. Keep mine goes by the file until the save is done.
+    await editing.keeping.saveOnly();
+    expect(base()).toEqual({ kind: "kept", layer });
+    editing.hooks.beforeWrite = () => Promise.reject(new Error("no"));
+    editing.answer(changedOnDisk, "Keep mine");
+    await vi.waitFor(() => {
+      expect(editing.said.at(-1)).toBe("Not saved: no");
+    });
+    await editing.settled();
+    editing.draw(60);
+    expect(base()).toEqual({ kind: "kept", layer });
+    delete editing.hooks.beforeWrite;
+    await editing.keeping.saveOnly();
+    expect(store.list()).toEqual([]);
+    editing.draw(70);
+    expect(base()).toEqual({ kind: "file" });
+  });
+
+  it("goes by the file again once the change is undone, and through one to the text alone", async () => {
+    const { editing, base, existing } = await overBase();
+    editing.disk.bytes = await fileOf(existing, { reading: ["kel"] });
+    await editing.settled();
+    expect(base()).toEqual({ kind: "file" });
+    const bytes = editing.disk.bytes;
+    editing.disk.bytes = await fileOf(replacement);
+    await editing.settled();
+    expect(base()).toEqual({ kind: "kept", layer });
+    editing.disk.bytes = bytes;
+    await editing.settled();
+    editing.draw(40);
+    expect(base()).toEqual({ kind: "file" });
+  });
+
+  it("keeps it for a file that cannot be read, and for what a save cut short left", async () => {
+    const unreadable = await overBase();
+    unreadable.editing.disk.bytes = pixels.slice(0, 40);
+    await unreadable.editing.settled();
+    expect(unreadable.base()).toEqual({ kind: "kept", layer });
+
+    const { editing, base } = await overBase();
+    editing.hooks.cutShort = pixels.slice(0, 40);
+    await editing.keeping.saveOnly();
+    expect(base()).toEqual({ kind: "kept", layer });
+    await editing.settled();
+    editing.draw(40);
+    expect(base()).toEqual({ kind: "kept", layer });
+  });
+});
+
 /** What the status line says as the file is deleted, in a tab and elsewhere. */
 const deleted = {
   tab: "The file was deleted; the editor closes unless it comes back",
@@ -2003,12 +2088,8 @@ describe("Keeping a drawing whose file is deleted", () => {
   });
 
   it("keeps the base layer in the draft, which the deleted file took with it", async () => {
-    const layer = { x: 0, y: 0, width: 4, height: imageHeight, png: pixels };
     const { editing, store } = await inTab();
-    // As opened from a file with a base layer, which needs a canvas to decode.
-    const opened = { strokes: [stroke(10)], base: layer };
-    editing.session.replace(opened);
-    editing.session.markSaved(opened);
+    openBase(editing);
     editing.draw(30);
     // While the file is there, the draft goes by it.
     expect(store.list()[0]?.base.kind).toBe("file");
@@ -2017,6 +2098,63 @@ describe("Keeping a drawing whose file is deleted", () => {
     await runOut(editing);
     expect(editing.calls).toContain("closeDeleted");
     expect(store.list()[0]?.base).toEqual({ kind: "kept", layer });
+  });
+
+  it("keeps that base layer for a file that comes back with another drawing, through the editor's closing", async () => {
+    const { editing, store } = await inTab();
+    openBase(editing);
+    editing.draw(30);
+    await remove(editing);
+    const replacement = { strokes: [stroke(50)] };
+    editing.disk.bytes = await fileOf(replacement);
+    await editing.settled();
+    editing.dismiss(changedOnDisk);
+    await editing.settled();
+    editing.draw(60);
+    editing.keeping.retire();
+    editing.close();
+    const [draft] = store.list();
+    if (draft === undefined) throw new Error("no draft");
+    expect(draft.strokes).toHaveLength(3);
+    expect(restoreDraft(replacement, draft).base).toEqual(layer);
+  });
+
+  it("stays open for a file that comes back while the wait's last look reads it", async () => {
+    const { editing } = await inTab();
+    const bytes = editing.disk.bytes;
+    editing.draw(30);
+    await remove(editing);
+    const release = editing.disk.holdNextRead();
+    editing.timed.at(-1)?.then();
+    // Reported while that look, which found nothing, has yet to end.
+    editing.disk.bytes = bytes;
+    const { reads } = editing.disk;
+    editing.keeping.touched(path);
+    expect(editing.disk.reads).toBe(reads);
+    release();
+    await editing.settled();
+    expect(editing.calls).not.toContain("closeDeleted");
+    expect(editing.session.document.strokes).toHaveLength(2);
+    // What that look began ends with the file's being back.
+    for (const wait of editing.timed.keys()) await runOut(editing, wait);
+    expect(editing.calls).not.toContain("closeDeleted");
+  });
+
+  it("waits again for a file reported during the wait's last look and gone still", async () => {
+    const { editing } = await inTab();
+    await remove(editing);
+    const release = editing.disk.holdNextRead();
+    editing.timed.at(-1)?.then();
+    editing.keeping.touched(path);
+    const { reads } = editing.disk;
+    release();
+    await vi.waitFor(() => {
+      expect(editing.disk.reads).toBeGreaterThan(reads);
+    });
+    await editing.settled();
+    expect(editing.calls).not.toContain("closeDeleted");
+    await runOut(editing);
+    expect(editing.calls).toContain("closeDeleted");
   });
 
   it("stays open for a file that comes back meanwhile, the same or another, and takes the other in or asks", async () => {

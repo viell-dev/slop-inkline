@@ -31,6 +31,9 @@ even one a public release; earlier pre-releases carry a suffix such as
   as it does elsewhere. The callout turned into text on the first click, so the
   second missed the symbol
   ([#694](https://github.com/viell-dev/slop-inkline/issues/694)).
+- A draft kept after an ink's file changed on disk restores its own base layer,
+  such as ink made from a picture. It took the changed file's base layer, or
+  none ([#705](https://github.com/viell-dev/slop-inkline/pull/705)).
 
 ## 1.3.5 - 2026-12-10
 

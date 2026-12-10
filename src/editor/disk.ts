@@ -67,6 +67,10 @@ export class FileWatch {
    * again, leaves the editor saying why that save failed (#414).
    */
   #goneTold = false;
+  /** Whether the file, as last read, is the one known, its text aside. */
+  #there = true;
+  /** Whether the one known is a whole save, rather than one that failed. */
+  #whole = true;
 
   constructor(fingerprint?: string, drawing?: string) {
     this.#fingerprint = fingerprint;
@@ -83,9 +87,14 @@ export class FileWatch {
     return this.#drawing;
   }
 
-  /** Whether the file was found gone, and has not been found there since. */
-  get gone(): boolean {
-    return this.#goneTold;
+  /**
+   * Whether the file, as last read, holds the drawing the editor last opened,
+   * reloaded, or saved. One that is gone does not, nor one with a change to
+   * its drawing, whether asked about yet or not, nor what a save left that
+   * then failed.
+   */
+  get holdsDrawing(): boolean {
+    return this.#there && this.#whole;
   }
 
   /**
@@ -115,6 +124,14 @@ export class FileWatch {
     );
   }
 
+  /** Notes whether `reading` found the file known, its text aside. */
+  #look(reading: Reading): void {
+    this.#there =
+      reading.kind === "file" &&
+      (reading.fingerprint === this.#fingerprint ||
+        (reading.drawing !== undefined && reading.drawing === this.#drawing));
+  }
+
   /**
    * What to do about `reading`, made while editing, as after the vault says
    * the file changed. A change to the text alone is taken in, as it says nothing
@@ -123,6 +140,7 @@ export class FileWatch {
    * of once, until it is there again.
    */
   noticed(reading: Reading, dirty: boolean): Noticed {
+    this.#look(reading);
     if (reading.kind === "gone") {
       if (this.#goneTold) return "nothing";
       this.#goneTold = true;
@@ -152,6 +170,7 @@ export class FileWatch {
    * cannot read is never written over. A deleted file is made again.
    */
   saving(reading: Reading): AtSave {
+    this.#look(reading);
     if (reading.kind === "gone" || !this.differs(reading.fingerprint)) {
       return "write";
     }
@@ -169,15 +188,18 @@ export class FileWatch {
 
   /**
    * Records that the file holds `fingerprint`, as opened, reloaded, or
-   * written by the editor.
+   * written by the editor: by a save that ended, if `whole`, or by one that
+   * can still fail, or did, and may have left only part of what it wrote.
    */
-  took(fingerprint: string, drawing?: string): void {
+  took(fingerprint: string, drawing?: string, whole = true): void {
     this.#fingerprint = fingerprint;
     this.#drawing = drawing;
     this.#kept = undefined;
     this.#keptDrawing = undefined;
     this.#asked = undefined;
     this.#goneTold = false;
+    this.#there = true;
+    this.#whole = whole;
     this.#version++;
   }
 

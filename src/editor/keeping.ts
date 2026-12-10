@@ -699,8 +699,8 @@ export class Keeping {
       this.forgetDraft();
       return true;
     }
-    // A file that is gone gives no base layer back, either.
-    const pending = saving || this.#watch.gone;
+    // Nor does a file that is gone, or changed, give the base layer back.
+    const pending = saving || !this.#watch.holdsDrawing;
     const kept = drafts.store.put(this.#draft(drafts.target(), pending));
     if (!kept && this.#draftKept) {
       // The latest changes stay unkept until a draft is kept again.
@@ -738,12 +738,12 @@ export class Keeping {
 
   /**
    * This editor's drawing as its draft for `target`. While the file may hold
-   * the drawing as it was or as a save writes it, or is gone, the draft is
-   * `pending`, and keeps its own base layer, so that it does not depend on
-   * which version the file holds, or on there being one. A draft that stands
-   * in for one opened as a new symbol, as below, names instead the base layer
-   * that one named and this editor could not show, until the first save has
-   * made a file of its own.
+   * the drawing as it was or as a save writes it, or holds another or is gone,
+   * the draft is `pending`, and keeps its own base layer, so that it does not
+   * depend on which version the file holds, or on there being one. A draft
+   * that stands in for one opened as a new symbol, as below, names instead the
+   * base layer that one named and this editor could not show, until the first
+   * save has made a file of its own.
    */
   #draft(target: DraftTarget, pending: boolean): Draft {
     const { saved } = this.#session;
@@ -1023,8 +1023,8 @@ export class Keeping {
    * it, and responds to what changed. A save reads it itself, so a check
    * waits for a running save, and one asked for meanwhile runs after it.
    * `waited` says that a deleted file was given its time to come back: if this
-   * read finds it still gone, the editor can close. One put off, or set aside as
-   * stale, gives it that time again.
+   * read finds it still gone, the editor can close. One put off, set aside as
+   * stale, or overtaken by another report gives it that time again.
    */
   checkFile(waited = false): void {
     if (this.#ended()) return;
@@ -1042,7 +1042,10 @@ export class Keeping {
           this.#recheck = true;
           return;
         }
-        this.#respond(found.reading, found.opened, waited);
+        // So does a report about the file meanwhile, which may say that it is
+        // back: the check it asked for decides whether the editor closes.
+        const overtaken = this.#recheck;
+        this.#respond(found.reading, found.opened, waited && !overtaken);
       })
       // A file that cannot be read now is read again at the next report, and
       // a save reads it itself.
@@ -1103,10 +1106,13 @@ export class Keeping {
     opened: OpenedFile | undefined,
     waited: boolean,
   ): void {
+    const held = this.#watch.holdsDrawing;
     const action = this.#watch.noticed(
       reading,
       this.#session.dirty || this.#textClashes(opened),
     );
+    // From now on with its own base layer, which the file no longer holds.
+    if (held && !this.#watch.holdsDrawing) this.keepDraft();
     if (reading.kind === "gone") {
       this.#fileGone(action === "gone", waited);
       return;
@@ -1143,8 +1149,6 @@ export class Keeping {
           ? "The file was deleted; the editor closes unless it comes back"
           : savesAgain,
       );
-      // With its own base layer, which the file no longer holds.
-      this.keepDraft();
     }
     if (!closes) return;
     if (waited) {
@@ -1536,6 +1540,7 @@ export class Keeping {
             this.#watch.took(
               fingerprint,
               fingerprint === written ? drawn : undefined,
+              false,
             );
           },
           typed,

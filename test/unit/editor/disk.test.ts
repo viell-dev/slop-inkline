@@ -84,13 +84,42 @@ describe("FileWatch", () => {
     const watch = new FileWatch("a");
     expect(watch.noticed(gone, true)).toBe("gone");
     expect(watch.noticed(gone, true)).toBe("nothing");
-    expect(watch.gone).toBe(true);
     expect(watch.noticed(file("a"), true)).toBe("nothing");
-    expect(watch.gone).toBe(false);
     expect(watch.noticed(gone, true)).toBe("gone");
-    // Made again by a save.
-    watch.took("b");
-    expect(watch.gone).toBe(false);
+  });
+
+  it("knows whether the file holds the drawing last opened, reloaded, or saved", () => {
+    const watch = new FileWatch("a", "d");
+    const read = (reading: Reading): boolean => {
+      watch.noticed(reading, true);
+      return watch.holdsDrawing;
+    };
+    expect(watch.holdsDrawing).toBe(true);
+    expect(read(gone)).toBe(false);
+    // Another drawing that comes back, however often it is read.
+    expect(read(drawn("b", "e"))).toBe(false);
+    expect(read(drawn("b", "e"))).toBe(false);
+    expect(read(drawn("c", "f", false))).toBe(false);
+    expect(read(file("a"))).toBe(true);
+    // A change to the text alone, told of or taken in.
+    expect(read(drawn("b", "d"))).toBe(true);
+    watch.tookText(drawn("b", "d"));
+    expect(read(file("b"))).toBe(true);
+    // A change that saving is to replace is still not it, nor with new text.
+    watch.keep("c", "e");
+    expect(read(file("c"))).toBe(false);
+    watch.tookText(drawn("g", "e"));
+    expect(read(drawn("g", "e"))).toBe(false);
+    watch.took("h", "i");
+    expect(watch.holdsDrawing).toBe(true);
+    // As a save looks, with no look before it.
+    watch.saving(drawn("j", "k"));
+    expect(watch.holdsDrawing).toBe(false);
+    // What a save that failed left, though it is the file known.
+    watch.took("l", undefined, false);
+    expect(read(file("l"))).toBe(false);
+    watch.took("m", "n");
+    expect(read(file("m"))).toBe(true);
   });
 
   it("takes in a change to the text alone, whatever is unsaved", () => {
