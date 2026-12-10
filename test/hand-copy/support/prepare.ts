@@ -591,11 +591,11 @@ export interface PicturePlacement {
 
 /**
  * How many times as wide as it is tall a pasted picture can be for the
- * editor to fit its height to the drawing's. A new symbol's surface shows
- * `visibleWidth`, 4.5 em, across a line box 1.5 em tall
- * (src/editor/view.ts), and `placePicture` in src/editor/reference.ts scales
- * a picture down until it fits both; a wider one would be scaled by its
- * width, and its ink would miss the guides.
+ * editor to fit its height to the drawing's. `placePicture` in
+ * src/editor/reference.ts scales a picture down until it fits both the line
+ * box, 1.5 em tall, and what the surface shows across, which in the quick
+ * editor of these tests' window is at least 4.5 em; a wider one would be
+ * scaled by its width, and its ink would miss the guides.
  */
 export const widestPicture = 3;
 

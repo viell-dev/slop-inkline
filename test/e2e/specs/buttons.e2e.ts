@@ -1056,9 +1056,7 @@ describe("The editor", function () {
   // scroll bar took the drawing area's width, which made it shorter, which
   // could take the scroll bar away again: in a band of window heights, the
   // drawing area flipped between two widths, never drawn for the one it had.
-  // Just shorter than the editor, the drawing area is now shorter instead of
-  // scrolling (#674), and it settles there too.
-  it("keeps the drawing area's size when the editor scrolls or shortens it", async function () {
+  it("keeps the drawing area's size when the editor scrolls", async function () {
     await insert();
     await settledSurface();
     const sizes = async () =>
@@ -1100,24 +1098,16 @@ describe("The editor", function () {
     };
     const before = await sizes();
     expect(before.scrolls).toBe(false);
-    // Just shorter than the editor, within the band, as a window can be.
-    await limit(3);
-    const shortened = await sizes();
-    expect(shortened.scrolls).toBe(false);
-    expect(shortened.height).toBeLessThan(before.height);
-    expect(shortened.width).toBe(before.width);
-    expect(shortened.drawnOff).toBeLessThanOrEqual(1);
-    // Many frames later, still.
-    for (let frame = 0; frame < 10; frame++) await framesDrawn();
-    expect(await sizes()).toEqual(shortened);
-    // Shorter than the controls themselves: the editor scrolls, and the
-    // drawing area keeps the size it settled at.
-    await limit(before.height + 200);
-    const scrolled = await sizes();
-    expect(scrolled.scrolls).toBe(true);
-    expect(scrolled.drawnOff).toBeLessThanOrEqual(1);
-    for (let frame = 0; frame < 10; frame++) await framesDrawn();
-    expect(await sizes()).toEqual(scrolled);
+    // Just shorter than the editor, within the band, and much shorter, as a
+    // window can be.
+    for (const offset of [3, before.height + 200]) {
+      await limit(offset);
+      const scrolled = await sizes();
+      expect(scrolled).toEqual({ ...before, scrolls: true });
+      // Many frames later, still.
+      for (let frame = 0; frame < 10; frame++) await framesDrawn();
+      expect(await sizes()).toEqual(scrolled);
+    }
   });
 
   it("fills the room beside the tool column, to a device pixel, and settles", async function () {

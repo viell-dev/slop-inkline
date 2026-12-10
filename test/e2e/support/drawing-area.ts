@@ -3,7 +3,9 @@
 // drawing, and find that place's pixels, however wide the area is.
 
 import { browser, expect } from "@wdio/globals";
+import { unitsPerPixel } from "../../../src/format/record.ts";
 import { newCenter, scales } from "../../../src/editor/view.ts";
+import { draw, storedDrafts } from "./editor.ts";
 import { room, type Room } from "./room.ts";
 
 /** How the drawing area shows the drawing, as {@link areaShown} reads it. */
@@ -130,4 +132,24 @@ export async function expectScale(scale: Scale): Promise<Room> {
           : "neither";
   expect({ found, by }).toEqual({ found, by: scale });
   return shown;
+}
+
+/**
+ * Taps at a fraction of the drawing area, which draws a dot there, and returns
+ * where in the drawing it went, in document pixels.
+ */
+export async function tap(
+  x: number,
+  y: number,
+): Promise<{ x: number; y: number }> {
+  const before = (await storedDrafts())[0]?.strokes.length ?? 0;
+  await draw([[x, y]]);
+  await browser.waitUntil(
+    async () => ((await storedDrafts())[0]?.strokes.length ?? 0) > before,
+  );
+  const points = (await storedDrafts())[0]?.strokes.at(-1)?.points ?? [];
+  return {
+    x: (points[0] ?? 0) / unitsPerPixel,
+    y: (points[1] ?? 0) / unitsPerPixel,
+  };
 }

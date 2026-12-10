@@ -50,7 +50,7 @@ export type SurfacePicture = Pick<
   | "scaleBy"
 >;
 
-/** Whether the wheel turned more across than down, as with Shift held. */
+/** Whether the wheel turned more across than down. */
 function turnsAcross({ deltaX, deltaY }: WheelEvent): boolean {
   return Math.abs(deltaX) > Math.abs(deltaY);
 }
@@ -712,12 +712,13 @@ export class EditorSurface {
    * Whether the wheel's `event` over the drawing area scrolls the editor, as
    * it does over the rest of it, rather than moving along the drawing: where
    * the editor is taller than its frame shows, so that the drawing area does
-   * not keep the controls out of reach (#704). Turned sideways, as with Shift
+   * not keep the controls out of reach (#704). Turned sideways, or with Shift
    * held, it moves along the drawing all the same, and so it does while the
    * pointer is pressed, as scrolling would move the drawing under it.
    */
   #scrollsEditor(event: WheelEvent): boolean {
-    return !this.held && !turnsAcross(event) && this.#editorScrolls;
+    if (this.held || event.shiftKey || turnsAcross(event)) return false;
+    return this.#editorScrolls;
   }
 
   /**

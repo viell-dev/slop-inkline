@@ -33,6 +33,7 @@ import {
 } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
+import { fill } from "../support/symbol-text.ts";
 import { pastePicture, waitForPicture } from "../support/tracing.ts";
 import { framesDrawn } from "../support/waits.ts";
 
@@ -360,9 +361,7 @@ describe("The drawing area's size", function () {
         await unchanged("a long name");
         await browser.$(".inkline-text-toggle").click();
         await browser.$(".inkline-text-strip").waitForDisplayed();
-        await browser
-          .$(".inkline-text-strip textarea")
-          .setValue("areadingwithoutaspace".repeat(20));
+        await fill("reading", "areadingwithoutaspace".repeat(20));
         await unchanged("Readings and translations");
         await browser.$(".inkline-text-toggle").click();
         await pastePicture("red");
