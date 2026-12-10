@@ -796,11 +796,13 @@ export const controls: readonly Control[] = [
 export const guidesIcon = "inkline-dotted-line";
 
 /**
- * The icon of each button that has one, by the button's id. The row that Make
- * ink opens keeps its words, as its buttons answer a question while it is
- * open, as a dialog's do.
+ * The icon of each button that has one, by the button's id: a control's, or
+ * `readings` for the header's Readings and translations, which text-toggle.ts
+ * makes. The row that Make ink opens keeps its words, as its buttons answer a
+ * question while it is open, as a dialog's do.
  */
 export const buttonIcons: Readonly<Record<string, string>> = {
+  readings: "languages",
   help: "circle-help",
   undo: "undo-2",
   redo: "redo-2",
@@ -846,16 +848,19 @@ export const buttonIcons: Readonly<Record<string, string>> = {
  */
 const iconAlways: ReadonlySet<string> = new Set(["help"]);
 
+/** What a button shows: its icon's name, if it shows one, and its text. */
+export interface ButtonFace {
+  readonly icon: string | undefined;
+  readonly text: boolean;
+}
+
 /**
  * What a button shows under `labels`: the icon, if it has one and the choice
  * shows icons, and the text, unless the choice shows icons only and it has
  * one. A button without an icon shows its text under every choice, and one
  * of {@link iconAlways} its icon alone.
  */
-export function buttonFace(
-  id: string,
-  labels: ButtonLabels,
-): { readonly icon: string | undefined; readonly text: boolean } {
+export function buttonFace(id: string, labels: ButtonLabels): ButtonFace {
   if (iconAlways.has(id)) return { icon: buttonIcons[id], text: false };
   const icon = labels === "text" ? undefined : buttonIcons[id];
   return { icon, text: icon === undefined || labels === "both" };

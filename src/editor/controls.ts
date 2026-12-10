@@ -33,6 +33,7 @@ import {
   scopeChords,
   quickStart,
   toolName,
+  type ButtonFace,
   type ButtonLabels,
   type ButtonStates,
   type Control,
@@ -66,6 +67,20 @@ export function addEditorIcons(): void {
 /** Removes the icon that {@link addEditorIcons} registered. */
 export function removeEditorIcons(): void {
   removeIcon(guidesIcon);
+}
+
+/**
+ * Gives `button` the icon that `face` shows, if it shows one, and the class
+ * its styles go by; a text that `face` shows goes after it.
+ */
+export function addButtonIcon(button: HTMLElement, face: ButtonFace): void {
+  if (face.icon === undefined) return;
+  button.addClass(face.text ? "inkline-with-icon" : "inkline-icon-only");
+  const icon = button.createSpan({
+    cls: "inkline-button-icon",
+    attr: { "aria-hidden": "true" },
+  });
+  setIcon(icon, face.icon);
 }
 
 /** What the editor's controls are given. */
@@ -501,19 +516,8 @@ export class EditorControls {
         });
       });
     const face = buttonFace(id, this.#options.labels);
-    if (face.icon === undefined) {
-      button.setButtonText(text);
-    } else {
-      button.buttonEl.addClass(
-        face.text ? "inkline-with-icon" : "inkline-icon-only",
-      );
-      const icon = button.buttonEl.createSpan({
-        cls: "inkline-button-icon",
-        attr: { "aria-hidden": "true" },
-      });
-      setIcon(icon, face.icon);
-      if (face.text) button.buttonEl.createSpan({ text });
-    }
+    addButtonIcon(button.buttonEl, face);
+    if (face.text) button.buttonEl.createSpan({ text });
     button.buttonEl.dataset.inklineButton = id;
     if (control.cta === true) button.setCta();
     this.#buttons.set(id, button);

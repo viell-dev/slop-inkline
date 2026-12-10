@@ -88,12 +88,13 @@
 }
 
 /*
- * Help, and Save and Next when they show only their icons, as squares the
- * size of the close button (#641, #655), so the four form a two-by-two grid
- * with equal gaps across and down. When Save or Next shows its name, it keeps
- * its width and still lines up at the end.
+ * The header's buttons, and Save and Next, when they show only their icons, as
+ * squares the size of the close button (#641, #655, #695), so that Help,
+ * Close, Save, and Next form a two-by-two grid with equal gaps across and
+ * down. When Save or Next shows its name, it keeps its width and still lines
+ * up at the end.
  */
-.inkline-editor button.inkline-icon-only[data-inkline-button="help"],
+.inkline-editor .inkline-header button.inkline-icon-only,
 .inkline-editor [data-inkline-group="save"] button.inkline-icon-only {
   flex: none;
   justify-content: center;
@@ -123,12 +124,33 @@
 }
 
 /*
- * A button of the editor's own size and look, as the others are (#641). It
- * keeps its label and width (#677), and the name field gives way.
+ * A button of the editor's own size and look, as the others are (#641), whose
+ * width the name field gives way to.
  */
 .inkline-text-toggle {
   flex: 0 0 auto;
   font-weight: var(--font-normal);
+}
+
+/*
+ * Its text, whole or short, whichever text-toggle.ts finds room for. The whole
+ * text keeps its own width while the short one shows, so that it can be
+ * measured, out of the way: clipped, so that nothing scrolls to it.
+ */
+.inkline-text-toggle-label {
+  display: flex;
+  position: relative;
+  overflow-x: clip;
+  white-space: nowrap;
+}
+
+.inkline-text-toggle:not(.is-short) .inkline-text-toggle-label > :last-child {
+  display: none;
+}
+
+.inkline-text-toggle.is-short .inkline-text-toggle-label > :first-child {
+  position: absolute;
+  visibility: hidden;
 }
 
 .inkline-text-strip {
@@ -359,12 +381,14 @@
 }
 
 /*
- * A pressed button, or the tool chosen: a tint of the accent, with its
- * outline, and the theme's own text, so that it stays apart from Save and
- * Apply, which take the accent whole. An outline, as a border would change
- * its size, and box-shadow is the focus ring's.
+ * A pressed button, the tool chosen, or the button for the readings and
+ * translations while they show (#695): a tint of the accent, with its outline,
+ * and the theme's own text, so that it stays apart from Save and Apply, which
+ * take the accent whole. An outline, as a border would change its size, and
+ * box-shadow is the focus ring's.
  */
-.inkline-editor button[aria-pressed="true"] {
+.inkline-editor button[aria-pressed="true"],
+.inkline-editor .inkline-text-toggle[aria-expanded="true"] {
   background-color: color-mix(
     in srgb,
     var(--interactive-accent) 18%,
