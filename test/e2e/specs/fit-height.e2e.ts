@@ -1,13 +1,17 @@
-// Both editors fit the drawing area to the room they have: it is as wide as
-// that room, and shows a symbol's image at its own size, or twice that with
-// Zoom (#687). In a short window or pane, and in a split stacked top and
-// bottom, it is shorter, so that the editor needs no scrolling, until the
-// controls themselves are taller than the room (#674). Pointer alignment at
-// these sizes is in pointer-alignment.e2e.ts.
+// The drawing area's size in both editors: the usual view is always as tall
+// as a symbol's image, and an editor too short for that scrolls, down to the
+// smallest (#704). Zoom is up to twice that, as tall as the editor has room
+// for, but never shorter than the usual view. Both are as wide as the editor,
+// and the quick editor is as wide as a drawing area of 768 pixels needs, or
+// as a dialog may be (#700). Pointer alignment at these sizes is in
+// pointer-alignment.e2e.ts.
 
 import { browser, expect } from "@wdio/globals";
+import { scales } from "../../../src/editor/view.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
+import { expectScale } from "../support/drawing-area.ts";
+import { editFile, insert } from "../support/editing.ts";
 import {
   chooseTool,
   createSymbol,
@@ -15,21 +19,26 @@ import {
   storedDrafts,
   waitForStatus,
 } from "../support/editor.ts";
-import { expectSize } from "../support/drawing-area.ts";
-import { insert } from "../support/editing.ts";
 import {
   openFullEditor,
   restoreWindow,
   room,
   rooms,
+  scrollToDrawing,
   setWindowHeight,
   setWindowSize,
-  shortenWindow,
   splitBelow,
+  tooShort,
   type Room,
 } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { setSetting } from "../support/settings.ts";
+import { fill } from "../support/symbol-text.ts";
 import { pastePicture, waitForPicture } from "../support/tracing.ts";
+import { framesDrawn } from "../support/waits.ts";
+
+/** The widest the quick editor's drawing area gets, in CSS pixels. */
+const widest = 768;
 
 /**
  * Checks that the editor needs no scrolling and shows its whole drawing
@@ -44,17 +53,56 @@ function fits(shown: Room): void {
   expect(shown.surface.bottom).toBeLessThanOrEqual(shown.frame.bottom + 0.5);
 }
 
-/** Checks that `short` shows the drawing area as wide as `usual`, and shorter. */
-function shortened(usual: Room, short: Room): void {
-  expect(short.surface.height).toBeLessThan(usual.surface.height - 1);
-  expect(Math.abs(short.surface.width - usual.surface.width)).toBeLessThan(1);
-}
-
 /** Checks that `again` shows the drawing area at the size `usual` does. */
 function same(usual: Room, again: Room): void {
   const { width, height } = usual.surface;
   expect(Math.abs(again.surface.width - width)).toBeLessThan(1);
   expect(Math.abs(again.surface.height - height)).toBeLessThan(1);
+}
+
+/**
+ * The controls of the only editor that the keyboard does not reach, or that
+ * something covers once it has: each is given the focus, as Tab gives it,
+ * which scrolls it into view, and then has to be inside the editor's frame,
+ * with its own middle on top there.
+ */
+async function outOfReach(): Promise<string[]> {
+  return browser.execute(async () => {
+    const editor = document.querySelector(".inkline-editor");
+    if (!(editor instanceof HTMLElement)) throw new Error("no editor");
+    const frame = editor.getBoundingClientRect();
+    const missed: string[] = [];
+    const controls = editor.querySelectorAll<HTMLElement>(
+      'button, input, textarea, [tabindex="0"]',
+    );
+    let found = 0;
+    for (const control of controls) {
+      const disabled =
+        control.instanceOf(HTMLButtonElement) && control.disabled;
+      if (control.offsetParent === null || disabled) continue;
+      found++;
+      control.focus();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const box = control.getBoundingClientRect();
+      const x = (box.left + box.right) / 2;
+      const y =
+        (Math.max(box.top, frame.top) + Math.min(box.bottom, frame.bottom)) / 2;
+      const top = document.elementFromPoint(x, y);
+      if (
+        document.activeElement !== control ||
+        box.left < frame.left ||
+        box.right > frame.right ||
+        top === null ||
+        !control.contains(top)
+      ) {
+        missed.push(
+          `${control.dataset.inklineButton ?? control.className}: ${JSON.stringify(box)}, under ${top?.className ?? "nothing"}`,
+        );
+      }
+    }
+    if (found < 10) missed.push(`only ${String(found)} controls`);
+    return missed;
+  });
 }
 
 /** Opens the quick editor for a new symbol, or the full editor for one. */
@@ -92,6 +140,8 @@ describe("The drawing area's size", function () {
     await startOver();
     await createSymbol("one.ink.png", [400]);
     await createSymbol("two.ink.png", [200, 800]);
+    // Two strokes 1,600 pixels apart, in units of a sixteenth of one.
+    await createSymbol("wide.ink.png", [400, 16 * 800, 16 * 1600]);
   });
 
   afterEach(async function () {
@@ -99,85 +149,72 @@ describe("The drawing area's size", function () {
   });
 
   for (const editor of ["quick", "full"] as const) {
-    it(`fits the ${editor} editor to a short window, and back as it grows`, async function () {
+    it(`keeps its height in the ${editor} editor in a short window, which scrolls`, async function () {
       await openIn(editor);
-      const usual = await expectSize("most", false);
+      const usual = await expectScale("usual");
       fits(usual);
-      await shortenWindow();
-      const short = await expectSize("height", false);
+      await saveScreenshot(`fit-height-${editor}`);
+      await setWindowHeight(tooShort);
+      const short = await expectScale("usual");
       await saveScreenshot(`fit-height-${editor}-short`);
-      fits(short);
-      shortened(usual, short);
+      same(usual, short);
+      expect(short.overflow).toBeGreaterThan(1);
+      await scrollToDrawing();
       // The full editor's ink has a stroke of its own.
       expect(await strokeAcross()).toBe(editor === "quick" ? 1 : 2);
       await restoreWindow();
       same(usual, await room());
     });
 
-    it(`fits the ${editor} editor to a wide window and a narrow one, and back`, async function () {
+    it(`keeps its height in the ${editor} editor in a wide window and a narrow one`, async function () {
       await openIn(editor);
       const usual = await room();
-      await setWindowSize({ width: 2400 });
-      const wide = await expectSize("most", false);
-      await saveScreenshot(`fit-width-${editor}-2400`);
-      fits(wide);
-      // Wider makes it no taller.
-      expect(wide.surface.width).toBeGreaterThanOrEqual(usual.surface.width);
-      expect(wide.surface.height).toBe(usual.surface.height);
-      await setWindowSize({ width: 600 });
-      const narrow = await expectSize("width", false);
-      await saveScreenshot(`fit-width-${editor}-600`);
-      expect(narrow.surface.width).toBeLessThan(usual.surface.width);
+      for (const width of [2400, 600]) {
+        await setWindowSize({ width });
+        const shown = await expectScale("usual");
+        await saveScreenshot(`fit-width-${editor}-${String(width)}`);
+        expect(shown.surface.height).toBe(usual.surface.height);
+        if (width === 600) {
+          expect(shown.surface.width).toBeLessThan(usual.surface.width);
+        }
+      }
       await restoreWindow();
       same(usual, await room());
     });
 
-    it(`keeps Zoom within a short window, and the usual view after it, in the ${editor} editor`, async function () {
+    it(`keeps Zoom within a short window, but no shorter than the usual view, in the ${editor} editor`, async function () {
       await openIn(editor);
       await setWindowHeight(600);
-      const usual = await expectSize("most", false);
+      const usual = await expectScale("usual");
       await browser.keys("z");
       await waitForStatus("Zoomed in");
-      const zoomed = await expectSize("height", true);
+      fits(await expectScale("between"));
       await saveScreenshot(`fit-height-${editor}-600-zoomed`);
-      fits(zoomed);
-      // Larger than the usual view, by as much as the room has left once the
-      // row of its scroll bar has the height it takes.
-      expect(zoomed.scrollBar).toBeGreaterThan(0);
-      expect(zoomed.surface.height).toBeGreaterThan(usual.surface.height + 10);
       await restoreWindow();
-      await expectSize("most", true);
-      await setWindowHeight(600);
+      await expectScale("zoomed");
+      await setWindowHeight(tooShort);
+      const short = await expectScale("usual");
+      await saveScreenshot(`fit-height-${editor}-short-zoomed`);
+      same(usual, short);
+      expect(short.overflow).toBeGreaterThan(1);
+      await restoreWindow();
       await browser.keys("z");
       await waitForStatus("Zoomed out");
       same(usual, await room());
     });
-  }
 
-  it("fits two full editors stacked top and bottom", async function () {
-    await openFullEditor("one.ink.png");
-    const alone = await room();
-    await splitBelow();
-    await openFullEditor("two.ink.png");
-    const stacked = await rooms();
-    await saveScreenshot("fit-height-stacked");
-    expect(stacked).toHaveLength(2);
-    for (const shown of stacked) {
-      fits(shown);
-      expect(Math.abs(shown.surface.width - alone.surface.width)).toBeLessThan(
-        1,
-      );
-    }
-  });
-
-  // A row of controls that opens above the drawing area takes room from it.
-  for (const editor of ["quick", "full"] as const) {
-    it(`keeps to a short window as Trace's rows open and close, in the ${editor} editor`, async function () {
+    // A row of controls that opens above a zoomed drawing area takes room
+    // from it.
+    it(`keeps Zoom within the window as Trace's rows open and close, in the ${editor} editor`, async function () {
       await openIn(editor);
       await pastePicture("red");
       await waitForPicture((box) => box !== undefined);
       await chooseTool("trace");
+      await browser.keys("z");
+      await waitForStatus("Zoomed in");
+      await setWindowHeight(660);
       const usual = await room();
+      fits(usual);
       for (const { key, row } of [
         { key: "m", row: ".inkline-picture-arrows" },
         { key: "i", row: ".inkline-convert" },
@@ -185,30 +222,80 @@ describe("The drawing area's size", function () {
         const shown = browser.$(`.inkline-editor ${row}`);
         await browser.keys(key);
         await shown.waitForDisplayed();
-        // A window just too short for the row and the usual view.
-        await shortenWindow();
-        const short = await room();
+        const opened = await room();
         await saveScreenshot(`fit-height-${editor}-row-${key}`);
-        fits(short);
-        shortened(usual, short);
+        fits(opened);
+        expect(opened.surface.height).toBeLessThan(usual.surface.height - 1);
         // Make ink's slider has the focus, which its keys go to.
         if (key === "m") await browser.keys(key);
         else await browser.$('[data-inkline-button="cancel"]').click();
         await shown.waitForDisplayed({ reverse: true });
-        const closed = await room();
-        fits(closed);
-        expect(closed.surface.height).toBeGreaterThan(short.surface.height + 1);
-        await restoreWindow();
+        // Closing Make ink says so, on a line kept for it.
         same(usual, await room());
+      }
+    });
+
+    // As small as a window or a pane gets: nothing is covered, and the
+    // keyboard reaches every control.
+    for (const labels of ["icons", "both"] as const) {
+      it(`reaches every control in a tiny ${editor} editor, with ${labels}`, async function () {
+        await setSetting("buttonLabels", labels);
+        try {
+          await openIn(editor);
+          // A pane can be narrower than a dialog.
+          const narrow = editor === "quick" ? 280 : 220;
+          for (const { name, width, height } of [
+            { name: "short", width: undefined, height: 200 },
+            { name: "narrow", width: narrow, height: undefined },
+            { name: "both", width: narrow, height: 200 },
+          ]) {
+            if (height !== undefined) await setWindowHeight(height);
+            if (width !== undefined) await narrowEditor(editor, width);
+            await expectScale("usual");
+            await saveScreenshot(`tiny-${editor}-${labels}-${name}`);
+            expect(await outOfReach()).toEqual([]);
+            await narrowEditor(editor, undefined);
+            await restoreWindow();
+          }
+        } finally {
+          await setSetting("buttonLabels", "icons");
+        }
+      });
+    }
+
+    // Pictures for a person to look at, beside the checks above.
+    it(`shows a short drawing and a wide one at the same size in the ${editor} editor`, async function () {
+      for (const ink of ["two", "wide"]) {
+        if (editor === "quick") await editFile(`${ink}.ink.png`);
+        else await openFullEditor(`${ink}.ink.png`);
+        await expectScale("usual");
+        await saveScreenshot(`drawing-${editor}-${ink}`);
+        await browser.keys("z");
+        await waitForStatus("Zoomed in");
+        await expectScale("zoomed");
+        await saveScreenshot(`drawing-${editor}-${ink}-zoomed`);
+        await startOver();
+        await createSymbol("wide.ink.png", [400, 16 * 800, 16 * 1600]);
       }
     });
   }
 
-  it("sizes the view within its height limit, in whole device pixels", async function () {
+  it("keeps its height in two full editors stacked top and bottom", async function () {
+    await openFullEditor("one.ink.png");
+    const alone = await room();
+    await splitBelow();
+    await openFullEditor("two.ink.png");
+    const stacked = await rooms();
+    await saveScreenshot("fit-height-stacked");
+    expect(stacked).toHaveLength(2);
+    for (const shown of stacked) same(alone, shown);
+  });
+
+  it("sizes the view in whole device pixels, the usual one whatever its limit", async function () {
     const sized = await browser.execute(() => {
       const results = [];
       for (const ratio of [1, 1.25, 1.5, 2]) {
-        for (const limit of [97.3, 180, 250.6]) {
+        for (const limit of [97.3, 180, 250.6, 900]) {
           const canvas = createEl("canvas");
           const view = new window.inklineTest.view.InkView(canvas);
           view.heightLimit = limit;
@@ -226,52 +313,112 @@ describe("The drawing area's size", function () {
       }
       return results;
     });
+    const least = scales.usual * lineBox.height;
+    const most = scales.magnified * lineBox.height;
     for (const { ratio, limit, usual, zoomed } of sized) {
-      for (const [view, tallest] of [
-        [usual, lineBox.height],
-        [zoomed, 2 * lineBox.height],
+      for (const [view, tall] of [
+        [usual, least],
+        [zoomed, Math.max(least, Math.min(most, limit))],
       ] as const) {
         // The room's whole width, however short it is.
         expect(view.columns).toBe(Math.floor(1200 * ratio + 1 / 64));
-        // As tall as the limit, to half a device pixel of rounding, or as
-        // the view is at most.
-        const most = Math.min(limit, tallest);
-        expect(Math.abs(view.rows / ratio - most)).toBeLessThanOrEqual(
+        // To half a device pixel of rounding.
+        expect(Math.abs(view.rows / ratio - tall)).toBeLessThanOrEqual(
           0.5 / ratio + 1e-9,
         );
       }
     }
   });
 
-  for (const editor of ["quick", "full"] as const) {
-    it(`scrolls the ${editor} editor only once its controls are taller than the room`, async function () {
-      await openIn(editor);
-      await setWindowHeight(320);
-      const tiny = await room();
-      await saveScreenshot(`fit-height-${editor}-320`);
-      // The drawing area stops shrinking where the tool column beside it
-      // keeps the editor as tall, and the frame scrolls.
-      // The limit leaves out the drawing area's border, 2 pixels, and its
-      // rows round down, so it stops up to 4 pixels short of the column.
-      expect(tiny.overflow).toBeGreaterThan(1);
-      expect(tiny.columnBottom).toBeLessThanOrEqual(tiny.toolsBottom + 1);
-      expect(tiny.columnBottom).toBeGreaterThan(tiny.toolsBottom - 4);
-      // A window that shows it all, made taller by as much as the editor
-      // still scrolls until it does not: a modal's most height is a share of
-      // the window's, less a margin, so one step may not be enough.
-      let smallest = tiny.window;
-      let least = tiny;
-      for (let step = 0; step < 10 && least.overflow > 1; step++) {
-        smallest += Math.ceil(least.overflow) + 1;
-        await setWindowHeight(smallest);
-        least = await room();
+  for (const labels of ["icons", "text", "both"] as const) {
+    it(`is at most ${String(widest)} pixels wide in the quick editor, with ${labels}`, async function () {
+      await setSetting("buttonLabels", labels);
+      try {
+        await setWindowSize({ width: 2400 });
+        await insert();
+        const usual = await room();
+        await saveScreenshot(`quick-width-${labels}`);
+        expect(Math.abs(usual.room - widest)).toBeLessThan(0.02);
+        fits(usual);
+        // In the middle of the window, as ever.
+        const { left, right } = await browser.execute(() => {
+          const { left, right } = (
+            document.querySelector(".inkline-editor") ?? document.body
+          ).getBoundingClientRect();
+          return { left, right };
+        });
+        expect(Math.abs(left + right - 2400)).toBeLessThanOrEqual(1);
+        /** Checks that what is open now leaves both widths as they were. */
+        const unchanged = async (what: string): Promise<void> => {
+          const now = await room();
+          expect({ what, width: now.width, room: now.room }).toEqual({
+            what,
+            width: usual.width,
+            room: usual.room,
+          });
+        };
+        await browser
+          .$(".inkline-editor .inkline-name")
+          .setValue("a long name ".repeat(20));
+        await unchanged("a long name");
+        await browser.$(".inkline-text-toggle").click();
+        await browser.$(".inkline-text-strip").waitForDisplayed();
+        await fill("reading", "areadingwithoutaspace".repeat(20));
+        await unchanged("Readings and translations");
+        await browser.$(".inkline-text-toggle").click();
+        await pastePicture("red");
+        await waitForPicture((box) => box !== undefined);
+        await chooseTool("trace");
+        await browser.keys("m");
+        await unchanged("Move picture's arrows");
+        await browser.keys("i");
+        await browser.$(".inkline-editor .inkline-convert").waitForDisplayed();
+        await unchanged("Make ink's row");
+        await saveScreenshot(`quick-width-${labels}-rows`);
+        await browser.$('[data-inkline-button="cancel"]').click();
+        await browser.$('[data-inkline-button="help"]').click();
+        await browser.$(".inkline-help").waitForDisplayed();
+        await unchanged("Help");
+        await browser.keys("Escape");
+        await browser.keys("z");
+        await waitForStatus("Zoomed in");
+        await unchanged("Zoom");
+        // In a window with less room, as wide as a dialog may be.
+        await setWindowSize({ width: 800 });
+        await framesDrawn();
+        expect(Math.abs((await room()).width - 0.8 * 800)).toBeLessThan(1);
+      } finally {
+        await setSetting("buttonLabels", "icons");
       }
-      console.log(`${editor} editor: no scrolling at ${String(smallest)} px`, {
-        tiny,
-        least,
-      });
-      await saveScreenshot(`fit-height-${editor}-smallest`);
-      fits(least);
     });
   }
+
+  it("has no limit to its width in the full editor", async function () {
+    await openFullEditor("one.ink.png");
+    await setWindowSize({ width: 2400 });
+    expect((await room()).room).toBeGreaterThan(widest + 500);
+  });
 });
+
+/**
+ * Makes the only editor `width` CSS pixels wide, as a narrow pane or window
+ * would, or its own width again.
+ */
+async function narrowEditor(
+  editor: "quick" | "full",
+  width: number | undefined,
+): Promise<void> {
+  if (editor === "quick") {
+    // A dialog is 80% as wide as its window.
+    if (width !== undefined) await setWindowSize({ width: width / 0.8 });
+    return;
+  }
+  await browser.execute((wanted) => {
+    const leaf = document
+      .querySelector(".inkline-editor")
+      ?.closest<HTMLElement>(".workspace-tabs");
+    if (!leaf) throw new Error("no full editor");
+    leaf.style.maxWidth = wanted === null ? "" : `${String(wanted)}px`;
+  }, width ?? null);
+  await framesDrawn();
+}

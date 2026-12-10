@@ -58,7 +58,7 @@ on your keyboard.
 | S                              | Snap                  | Place points on the grid while it shows, or freely.           |
 | F                              | Flat ends             | End strokes that Snap put on the grid flat, or round.         |
 | Z                              | Zoom                  | Switch between the usual view and up to twice its scale.      |
-| Shift+F                        | Fit                   | Center the drawing; out of Zoom, show a wide one whole.       |
+| Shift+F                        | Fit                   | Center the drawing in the view.                               |
 | Shift, held while drawing      |                       | Draw a straight line or a circle.                             |
 | ↑                              | Up                    | Move the drawing up a pixel; with Snap, a grid cell.          |
 | ↓                              | Down                  | Move it down the same way.                                    |
@@ -80,9 +80,9 @@ returns focus to drawing. In **Size**, Down opens the width list. Use the arrow
 keys, Home, End, and Enter to choose, or Esc to close it. The arrow keys change
 the brush size or threshold slider when it has focus.
 
-Outside **Move** and **Move picture**, Left and Right pan the zoomed view. Esc
-cancels a **Move** drag before release, or closes **Help** and returns focus to
-the drawing area.
+Outside **Move** and **Move picture**, Left and Right move along the drawing.
+Esc cancels a **Move** drag before release, or closes **Help** and returns focus
+to the drawing area.
 
 ## Lists and library
 

@@ -13,11 +13,12 @@
 }
 
 /*
- * The modal is as wide as Obsidian lets a dialog be, so that the drawing has
- * the room the window gives it (#559, #552): a cap of its own left a large
- * window's room unused. The drawing takes the whole width, at a height of its
- * own, or a smaller one where the window is too short for that (#687, #674,
- * view.ts and surface.ts), and only controls taller than the window scroll.
+ * The modal is as wide as a drawing area of --inkline-drawing-width needs, or
+ * as Obsidian lets a dialog be in a smaller window (#700). Without that limit
+ * the dialog spanned a very wide screen for one small symbol, away from the
+ * note's text; an ink wider than it scrolls, and the full editor has the whole
+ * window. Only the tool column's buttons and the drawing area count: what is
+ * above them wraps within their width, whatever it says.
  *
  * Its padding at the scroll bar's end gives the place back, so that the
  * editor's margin there is the same as at its other sides (#641): editor.ts
@@ -29,8 +30,15 @@
     0px,
     var(--size-4-4) - var(--inkline-scrollbar-gutter, 0px)
   );
-  width: var(--dialog-max-width);
+  --inkline-drawing-width: 768px;
+  width: max-content;
+  max-width: var(--dialog-max-width);
   padding-inline-end: var(--inkline-padding-end);
+}
+
+.modal.inkline-editor > .modal-header,
+.modal.inkline-editor > .modal-content > :not(.inkline-workspace) {
+  contain: inline-size;
 }
 
 /*
@@ -348,7 +356,9 @@
  */
 .inkline-workspace {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns:
+    max-content
+    minmax(0, var(--inkline-drawing-width, 1fr));
   align-items: start;
   gap: var(--size-4-2);
   padding-top: var(--size-4-2);
@@ -447,8 +457,7 @@
   /* The content box, as many whole device pixels across and down as the
      bitmap, which the browser then paints without moving or stretching it,
      and the border and padding that the border box adds to it; view.ts sets
-     them all. Until then, it is as tall as a symbol's image, as the usual
-     view is at most. */
+     them all. Until then, it is as tall as a symbol's image. */
   width: calc(
     var(--inkline-surface-content-width, 100%) +
       var(--inkline-surface-frame-width, 0px)
@@ -505,24 +514,20 @@
 }
 
 /*
- * The scroll bar of a magnified drawing area, in a row of its own below it.
- * The row stays while Zoom is on, so that the bar coming and going changes no
- * height, which would move the drawing under the pointer (#427); the bar shows
- * in it only while the drawing reaches past the view. It takes Obsidian's own
- * scroll bars' variables, so that it looks like them in either theme.
+ * The scroll bar of the drawing area, in a row of its own below it. The row is
+ * always there, so that the bar coming and going changes no height, which
+ * would move the drawing under the pointer (#427), and parts the drawing area
+ * from the line of text below it; the bar shows in it only while the drawing
+ * reaches past the view. It takes Obsidian's own scroll bars' variables, so
+ * that it looks like them in either theme.
  */
 .inkline-scroll {
-  display: none;
   position: relative;
   box-sizing: border-box;
   height: var(--scrollbar-height, 12px);
   /* The surface handles the pointer itself, as the drawing area does. */
   touch-action: none;
   user-select: none;
-}
-
-.inkline-scroll.is-zoomed {
-  display: block;
 }
 
 .inkline-scroll.is-shown {
@@ -558,7 +563,6 @@
 
 /* A line of the note's text, with the symbol at its size there. */
 .inkline-preview {
-  margin-top: var(--size-4-2);
   color: var(--text-normal);
   font-family: var(--font-text);
   font-size: var(--font-text-size);

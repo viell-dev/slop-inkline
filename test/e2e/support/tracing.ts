@@ -2,7 +2,8 @@
 // shows it, in end-to-end tests.
 
 import { browser } from "@wdio/globals";
-import { areaShown, newMiddle } from "./drawing-area.ts";
+import { newCenter } from "../../../src/editor/view.ts";
+import { areaShown } from "./drawing-area.ts";
 import { type Box } from "./pointer.ts";
 import { waitOrSay } from "./waits.ts";
 
@@ -47,7 +48,7 @@ export async function surfaceLayout(): Promise<{
   });
   return {
     factor,
-    middle: (newMiddle - left) * factor,
+    middle: (newCenter - left) * factor,
     across,
     border,
     ...measured,

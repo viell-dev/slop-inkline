@@ -53,28 +53,24 @@ export function measureFont(font: FontStyle, doc: Document): FontMetrics {
   };
 }
 
-/** How much of the line box the surface shows across at least, in pixels. */
-export const visibleWidth = 4.5 * lineBox.pxPerEm;
+/** The document x in the middle of the surface for a new drawing, in pixels. */
+export const newCenter = 2.25 * lineBox.pxPerEm;
 
 /**
- * How much larger a magnified view may show the drawing than the usual view,
- * which shows a document pixel as a CSS pixel at most, and how much less it
- * may show of it across.
+ * How large the surface shows the drawing, in CSS pixels per document pixel:
+ * in the usual view, always, and magnified, at most (#704). At 1 the surface
+ * is as tall as a symbol's image.
  */
-export const magnification = 2;
+export const scales = { usual: 1, magnified: 2 } as const;
 
 /**
- * How large the surface shows the drawing, in CSS pixels per document pixel,
- * in a room `width` by `height` CSS pixels: as large as keeps the line box
- * within the height and leaves at least `least` document pixels across, but
- * no larger than `most` (#687). At 1 the surface is as tall as a symbol's
- * image, and the room's width shows whatever it holds of the drawing.
+ * How large a magnified view shows the drawing, as {@link scales} says, with
+ * room for a line box `height` CSS pixels tall: as large as fits, but never
+ * smaller than the usual view, whatever the room (#704).
  */
-export function surfaceScale(
-  room: { readonly width: number; readonly height: number },
-  { most, least }: { readonly most: number; readonly least: number },
-): number {
-  return Math.min(most, room.height / lineBox.height, room.width / least);
+export function magnifiedScale(height: number): number {
+  const fitting = height / lineBox.height;
+  return Math.max(scales.usual, Math.min(scales.magnified, fitting));
 }
 
 /**
@@ -94,15 +90,6 @@ const maxPreview = 32 * lineBox.pxPerEm;
  * change an edge pixel by a few levels, too little to see once scaled down.
  */
 const previewStep = 1024;
-
-/**
- * How much the surface shows across at least for a drawing `width` pixels
- * wide: all of it, with half an em to spare on each side, and never less than
- * {@link visibleWidth}.
- */
-export function surfaceWidth(width: number): number {
-  return Math.max(visibleWidth, width + lineBox.pxPerEm);
-}
 
 /**
  * Whether a view of `visible` misses a drawing that reaches across
@@ -233,9 +220,7 @@ export class InkView {
    * How much of the document the surface shows across, in pixels, as of the
    * last {@link resize}.
    */
-  #across: number;
-  /** What the surface shows across at least when not magnified, in pixels. */
-  #fitted: number;
+  #across = 0;
   /**
    * Whether to show the drawing magnified: larger, and so less of it across.
    * Call {@link resize} after a change, as the scale changes; the middle of
@@ -243,9 +228,9 @@ export class InkView {
    */
   magnified = false;
   /**
-   * The tallest the surface may be, in CSS pixels, its border included, as
-   * the editor has room for: the drawing is then smaller, and more of it
-   * shows across.
+   * The tallest a magnified surface may be, in CSS pixels, its border
+   * included, as the editor has room for: the drawing is then smaller, down
+   * to the usual view's size, and more of it shows across.
    */
   heightLimit = Number.POSITIVE_INFINITY;
   /** CSS pixels per document pixel. */
@@ -256,7 +241,7 @@ export class InkView {
    * The document x in the middle of the surface, kept exactly, so that
    * zooming in and out, or resizing, never moves it by rounding.
    */
-  #center: number;
+  #center = newCenter;
   #ratio = 1;
   /** What {@link resize} last sized the surface by, as `resize` keys it. */
   #size: string | undefined;
@@ -310,11 +295,8 @@ export class InkView {
   /** Whether there was ink to save, as of the last render. */
   #inkedImage = false;
 
-  constructor(canvas: HTMLCanvasElement, across = visibleWidth) {
+  constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
-    this.#across = across;
-    this.#fitted = across;
-    this.#center = across / 2;
   }
 
   /** Puts the surface's left edge where its middle and width say. */
@@ -324,12 +306,10 @@ export class InkView {
   }
 
   /**
-   * Shows a drawing that reaches from document x `left` to `right` in the
-   * middle of the surface: whole, or magnified about its middle. Call
-   * {@link resize} after, as the scale changes.
+   * Puts the middle of a drawing that reaches across `drawing` in the middle
+   * of the surface.
    */
-  fit(left: number, right: number): void {
-    this.#fitted = surfaceWidth(right - left);
+  fit({ left, right }: Span): void {
     this.centerOn((left + right) / 2);
   }
 
@@ -370,9 +350,7 @@ export class InkView {
    * ({@link missesDrawing}), and otherwise leaves the view where it is.
    */
   showDrawing(drawing: Span): void {
-    if (missesDrawing(this.visible, drawing)) {
-      this.centerOn((drawing.left + drawing.right) / 2);
-    }
+    if (missesDrawing(this.visible, drawing)) this.fit(drawing);
   }
 
   /** Moves the view with a document moved by `dx` pixels, so it stays put. */
@@ -384,7 +362,7 @@ export class InkView {
   /**
    * Fits the surface to as many whole device pixels across as `room` CSS
    * pixels hold, the width its content box has room for ({@link room}), and
-   * shows the drawing as large as {@link surfaceScale} says, within
+   * shows the drawing as large as {@link scales} says, magnified within
    * {@link heightLimit}, about the middle it had.
    *
    * The browser paints the bitmap into the content box with each of the box's
@@ -409,17 +387,9 @@ export class InkView {
     // The line box fills the content box, which the bitmap is drawn into and
     // the pointer is mapped from, so the element is larger by its frame.
     const frame = this.#frame();
-    // At least a device pixel tall, however little height there is.
-    const height = Math.max(
-      this.heightLimit - frame.height,
-      1 / devicePixelRatio,
-    );
-    const scale = surfaceScale(
-      { width, height },
-      this.magnified
-        ? { most: magnification, least: visibleWidth / magnification }
-        : { most: 1, least: this.#fitted },
-    );
+    const scale = this.magnified
+      ? magnifiedScale(this.heightLimit - frame.height)
+      : scales.usual;
     const lineBoxHeight = lineBox.height * scale;
     const rows = Math.max(1, Math.round(lineBoxHeight * devicePixelRatio));
     // Everything written below follows from these. The resize observer

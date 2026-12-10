@@ -257,16 +257,13 @@ describe("Editor feedback", function () {
       scale: (await areaShown()).scale,
     });
     const before = await measure();
-    await browser.execute(() => {
-      const modal = document.querySelector(".inkline-editor");
-      if (modal instanceof HTMLElement) modal.setCssProps({ width: "480px" });
-    });
+    await browser.keys("z");
     await browser.waitUntil(
-      async () => (await areaShown()).scale < before.scale,
+      async () => (await areaShown()).scale > before.scale,
     );
     await surface().moveTo();
     await browser.waitUntil(
-      async () => (await cursorImage()).diameter < before.brush,
+      async () => (await cursorImage()).diameter > before.brush,
     );
     const after = await measure();
     expect(after.brush / before.brush).toBeCloseTo(

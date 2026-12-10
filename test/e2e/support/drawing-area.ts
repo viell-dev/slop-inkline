@@ -3,7 +3,9 @@
 // drawing, and find that place's pixels, however wide the area is.
 
 import { browser, expect } from "@wdio/globals";
-import { magnification, visibleWidth } from "../../../src/editor/view.ts";
+import { unitsPerPixel } from "../../../src/format/record.ts";
+import { newCenter, scales } from "../../../src/editor/view.ts";
+import { draw, storedDrafts } from "./editor.ts";
 import { room, type Room } from "./room.ts";
 
 /** How the drawing area shows the drawing, as {@link areaShown} reads it. */
@@ -21,14 +23,11 @@ export interface AreaShown {
   readonly border: number;
 }
 
-/** The document x in the middle of a new ink's drawing area. */
-export const newMiddle = visibleWidth / 2;
-
 /**
  * How the drawing area shows the drawing whose x `middle` is in its middle,
  * as a new ink's view starts and a page zoom, a resize or Zoom leaves it.
  */
-export async function areaShown(middle = newMiddle): Promise<AreaShown> {
+export async function areaShown(middle = newCenter): Promise<AreaShown> {
   return browser.execute((center) => {
     const doc = activeDocument;
     const canvas = doc.querySelector(".inkline-editor .inkline-surface");
@@ -103,39 +102,54 @@ export async function inkAcross(): Promise<
 }
 
 /**
- * What keeps the drawing area from showing the drawing any larger: how large
- * it may be at most, the room's width, or the room's height.
+ * How large the drawing area shows the drawing: as the usual view always
+ * does, as Zoom does at most, or between the two, as Zoom does in an editor
+ * without the height for that.
  */
-export type Limit = "most" | "width" | "height";
+export type Scale = "usual" | "between" | "zoomed";
 
 /**
- * Checks that the only editor's drawing area follows #687's rule, and that
- * `limit` is what decides its size: as wide as its room, at most a symbol's
- * image tall, or twice that with Zoom, and showing at least 4.5 em of the
- * drawing across, or half of that with Zoom, for a drawing no wider.
+ * Checks that the only editor's drawing area is as wide as its room and shows
+ * the drawing at `scale` (#687, #704).
  */
-export async function expectSize(limit: Limit, zoomed: boolean): Promise<Room> {
+export async function expectScale(scale: Scale): Promise<Room> {
   const shown = await room();
-  const { scale, across } = await areaShown();
-  const most = zoomed ? magnification : 1;
-  const least = zoomed ? visibleWidth / magnification : visibleWidth;
+  const { scale: found } = await areaShown();
   // To the device pixel it is cut to, and the 64ths the layout goes in.
   const off = shown.room - shown.surface.width;
   expect({ off, fills: off >= -0.02 && off < 1.02 }).toEqual({
     off,
     fills: true,
   });
-  const limits = {
-    most: Math.abs(scale - most) < 0.001,
-    width: Math.abs(across - least) < 0.01,
-    height: scale < most - 0.01 && across > least + 1,
-  };
-  expect({ scale, across, ...limits }).toEqual({
-    scale,
-    across,
-    most: limit === "most",
-    width: limit === "width",
-    height: limit === "height",
-  });
+  const { usual, magnified } = scales;
+  const by =
+    Math.abs(found - usual) < 0.001
+      ? "usual"
+      : Math.abs(found - magnified) < 0.001
+        ? "zoomed"
+        : found > usual && found < magnified
+          ? "between"
+          : "neither";
+  expect({ found, by }).toEqual({ found, by: scale });
   return shown;
+}
+
+/**
+ * Taps at a fraction of the drawing area, which draws a dot there, and returns
+ * where in the drawing it went, in document pixels.
+ */
+export async function tap(
+  x: number,
+  y: number,
+): Promise<{ x: number; y: number }> {
+  const before = (await storedDrafts())[0]?.strokes.length ?? 0;
+  await draw([[x, y]]);
+  await browser.waitUntil(
+    async () => ((await storedDrafts())[0]?.strokes.length ?? 0) > before,
+  );
+  const points = (await storedDrafts())[0]?.strokes.at(-1)?.points ?? [];
+  return {
+    x: (points[0] ?? 0) / unitsPerPixel,
+    y: (points[1] ?? 0) / unitsPerPixel,
+  };
 }

@@ -1,8 +1,10 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { wheelFactor } from "../../../src/editor/reference.ts";
+import { unitsPerPixel } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
 import {
+  editFile,
   inklineOn,
   insert,
   pressed,
@@ -11,10 +13,12 @@ import {
   waitClosed,
 } from "../support/editing.ts";
 import {
+  createSymbol,
   editorGrid,
   editorOpen,
   markEditor,
   recordOf,
+  settledSurface,
   storedDrafts,
   undoStubs,
   waitForNext,
@@ -24,7 +28,9 @@ import {
   clickTop,
   waitForStatus,
 } from "../support/editor.ts";
+import { click } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { scrollBar } from "../support/scroll-bar.ts";
 import {
   near,
   pastePicture,
@@ -357,6 +363,48 @@ describe("The editor", function () {
       await browser.keys(["Control", "Enter"]);
       await waitClosed();
       expect(await baseSize("001.ink.png")).toEqual([60, 60]);
+    });
+
+    it("makes ink of what the surface shows far along a wide drawing", async function () {
+      const starts = [400, 16 * 800, 16 * 1600];
+      await createSymbol("wide.ink.png", starts);
+      await editFile("wide.ink.png");
+      await settledSurface();
+      const { track } = await scrollBar();
+      await click({
+        x: Math.round(track.right - 2),
+        y: Math.round((track.top + track.bottom) / 2),
+      });
+      await browser.waitUntil(async () => (await scrollBar()).value === "100");
+      const { across } = await surfaceLayout();
+      // Two squares, of which enlarged the first is on the surface, in its
+      // middle, and the other past its edge.
+      const square = (x: number) => ({
+        x,
+        y: 10,
+        width: 20,
+        height: 20,
+        colour: "black",
+      });
+      await pasteMarked(700, 40, "white", [square(340), square(670)]);
+      await enlarge();
+      await browser.keys(["i"]);
+      await browser.waitUntil(inkInMiddle);
+      await saveScreenshot("make-ink-far-along");
+      await browser.$('[data-inkline-button="apply"]').click();
+      await waitForStatus("Made ink of the picture");
+      await browser.keys(["Control", "Enter"]);
+      await waitClosed();
+      expect(await baseSize("wide.ink.png")).toEqual([60, 60]);
+      const record = JSON.parse(await recordOf("wide.ink.png")) as {
+        base: { x: number; width: number };
+        strokes: { points: number[] }[];
+      };
+      // In the middle of the view at the drawing's end, half of it back.
+      const last = (record.strokes[2]?.points[2] ?? 0) / unitsPerPixel;
+      const middle = (record.base.x + record.base.width / 2) / unitsPerPixel;
+      expect(last - middle).toBeGreaterThan(across / 2 - 100);
+      expect(last - middle).toBeLessThan(across / 2);
     });
 
     it("previews each threshold, and Cancel makes no ink", async function () {

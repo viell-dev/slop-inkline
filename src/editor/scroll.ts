@@ -1,4 +1,4 @@
-// The scroll bar of a zoomed drawing area: it shows where the view is in the
+// The scroll bar of the drawing area: it shows where the view is in the
 // drawing, and moves the view along it when its thumb is dragged or its track
 // pressed. What the bar spans and where its thumb goes are plain arithmetic,
 // so that unit tests can check them; the drawing area owns the bar's element
@@ -10,7 +10,7 @@ import type { Span } from "./guides.ts";
 
 /**
  * How much the bar spans past the symbol's image on each side, in document
- * pixels: half an em, as Fit leaves.
+ * pixels, as room to draw on: half an em.
  */
 export const scrollSpare = lineBox.pxPerEm / 2;
 
@@ -20,20 +20,22 @@ export const minThumb = 24;
 /**
  * What the bar spans, in document pixels: the `visible` part of the drawing,
  * and the symbol's `image`, where a save would crop it, with
- * {@link scrollSpare} on each side, or nothing while there is no ink. It is
- * undefined while the view shows all of that, as there is then nowhere to
- * move to; a part past the view of less than a pixel counts as none.
+ * {@link scrollSpare} on each side. It is undefined while there is no ink or
+ * the view shows the whole image, as there is then nothing to move to; a part
+ * past the view of less than a pixel counts as none.
  */
 export function scrollSpan(
   visible: Span,
   image: Span | undefined,
 ): Span | undefined {
   if (image === undefined) return undefined;
-  const left = Math.min(visible.left, image.left - scrollSpare);
-  const right = Math.max(visible.right, image.right + scrollSpare);
-  return visible.left - left >= 1 || right - visible.right >= 1
-    ? { left, right }
-    : undefined;
+  if (visible.left - image.left < 1 && image.right - visible.right < 1) {
+    return undefined;
+  }
+  return {
+    left: Math.min(visible.left, image.left - scrollSpare),
+    right: Math.max(visible.right, image.right + scrollSpare),
+  };
 }
 
 /** The thumb on a track, in CSS pixels from the track's left end. */
@@ -118,12 +120,12 @@ export interface ScrollIds {
 type Shown = Thumb & { readonly value: number };
 
 /**
- * The scroll bar's element, in a row of its own below the drawing area, which
- * {@link EditorScrollBar.zoomed} keeps for as long as the view is magnified,
- * so that the bar coming and going never changes a height. It is a pointer
- * control: the left and right arrow keys are the keyboard's way along, so it
- * takes no focus, and a press on it leaves the focus where it was. The
- * drawing area's label names it, as the drawing area's scroll bar.
+ * The scroll bar's element, in a row of its own below the drawing area. The
+ * row is always there, so that the bar coming and going never changes a
+ * height. It is a pointer control: the left and right arrow keys are the
+ * keyboard's way along, so it takes no focus, and a press on it leaves the
+ * focus where it was. The drawing area's label names it, as the drawing
+ * area's scroll bar.
  *
  * {@link update} runs in every frame the drawing area draws, so the bar
  * measures its track only as its size changes, and writes to its elements
@@ -137,11 +139,9 @@ export class EditorScrollBar {
   readonly #thumb: HTMLElement;
   /** Follows the track's length, for {@link #track}. */
   readonly #resize: ResizeObserver;
-  /** Whether the view is magnified, as {@link zoomed} last said. */
-  #zoomed = false;
   /**
    * The track's length, in CSS pixels: the bar's, which has no padding, as
-   * last laid out, and none while it has no row.
+   * last laid out.
    */
   #track = 0;
   /** What the bar spans as last shown, or undefined while it is hidden. */
@@ -193,32 +193,15 @@ export class EditorScrollBar {
   }
 
   /**
-   * Keeps the bar's row below the drawing area while `magnified`, and none
-   * otherwise. Call it before the drawing area is fitted to the window, as
-   * the row's height counts there.
-   */
-  zoomed(magnified: boolean): void {
-    this.#zoomed = magnified;
-    this.#bar.toggleClass("is-zoomed", magnified);
-    if (magnified) return;
-    // A drag of the thumb ends with it: a hidden bar keeps the pointer it
-    // captured, and would go on moving the view.
-    this.#endDrag();
-    this.update();
-  }
-
-  /**
-   * Shows the bar for the view and the symbol's image as they are now, while
-   * zoomed, and only while the drawing reaches past the view
-   * ({@link scrollSpan}). While the thumb is dragged, it spans what it did
-   * at the press, as the drag keeps the view within that, so that the thumb
-   * stays under the pointer wherever the view was then (#490).
+   * Shows the bar for the view and the symbol's image as they are now, only
+   * while the drawing reaches past the view ({@link scrollSpan}). While the
+   * thumb is dragged, it spans what it did at the press, as the drag keeps the
+   * view within that, so that the thumb stays under the pointer wherever the
+   * view was then (#490).
    */
   update(): void {
     const visible = this.#host.visible();
-    const span = this.#zoomed
-      ? (this.#drag?.span ?? scrollSpan(visible, this.#host.image()))
-      : undefined;
+    const span = this.#drag?.span ?? scrollSpan(visible, this.#host.image());
     this.#span = span;
     this.#show(
       span === undefined

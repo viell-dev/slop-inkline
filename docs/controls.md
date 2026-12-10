@@ -91,21 +91,23 @@ endpoints. **Move** leaves the grid in place while you drag the ink.
 | Control  | What it does                                                                                             |
 | -------- | -------------------------------------------------------------------------------------------------------- |
 | **Zoom** | Magnifies the editor view by up to twice. It leaves the saved strokes and the size in notes as they are. |
-| **Fit**  | Centers the drawing. In the usual view it fits a wide drawing as well. In Zoom it stays zoomed.          |
+| **Fit**  | Centers the drawing, at the size it shows.                                                               |
 
-The drawing area uses the editor's full width. It is up to 192 CSS pixels tall
-in the usual view and 384 with **Zoom**. With room, a drawing pixel shows as one
-CSS pixel, or two with **Zoom**. Extra width shows more of the drawing. A short
-or narrow pane reduces the scale. In a short window, **Zoom** may show the
-drawing at the same size or slightly smaller to leave room for the scroll bar.
+The drawing area is always one ink tall: 192 CSS pixels, where a drawing pixel
+shows as one CSS pixel. **Zoom** makes it up to twice that, or as tall as a
+smaller window or pane has room for. A wider editor shows more of the drawing.
+In the quick editor the drawing area is up to 768 CSS pixels wide, and the full
+editor uses its pane's full width.
 
-A new drawing starts in the middle. A wide saved drawing opens whole. If you
+A new drawing starts in the middle, and a saved one opens on its middle. If you
 narrow the editor and the drawing would go out of view, it moves to the center.
 
-In **Zoom**, use the wheel, the scroll bar, or the left and right arrow keys to
-move along the drawing. With **Move** selected, those keys move the ink. With
-**Move picture** on, the wheel scales the picture and the arrow keys move it.
-**Zoom** and **Fit** wait until you release the pointer during a drag.
+To move along a drawing wider than the drawing area, use the wheel, the scroll
+bar below it, or the left and right arrow keys. In an editor too short to show
+everything, the wheel scrolls the editor; hold Shift to move along the drawing
+instead. With **Move** selected, the arrow keys move the ink. With **Move
+picture** on, the wheel scales the picture and the arrow keys move it. **Zoom**
+and **Fit** wait until you release the pointer during a drag.
 
 The solid baseline shows where letters sit. The other lines mark the upper
 extent, the top of a capital H, the top of a lowercase x, and the lower extent.

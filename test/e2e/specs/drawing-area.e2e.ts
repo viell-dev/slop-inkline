@@ -5,15 +5,10 @@
 
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
-import { visibleWidth } from "../../../src/editor/view.ts";
+import { newCenter } from "../../../src/editor/view.ts";
 import { unitsPerPixel } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
-import {
-  areaShown,
-  expectSize,
-  inkAcross,
-  newMiddle,
-} from "../support/drawing-area.ts";
+import { areaShown, expectScale, inkAcross } from "../support/drawing-area.ts";
 import { editFile, insert, save } from "../support/editing.ts";
 import {
   clickTop,
@@ -83,7 +78,7 @@ function shape(strokes: readonly Drawn[]): number[][] {
 
 /** Where the ink shown is across, in document pixels of a view about `middle`. */
 async function inkShown(
-  middle = newMiddle,
+  middle = newCenter,
 ): Promise<{ left: number; right: number }> {
   await settledSurface();
   await framesDrawn();
@@ -108,7 +103,7 @@ describe("A drawing area as wide as the editor", function () {
 
   it("saves and reopens strokes drawn at both its ends", async function () {
     await insert();
-    await expectSize("most", false);
+    await expectScale("usual");
     const { left, across } = await areaShown();
     const drawn = await drawEnds();
     await saveScreenshot("drawing-area-ends", browser.$(".inkline-editor"));
@@ -120,10 +115,8 @@ describe("A drawing area as wide as the editor", function () {
     expect(
       Math.abs(startOf(last) - (left + 0.94 * across)),
     ).toBeLessThanOrEqual(2);
-    // Left of where the drawing starts, and right of the 4.5 em that the
-    // drawing area always shows.
+    // Left of where the drawing starts.
     expect(startOf(first)).toBeLessThan(0);
-    expect(startOf(last)).toBeGreaterThan(visibleWidth);
     await save();
     const saved = await savedStrokes("001.ink.png");
     expect(saved).toHaveLength(2);
@@ -173,7 +166,7 @@ describe("A drawing area as wide as the editor", function () {
     const before = await inkShown();
     expect(before.right).toBeLessThan(0);
     await setWindowSize({ width: 600 });
-    await expectSize("width", false);
+    await expectScale("usual");
     const ink = await inkAcross();
     if (ink === undefined) throw new Error("no ink shown");
     const { across } = await areaShown();
@@ -191,7 +184,7 @@ describe("A drawing area as wide as the editor", function () {
     ]);
     const before = await inkShown();
     await setWindowSize({ width: 600 });
-    await expectSize("width", false);
+    await expectScale("usual");
     const after = await inkShown();
     expect(Math.abs(after.left - before.left)).toBeLessThanOrEqual(2);
     expect(Math.abs(after.right - before.right)).toBeLessThanOrEqual(2);

@@ -3,9 +3,9 @@
 // the symbol at its size. It holds the view, draws it in one frame however
 // often asked, measures the note's font for the guides and lays the grid out
 // on them, follows the window's and the editor's size, and magnifies and fits
-// the view, waiting while the pointer is pressed, with a scroll bar along a
-// magnified one. It routes the pointer, the wheel, and drops to drawing or to
-// the picture to trace over.
+// the view, waiting while the pointer is pressed, with a scroll bar along it.
+// It routes the pointer, the wheel, and drops to drawing or to the picture to
+// trace over.
 
 import { unitsPerPixel } from "../format/record.ts";
 import { documentSpan, type InkDocument } from "../ink/document.ts";
@@ -49,6 +49,11 @@ export type SurfacePicture = Pick<
   | "endDrag"
   | "scaleBy"
 >;
+
+/** Whether the wheel turned more across than down. */
+function turnsAcross({ deltaX, deltaY }: WheelEvent): boolean {
+  return Math.abs(deltaX) > Math.abs(deltaY);
+}
 
 /** Changes to the view that waited for the pointer to be let go. */
 export interface ViewWaits {
@@ -96,11 +101,6 @@ export interface SurfaceHost {
    */
   scroller(): HTMLElement;
   /**
-   * What stands beside the drawing area and the lines below it, as the tool
-   * column: the editor is as tall as these however short the drawing area.
-   */
-  beside(): readonly HTMLElement[];
-  /**
    * Whether the tool chosen draws: a press on the drawing area draws, or
    * else, unless it moves the picture or the drawing, does nothing, as with
    * Trace.
@@ -139,8 +139,6 @@ export interface SurfaceOptions {
   readonly picture: SurfacePicture;
   /** The id of the drawing area's hidden label, its accessible name. */
   readonly labelId: string;
-  /** How much of the drawing the surface shows across at least, in pixels. */
-  readonly width: number;
   /** Where in the drawing the surface's middle is. */
   readonly center: number;
   readonly magnified: boolean;
@@ -166,8 +164,6 @@ export class EditorSurface {
   #cursorSize:
     | { diameter: number; ratio: number; brush: BrushCursor | undefined }
     | undefined;
-  /** The column the drawing area and the lines below it are in. */
-  readonly #column: HTMLElement;
   readonly #previewLine: HTMLElement;
   readonly #preview: HTMLCanvasElement;
   readonly #fonts: FontFaceSet;
@@ -222,7 +218,6 @@ export class EditorSurface {
   /** Adds the drawing area and the line of text below it to `parent`. */
   constructor(parent: HTMLElement, options: SurfaceOptions) {
     this.#options = options;
-    this.#column = parent;
     const drawing = parent.createDiv({ cls: "inkline-drawing" });
     drawing.createSpan({
       text: "Drawing area",
@@ -262,7 +257,7 @@ export class EditorSurface {
     this.#scroll.element.addEventListener(
       "wheel",
       (event) => {
-        if (this.#view.magnified) this.#wheelAlong(event);
+        this.#wheelAlong(event);
       },
       { passive: false },
     );
@@ -281,7 +276,7 @@ export class EditorSurface {
     line.createSpan({ text: " in it." });
     this.#previewLine = line;
     // Not yet magnified, so that the grid is first laid out as usual.
-    this.#view = new InkView(canvas, options.width);
+    this.#view = new InkView(canvas);
     this.#measure();
     // The font can arrive later, as a theme's web font, or change with the
     // theme or a CSS snippet; then the guides are measured again.
@@ -291,7 +286,6 @@ export class EditorSurface {
     this.#unwatchCss = options.host.watchCss(this.#remeasure);
     this.#view.centerOn(options.center);
     this.#view.magnified = options.magnified;
-    this.#scroll.zoomed(options.magnified);
     this.#listen(canvas);
   }
 
@@ -318,10 +312,10 @@ export class EditorSurface {
     if (canvas.parentElement !== null) {
       this.#resize.observe(canvas.parentElement);
     }
-    // Its height follows the room the frame has: a page's frame changes size
-    // with its pane, and a modal's as the window shrinks it, but a modal
-    // smaller than the most it may be stays as it is as the window grows, so
-    // the window is followed too.
+    // Magnified, its height follows the room the frame has: a page's frame
+    // changes size with its pane, and a modal's as the window shrinks it, but
+    // a modal smaller than the most it may be stays as it is as the window
+    // grows, so the window is followed too.
     this.#resize.observe(this.#options.host.scroller());
     // So does it follow the rows of controls above, as one opens or closes.
     const rows = this.#options.host.rows();
@@ -524,15 +518,11 @@ export class EditorSurface {
     canvas.addEventListener(
       "wheel",
       (event) => {
-        const view = this.#view;
-        const moving = picture.moving;
-        // Magnified, and not moving the picture, the wheel moves along the
-        // drawing.
-        if (!moving && view.magnified) {
-          this.#wheelAlong(event);
+        if (!picture.moving) {
+          if (!this.#scrollsEditor(event)) this.#wheelAlong(event);
           return;
         }
-        if (!moving || picture.picture === undefined) return;
+        if (picture.picture === undefined) return;
         event.preventDefault();
         line.act(() => {
           picture.scaleBy(wheelFactor(event.deltaY, event.deltaMode));
@@ -589,30 +579,26 @@ export class EditorSurface {
     );
   }
 
-  /** Fits the surface to the whole drawing, as one restored from a draft. */
+  /** Shows the drawing in its middle, as one restored from a draft. */
   fitView(): void {
     const view = this.#view;
     // What the surface shows: the drawing, or the ink being made.
     const { document } = this.#options.host.shown(view);
     const span = documentSpan(document);
     if (span === undefined) return;
-    view.fit(span.left, span.right);
+    view.fit(span);
     this.resizeView();
   }
 
   /**
-   * Fits the surface to its room: as wide as the box it is in, and no taller
-   * than the editor's frame has room for without scrolling, so that the
-   * controls stay in view (#552, #559, #674). Where the height runs out, the
-   * drawing is smaller, and more of it shows across (#687). Only that room
-   * limits it, and how large the view shows a drawing at most: the modal and
-   * the page differ in what they leave of the window, and a share of the
-   * window's height fitted neither.
+   * Fits the surface to its room: as wide as the box it is in, and at the
+   * usual view's height, which no room changes: the editor's frame scrolls
+   * where it is too short (#704). A magnified view is as tall as that frame
+   * has room for without scrolling, so that the controls stay in view (#552,
+   * #559, #674), within what {@link magnifiedScale} says.
    *
-   * It is first sized to its width alone, as the room it then lacks is what
-   * the frame says by scrolling. It is shortened only as far as that
-   * shortens the editor: what stands beside it keeps the editor as tall,
-   * and below that the frame scrolls.
+   * That one is first made as tall as it may be, as the room it then lacks
+   * is what the frame says by scrolling.
    */
   resizeView(): void {
     const view = this.#view;
@@ -628,25 +614,22 @@ export class EditorSurface {
     const ratio = canvas.win.devicePixelRatio;
     view.heightLimit = Number.POSITIVE_INFINITY;
     view.resize(width, ratio);
-    const scroller = this.#options.host.scroller();
-    const over = Math.min(
-      scroller.scrollHeight - scroller.clientHeight,
-      this.#shrinkable(),
-    );
+    if (!view.magnified) return;
+    const over = this.#overflow;
     if (over <= 0) return;
     view.heightLimit = canvas.clientHeight - over;
     view.resize(width, ratio);
   }
 
-  /**
-   * How much a shorter drawing area can shorten the editor, in CSS pixels:
-   * as much as its column is taller than what stands beside it.
-   */
-  #shrinkable(): number {
-    const beside = this.#options.host
-      .beside()
-      .map((element) => element.offsetHeight);
-    return this.#column.offsetHeight - Math.max(0, ...beside);
+  /** How much taller the editor is than its frame shows, in CSS pixels. */
+  get #overflow(): number {
+    const { scrollHeight, clientHeight } = this.#options.host.scroller();
+    return scrollHeight - clientHeight;
+  }
+
+  /** Whether it is taller by more than the rounding of the two heights. */
+  get #editorScrolls(): boolean {
+    return this.#overflow > 1;
   }
 
   readonly #windowResized = (): void => {
@@ -699,15 +682,15 @@ export class EditorSurface {
   }
 
   /**
-   * Moves a magnified view along the drawing by a quarter of what the surface
-   * shows, for the left or right arrow key, unless a field has the focus.
-   * Returns whether it did.
+   * Moves the view along the drawing by a quarter of what the surface shows,
+   * for the left or right arrow key, unless a field has the focus. Returns
+   * whether it did.
    */
   panKey(name: ArrowKey): boolean {
     const view = this.#view;
     const direction =
       name === "ArrowLeft" ? -1 : name === "ArrowRight" ? 1 : undefined;
-    if (direction === undefined || !view.magnified) return false;
+    if (direction === undefined) return false;
     if (keepsArrows(activeDocument.activeElement)) return false;
     const { left, right } = view.visible;
     this.#moveAlong((direction * (right - left)) / 4);
@@ -716,8 +699,8 @@ export class EditorSurface {
 
   /**
    * Moves the view `dx` document pixels along the drawing, as the wheel, the
-   * left and right arrow keys, and the scroll bar move a magnified one, with
-   * what is being drawn going on to the pointer ({@link #followPointer}).
+   * left and right arrow keys, and the scroll bar do, with what is being
+   * drawn going on to the pointer ({@link #followPointer}).
    */
   #moveAlong(dx: number): void {
     this.#view.pan(dx);
@@ -726,14 +709,26 @@ export class EditorSurface {
   }
 
   /**
-   * Moves a magnified view along the drawing as far as the wheel's `event`
-   * turns, its way across, or else its way down, in proportion to the
-   * surface's width.
+   * Whether the wheel's `event` over the drawing area scrolls the editor, as
+   * it does over the rest of it, rather than moving along the drawing: where
+   * the editor is taller than its frame shows, so that the drawing area does
+   * not keep the controls out of reach (#704). Turned sideways, or with Shift
+   * held, it moves along the drawing all the same, and so it does while the
+   * pointer is pressed, as scrolling would move the drawing under it.
+   */
+  #scrollsEditor(event: WheelEvent): boolean {
+    if (this.held || event.shiftKey || turnsAcross(event)) return false;
+    return this.#editorScrolls;
+  }
+
+  /**
+   * Moves the view along the drawing as far as the wheel's `event` turns, in
+   * proportion to the surface's width.
    */
   #wheelAlong(event: WheelEvent): void {
     const view = this.#view;
     event.preventDefault();
-    const delta = event.deltaX === 0 ? event.deltaY : event.deltaX;
+    const delta = turnsAcross(event) ? event.deltaX : event.deltaY;
     const lines = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
     const { left, right } = view.visible;
     this.#options.line.act(() => {
@@ -745,14 +740,13 @@ export class EditorSurface {
 
   /**
    * After the view moves along the drawing, as the wheel, the left and right
-   * arrow keys, and the scroll bar move a magnified one, carries what is
-   * being drawn on to where the pointer pressed to draw now is in the
-   * drawing, as a move there would: the drawing moved under it, like paper
-   * under a pen, and what is drawn stays under the pointer and shows what
-   * letting go saves (#393). Moving along while drawing can be meant, to take
-   * a long stroke past the edge of the view. A polygon's corner, or a path's
-   * point or handle, being pressed goes on to the pointer in the same way.
-   * The caller draws again.
+   * arrow keys, and the scroll bar move it, carries what is being drawn on to
+   * where the pointer pressed to draw now is in the drawing, as a move there
+   * would: the drawing moved under it, like paper under a pen, and what is
+   * drawn stays under the pointer and shows what letting go saves (#393).
+   * Moving along while drawing can be meant, to take a long stroke past the
+   * edge of the view. A polygon's corner, or a path's point or handle, being
+   * pressed goes on to the pointer in the same way. The caller draws again.
    */
   #followPointer(): void {
     const at = this.#pressedAt;
@@ -892,8 +886,6 @@ export class EditorSurface {
     const view = this.#view;
     const { host } = this.#options;
     view.magnified = !view.magnified;
-    // Its row first, as fitting the drawing area to the window counts it.
-    this.#scroll.zoomed(view.magnified);
     this.#layOutGrid(this.#chosenLines());
     this.resizeView();
     // Once fitted to the window, which sets how much the view shows across.
@@ -904,12 +896,13 @@ export class EditorSurface {
     host.updateControls();
     this.render();
     // With Move, the left and right arrow keys move the drawing instead.
+    const wheel = this.#editorScrolls ? "the wheel with Shift" : "the wheel";
     host.say(
       !view.magnified
         ? "Zoomed out"
         : host.dragsDrawing()
-          ? "Zoomed in: the wheel moves along the drawing"
-          : "Zoomed in: the wheel or the left and right arrow keys move along the drawing",
+          ? `Zoomed in: ${wheel} moves along the drawing`
+          : `Zoomed in: ${wheel} or the left and right arrow keys move along the drawing`,
     );
   }
 

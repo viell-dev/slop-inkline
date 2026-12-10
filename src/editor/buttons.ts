@@ -95,8 +95,8 @@ export interface EditorCommands {
   endShape(repeats: boolean): boolean;
   /**
    * What `name`, an arrow key, does while no picture is moving, with Shift
-   * held or not: it moves the drawing as Move's buttons do, or a magnified
-   * view along the drawing. Returns whether it did anything.
+   * held or not: it moves the drawing as Move's buttons do, or the view
+   * along the drawing. Returns whether it did anything.
    */
   arrowKey(name: ArrowKey, shift: boolean): boolean;
   /** Whether Move picture is on, with a picture to move. */
@@ -114,7 +114,7 @@ export interface EditorCommands {
   refocus(): void;
 }
 
-/** The arrow keys, which move the drawing, a magnified view, or the picture. */
+/** The arrow keys, which move the drawing, the view along it, or the picture. */
 export type ArrowKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 
 /** A key, and the modifiers held with it, as the editor's table has them. */
@@ -256,7 +256,7 @@ export interface Control {
    * Whether its keys do more than the button, so that the controls give
    * each of them one handler of its own and do not register them as this
    * control's: the arrow keys move the drawing, or the picture while Move
-   * picture is on, or a magnified view along the drawing, + and − scale the
+   * picture is on, or the view along the drawing, + and − scale the
    * picture only while Trace has one, and Enter also ends a shape being
    * placed.
    */
@@ -389,7 +389,7 @@ export const controls: readonly Control[] = [
     group: "view",
     text: "Zoom",
     description:
-      "a taller view of the drawing, up to twice as large, with twice as many grid cells each way; its scroll bar and the wheel move along it, and so do the left and right arrow keys with a tool other than Move while Move picture is off",
+      "a taller view of the drawing, up to twice as large, with twice as many grid cells each way",
     keys: [chord("z")],
     run: (editor) => {
       editor.toggleZoom();
@@ -401,7 +401,7 @@ export const controls: readonly Control[] = [
     group: "view",
     text: "Fit",
     description:
-      "center the drawing in the view, and out of Zoom show all of it if it is wider; the drawing itself stays as it is",
+      "center the drawing in the view; the scroll bar and the wheel move along it, and so do the left and right arrow keys with a tool other than Move while Move picture is off",
     keys: [chord("f", "Shift")],
     run: (editor) => {
       editor.fit();
@@ -1182,12 +1182,12 @@ export const quickStart: {
         },
         {
           actions: helpActions("zoom"),
-          description:
-            "Magnify the view. Scroll to see more of a wide drawing.",
+          description: "Magnify the view.",
         },
         {
           actions: helpActions("fit"),
-          description: "Center the drawing in the view.",
+          description:
+            "Center the drawing in the view. Scroll to see more of a wide drawing.",
         },
       ],
     },

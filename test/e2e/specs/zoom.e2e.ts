@@ -18,16 +18,16 @@ import {
   waitForStatus,
 } from "../support/editor.ts";
 import { setPageZoom } from "../support/cursor.ts";
-import { inkAcross } from "../support/drawing-area.ts";
+import { inkAcross, tap } from "../support/drawing-area.ts";
 import {
-  boxOf,
   doubleClick,
+  inWindow,
   placeOf,
   tops,
   watchTops,
-  type Box,
   type Point,
 } from "../support/pointer.ts";
+import { scrollBar } from "../support/scroll-bar.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { framesDrawn } from "../support/waits.ts";
 
@@ -56,20 +56,6 @@ async function shownAcross(): Promise<number> {
   return (width / height) * lineBox.height;
 }
 
-/** Taps at a fraction of the drawing area, and returns where the dot went. */
-async function tap(x: number, y: number): Promise<{ x: number; y: number }> {
-  const before = (await storedDrafts())[0]?.strokes.length ?? 0;
-  await draw([[x, y]]);
-  await browser.waitUntil(
-    async () => ((await storedDrafts())[0]?.strokes.length ?? 0) > before,
-  );
-  const points = (await storedDrafts())[0]?.strokes.at(-1)?.points ?? [];
-  return {
-    x: (points[0] ?? 0) / unitsPerPixel,
-    y: (points[1] ?? 0) / unitsPerPixel,
-  };
-}
-
 /** How wide the preview shows the symbol, in CSS pixels, and its font size. */
 async function previewWidth(): Promise<{ width: number; fontSize: number }> {
   return browser.execute(() => {
@@ -83,17 +69,6 @@ async function previewWidth(): Promise<{ width: number; fontSize: number }> {
       fontSize: Number.parseFloat(getComputedStyle(line).fontSize),
     };
   });
-}
-
-/** A place in the window, at fractions of the drawing area's box now. */
-async function inWindow(x: number, y: number): Promise<Point> {
-  const { left, right, top, bottom } = await boxOf(
-    ".inkline-editor .inkline-surface",
-  );
-  return {
-    x: Math.round(left + x * (right - left)),
-    y: Math.round(top + y * (bottom - top)),
-  };
 }
 
 /** The mouse, moving to `at` in the window in one report. */
@@ -194,7 +169,8 @@ interface Watched {
 /**
  * What the page does while the mouse is held, as {@link watchPress} says:
  * clicks Zoom or Fit, as a key on the button could; makes the editor 120
- * pixels narrower, which changes the drawing area's size; or moves the
+ * pixels narrower from its right, which changes the drawing area's size and
+ * where its middle is; or moves the
  * editor 60 pixels right and tells the window it was resized, as when a
  * window's size changes and the editor stays in its middle; sets Obsidian's
  * page zoom to 125% at once, as Ctrl+= does by a smaller step, about 109.5%,
@@ -258,7 +234,10 @@ async function watchPress(during?: During): Promise<void> {
         );
         if (button?.instanceOf(HTMLElement) === true) button.click();
       } else if (action === "narrower") {
+        // In the window's middle, it would keep the drawing where it is.
         editor.style.width = `${String(editor.offsetWidth - 120)}px`;
+        editor.style.position = "relative";
+        editor.style.left = "-60px";
       } else if (action === "moved") {
         editor.style.position = "relative";
         editor.style.left = "60px";
@@ -378,62 +357,6 @@ async function dragZooming(
   return by === "key"
     ? dragWatched(from, to, { keys: [["z"]] })
     : dragWatched(from, to, {}, "zoom");
-}
-
-/** What the scroll bar below a zoomed drawing area shows, as it is now. */
-interface ScrollBar {
-  /** Its row's height, in CSS pixels: none while it has no row. */
-  readonly height: number;
-  /** Whether its thumb shows, as while the drawing reaches past the view. */
-  readonly shown: boolean;
-  /** Its track's and its thumb's boxes, in the window's CSS pixels. */
-  readonly track: Box;
-  readonly thumb: Box;
-  readonly role: string | null;
-  readonly orientation: string | null;
-  /** Whether it says it controls the drawing area. */
-  readonly controlsSurface: boolean;
-  readonly value: string | null;
-  readonly hidden: string | null;
-  /** Whether it can take the focus. */
-  readonly focusable: boolean;
-}
-
-async function scrollBar(): Promise<ScrollBar> {
-  return browser.execute(() => {
-    const editor = document.querySelector(".inkline-editor");
-    const bar = editor?.querySelector(".inkline-scroll");
-    const thumb = bar?.querySelector(".inkline-scroll-thumb");
-    // Obsidian's instanceOf, which holds for an element of a popout window too.
-    if (
-      bar?.instanceOf(HTMLElement) !== true ||
-      thumb?.instanceOf(HTMLElement) !== true
-    ) {
-      throw new Error("no scroll bar");
-    }
-    const box = (element: Element) => {
-      const { left, right, top, bottom } = element.getBoundingClientRect();
-      return { left, right, top, bottom };
-    };
-    const controls = bar.getAttribute("aria-controls") ?? "";
-    return {
-      height: bar.offsetHeight,
-      shown:
-        bar.offsetHeight > 0 &&
-        getComputedStyle(thumb).visibility === "visible",
-      track: box(bar),
-      thumb: box(thumb),
-      role: bar.getAttribute("role"),
-      orientation: bar.getAttribute("aria-orientation"),
-      controlsSurface:
-        controls !== "" &&
-        document.getElementById(controls) ===
-          editor?.querySelector(".inkline-surface"),
-      value: bar.getAttribute("aria-valuenow"),
-      hidden: bar.getAttribute("aria-hidden"),
-      focusable: bar.tabIndex >= 0 || thumb.tabIndex >= 0,
-    };
-  });
 }
 
 /** Where the scroll bar's thumb was, as {@link watchThumb} saw it. */
@@ -1115,14 +1038,14 @@ describe("Zoom", function () {
     const end = await tap(0.5, 0.5);
     expect(Math.abs(end.x - start.x)).toBeLessThanOrEqual(1);
     // Where the room limits the zoom to a width of no whole number of pixels,
-    // as 422.4 pixels of height do for an 803-pixel surface, rounding moved
+    // as 333.3 pixels of height do for an 803-pixel surface, rounding moved
     // the middle a pixel each time: the view alone, a hundred times.
     const middle = await browser.execute(() => {
       const view = new window.inklineTest.view.InkView(createEl("canvas"));
       view.resize(803, 1);
       const before = view.center;
       for (let round = 0; round < 100; round++) {
-        view.heightLimit = 422.4;
+        view.heightLimit = 333.3;
         view.magnified = true;
         view.resize(803, 1);
         view.magnified = false;
@@ -1152,7 +1075,7 @@ describe("Zoom", function () {
           const document = { strokes };
           const ink = new view.InkView(surface);
           const xs = strokes.map((stroke) => (stroke.points[0] ?? 0) / 16);
-          ink.fit(Math.min(...xs), Math.max(...xs));
+          ink.fit({ left: Math.min(...xs), right: Math.max(...xs) });
           ink.resize(803, 1);
           ink.render(document, undefined, undefined);
           const preview = createEl("canvas");
@@ -1238,8 +1161,9 @@ describe("Zoom", function () {
     expect(result.erased.alpha).toBe(result.left.alpha);
   });
 
-  // A scroll bar below the zoomed drawing area shows where the view is, and
-  // moves it along, while the drawing reaches past the view (#446 §5).
+  // A scroll bar below the drawing area shows where the view is, and moves
+  // it along, while the drawing reaches past the view (#446 §5), zoomed or
+  // not (#704); wide-drawing.e2e.ts has it in the usual view.
   describe("the scroll bar", function () {
     /** Draws a stroke across most of the usual view, wider than Zoom shows. */
     async function drawWide(): Promise<void> {
@@ -1251,12 +1175,11 @@ describe("Zoom", function () {
       await browser.waitUntil(async () => (await storedDrafts()).length === 1);
     }
 
-    it("shows only while zoomed and the drawing reaches past the view", async function () {
+    it("shows only while the drawing reaches past the view", async function () {
       await openEditor();
       const usual = await surfaceSize();
-      // Out of Zoom, no row.
-      expect((await scrollBar()).height).toBe(0);
-      // A short stroke the zoomed view shows whole: the row, with no bar.
+      // A short stroke the zoomed view shows whole: the bar's row, with no
+      // bar.
       await draw([
         [0.45, 0.5],
         [0.55, 0.5],
@@ -1277,7 +1200,7 @@ describe("Zoom", function () {
       ]);
       await browser.waitUntil(async () => (await scrollBar()).shown);
       const bar = await scrollBar();
-      // Its row kept its height as the bar came.
+      // Its row kept its height as the bar came, as it always does.
       expect(bar.height).toBe(row.height);
       expect(bar.hidden).toBeNull();
       expect(bar.role).toBe("scrollbar");
@@ -1297,13 +1220,16 @@ describe("Zoom", function () {
       expect(thumb).toBeGreaterThan(0);
       expect(thumb).toBeLessThan(track * 0.9);
       await saveScreenshot("zoom-scroll-bar");
-      // Zoomed out, the row goes, and the drawing area is as it was.
+      // Zoomed out, the view shows all of the drawing again: the bar goes, and
+      // its row and the drawing area are as they were.
       await browser.keys("z");
       await waitForStatus("Zoomed out");
       await browser.waitUntil(
         async () => Math.abs((await surfaceSize()).height - usual.height) < 1,
       );
-      expect((await scrollBar()).height).toBe(0);
+      const after = await scrollBar();
+      expect(after.height).toBe(row.height);
+      expect(after.shown).toBe(false);
     });
 
     it("moves along the drawing as its thumb is dragged and its track pressed", async function () {
@@ -1528,10 +1454,9 @@ describe("Zoom", function () {
         ]);
         await browser.keys("z");
         await waitForStatus("Zoomed in");
-        // The popout shares the screen with the main window, too short for
-        // Zoom to show the drawing larger: it shows the drawing area as wide
-        // as the editor instead (#674), which can show all of the stroke. Half
-        // of the view along, the stroke reaches past it.
+        // A popout can be too short for Zoom to show the drawing larger, and
+        // so show all of the stroke (#704). Half of the view along, the stroke
+        // reaches past it.
         await browser.keys(["ArrowRight", "ArrowRight"]);
         // Frames of the popout alone, which nothing here asks the main
         // window to draw: the thumb takes its length from the bar's all the

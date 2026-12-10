@@ -200,7 +200,7 @@ export async function runSequence(
   const session = new DrawingSession({ strokes: [] });
   let fitted = { left: 0, right: reach };
   const kept = new InkView(keptSurface);
-  kept.fit(fitted.left, fitted.right);
+  kept.fit(fitted);
   kept.resize(surfaceWidth, ratio);
 
   const operations: Record<string, number> = {};
@@ -254,7 +254,7 @@ export async function runSequence(
     kept.drawPreview(keptPreview, fullHeight);
     kept.drawPreview(keptText, textHeight);
     const fresh = new InkView(newSurface);
-    fresh.fit(fitted.left, fitted.right);
+    fresh.fit(fitted);
     fresh.magnified = kept.magnified;
     fresh.resize(surfaceWidth, ratio);
     fresh.centerOn(kept.center);
@@ -561,7 +561,7 @@ export async function runSequence(
       0.5,
       () => {
         fitted = kept.image;
-        kept.fit(fitted.left, fitted.right);
+        kept.fit(fitted);
         kept.resize(surfaceWidth, ratio);
       },
     ],
@@ -684,7 +684,7 @@ export function timeChanges(count: number, span: number): ChangeTimes {
   const preview = createEl("canvas");
   activeDocument.body.append(surface, preview);
   const view = new InkView(surface);
-  view.fit(0, span);
+  view.fit({ left: 0, right: span });
   view.resize(surfaceWidth, 1);
   const show = (document: InkDocument, active?: Stroke): number => {
     const started = performance.now();

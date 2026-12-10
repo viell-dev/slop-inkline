@@ -8,18 +8,13 @@ import {
   viewAt,
 } from "../../../src/editor/scroll.ts";
 
-/** A zoomed view of 288 document pixels, from 144 to 432. */
+/** A view of 288 document pixels, from 144 to 432. */
 const visible = { left: 144, right: 432 };
 
 describe("scrollSpan", () => {
-  it("is nothing while the view shows the image with room to spare", () => {
+  it("is nothing while the view shows the whole image, up to its edges", () => {
     expect(scrollSpan(visible, { left: 250, right: 300 })).toBeUndefined();
-    expect(
-      scrollSpan(visible, {
-        left: visible.left + scrollSpare,
-        right: visible.right - scrollSpare,
-      }),
-    ).toBeUndefined();
+    expect(scrollSpan(visible, visible)).toBeUndefined();
   });
 
   it("is nothing while there is no ink", () => {
@@ -46,10 +41,7 @@ describe("scrollSpan", () => {
 
   it("takes less than a pixel past the view for none", () => {
     expect(
-      scrollSpan(visible, {
-        left: 250,
-        right: visible.right - scrollSpare + 0.5,
-      }),
+      scrollSpan(visible, { left: 250, right: visible.right + 0.5 }),
     ).toBeUndefined();
   });
 });
