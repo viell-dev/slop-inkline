@@ -9,7 +9,7 @@ does. The row above the drawing area changes with the selected tool.
 | Control                       | What it does                                                                                                                                             |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Ink name**                  | Names the file without the `.ink.png` extension. An empty name for a new ink uses the next free number, such as `001`.                                   |
-| **Readings and translations** | Opens the **Readings** and **Translations** fields. The next ink started with **Next** keeps the fields open and starts with them empty.                 |
+| **Readings and translations** | Opens the **Readings** and **Translations** fields. Reads **Readings…** in a narrow editor. **Next** keeps them open, and empty for the next ink.        |
 | **Help**                      | Opens the editor's quick reference and links to this guide. Esc returns focus to the drawing area.                                                       |
 | **Close**                     | Closes the quick editor. With unsaved changes, it [asks what to do](./recovery.md#closing-with-unsaved-changes).                                         |
 | **Save**                      | Saves and keeps a full editor open. Saves and closes a quick editor. The first save of an ink started for insertion also inserts it.                     |

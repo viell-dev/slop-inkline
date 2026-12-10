@@ -43,6 +43,21 @@ describe("buttonFace", () => {
     }
   });
 
+  it("has Readings and translations follow the choice", () => {
+    expect(buttonFace("readings", "both")).toEqual({
+      icon: "languages",
+      text: true,
+    });
+    expect(buttonFace("readings", "icons")).toEqual({
+      icon: "languages",
+      text: false,
+    });
+    expect(buttonFace("readings", "text")).toEqual({
+      icon: undefined,
+      text: true,
+    });
+  });
+
   it("shows only Help's icon under every choice, beside the close button", () => {
     for (const labels of ["both", "icons", "text"] as const) {
       expect(buttonFace("help", labels)).toEqual({
@@ -269,7 +284,10 @@ describe("controls", () => {
   });
 
   it("gives each button its own icon, if it has one", () => {
-    for (const id of Object.keys(buttonIcons)) expect(ids).toContain(id);
+    // Readings and translations is the header's own, and no control.
+    for (const id of Object.keys(buttonIcons)) {
+      expect([...ids, "readings"]).toContain(id);
+    }
   });
 
   it("runs one command for each button", () => {
