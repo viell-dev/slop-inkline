@@ -332,9 +332,14 @@ from `test/e2e/manual/task-guide-capture.e2e.ts`, outside the suite too. They
 show one sample vault, a player's notes on a game, which
 `test/e2e/support/sample-vault.ts` makes. The game, its script, and the
 screenshot of it, drawn in `test/e2e/support/sample-screenshot.svg`, are all
-invented: nothing in them comes from a real game. The inks are what **Make ink**
-makes of that screenshot. Make the pictures in Docker, whose fonts they use,
-from the latest Obsidian:
+invented: nothing in them comes from a real game. Nobody should take that
+screenshot for a real one, so wherever it shows, whole or cropped, it is called
+an AI-generated illustration. The sample note says so in a line under it, and a
+page that shows such a picture has a visible caption under it, after a line
+break in the picture's own paragraph. Keep both when making the pictures again
+or using the vault for others, such as the listing's. The inks are what **Make
+ink** makes of that screenshot. Make the pictures in Docker, whose fonts they
+use, from the latest Obsidian:
 
 ```sh
 OBSIDIAN_VERSIONS=latest/latest npm run test:e2e:docker -- \

@@ -2,7 +2,8 @@
 // in test/e2e/manual/ that make them: a player's notes on a game. The game,
 // the screenshot of it in sample-screenshot.svg, and the script that is
 // written in it are all invented. The inks are what Inkline's own Make ink
-// makes of that screenshot.
+// makes of that screenshot. The note says under the screenshot that it is an
+// AI-generated illustration, as CONTRIBUTING.md asks of every use of it.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -350,6 +351,7 @@ const notes: Readonly<Record<string, string>> = {
   [mainNote]: `The gate at the far end is shut. The signs over it are the same script as in the [[The lighthouse|lighthouse]], so I know two of them.
 
 ![[${screenshotFile}|640]]
+_AI-generated illustration, not a real game_
 
 ## ${inscription.map((word) => word.map(ink).join("")).join("&emsp;")}
 
