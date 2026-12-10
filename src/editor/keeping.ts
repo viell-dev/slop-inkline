@@ -740,9 +740,10 @@ export class Keeping {
    * This editor's drawing as its draft for `target`. While the file may hold
    * the drawing as it was or as a save writes it, or is gone, the draft is
    * `pending`, and keeps its own base layer, so that it does not depend on
-   * which version the file holds, or on there being one. A draft that stands in for one opened as a new symbol, as
-   * below, names instead the base layer that one named and this editor could
-   * not show, until the first save has made a file of its own.
+   * which version the file holds, or on there being one. A draft that stands
+   * in for one opened as a new symbol, as below, names instead the base layer
+   * that one named and this editor could not show, until the first save has
+   * made a file of its own.
    */
   #draft(target: DraftTarget, pending: boolean): Draft {
     const { saved } = this.#session;

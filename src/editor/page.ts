@@ -156,7 +156,8 @@ function sayGone(path: string, drafts: DraftStore, expected: boolean): void {
 
 /**
  * Closes the tabs on the ink at `path`, just deleted, that Obsidian has not
- * loaded since startup, as none was shown. One that is loaded closes itself.
+ * loaded, as it loads a tab of its layout only once it is shown. A loaded one
+ * closes itself.
  */
 export function closeUnloadedPages(
   app: App,
