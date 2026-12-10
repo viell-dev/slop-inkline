@@ -1111,8 +1111,8 @@ export class Keeping {
       reading,
       this.#session.dirty || this.#textClashes(opened),
     );
-    // From now on with its own base layer, which the file no longer holds.
-    if (held && !this.#watch.holdsDrawing) this.keepDraft();
+    // With its own base layer once the file does not hold it, or without.
+    if (this.#watch.holdsDrawing !== held) this.keepDraft();
     if (reading.kind === "gone") {
       this.#fileGone(action === "gone", waited);
       return;

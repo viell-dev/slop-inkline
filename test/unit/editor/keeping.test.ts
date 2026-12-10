@@ -1966,7 +1966,6 @@ describe("Keeping a base layer in the draft while the file holds another drawing
     expect(base()).toEqual({ kind: "kept", layer });
     editing.disk.bytes = bytes;
     await editing.settled();
-    editing.draw(40);
     expect(base()).toEqual({ kind: "file" });
   });
 
