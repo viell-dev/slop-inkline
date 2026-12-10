@@ -229,7 +229,7 @@ describe("The editor's status line", function () {
     await waitForStatus(
       "Flat ends is for freehand strokes and paths on the grid",
     );
-    await browser.keys("Delete");
+    await browser.keys(["Shift", "ArrowLeft"]);
     expect(await settledStatus()).toBe(
       "Flat ends is for freehand strokes and paths on the grid; turn on Snap first, with Draw, Erase, or Path",
     );
