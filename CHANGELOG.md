@@ -14,7 +14,7 @@ even one a public release; earlier pre-releases carry a suffix such as
 This is the seventh alpha of 1.4.0, the next public release. The drawing area is
 larger, and its height no longer changes with the editor's width. A wide drawing
 now scrolls instead of shrinking, and the quick editor no longer spans a wide
-screen. Those come from the [owner's test of 1.3.5][owner-testing-1-3-6]. The
+screen. Those come from the [owner's test of 1.3.5][owner-answers-1-3-5]. The
 task-based guide is in too.
 
 Obsidian's community plugins still offer 1.2.0. To try 1.3.6, install
@@ -27,9 +27,11 @@ To go back, use the ZIP for 1.3.5 or 1.2.0, or choose that version explicitly in
 BRAT. Save and close any full editor tabs before returning to 1.2.0. See the
 [install guide][install-guide-1-3-6] for both methods.
 
-Inks and drafts are stored as in 1.3.5.
+Inks and drafts are stored as in 1.3.5. The [test of this
+release][owner-testing-1-3-6] is open for feedback.
 
-[owner-testing-1-3-6]: https://github.com/viell-dev/slop-inkline/issues/691
+[owner-answers-1-3-5]: https://github.com/viell-dev/slop-inkline/issues/691
+[owner-testing-1-3-6]: https://github.com/viell-dev/slop-inkline/issues/711
 [install-guide-1-3-6]: https://viell-dev.github.io/slop-inkline/install
 
 ### Changed
