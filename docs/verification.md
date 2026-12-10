@@ -36,8 +36,7 @@ review.
   note from the library, renamed with both notes' links following, opened from
   its usage list, and read back in light and dark themes
   ([journey.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/journey.e2e.ts)).
-  The guide's screenshots come from this fixture, with no private notes or game
-  artwork.
+  Like every drawing in the tests, its signs are synthetic.
 
 ### Symbol files stay readable, and look the same
 

@@ -28,7 +28,7 @@ your drawing. The reference picture stays out of the saved ink and drafts.
 2. Select **Apply**. Use **Erase** to clean up stray marks if needed.
 3. Name the ink and select **Save**.
 
-![The Make ink preview of a gate symbol, with the Threshold slider and Apply button above it.](./screenshots/make-ink.png)
+![The Make ink preview of a gate symbol cropped from a game's screenshot, with the Threshold slider, Light ink turned on, and the Apply button above it.](./screenshots/make-ink.png)
 
 If you started from the insert trigger or **Inkline: Create and insert ink**,
 **Next** saves and inserts this ink and carries the reference picture into the

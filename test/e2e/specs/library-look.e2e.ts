@@ -6,8 +6,8 @@
 // fit their text on every Obsidian tested, with field-sizing or without it, in
 // the window the library is moved to as well. library-cards.e2e.ts tests the
 // first line itself.
-// It also makes the guide's pictures of the library, in both themes, as
-// CONTRIBUTING.md says. Every symbol and note is synthetic.
+// It also saves pictures of the library, in both themes, for review. Every
+// symbol and note is synthetic.
 
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
@@ -46,7 +46,7 @@ interface RowLayout {
 const gap = 8;
 
 /**
- * The symbols the guide's pictures show: one with nothing to say, which no
+ * The symbols the library shows: one with nothing to say, which no
  * note uses, ones with readings and translations or only a translation, and
  * ones whose notes are listed, under what they say and alone.
  */
@@ -472,7 +472,7 @@ async function pointerAway(): Promise<void> {
 
 /**
  * Saves a picture of the library, from its top to just under its last card,
- * or to its foot when the cards go further, for the guide. Obsidian's status
+ * or to its foot when the cards go further, for review. Obsidian's status
  * bar, which a long library reaches, is hidden meanwhile.
  */
 async function pictureOfLibrary(name: string): Promise<void> {
@@ -520,7 +520,7 @@ describe("The library's look", function () {
       app.workspace.detachLeavesOfType("inkline-library");
     });
     await useTheme("moonstone");
-    // The default sidebar's width, which the guide's pictures show.
+    // The default sidebar's width.
     await setSidebar(300);
     await makeVault();
   });
