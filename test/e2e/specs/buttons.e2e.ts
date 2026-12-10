@@ -1351,19 +1351,32 @@ async function setInterfaceFont(size: string): Promise<void> {
   }, size);
 }
 
-/** Keeps the errors that the window reports from now on. */
-async function watchErrors(): Promise<void> {
+/**
+ * Keeps each change from now on between the two texts of Readings and
+ * translations, as whether it is then short, even one undone before the
+ * window draws.
+ */
+async function watchTexts(): Promise<void> {
   await browser.execute(() => {
-    const errors: string[] = [];
-    Reflect.set(window, "inklineTestErrors", errors);
-    window.addEventListener("error", ({ message }) => errors.push(message));
+    const button = activeDocument.querySelector(
+      '[data-inkline-button="readings"]',
+    );
+    if (button === null) throw new Error("no button");
+    let last = button.hasClass("is-short");
+    const changes: boolean[] = [];
+    Reflect.set(window, "inklineTestTexts", changes);
+    new MutationObserver(() => {
+      const short = button.hasClass("is-short");
+      if (short !== last) changes.push(short);
+      last = short;
+    }).observe(button, { attributes: true, attributeFilter: ["class"] });
   });
 }
 
-/** The errors reported since {@link watchErrors}. */
-async function watchedErrors(): Promise<unknown> {
+/** The changes since {@link watchTexts}. */
+async function watchedTexts(): Promise<unknown> {
   return browser.execute((): unknown =>
-    Reflect.get(window, "inklineTestErrors"),
+    Reflect.get(window, "inklineTestTexts"),
   );
 }
 
@@ -1763,13 +1776,13 @@ describe("Editor buttons", function () {
           await openFullEditor("one.ink.png");
           await waitForEditor();
         }
-        await watchErrors();
         // A pane can be as narrow as a sidebar. The quick editor also has
         // Close in its header, whose buttons alone fill it at about 240.
         const least = editor === "quick" ? 280 : 220;
         const wide = await headersAt([1000]);
         const whole = wide[0]?.button ?? 0;
         expect(wide[0]?.text).toBe("Readings and translations");
+        await watchTexts();
         const down: number[] = [];
         for (let width = 1000; width >= least; width -= 7) down.push(width);
         const shown = await headersAt([...down, ...[...down].reverse()]);
@@ -1817,7 +1830,9 @@ describe("Editor buttons", function () {
         expect((await headersAt([just]))[0]?.text).toBe(
           "Readings and translations",
         );
-        expect(await watchedErrors()).toEqual([]);
+        // One change each time, short and back: neither text made way for
+        // the other.
+        expect(await watchedTexts()).toEqual([true, false, true, false]);
         for (const width of [700, 400, 320, least]) {
           await headersAt([width]);
           await saveScreenshot(
