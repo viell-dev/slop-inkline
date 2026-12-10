@@ -12,9 +12,11 @@ import {
   type WorkspaceLeaf,
 } from "obsidian";
 import { addEditorIcons, removeEditorIcons } from "./editor/controls.ts";
+import { fileReturnWait } from "./editor/disk.ts";
 import { DraftStore } from "./editor/drafts.ts";
 import type { InkEditor } from "./editor/editor.ts";
 import {
+  closeUnloadedPages,
   InkEditorPage,
   openNewPage,
   openPage,
@@ -297,6 +299,19 @@ export default class InklinePlugin extends Plugin {
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
         forget(file.path);
+      }),
+    );
+    // A full editor's tab that Obsidian has not loaded since startup has no
+    // editor to follow its ink's file, and wait for it to come back.
+    this.registerEvent(
+      this.app.vault.on("delete", ({ path }) => {
+        if (!isInkPath(path)) return;
+        window.setTimeout(() => {
+          if (!this.#loaded || this.app.vault.getFileByPath(path) !== null) {
+            return;
+          }
+          closeUnloadedPages(this.app, this.#host.drafts, path);
+        }, fileReturnWait);
       }),
     );
     this.registerEvent(

@@ -818,9 +818,22 @@ must keep released files readable and looking the same, as
   ([file-changes.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/file-changes.e2e.ts)
   and
   [disk.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/disk.test.ts)).
+  A full editor closed as its ink or its folder is deleted, behind another tab,
+  pinned, in a split, in a popout window, and not shown since startup, and not
+  opened again at the next; what is unsaved kept as a draft first, with the base
+  layer the file held, and recovered; kept open for a file that comes back, an
+  ink renamed or moved, a save that makes the file again, and a draft that
+  storage refuses; and a file reported while the last look before closing runs
+  looked at again first
+  ([page-editor.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/page-editor.e2e.ts)
+  and
+  [keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts)).
   The orders such a change meets a save in: one reported while a save runs read
   again once it ends, a read that a save overtook set aside, and what a write
-  cut short left written over by the next save
+  cut short left written over by the next save. While the file holds another
+  drawing than the one last opened, reloaded, or saved, as after a change not
+  taken in, one that **Keep mine** replaces, a file that came back different, or
+  a write cut short, the draft keeping its own base layer
   ([keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts)).
 - A change to a symbol's text alone told from a change to its drawing, byte for
   byte: taken in without a question, by the library's save or a change on disk,
