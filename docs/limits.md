@@ -1,9 +1,11 @@
 # Known limits
 
+<a id="menus-without-edit-symbol"></a>
+
 ## In general
 
-- Inkline runs on desktop Obsidian. Draw with a mouse or trackpad. A pen or
-  touchscreen acts like a mouse, without pressure or a pen's eraser end.
+- A pen or touchscreen acts like a mouse, without pressure or a pen's eraser
+  end.
 - With **Flat ends** and **Snap** on, the edge of a curved eraser stroke can
   shift slightly. Turn off **Flat ends** or use a thinner brush
   ([#341](https://github.com/viell-dev/slop-inkline/issues/341)).
@@ -12,9 +14,8 @@
   it before editing the table. Use the insert trigger or remove the final space
   before opening the dialog
   ([#441](https://github.com/viell-dev/slop-inkline/issues/441)).
-- A double-click in a Live Preview callout can turn the callout into text before
-  the second click. Right-click for **Edit ink**. In Obsidian's callout and
-  table menus, **Edit ink** is at the bottom, after the host's other items.
+- In Obsidian's menus for a callout or a table in Live Preview, **Edit ink** is
+  at the bottom, after the host's other items.
 - Enter on an ink in the file explorer opens the PNG viewer. Use the file's
   **Edit ink** menu item to edit it with the keyboard. Ctrl-click (Cmd-click on
   macOS) and the Explorer menu's **Open in new tab** also open the PNG. The
@@ -125,9 +126,6 @@ those notes link to
   finish first. After opening a vault, let Obsidian finish indexing links before
   reusing a deleted ink's number
   ([#299](https://github.com/viell-dev/slop-inkline/issues/299)).
-- An image optimizer or another app may remove strokes, readings, or
-  translations from the PNG. See
-  [Without Inkline](./without-inkline.md#editing-them-elsewhere).
 - An ink made from a large picture can take a few seconds to open or save. An
   unusually complex file from another source can take much longer to draw. If
   the app stops responding when opening one, close and reopen Obsidian.

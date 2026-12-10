@@ -1,14 +1,9 @@
 # Your first symbol
 
-Inkline saves a symbol you draw as an **ink**, a PNG file you can reuse in any
-note. You can draw and insert it as you write, or save it first and insert it
-later. Both editors have the same drawing and tracing tools. You can switch
-between the two ways of working at any time.
-
-- [Draw and insert as you write](#draw-it) in the quick editor, a dialog over
-  your note.
-- [Create an ink ahead of time](./create.md) in the full editor, an Obsidian
-  tab. Insert it later from the library.
+You can draw a symbol while writing a note, or prepare inks to insert later.
+Choose either starting point below, then follow the shared drawing steps. Both
+editors have the same tools, and you can switch between these ways of working
+whenever you like.
 
 ## Draw and insert as you write {#draw-it}
 
@@ -19,13 +14,31 @@ between the two ways of working at any time.
    already exists, use a different name for this example. You can also run
    **Inkline: Create and insert ink** from the command palette.
 
-   The editor shows icons by default. Point at a button to see its name, or
-   change **Editor buttons** in [Settings](./settings.md#editor) to show names.
+The quick editor opens in a dialog over your note.
 
-3. Draw with a mouse or trackpad. The solid orange line is the baseline where
-   letters sit. Use it to place your symbol and check the preview below the
-   drawing area. You can also [trace it from a picture](./trace.md).
-4. Check **Ink name** at the top. If it's empty, type `tower`. Select **Save**.
+## Create an ink ahead of time
+
+Select the pencil in Obsidian's ribbon or run **Inkline: Create new ink** from
+the command palette. The full editor opens in a tab by default. You can keep
+several full editors open, including in a split beside a note.
+
+## Draw and save
+
+The editor shows icons by default. Point at a button to see its name, or change
+**Editor buttons** in [Settings](./settings.md#editor) to show names.
+
+1. Choose **Draw** and draw with the main mouse or trackpad button. The solid
+   orange line is the baseline where letters sit. Use it to place your symbol.
+2. Change **Size** to make strokes thicker or thinner. Choose **Erase** to
+   remove ink or **Undo** to take back a stroke.
+3. Check the preview below the drawing area. If fine strokes merge there, leave
+   more room between them or increase **Ink size** in
+   [Settings](./settings.md#appearance).
+4. Check **Ink name** at the top. If it's empty, type a name such as `tower`.
+   Optionally, open **Readings and translations** beside it. A reading records
+   how the symbol is read; a translation records what it means. Put one value
+   per line, with the most useful one first. You can search by these values.
+5. Select **Save**.
 
 ![The quick editor shows the tower symbol on the orange baseline and in the text preview.](./screenshots/quick-editor.png)
 
@@ -37,22 +50,37 @@ takes the place of those characters.
 The door is marked with ![[tower.ink.png]].
 ```
 
-## Use it again
+If you started ahead of time, **Save** keeps the tab open without inserting. The
+first save tells you which folder it used.
 
-In the same note or another, type `;;tow`. Choose the ink with the arrow keys
-and press Enter or Tab. You can also click it in the list. If you changed
-**Insert trigger**, type your trigger in place of `;;`.
+![The full editor shows a saved moon symbol in a tab beside a note.](./screenshots/full-editor.png)
 
-## Change it
+## Insert and reuse
 
-Double-click the symbol in Live Preview or Reading view to change it in the
-quick editor. If the ink is already open, Inkline brings that editor forward.
-See [Change an ink](./edit.md) for other ways to open it.
+Click in a note in Live Preview or source mode where the symbol goes. You can
+insert any saved ink in either way:
+
+- Type `;;tow`, choose the ink with the arrow keys, and press Enter or Tab, or
+  click it in the list. The insert trigger is `;;` by default; if you changed
+  **Insert trigger**, use yours instead.
+- Run **Inkline: Show ink library**. Type the ink's name in **Filter inks**,
+  then click its picture. Click more pictures to insert more inks in order. The
+  library must be in an Obsidian sidebar. If you last used an editor or another
+  tab, click in the note first.
 
 ## Draw several in a row {#copy-several-in-one-pass}
 
-Select **Next** instead of **Save** to insert this ink and start a blank drawing
-at the next position in the note. Use **Save** on the last one.
+When drawing to insert as you write, select **Next** instead of **Save** to
+insert this ink and start a blank drawing at the next position in the note. Use
+**Save** on the last one.
 
-To set a hotkey for a command, go to **Settings → Hotkeys** in Obsidian. See
-[all Inkline commands](./keyboard.md#commands).
+## Choose where it starts or saves
+
+- To save in a specific folder, right-click that folder in the file explorer and
+  choose **New ink**. Otherwise, [Ink folder](./settings.md#ink-folder) sets the
+  destination.
+- To open a tab even if your default is the quick editor, run **Inkline: Create
+  new ink in full editor**. You can also create a standalone ink in the dialog
+  using **Inkline: Create new ink in quick editor**.
+- If the pencil is hidden, right-click the ribbon and turn on **Create new
+  ink**. You can drag the pencil to move it in the ribbon.

@@ -327,31 +327,29 @@ version, and refuses to start with fewer than 50 left.
 pictures for Obsidian's community directory listing, as
 [listing/README.md](listing/README.md) says.
 
-The Reading view and library pictures in `docs/screenshots/` come from two specs
-of the suite, with synthetic symbols and notes. `test/e2e/specs/journey.e2e.ts`
-writes `journey-tracing.png`, `journey-light.png`, and `journey-dark.png`, which
-go there as `tracing.png`, `reading-light.png`, and `reading-dark.png`.
-`test/e2e/specs/library-look.e2e.ts` writes the library's, in the default
-sidebar at twice its size, as `library-cards-light.png`,
-`library-cards-dark.png`, `library-details-light.png`, and
-`library-details-dark.png`, which go there by the same names. Make them from the
-latest Obsidian, and copy them from `test-results/e2e/screenshots/<versions>/`:
-
-```sh
-OBSIDIAN_VERSIONS=latest/latest npm run test:e2e:docker -- \
-  --spec test/e2e/specs/journey.e2e.ts --spec test/e2e/specs/library-look.e2e.ts
-```
-
-For the guide's quick editor, full editor, and **Make ink** pictures, run the
-manual capture recipe against the latest Obsidian:
+The pictures in `docs/screenshots/`, which the README and the guide show, come
+from `test/e2e/manual/task-guide-capture.e2e.ts`, outside the suite too. They
+show one sample vault, a player's notes on a game, which
+`test/e2e/support/sample-vault.ts` makes. The game, its script, and the
+screenshot of it, drawn in `test/e2e/support/sample-screenshot.svg`, are all
+invented: nothing in them comes from a real game. Nobody should take that
+screenshot for a real one, so wherever it shows, whole or cropped, it is called
+an AI-generated illustration. The sample note says so in a line under it, and a
+page that shows such a picture has a visible caption under it, after a line
+break in the picture's own paragraph. Keep both when making the pictures again
+or using the vault for others, such as the listing's. The inks are what **Make
+ink** makes of that screenshot. Make the pictures in Docker, whose fonts they
+use, from the latest Obsidian:
 
 ```sh
 OBSIDIAN_VERSIONS=latest/latest npm run test:e2e:docker -- \
   --spec test/e2e/manual/task-guide-capture.e2e.ts
 ```
 
-Look at the three PNGs in the same output folder. Copy them to
-`docs/screenshots/` without the `guide-` prefix.
+Look at the PNGs it writes to `test-results/e2e/screenshots/<versions>/`, and
+copy them to `docs/screenshots/` without the `guide-` prefix. The screenshots
+that the suite's own specs save, such as those of `journey.e2e.ts`, are for
+review only.
 
 `test/e2e/manual/eraser-edge.e2e.ts` stays outside it too: it erases a filled
 ellipse along, across, and through its edge with every brush size, slowly and
@@ -494,6 +492,18 @@ repository's own Markdown documents, such as this one and the README, to the
 same: their links, by GitHub's rules, the public release's minimum Obsidian
 version and the Node.js version, the commands they name, their examples, and the
 versions of the BRAT recipe above.
+
+The reading order is set in `docs/.vitepress/config.mts`. `start.md` teaches
+both workflows with shared drawing and saving steps; `drawing.md` and `trace.md`
+add techniques. `notes.md` covers reuse beyond that first insertion, and
+`edit.md` covers changing existing inks. `recovery.md` owns drafts and save
+failures. Controls, keys, settings, and search rules have their own reference
+pages.
+
+Explain an idea where a reader in order first needs it. Later tasks rely on it,
+with a short link only where a reader arriving directly would be stuck.
+Reference pages state lookup facts tersely rather than teaching the task again.
+Keep published page URLs and externally linked anchors working when moving text.
 
 Each branch's guide describes that branch's code. A change that users can see
 updates the guide on `main` in the same pull request; it shows under `/next/`

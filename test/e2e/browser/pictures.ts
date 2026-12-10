@@ -88,7 +88,11 @@ export async function copyPicture(
   colour: string,
   marks: readonly Mark[] = [],
 ): Promise<void> {
-  const blob = await picture(width, height, colour, marks);
+  await copyBlob(await picture(width, height, colour, marks));
+}
+
+/** Puts an encoded picture on the system clipboard. */
+export async function copyBlob(blob: Blob): Promise<void> {
   const url = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -103,6 +107,37 @@ export async function copyPicture(
   });
   const { clipboard, nativeImage } = electron();
   clipboard.writeImage(nativeImage.createFromDataURL(url));
+}
+
+/** The SVG pictures drawn so far, as one with many filters takes seconds. */
+const drawnSvgs = new Map<string, Promise<ImageBitmap>>();
+
+async function drawSvg(svg: string): Promise<ImageBitmap> {
+  const image = new Image();
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await image.decode();
+  const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);
+  const context = canvas.getContext("2d");
+  if (context === null) throw new Error("no 2D canvas context");
+  context.drawImage(image, 0, 0);
+  return canvas.transferToImageBitmap();
+}
+
+/**
+ * The part of an SVG picture in `area`, in pixels of the picture, as a PNG.
+ * The SVG gives its own size, and uses nothing outside it but fonts.
+ */
+export async function svgPicture(
+  svg: string,
+  area: { x: number; y: number; width: number; height: number },
+): Promise<Blob> {
+  const drawn = drawnSvgs.get(svg) ?? drawSvg(svg);
+  drawnSvgs.set(svg, drawn);
+  const canvas = new OffscreenCanvas(area.width, area.height);
+  const context = canvas.getContext("2d");
+  if (context === null) throw new Error("no 2D canvas context");
+  context.drawImage(await drawn, -area.x, -area.y);
+  return canvas.convertToBlob({ type: "image/png" });
 }
 
 /** Puts text on the system clipboard. */

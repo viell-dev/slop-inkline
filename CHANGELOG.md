@@ -19,6 +19,18 @@ even one a public release; earlier pre-releases carry a suffix such as
   that says how to get them back. A file that a sync tool deletes and puts back
   at once keeps its editor open
   ([#702](https://github.com/viell-dev/slop-inkline/issues/702)).
+- **Readings and translations** has an icon and follows **Editor buttons** as
+  the other buttons do, so it shows only its icon by default. It looks pressed
+  while its fields are open. Where its whole text would be wider than the ink's
+  name field, the text is **Readings…**
+  ([#695](https://github.com/viell-dev/slop-inkline/issues/695)).
+
+### Fixed
+
+- A double-click on a symbol in a Live Preview callout opens the quick editor,
+  as it does elsewhere. The callout turned into text on the first click, so the
+  second missed the symbol
+  ([#694](https://github.com/viell-dev/slop-inkline/issues/694)).
 
 ## 1.3.5 - 2026-12-10
 

@@ -29,6 +29,7 @@ import {
   explorerFileClicked,
   inkMenuSection,
   MenuChoice,
+  MissedDoubleClick,
   showSymbolMenu,
   symbolAt,
   symbolAtAddress,
@@ -734,9 +735,9 @@ export default class InklinePlugin extends Plugin {
    * Answers a right-click on a symbol in a note, so that every symbol offers
    * Edit ink. Where Obsidian builds a menu, for the image or for a block
    * around it, that menu takes the item; where it shows none, Inkline shows
-   * the symbol's. A double-click that reaches a symbol opens it in the quick
-   * editor, over its place in the note, or with Mod in the full editor, and
-   * the clicks and keys that would open Obsidian's image viewer on a symbol
+   * the symbol's. A double-click on a symbol opens it in the quick editor, over
+   * its place in the note, or with Mod in the full editor, and the clicks and
+   * keys that would open Obsidian's image viewer on a symbol
    * leave it shut. A click on an ink in the file explorer opens it in the
    * full editor. Once for each document, for as long as it lasts: a canvas
    * card's editor makes a new one each time it opens.
@@ -849,15 +850,35 @@ export default class InklinePlugin extends Plugin {
         { capture: true, signal },
       );
     }
+    // The first click of a double-click on a symbol in a callout in Live
+    // Preview has the callout show as its text, under the second. That click
+    // is kept from whatever is there by then, as a link, a checkbox, or the
+    // next callout, so that the note stays as the first left it.
+    const missed = new MissedDoubleClick(this.app);
+    for (const type of ["mousedown", "click"] as const) {
+      doc.addEventListener(
+        type,
+        (event) => {
+          if (type === "mousedown") missed.press(event);
+          if (missed.symbol(event) === undefined) return;
+          event.preventDefault();
+          event.stopPropagation();
+        },
+        { capture: true, signal },
+      );
+    }
     // Preventing the double-click also stops a canvas card that is not
     // focused from opening its text for editing.
     doc.addEventListener(
       "dblclick",
       (event) => {
         if (event.defaultPrevented) return;
-        const image = symbolDoubleClicked(event);
-        const file = image && symbolOfImage(this.app, image);
-        if (image === undefined || file === undefined) return;
+        let file = missed.symbol(event);
+        if (file === undefined) {
+          const image = symbolDoubleClicked(event);
+          file = image && symbolOfImage(this.app, image);
+        }
+        if (file === undefined) return;
         event.preventDefault();
         // At its place in the note, which the quick editor stays over, or in
         // a new tab with Mod held.

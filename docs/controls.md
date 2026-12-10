@@ -9,7 +9,7 @@ does. The row above the drawing area changes with the selected tool.
 | Control                       | What it does                                                                                                                                             |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Ink name**                  | Names the file without the `.ink.png` extension. An empty name for a new ink uses the next free number, such as `001`.                                   |
-| **Readings and translations** | Opens the **Readings** and **Translations** fields. The next ink started with **Next** keeps the fields open and starts with them empty.                 |
+| **Readings and translations** | Opens the **Readings** and **Translations** fields. Reads **Readings…** in a narrow editor. **Next** keeps them open, and empty for the next ink.        |
 | **Help**                      | Opens the editor's quick reference and links to this guide. Esc returns focus to the drawing area.                                                       |
 | **Close**                     | Closes the quick editor. With unsaved changes, it [asks what to do](./recovery.md#closing-with-unsaved-changes).                                         |
 | **Save**                      | Saves and keeps a full editor open. Saves and closes a quick editor. The first save of an ink started for insertion also inserts it.                     |
@@ -55,9 +55,8 @@ can bring it back. Once a path is ink, you can erase it or undo it like any
 stroke. Its points and handles are available only before that step.
 
 At 100% **Ink size** and 16-pixel text, 8 drawing pixels show as one screen
-pixel in a note. A brush of 11 looks close to regular text. Check the preview
-for light lines or strokes that blend together. The brush circle and center dot
-change color to stay visible and are left out of the stored ink.
+pixel in a note. A brush of 11 looks close to regular text. The brush circle and
+center dot change color to stay visible and are left out of the stored ink.
 
 ## Grid and guides
 
@@ -117,8 +116,8 @@ saved image unless you move it back into view.
 
 ## Trace controls
 
-**Make ink** converts the part of the picture in view. The result sits under
-your strokes as the _base layer_.
+The base layer holds the
+[converted picture ink](./trace.md#turn-the-picture-into-ink).
 
 | Control                               | What it does                                                                                              |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -135,6 +134,5 @@ your strokes as the _base layer_.
 
 The picture starts at its own pixel size or shrinks to fit. Inkline can align an
 ink's own PNG with its stored strokes when it can read the original file data.
-Inkline saves the base layer and your strokes and leaves the reference picture
-out of the ink and draft. See [Files and sizes](./limits.md#files-and-sizes) for
-large or translucent images.
+See [Files and sizes](./limits.md#files-and-sizes) for large or translucent
+images.

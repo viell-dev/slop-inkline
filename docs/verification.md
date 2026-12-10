@@ -36,8 +36,7 @@ review.
   note from the library, renamed with both notes' links following, opened from
   its usage list, and read back in light and dark themes
   ([journey.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/journey.e2e.ts)).
-  The guide's screenshots come from this fixture, with no private notes or game
-  artwork.
+  Like every drawing in the tests, its signs are synthetic.
 
 ### Symbol files stay readable, and look the same
 
@@ -234,9 +233,16 @@ must keep released files readable and looking the same, as
   squares with them under Icons only, line up on the end edge when showing
   names, and keep **Save** under the close button's column when editing an
   existing ink without **Next**; **Readings and translations** has the other
-  buttons' height and text size; the editor's margin is the same at its end as
-  at its start and top; and the size field has room for the widest width's two
-  digits and no more, in its middle
+  buttons' height and text size, is as square as **Help** under Icons only, and
+  looks pressed while its fields are open; the editor's margin is the same at
+  its end as at its start and top; and the size field has room for the widest
+  width's two digits and no more, in its middle. In both editors, with the
+  button's text shown, it is **Readings…** at every width from 1000 pixels down
+  to 220 in the full editor and 280 in the quick one, where **Readings and
+  translations** would make the button wider than the name field, and the whole
+  text at every other, the same as the editor narrows and widens, from the first
+  frame at each width, and after the interface's font grows; the name and
+  tooltip stay whole, and the header keeps its height
   ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts)).
   Which tool draws what, with which brush, is pinned in
   [tools.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/tools.test.ts).
@@ -950,20 +956,24 @@ must keep released files readable and looking the same, as
   and if the canvas's sheet over a card is renamed, its menu stays as it is
   ([symbol-menus.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-menus.e2e.ts)).
 - A double-click on a symbol opens that symbol in the editor, once and without
-  Obsidian's image viewer, in Live Preview, a table in it, a popout window, a
-  canvas card that is not focused, instead of the card's text, a note on a
-  canvas, and a text card's own editor. The first click still puts the cursor at
-  the embed. A double-click on a picture, on words, beside a symbol on a card,
-  or in a callout in Live Preview opens no editor, and once Inkline is off
-  nothing answers one, and a symbol opens the image viewer as any picture does.
-  A double-click also opens a symbol already selected in Live Preview, and one
-  in Reading view, an embedded note, a hover preview, and a focused card,
-  instead of the card's text. The viewer opens on none: not on a click there,
-  with Shift or Ctrl held too, nor on a click on the selected symbol in Live
-  Preview or on Space, which leave it selected, while a click and Space open it
-  on a photo. Enter still shows the selected symbol's link, a click with Shift
-  in Live Preview leaves the selection as on a photo, and one with Ctrl leaves
-  the note's selection as it was
+  Obsidian's image viewer, in Live Preview, a table in it, a callout in it, a
+  popout window, a canvas card that is not focused, instead of the card's text,
+  a note on a canvas, and a text card's own editor. The first click still puts
+  the cursor at the embed. In a callout it still shows the callout as its text,
+  and the second click, whatever it lands on, changes nothing more: in the
+  callout's text, its title, and a callout or a table inside it. Two clicks
+  apart and a second press that drags away open nothing there, and a triple
+  click does what it does elsewhere. A double-click on a picture, on words, on a
+  callout's title, or beside a symbol on a card opens no editor, and once
+  Inkline is off nothing answers one, and a symbol opens the image viewer as any
+  picture does. A double-click also opens a symbol already selected in Live
+  Preview, and one in Reading view, an embedded note, a hover preview, and a
+  focused card, instead of the card's text. The viewer opens on none: not on a
+  click there, with Shift or Ctrl held too, nor on a click on the selected
+  symbol in Live Preview or on Space, which leave it selected, while a click and
+  Space open it on a photo. Enter still shows the selected symbol's link, a
+  click with Shift in Live Preview leaves the selection as on a photo, and one
+  with Ctrl leaves the note's selection as it was
   ([double-click.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/double-click.e2e.ts)).
 - Ctrl/Cmd+double-click on a symbol in Live Preview, Reading view, and a canvas
   card opens the full editor in a new tab, with the note's tab and its history
@@ -999,14 +1009,15 @@ must keep released files readable and looking the same, as
   ([library.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library.e2e.ts)).
 - A symbol's readings and translations: typed in the editor and saved with a new
   symbol, shown in the fields on opening again while the **Readings and
-  translations** button keeps its text and size in both editors, kept through
-  later saves and in a draft, and refused over the format's limit; changed from
-  the library with every chunk but their own as it was, byte for byte, no note
-  touched, on a file with no record, a damaged one, or a list Inkline cannot
-  read, which stays; a file that is not a whole PNG left alone; a change on disk
-  followed, warned of, or asked about, and never written over unseen; a value at
-  the limit, and bidirectional controls kept to their own value; a name and a
-  reading that disagree, through a rename; and Copy from leaving them behind
+  translations** button looks the same as with none in both editors, kept
+  through later saves and in a draft, and refused over the format's limit;
+  changed from the library with every chunk but their own as it was, byte for
+  byte, no note touched, on a file with no record, a damaged one, or a list
+  Inkline cannot read, which stays; a file that is not a whole PNG left alone; a
+  change on disk followed, warned of, or asked about, and never written over
+  unseen; a value at the limit, and bidirectional controls kept to their own
+  value; a name and a reading that disagree, through a rename; and Copy from
+  leaving them behind
   ([symbol-text-editor.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-editor.e2e.ts)
   and
   [symbol-text-library.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-library.e2e.ts)).

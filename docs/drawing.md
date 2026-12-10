@@ -1,21 +1,4 @@
-# Draw a symbol
-
-The full and quick editors share the same tools. You can start with
-[an ink to insert now](./start.md) or [an ink to use later](./create.md).
-
-## Draw and erase
-
-The editor shows icons by default. Point at a button to see its name. To show
-names, change **Editor buttons** in [Settings](./settings.md#editor).
-
-1. Choose **Draw**. Draw with the main mouse or trackpad button. Use the guides
-   to line up the symbol with letters.
-2. Change **Size** to make the stroke thicker or thinner. Choose **Erase** to
-   remove ink or **Undo** to take back a stroke.
-3. Check the preview below the drawing area. If fine strokes merge there, leave
-   more room between them or increase **Ink size** in
-   [Settings](./settings.md#appearance).
-4. Give the ink a name and select **Save**.
+# More drawing tools {#draw-and-erase}
 
 ## Straight lines and the grid
 

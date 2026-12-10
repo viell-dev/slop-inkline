@@ -1,7 +1,7 @@
 # Trace a symbol from a picture
 
-Start an ink in either editor. You can draw over a picture or let Inkline turn
-the visible marks into editable ink.
+You can draw over a picture or turn its visible marks into editable ink. If you
+haven't opened an editor, [start an ink](./start.md).
 
 ## Put the symbol in place
 
@@ -17,18 +17,19 @@ the visible marks into editable ink.
 
 ## Draw over the picture
 
-Choose **Draw** or a shape tool and trace the symbol. Select **Save** to keep
-your drawing. The reference picture stays out of the saved ink and drafts.
+Choose **Draw** or a shape tool and trace the symbol. The reference picture
+stays out of the saved ink and drafts.
 
 ## Turn the picture into ink
 
 1. Choose **Trace**, then **Make ink**. Adjust the **Threshold** slider until
    the strokes you want are visible in the preview. Use **Light ink** for light
    marks on a dark background.
-2. Select **Apply**. Use **Erase** to clean up stray marks if needed.
-3. Name the ink and select **Save**.
+2. Select **Apply**. The converted ink sits under your strokes as the _base
+   layer_. Use **Erase** to clean up stray marks if needed, then save.
 
-![The Make ink preview of a gate symbol, with the Threshold slider and Apply button above it.](./screenshots/make-ink.png)
+![The Make ink preview of a gate symbol cropped from an AI-generated illustration, with the Threshold slider, Light ink turned on, and the Apply button above it.](./screenshots/make-ink.png)<br>
+_The symbol is from an AI-generated illustration of an invented game._
 
 If you started from the insert trigger or **Inkline: Create and insert ink**,
 **Next** saves and inserts this ink and carries the reference picture into the

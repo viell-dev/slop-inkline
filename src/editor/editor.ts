@@ -71,6 +71,7 @@ import {
   type EditorTool,
   type ShapeSettings,
 } from "./tools.ts";
+import { TextToggle } from "./text-toggle.ts";
 import { surfaceWidth, type InkView } from "./view.ts";
 import { markNotice } from "../notices.ts";
 
@@ -303,7 +304,7 @@ export class InkEditor extends Component {
   #nameField: HTMLInputElement | undefined;
   /** The symbol's readings and translations, and what shows or hides them. */
   #textFields: TextFields | undefined;
-  #textToggle: HTMLButtonElement | undefined;
+  #textToggle: TextToggle | undefined;
   #textStrip: HTMLElement | undefined;
   /** The choice of a symbol to copy while it is open, to close with this. */
   #choosing: AbortController | undefined;
@@ -443,8 +444,7 @@ export class InkEditor extends Component {
     frame.element.addClass("inkline-editor");
     frame.titleEl.addClass("inkline-header");
     keepScrollbarGutter(frame.element);
-    this.#addNameField();
-    this.#addTextFields();
+    this.#addTextFields(this.#addNameField());
     // The general controls and the tool's rows above the drawing, and the
     // tool column beside it and the line of text and messages below it.
     const rows = frame.contentEl.createDiv({ cls: "inkline-control-rows" });
@@ -831,6 +831,7 @@ export class InkEditor extends Component {
   override onunload(): void {
     // A choice of symbol to copy goes with the editor that asked for it.
     this.#choosing?.abort();
+    this.#textToggle?.dispose();
     this.#surface?.dispose();
     for (const question of [...this.#questions]) question.close();
     // Pictures still being decoded are closed as they arrive.
@@ -1038,7 +1039,7 @@ export class InkEditor extends Component {
    * Puts a field for the symbol's name in the title's place. Enter goes back
    * to drawing; changing the name is a change to save, which drafts keep.
    */
-  #addNameField(): void {
+  #addNameField(): HTMLElement {
     const { titleEl } = this.#frame;
     titleEl.empty();
     const field = titleEl.createEl("input", {
@@ -1066,27 +1067,35 @@ export class InkEditor extends Component {
       this.#surface?.focus({ preventScroll: true });
     });
     this.#nameField = field;
+    return field;
   }
 
   /**
    * Puts the symbol's readings and translations behind a button beside its
    * name, which is no taller than the name, so that the editor gains no row
-   * while the fields are closed. The button always keeps its label (#677).
+   * while the fields are closed. The button looks the same whether or not the
+   * symbol has any (#677).
    */
-  #addTextFields(): void {
+  #addTextFields(name: HTMLElement): void {
     const { titleEl, contentEl } = this.#frame;
     const id = `inkline-text-${this.#keeping.draftId}`;
-    const toggle = titleEl.createEl("button", {
-      cls: "inkline-text-toggle",
-      text: "Readings and translations",
-      attr: { type: "button", "aria-expanded": "false", "aria-controls": id },
-    });
     const strip = contentEl.createDiv({
       cls: "inkline-text-strip",
       attr: { id },
     });
     strip.hide();
-    this.#textToggle = toggle;
+    this.#textToggle = new TextToggle(titleEl, name, {
+      labels: this.#options.buttonLabels ?? "icons",
+      controls: id,
+      click: () => {
+        this.#line.act(() => {
+          const open = !strip.isShown();
+          this.#showText(open);
+          if (open) this.#textFields?.focus();
+          else this.#surface?.focus({ preventScroll: true });
+        });
+      },
+    });
     this.#textStrip = strip;
     this.#textFields = new TextFields(
       strip,
@@ -1097,14 +1106,6 @@ export class InkEditor extends Component {
         });
       },
     );
-    toggle.addEventListener("click", () => {
-      this.#line.act(() => {
-        const open = !strip.isShown();
-        this.#showText(open);
-        if (open) this.#textFields?.focus();
-        else this.#surface?.focus({ preventScroll: true });
-      });
-    });
     if (this.#options.tools?.textShown === true) this.#showText(true);
   }
 
@@ -1116,7 +1117,7 @@ export class InkEditor extends Component {
   #showText(open: boolean): void {
     this.#resized(() => {
       this.#textStrip?.toggle(open);
-      this.#textToggle?.setAttribute("aria-expanded", String(open));
+      if (this.#textToggle !== undefined) this.#textToggle.expanded = open;
       this.#surface?.resizeView();
     });
     this.#render();
