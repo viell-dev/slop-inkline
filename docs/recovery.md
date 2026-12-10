@@ -28,6 +28,9 @@ problem it names, and save again.
 - Closing a full editor tab keeps unsaved changes as a draft without asking.
   Obsidian restores full editor tabs left open at shutdown. They also restore
   their own drafts, asking first if the drawing on disk changed.
+- Deleting an ink closes its full editor after a moment. Unsaved changes are
+  kept as a draft, and a notice says so. Moving the file outside Obsidian counts
+  as deleting it.
 
 ## Drafts after a crash
 
@@ -55,10 +58,10 @@ you can save over the change.
 
 If only readings or translations change on disk, untouched fields take the new
 values. Fields you edited keep what you typed and show a warning if saving would
-replace an outside change. A rename made elsewhere follows the file. You can
-save a deleted ink again at its original path. If another file is there now,
-Inkline asks before replacing a readable file with a different drawing. An
-unreadable file blocks the save.
+replace an outside change. A rename made elsewhere follows the file. The quick
+editor stays open if you delete its ink, and can save it again at its original
+path. If another file is there now, Inkline asks before replacing a readable
+file with a different drawing. An unreadable file blocks the save.
 
 ## Files Inkline cannot read
 
