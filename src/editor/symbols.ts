@@ -60,7 +60,7 @@ import type {
   SymbolUses,
 } from "./editor.ts";
 import { InkEditorModal } from "./modal.ts";
-import { visibleWidth } from "./view.ts";
+import { newCenter } from "./view.ts";
 import type { InsertionPoint } from "../notes/insertion.ts";
 import { embedFor } from "../notes/embeds.ts";
 import { showFolderLine } from "../notes/folder-line.ts";
@@ -458,7 +458,7 @@ function newSymbol(
     title: "New ink",
     ...(offered === undefined ? {} : { startingName: offered }),
     document: emptyDocument,
-    center: visibleWidth / 2,
+    center: newCenter,
     tools: tools ?? startingTools(host.settings()),
     guideLines: () => shownGuides(host.settings()),
     gridCells: () => host.settings().gridCells,
@@ -1181,7 +1181,6 @@ export async function readEditor(
     ...(opened.picture === true ? { picture: true } : {}),
     text,
     center: opened.width / 2,
-    width: opened.width,
     fingerprint,
     ...(drawing === undefined ? {} : { drawing }),
     drafts: {
@@ -1494,7 +1493,7 @@ function standaloneOptions(host: EditorHost, spec: Standalone): EditorOptions {
         : `to keep the name ${kept} if its file is unchanged`;
     },
     document: emptyDocument,
-    center: visibleWidth / 2,
+    center: newCenter,
     tools: spec.tools,
     guideLines: () => shownGuides(host.settings()),
     gridCells: () => host.settings().gridCells,

@@ -7,12 +7,12 @@
 
 import { browser, expect } from "@wdio/globals";
 import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
-import { visibleWidth } from "../../../src/editor/view.ts";
+import { newCenter } from "../../../src/editor/view.ts";
 import { toUnits } from "../../../src/ink/document.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
 import { cursorImage, hasBrushCursor, setPageZoom } from "../support/cursor.ts";
-import { expectSize, type Limit } from "../support/drawing-area.ts";
+import { areaShown, expectScale, type Scale } from "../support/drawing-area.ts";
 import { insert } from "../support/editing.ts";
 import {
   createSymbol,
@@ -26,10 +26,12 @@ import {
 import {
   openFullEditor,
   restoreWindow,
+  scrollToDrawing,
+  setWindowHeight,
   setWindowSize,
-  shortenWindow,
   showNote,
   splitBelow,
+  tooShort,
 } from "../support/room.ts";
 import { saveScreenshotData } from "../support/screenshots.ts";
 import { framesDrawn } from "../support/waits.ts";
@@ -309,10 +311,7 @@ async function place(
   return { top, left, room: narrowed.room };
 }
 
-/**
- * A room, in CSS pixels, too narrow for the drawing at its own size, so that
- * the line box's height follows the room's width.
- */
+/** A room narrower than any window here gives the drawing area, in CSS pixels. */
 const narrowRoom = 560;
 
 /** How much narrower than that a {@link Placement} can make the room. */
@@ -322,9 +321,6 @@ const narrowing = 8;
  * Placements of the drawing area between device pixels. The browser paints
  * a box whose edges fall between them from the device pixels nearest those
  * edges, which moved and stretched the bitmap by up to a device pixel (#602).
- * Different widths give the line box different heights, so these put its
- * bottom edge, as well as the top and sides, in different places against
- * the device pixels.
  */
 const placements: readonly Placement[] = [
   { top: 0.95, left: 0.95, room: 2.55 },
@@ -468,15 +464,20 @@ describe("Drawing under the pointer", function () {
     }
   }
 
-  // The drawing area's size in windows of every shape (#687): in a wide one,
-  // the drawing is as large as it is shown; in a narrow one, the width
-  // decides how large, and in a short one, the height (#674).
+  // Windows of every shape (#687): the usual view is the same size in each,
+  // and Zoom smaller in a short one (#674), as small as the usual view in the
+  // shortest, where the editor scrolls (#704).
   for (const editor of ["quick", "full"] as const) {
-    for (const [window, limit] of [
-      ["wide", "most"],
-      ["narrow", "width"],
-      ["short", "height"],
-    ] as const satisfies readonly (readonly [string, Limit])[]) {
+    for (const [window, height, scale] of [
+      ["wide", undefined, "zoomed"],
+      ["narrow", undefined, "zoomed"],
+      ["short", 600, "between"],
+      ["too short", tooShort, "usual"],
+    ] as const satisfies readonly (readonly [
+      string,
+      number | undefined,
+      Scale,
+    ])[]) {
       for (const zoomed of [false, true]) {
         it(`shows ink under the pointer at every edge, in the ${editor} editor in a ${window} window${zoomed ? ", zoomed" : ""}`, async function () {
           await openIn(editor);
@@ -484,16 +485,16 @@ describe("Drawing under the pointer", function () {
           else if (window === "narrow")
             // The full editor shares the window with the file explorer.
             await setWindowSize({ width: editor === "quick" ? 720 : 900 });
-          else if (zoomed) await setWindowSize({ height: 600 });
-          else await shortenWindow();
+          else await setWindowHeight(height);
           if (zoomed) {
             await browser.keys("z");
             await waitForStatus("Zoomed in");
           }
           await settledSurface();
-          await expectSize(limit, zoomed);
+          await expectScale(zoomed ? scale : "usual");
+          if (height === tooShort) await scrollToDrawing();
           await checkEdges(
-            `pointer-alignment-${editor}-${window}${zoomed ? "-zoomed" : ""}`,
+            `pointer-alignment-${editor}-${window.replace(" ", "-")}${zoomed ? "-zoomed" : ""}`,
           );
         });
       }
@@ -503,9 +504,10 @@ describe("Drawing under the pointer", function () {
   it("shows ink under the pointer at every edge, at 125%, in the quick editor in a short window", async function () {
     await setPageZoom(1.25);
     await openIn("quick");
-    await shortenWindow();
+    await setWindowHeight(1.25 * tooShort);
     await settledSurface();
-    await expectSize("height", false);
+    await expectScale("usual");
+    await scrollToDrawing();
     await checkEdges("pointer-alignment-125-quick-short");
   });
 
@@ -552,12 +554,12 @@ describe("Drawing under the pointer", function () {
     });
     expect(box.ratio).toBe(1);
     expect([box.left, box.top, box.width].every(Number.isInteger)).toBe(true);
-    // A new symbol's view shows visibleWidth pixels, from 0.
-    const scale = box.width / visibleWidth;
+    const { scale } = await areaShown();
+    const start = Math.round(newCenter - box.width / scale / 2);
     const recorded = (await storedDrafts())[0]?.strokes.slice(before) ?? [];
     expect(recorded.map((drawn) => drawn.points.slice(0, 2))).toEqual(
       presses.map(({ down }) => [
-        toUnits((down.x - box.left) / scale),
+        toUnits((down.x - box.left) / scale + start),
         toUnits((down.y - box.top) / scale),
       ]),
     );

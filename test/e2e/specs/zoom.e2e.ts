@@ -1115,14 +1115,14 @@ describe("Zoom", function () {
     const end = await tap(0.5, 0.5);
     expect(Math.abs(end.x - start.x)).toBeLessThanOrEqual(1);
     // Where the room limits the zoom to a width of no whole number of pixels,
-    // as 422.4 pixels of height do for an 803-pixel surface, rounding moved
+    // as 333.3 pixels of height do for an 803-pixel surface, rounding moved
     // the middle a pixel each time: the view alone, a hundred times.
     const middle = await browser.execute(() => {
       const view = new window.inklineTest.view.InkView(createEl("canvas"));
       view.resize(803, 1);
       const before = view.center;
       for (let round = 0; round < 100; round++) {
-        view.heightLimit = 422.4;
+        view.heightLimit = 333.3;
         view.magnified = true;
         view.resize(803, 1);
         view.magnified = false;
@@ -1152,7 +1152,7 @@ describe("Zoom", function () {
           const document = { strokes };
           const ink = new view.InkView(surface);
           const xs = strokes.map((stroke) => (stroke.points[0] ?? 0) / 16);
-          ink.fit(Math.min(...xs), Math.max(...xs));
+          ink.fit({ left: Math.min(...xs), right: Math.max(...xs) });
           ink.resize(803, 1);
           ink.render(document, undefined, undefined);
           const preview = createEl("canvas");

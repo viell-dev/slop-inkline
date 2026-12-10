@@ -71,7 +71,7 @@ import {
   type EditorTool,
   type ShapeSettings,
 } from "./tools.ts";
-import { surfaceWidth, type InkView } from "./view.ts";
+import type { InkView } from "./view.ts";
 import { markNotice } from "../notices.ts";
 
 export type { SymbolFile, SymbolUses } from "./keeping.ts";
@@ -171,8 +171,6 @@ export interface EditorOptions extends KeepingOptions {
   readonly text?: SymbolText;
   /** The document x to centre the surface on, in pixels. */
   readonly center: number;
-  /** How wide the drawing is, in pixels, so that the surface shows it all. */
-  readonly width?: number;
   /**
    * Opens the editor for the next symbol, whose embed follows this one's,
    * once this one is saved and inserted, with this editor's tools; undefined
@@ -333,8 +331,6 @@ export class InkEditor extends Component {
   readonly #questions = new Set<Modal>();
   /** The buttons, the tool column, the settings rows, and the keys. */
   #controls: EditorControls | undefined;
-  /** The tool column, beside the drawing area. */
-  #column: HTMLElement | undefined;
   /** The rows of controls above the drawing area. */
   #rows: HTMLElement | undefined;
   /** The tool chosen in the tool column. */
@@ -448,7 +444,6 @@ export class InkEditor extends Component {
       cls: "inkline-tools",
       attr: { role: "group", "aria-label": "Tools" },
     });
-    this.#column = column;
     const main = workspace.createDiv({ cls: "inkline-main" });
     const draftId = this.#keeping.draftId;
     const controls = new EditorControls(
@@ -473,7 +468,6 @@ export class InkEditor extends Component {
       line: this.#line,
       picture: this.#tracing,
       labelId: `inkline-drawing-${draftId}`,
-      width: surfaceWidth(this.#options.width ?? 0),
       center: this.#options.center,
       magnified: this.#options.tools?.magnified === true,
       guideLines: this.#options.guideLines,
@@ -729,7 +723,6 @@ export class InkEditor extends Component {
       },
       ended: () => this.#ended(),
       scroller: () => this.#frame.element,
-      beside: () => [this.#column].filter((element) => element !== undefined),
       draws: () => drawingOf(this.#tool, this.#shapes) !== undefined,
       dragsDrawing: () => this.#tool === "move",
       around: () => ({
@@ -1212,8 +1205,8 @@ export class InkEditor extends Component {
    * has the focus, with `shift` as without, unless ink is being made of a
    * picture: the up and down keys move the drawing, whatever the tool; the
    * left and right ones move it across while Move is chosen, as its Left and
-   * Right do, and with another tool, without `shift`, move a magnified view
-   * along it, as they did with every tool before Move had them (#658).
+   * Right do, and with another tool, without `shift`, move the view along
+   * it, as they did with every tool before Move had them (#658).
    * Returns whether it did anything.
    */
   #arrowKey(name: ArrowKey, shift: boolean): boolean {

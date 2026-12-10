@@ -550,7 +550,7 @@ export class EditorControls {
       (event) => !line.actIf(() => editor.endShape(event.repeat)),
     );
     // While moving the picture, the arrow keys move it, as its arrows do;
-    // otherwise they move the drawing, or a magnified view along it, as the
+    // otherwise they move the drawing, or the view along it, as the
     // editor says, since Obsidian's scope runs only the first handler for a
     // key. Shift changes nothing, and is taken with them, so that a Shift
     // still held after drawing a straight line moves as without.

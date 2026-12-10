@@ -82,8 +82,8 @@ const usual: Readonly<Record<string, string>> = {
   snap: "Snap: with the grid on, put each point you place on the nearest dot: the ends of strokes, the corners of shapes, and the points and handles of paths; Move and Move picture, dragged or with their arrows, go by whole grid cells (S)",
   "flat-ends":
     "Flat ends: with Snap on, ends of strokes drawn with Draw or Erase, and of paths, that Snap puts on a row, coming in at 45° or steeper, stop flush with it, rather than rounding past it (F)",
-  zoom: "Zoom: a taller view of the drawing, up to twice as large, with twice as many grid cells each way; its scroll bar and the wheel move along it, and so do the left and right arrow keys with a tool other than Move while Move picture is off (Z)",
-  fit: "Fit: center the drawing in the view, and out of Zoom show all of it if it is wider; the drawing itself stays as it is (Shift+F)",
+  zoom: "Zoom: a taller view of the drawing, up to twice as large, with twice as many grid cells each way (Z)",
+  fit: "Fit: center the drawing in the view; the scroll bar and the wheel move along it, and so do the left and right arrow keys with a tool other than Move while Move picture is off (Shift+F)",
   save: `Save (${ctrl}+Enter)`,
   next: `Next: save this ink and start a new one (${ctrl}+Shift+Enter)`,
   move: "Move: drag the whole drawing anywhere, or move it with Up, Down, Left, and Right or the arrow keys; with Snap on, it goes by whole grid cells (V)",

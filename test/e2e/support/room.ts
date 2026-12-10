@@ -113,16 +113,10 @@ export interface Room {
   readonly room: number;
   /** Where the frame shows the editor, from its top to its bottom. */
   readonly frame: { readonly top: number; readonly bottom: number };
-  /** The bottom of the tool column, beside the drawing area. */
-  readonly toolsBottom: number;
-  /** The bottom of the column the drawing area is in. */
-  readonly columnBottom: number;
-  /** The height of the row below the drawing area for its scroll bar. */
-  readonly scrollBar: number;
-  /** The editor's whole height, as its frame would show it unscrolled. */
-  readonly scrollHeight: number;
-  /** The height of the window, which a modal sits in. */
-  readonly window: number;
+  /** The frame's width, of a modal its border too. */
+  readonly width: number;
+  /** How far the frame is scrolled down. */
+  readonly scrolled: number;
 }
 
 /**
@@ -156,11 +150,8 @@ export async function rooms(): Promise<Room[]> {
                 ? 0
                 : Number.parseFloat(getComputedStyle(holder).width),
             frame: { top: frame.top, bottom: frame.bottom },
-            toolsBottom: part(".inkline-tools").bottom,
-            columnBottom: part(".inkline-main").bottom,
-            scrollBar: part(".inkline-scroll").height,
-            scrollHeight: editor.scrollHeight,
-            window: window.innerHeight,
+            width: frame.width,
+            scrolled: editor.scrollTop,
           };
         },
       ),
@@ -185,19 +176,18 @@ export async function room(): Promise<Room> {
   return only;
 }
 
+/** A window, in pixels of the screen, too short for either editor. */
+export const tooShort = 360;
+
 /**
- * Makes the window shorter, a little at a time, until the only editor's
- * drawing area is at least `by` CSS pixels shorter than it was, and returns
- * what the editor then shows. The usual view gives way over few heights,
- * between the one it shows a symbol's whole image at its own size in and the
- * one where the tool column beside it keeps the editor as tall.
+ * Scrolls the only editor until the drawing area is in the middle of its
+ * frame, as the wheel would, for a test to draw on in a short one.
  */
-export async function shortenWindow(by = 6): Promise<Room> {
-  const before = await room();
-  for (let height = 700; height >= 420; height -= 8) {
-    await setWindowHeight(height);
-    const shown = await room();
-    if (shown.surface.height <= before.surface.height - by) return shown;
-  }
-  throw new Error("the drawing area never became shorter");
+export async function scrollToDrawing(): Promise<void> {
+  await browser.execute(() => {
+    document
+      .querySelector(".inkline-editor .inkline-surface")
+      ?.scrollIntoView({ block: "center" });
+  });
+  await framesDrawn();
 }
