@@ -85,7 +85,8 @@ Either way, Inkline does two things:
 
 A cipher or a personal shorthand works the same way.
 
-![An invented inscription transcribed as inline symbols, beside the library showing the renamed sign and both notes that use it.](docs/screenshots/reading-dark.png)
+![A player's notes on an invented game: an AI-generated illustration of a gate with seven glowing signs over it, with a caption that says so, and those signs in a heading and in sentences below, like letters. Beside the note, the library lists the inks and the two notes that use the gate sign.](docs/screenshots/reading-dark.png)<br>
+_The game is invented, and its picture is an AI-generated illustration._
 
 Each symbol is a normal PNG file in your vault, embedded with a normal image
 link, so your notes still show it if you disable or uninstall the plugin.
@@ -93,7 +94,8 @@ link, so your notes still show it if you disable or uninstall the plugin.
 Paste a picture to trace, then turn each sign into ink with **Make ink** and
 **Next**, or draw over it yourself:
 
-![The drawing editor tracing the first sign of the synthetic inscription, with font guides, the tool column, and Make ink in Trace's row.](docs/screenshots/tracing.png)
+![The quick editor with a crop of that AI-generated illustration faint under the drawing. The sign in the middle, named road, is half traced.](docs/screenshots/tracing.png)<br>
+_The picture under the drawing is part of the same AI-generated illustration._
 
 ## Documentation
 

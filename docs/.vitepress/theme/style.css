@@ -158,3 +158,21 @@
     position: fixed;
   }
 }
+
+/*
+ * A picture's caption: emphasized text after a line break in the picture's own
+ * paragraph. The theme shows the picture as a block, so the caption needs no
+ * line break here, but it does on GitHub.
+ */
+.vp-doc p > img + br:has(+ em:last-child) {
+  display: none;
+}
+
+.vp-doc p > img + br + em:last-child {
+  display: block;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--vp-c-text-2);
+}
