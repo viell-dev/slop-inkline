@@ -58,6 +58,18 @@ async function drawEnds(): Promise<readonly Drawn[]> {
   return (await storedDrafts())[0]?.strokes ?? [];
 }
 
+/**
+ * Moves a new drawing's view along, so that its left end shows what is left of
+ * where the drawing starts, and returns the document x in its middle.
+ */
+async function moveLeft(): Promise<number> {
+  await settledSurface();
+  const { across } = await areaShown();
+  await browser.keys("ArrowLeft");
+  await framesDrawn();
+  return newCenter - across / 4;
+}
+
 /** A stroke's first x, in document pixels. */
 function startOf(stroke: Drawn | undefined): number {
   return (stroke?.points[0] ?? Number.NaN) / unitsPerPixel;
@@ -104,7 +116,8 @@ describe("A drawing area as wide as the editor", function () {
   it("saves and reopens strokes drawn at both its ends", async function () {
     await insert();
     await expectScale("usual");
-    const { left, across } = await areaShown();
+    const middle = await moveLeft();
+    const { left, across } = await areaShown(middle);
     const drawn = await drawEnds();
     await saveScreenshot("drawing-area-ends", browser.$(".inkline-editor"));
     const [first, last] = drawn;
@@ -161,9 +174,10 @@ describe("A drawing area as wide as the editor", function () {
   it("shows a drawing in its middle where a narrower editor would miss it", async function () {
     await insert();
     await browser.keys(["Shift", "g"]);
+    const middle = await moveLeft();
     const [line] = ends;
     await draw(line);
-    const before = await inkShown();
+    const before = await inkShown(middle);
     expect(before.right).toBeLessThan(0);
     await setWindowSize({ width: 600 });
     await expectScale("usual");

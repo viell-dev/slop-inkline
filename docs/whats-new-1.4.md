@@ -34,11 +34,11 @@ Tools now sit beside the drawing area, with controls above it for the selected
 tool. **Move**, revised **Snap** and Shift behavior, and numbered brush widths
 are covered in [More drawing tools](./drawing.md).
 
-The drawing area keeps one height and one scale, whatever the window, and
-**Zoom** makes both up to twice as large. A wide drawing scrolls instead of
-shrinking. The quick editor is only as wide as it needs to be, and the full
-editor uses its whole pane. **Make ink** converts the entire visible part of a
-reference picture, including marks visible in the extra width. See
+The drawing area is 288 pixels tall, or 576 with **Zoom**, and smaller only in a
+short window or pane. A wide drawing scrolls instead of shrinking. The quick
+editor is only as wide as it needs to be, and the full editor uses its whole
+pane. **Make ink** converts the entire visible part of a reference picture,
+including marks visible in the extra width. See
 [Trace a symbol from a picture](./trace.md) and
 [Editor controls](./controls.md#view-and-preview).
 

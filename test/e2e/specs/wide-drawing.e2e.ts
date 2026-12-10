@@ -41,6 +41,7 @@ import {
   scrollToDrawing,
   setWindowHeight,
   setWindowSize,
+  shorter,
   tooShort,
 } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
@@ -221,8 +222,9 @@ describe("A drawing wider than the drawing area", function () {
     const now = (await strokesOnce(5))[0]?.points ?? [];
     const dx = ((now[0] ?? 0) - (start[0] ?? 0)) / unitsPerPixel;
     const dy = ((now[1] ?? 0) - (start[1] ?? 0)) / unitsPerPixel;
-    expect(Math.abs(dx + 0.1 * area.width)).toBeLessThanOrEqual(2);
-    expect(Math.abs(dy - 0.1 * area.height)).toBeLessThanOrEqual(2);
+    const { scale, width, height } = area;
+    expect(Math.abs(dx + (0.1 * width) / scale)).toBeLessThanOrEqual(2);
+    expect(Math.abs(dy - (0.1 * height) / scale)).toBeLessThanOrEqual(2);
     await chooseTool("draw");
     const still = await tap(0.5, 0.2);
     expect(Math.abs(still.x - middle.x)).toBeLessThanOrEqual(1);
@@ -300,18 +302,29 @@ describe("A drawing wider than the drawing area", function () {
     await expectScale("usual");
     await browser.keys("z");
     await waitForStatus("Zoomed in");
-    await expectScale("zoomed");
+    await expectScale("magnified");
     expect((await scrollBar()).value).toBe("50");
     expect(await pressed("zoom")).toBe("true");
   });
 
   for (const editor of ["quick", "full"] as const) {
+    it(`keeps the wheel where the ${editor} editor shrinks its drawing area to show everything`, async function () {
+      await openWide(editor);
+      await browser.keys(["Shift", "g"]);
+      await setWindowHeight(shorter.usual);
+      await expectScale("usual", "between");
+      const before = await inkShown();
+      await wheelOver({ y: 40 });
+      await inkStayed(before, -40);
+      expect((await room()).scrolled).toBe(0);
+    });
+
     // Over the drawing area, the wheel would otherwise never reach the
     // controls of an editor whose drawing area fills what shows of it.
     it(`leaves the wheel to the ${editor} editor where it is too short, but not sideways`, async function () {
       await openWide(editor);
       await browser.keys(["Shift", "g"]);
-      await setWindowHeight(tooShort);
+      await setWindowHeight(tooShort.usual);
       await scrollToDrawing();
       const { scrolled } = await room();
       expect(scrolled).toBeGreaterThan(0);
@@ -346,7 +359,7 @@ describe("A drawing wider than the drawing area", function () {
 
   it("is moved along by the wheel while a stroke is drawn, in a short editor too", async function () {
     await openWide("quick");
-    await setWindowHeight(tooShort);
+    await setWindowHeight(tooShort.usual);
     await scrollToDrawing();
     const { scrolled } = await room();
     await watchTops();

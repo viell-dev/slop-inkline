@@ -12,7 +12,7 @@ import { toUnits } from "../../../src/ink/document.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
 import { cursorImage, hasBrushCursor, setPageZoom } from "../support/cursor.ts";
-import { areaShown, expectScale, type Scale } from "../support/drawing-area.ts";
+import { areaShown, expectScale } from "../support/drawing-area.ts";
 import { insert } from "../support/editing.ts";
 import {
   createSymbol,
@@ -29,6 +29,7 @@ import {
   scrollToDrawing,
   setWindowHeight,
   setWindowSize,
+  shorter,
   showNote,
   splitBelow,
   tooShort,
@@ -464,35 +465,35 @@ describe("Drawing under the pointer", function () {
     }
   }
 
-  // Windows of every shape (#687): the usual view is the same size in each,
-  // and Zoom smaller in a short one (#674), as small as the usual view in the
-  // shortest, where the editor scrolls (#704).
+  // Windows of every shape (#687): in both views, the drawing area is as large
+  // as it gets in a wide one and a narrow one, smaller in a short one (#674,
+  // #706), and at its smallest in the shortest, where the editor scrolls.
   for (const editor of ["quick", "full"] as const) {
-    for (const [window, height, scale] of [
-      ["wide", undefined, "zoomed"],
-      ["narrow", undefined, "zoomed"],
-      ["short", 600, "between"],
-      ["too short", tooShort, "usual"],
-    ] as const satisfies readonly (readonly [
-      string,
-      number | undefined,
-      Scale,
-    ])[]) {
-      for (const zoomed of [false, true]) {
+    for (const [window, size] of [
+      ["wide", "largest"],
+      ["narrow", "largest"],
+      ["short", "between"],
+      ["too short", "smallest"],
+    ] as const) {
+      for (const view of ["usual", "magnified"] as const) {
+        const zoomed = view === "magnified";
         it(`shows ink under the pointer at every edge, in the ${editor} editor in a ${window} window${zoomed ? ", zoomed" : ""}`, async function () {
           await openIn(editor);
           if (window === "wide") await setWindowSize({ width: 2400 });
           else if (window === "narrow")
             // The full editor shares the window with the file explorer.
             await setWindowSize({ width: editor === "quick" ? 720 : 900 });
-          else await setWindowHeight(height);
+          else
+            await setWindowHeight(
+              (window === "short" ? shorter : tooShort)[view],
+            );
           if (zoomed) {
             await browser.keys("z");
             await waitForStatus("Zoomed in");
           }
           await settledSurface();
-          await expectScale(zoomed ? scale : "usual");
-          if (height === tooShort) await scrollToDrawing();
+          await expectScale(view, size);
+          if (size === "smallest") await scrollToDrawing();
           await checkEdges(
             `pointer-alignment-${editor}-${window.replace(" ", "-")}${zoomed ? "-zoomed" : ""}`,
           );
@@ -501,15 +502,25 @@ describe("Drawing under the pointer", function () {
     }
   }
 
-  it("shows ink under the pointer at every edge, at 125%, in the quick editor in a short window", async function () {
-    await setPageZoom(1.25);
-    await openIn("quick");
-    await setWindowHeight(1.25 * tooShort);
-    await settledSurface();
-    await expectScale("usual");
-    await scrollToDrawing();
-    await checkEdges("pointer-alignment-125-quick-short");
-  });
+  // The scale that fits a short window, on screens of other densities.
+  for (const ratio of [1.25, 1.5, 2]) {
+    for (const [window, height, size] of [
+      ["short", shorter.usual, "between"],
+      ["too short", tooShort.usual, "smallest"],
+    ] as const) {
+      it(`shows ink under the pointer at every edge, at ${String(ratio * 100)}%, in the quick editor in a ${window} window`, async function () {
+        await setPageZoom(ratio);
+        await openIn("quick");
+        await setWindowHeight(ratio * height);
+        await settledSurface();
+        await expectScale("usual", size);
+        if (size === "smallest") await scrollToDrawing();
+        await checkEdges(
+          `pointer-alignment-${String(ratio * 100)}-quick-${window.replace(" ", "-")}`,
+        );
+      });
+    }
+  }
 
   it("shows ink under the pointer at every edge, in a full editor stacked over a note", async function () {
     await createSymbol("one.ink.png");

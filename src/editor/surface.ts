@@ -312,10 +312,10 @@ export class EditorSurface {
     if (canvas.parentElement !== null) {
       this.#resize.observe(canvas.parentElement);
     }
-    // Magnified, its height follows the room the frame has: a page's frame
-    // changes size with its pane, and a modal's as the window shrinks it, but
-    // a modal smaller than the most it may be stays as it is as the window
-    // grows, so the window is followed too.
+    // Its height follows the room the frame has: a page's frame changes size
+    // with its pane, and a modal's as the window shrinks it, but a modal
+    // smaller than the most it may be stays as it is as the window grows, so
+    // the window is followed too.
     this.#resize.observe(this.#options.host.scroller());
     // So does it follow the rows of controls above, as one opens or closes.
     const rows = this.#options.host.rows();
@@ -591,14 +591,10 @@ export class EditorSurface {
   }
 
   /**
-   * Fits the surface to its room: as wide as the box it is in, and at the
-   * usual view's height, which no room changes: the editor's frame scrolls
-   * where it is too short (#704). A magnified view is as tall as that frame
-   * has room for without scrolling, so that the controls stay in view (#552,
-   * #559, #674), within what {@link magnifiedScale} says.
-   *
-   * That one is first made as tall as it may be, as the room it then lacks
-   * is what the frame says by scrolling.
+   * Fits the surface to its room: as wide as the box it is in, and as tall as
+   * the editor's frame has room for without scrolling, so that the controls
+   * stay in view (#552, #559, #674), within what {@link surfaceScale} says
+   * (#706). Where the frame is too short for that too, it scrolls.
    */
   resizeView(): void {
     const view = this.#view;
@@ -612,13 +608,12 @@ export class EditorSurface {
       .around()
       .messages?.style.removeProperty("--inkline-kept-height");
     const ratio = canvas.win.devicePixelRatio;
-    view.heightLimit = Number.POSITIVE_INFINITY;
-    view.resize(width, ratio);
-    if (!view.magnified) return;
-    const over = this.#overflow;
-    if (over <= 0) return;
-    view.heightLimit = canvas.clientHeight - over;
-    view.resize(width, ratio);
+    view.resize(width, ratio, () => {
+      const over = this.#overflow;
+      // Two pixels more than that, for the rounding of the heights it comes
+      // from and of the surface's, so that no part of a pixel scrolls.
+      return over > 0 ? over + 2 : 0;
+    });
   }
 
   /** How much taller the editor is than its frame shows, in CSS pixels. */
@@ -627,9 +622,12 @@ export class EditorSurface {
     return scrollHeight - clientHeight;
   }
 
-  /** Whether it is taller by more than the rounding of the two heights. */
+  /**
+   * Whether it is taller, by more than the rounding of the two heights, even
+   * with the drawing area at its smallest.
+   */
   get #editorScrolls(): boolean {
-    return this.#overflow > 1;
+    return this.#view.smallest && this.#overflow > 1;
   }
 
   readonly #windowResized = (): void => {
@@ -652,7 +650,9 @@ export class EditorSurface {
       this.resizeView();
       if (shown) view.showDrawing(drawing);
     });
-    this.render();
+    // Now, as a resize clears the surface, and one that the observer reports
+    // comes too late for this frame's drawing: it would show empty (#618).
+    this.#draw();
   }
 
   /**
@@ -711,10 +711,11 @@ export class EditorSurface {
   /**
    * Whether the wheel's `event` over the drawing area scrolls the editor, as
    * it does over the rest of it, rather than moving along the drawing: where
-   * the editor is taller than its frame shows, so that the drawing area does
-   * not keep the controls out of reach (#704). Turned sideways, or with Shift
-   * held, it moves along the drawing all the same, and so it does while the
-   * pointer is pressed, as scrolling would move the drawing under it.
+   * the editor is too tall for its frame even with the drawing area at its
+   * smallest, so that the drawing area does not keep the controls out of reach
+   * (#704). Turned sideways, or with Shift held, it moves along the drawing
+   * all the same, and so it does while the pointer is pressed, as scrolling
+   * would move the drawing under it.
    */
   #scrollsEditor(event: WheelEvent): boolean {
     if (this.held || event.shiftKey || turnsAcross(event)) return false;
@@ -908,37 +909,42 @@ export class EditorSurface {
 
   /** Draws the surface and the line of text again, in the next frame. */
   render(): void {
-    const view = this.#view;
-    const { session, picture, host } = this.#options;
     if (this.#disposed || this.#frame !== undefined) return;
     // The surface's own window, which differs from the main one in a popout.
-    this.#frame = view.canvas.win.requestAnimationFrame(() => {
+    this.#frame = this.#view.canvas.win.requestAnimationFrame(() => {
       this.#frame = undefined;
-      const chosen = this.#chosenLines();
-      view.lines = host.guidesShown() ? chosen : undefined;
-      this.#layOutGrid(chosen);
-      view.grid = host.gridShown()
-        ? { ...session.grid, originX: session.gridOrigin }
-        : undefined;
-      view.reference = picture.picture;
-      view.path = session.pathMarks;
-      // A press takes hold of a path's marks as near as they show.
-      session.markReach = view.markReach;
-      const { document, base } = host.shown(view);
-      const { activeStrokes, shape, tool } = session;
-      view.render(
-        document,
-        base,
-        activeStrokes,
-        tool === "eraser" && shape !== "free",
-      );
-      this.#scroll.update();
-      this.#updateCursor();
-      view.drawPreview(
-        this.#preview,
-        Number.parseFloat(getComputedStyle(this.#preview).height),
-      );
+      this.#draw();
     });
+  }
+
+  /** Draws the surface and the line of text again, now. */
+  #draw(): void {
+    const view = this.#view;
+    const { session, picture, host } = this.#options;
+    const chosen = this.#chosenLines();
+    view.lines = host.guidesShown() ? chosen : undefined;
+    this.#layOutGrid(chosen);
+    view.grid = host.gridShown()
+      ? { ...session.grid, originX: session.gridOrigin }
+      : undefined;
+    view.reference = picture.picture;
+    view.path = session.pathMarks;
+    // A press takes hold of a path's marks as near as they show.
+    session.markReach = view.markReach;
+    const { document, base } = host.shown(view);
+    const { activeStrokes, shape, tool } = session;
+    view.render(
+      document,
+      base,
+      activeStrokes,
+      tool === "eraser" && shape !== "free",
+    );
+    this.#scroll.update();
+    this.#updateCursor();
+    view.drawPreview(
+      this.#preview,
+      Number.parseFloat(getComputedStyle(this.#preview).height),
+    );
   }
 
   /** Measures the preview line's font for the guides. */

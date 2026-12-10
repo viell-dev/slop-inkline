@@ -1056,7 +1056,7 @@ describe("The editor", function () {
   // scroll bar took the drawing area's width, which made it shorter, which
   // could take the scroll bar away again: in a band of window heights, the
   // drawing area flipped between two widths, never drawn for the one it had.
-  it("keeps the drawing area's size when the editor scrolls", async function () {
+  it("settles at one size of the drawing area, however tall the editor may be", async function () {
     await insert();
     await settledSurface();
     const sizes = async () =>
@@ -1072,6 +1072,7 @@ describe("The editor", function () {
           throw new Error("no editor");
         }
         return {
+          editor: Math.round(editor.offsetHeight),
           width: canvas.clientWidth,
           height: canvas.clientHeight,
           // How far the bitmap is from the width it shows at.
@@ -1081,32 +1082,38 @@ describe("The editor", function () {
           scrolls: editor.scrollHeight > editor.clientHeight,
         };
       });
-    /**
-     * Limits the modal's height to `offset` pixels less than it is with no
-     * limit, as a window that short would.
-     */
-    const limit = async (offset: number) => {
-      await browser.execute((offset) => {
+    /** Limits the modal's height to `most` pixels, as a short window would. */
+    const limit = async (most: number) => {
+      await browser.execute((most) => {
         const editor = activeDocument.querySelector(".inkline-editor");
         if (editor?.instanceOf(HTMLElement) !== true) throw new Error("none");
-        editor.setCssProps({ "max-height": "" });
-        const most = editor.offsetHeight - offset;
         editor.setCssProps({ "max-height": `${String(most)}px` });
-      }, offset);
+      }, most);
       await framesDrawn();
       await settledSurface();
     };
     const before = await sizes();
     expect(before.scrolls).toBe(false);
-    // Just shorter than the editor, within the band, and much shorter, as a
-    // window can be.
-    for (const offset of [3, before.height + 200]) {
-      await limit(offset);
-      const scrolled = await sizes();
-      expect(scrolled).toEqual({ ...before, scrolls: true });
+    // Just shorter than the editor is, within the band; as much shorter as
+    // the drawing area can be; and so short that the editor scrolls.
+    let { height } = before;
+    for (const [shorter, scrolls] of [
+      [3, false],
+      [80, false],
+      [300, true],
+    ] as const) {
+      await limit(before.editor - shorter);
+      const limited = await sizes();
+      const { editor, height: shown } = limited;
+      expect(limited).toEqual({ ...before, editor, height: shown, scrolls });
+      // Up to a few pixels less than it may be, for rounding.
+      expect(before.editor - shorter - editor).toBeGreaterThanOrEqual(0);
+      expect(before.editor - shorter - editor).toBeLessThanOrEqual(3);
+      expect(limited.height).toBeLessThan(height);
+      ({ height } = limited);
       // Many frames later, still.
       for (let frame = 0; frame < 10; frame++) await framesDrawn();
-      expect(await sizes()).toEqual(scrolled);
+      expect(await sizes()).toEqual(limited);
     }
   });
 
@@ -1128,14 +1135,14 @@ describe("The editor", function () {
             if (canvas?.instanceOf(HTMLCanvasElement) !== true)
               throw new Error("none");
             // What the view writes to the surface each time it resizes it:
-            // its bitmap's size, and its own in its style. Not its classes,
-            // which each frame drawn writes as it shows or hides the brush
-            // cursor, whether they change or not, as a font loading draws one
-            // (#618).
+            // its bitmap's size. Not its style, which it also writes to ask
+            // how tall the surface may be, nor its classes, which each frame
+            // drawn writes as it shows or hides the brush cursor, whether
+            // they change or not, as a font loading draws one (#618).
             let count = 0;
             const watch = new MutationObserver(() => count++);
             watch.observe(canvas, {
-              attributeFilter: ["width", "height", "style"],
+              attributeFilter: ["width", "height"],
             });
             Reflect.set(window, "inklineResizes", {
               count: () => count,
