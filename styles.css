@@ -372,9 +372,10 @@
 
 /*
  * A pressed button, the tool chosen, or the button for the readings and
- * translations while they show (#695): a tint of the accent, with its outline, and the theme's own text, so that it stays apart from Save and
- * Apply, which take the accent whole. An outline, as a border would change
- * its size, and box-shadow is the focus ring's.
+ * translations while they show (#695): a tint of the accent, with its outline,
+ * and the theme's own text, so that it stays apart from Save and Apply, which
+ * take the accent whole. An outline, as a border would change its size, and
+ * box-shadow is the focus ring's.
  */
 .inkline-editor button[aria-pressed="true"],
 .inkline-editor .inkline-text-toggle[aria-expanded="true"] {
