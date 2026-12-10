@@ -4,8 +4,8 @@
 // often asked, measures the note's font for the guides and lays the grid out
 // on them, follows the window's and the editor's size, and magnifies and fits
 // the view, waiting while the pointer is pressed, with a scroll bar along it.
-// It routes the pointer, the wheel, and drops to drawing or to
-// the picture to trace over.
+// It routes the pointer, the wheel, and drops to drawing or to the picture to
+// trace over.
 
 import { unitsPerPixel } from "../format/record.ts";
 import { documentSpan, type InkDocument } from "../ink/document.ts";
@@ -313,9 +313,9 @@ export class EditorSurface {
       this.#resize.observe(canvas.parentElement);
     }
     // Magnified, its height follows the room the frame has: a page's frame
-    // changes size with its pane, and a modal's as the window shrinks it, but a modal
-    // smaller than the most it may be stays as it is as the window grows, so
-    // the window is followed too.
+    // changes size with its pane, and a modal's as the window shrinks it, but
+    // a modal smaller than the most it may be stays as it is as the window
+    // grows, so the window is followed too.
     this.#resize.observe(this.#options.host.scroller());
     // So does it follow the rows of controls above, as one opens or closes.
     const rows = this.#options.host.rows();
@@ -741,13 +741,12 @@ export class EditorSurface {
   /**
    * After the view moves along the drawing, as the wheel, the left and right
    * arrow keys, and the scroll bar move it, carries what is being drawn on to
-   * where the pointer pressed to draw now is in the
-   * drawing, as a move there would: the drawing moved under it, like paper
-   * under a pen, and what is drawn stays under the pointer and shows what
-   * letting go saves (#393). Moving along while drawing can be meant, to take
-   * a long stroke past the edge of the view. A polygon's corner, or a path's
-   * point or handle, being pressed goes on to the pointer in the same way.
-   * The caller draws again.
+   * where the pointer pressed to draw now is in the drawing, as a move there
+   * would: the drawing moved under it, like paper under a pen, and what is
+   * drawn stays under the pointer and shows what letting go saves (#393).
+   * Moving along while drawing can be meant, to take a long stroke past the
+   * edge of the view. A polygon's corner, or a path's point or handle, being
+   * pressed goes on to the pointer in the same way. The caller draws again.
    */
   #followPointer(): void {
     const at = this.#pressedAt;

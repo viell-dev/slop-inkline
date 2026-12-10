@@ -213,6 +213,7 @@ describe("The editor's status line", function () {
       async () => browser.keys(["Control", "z"]),
       async () => browser.$('[data-inkline-button="redo"]').click(),
       async () => browser.keys("ArrowUp"),
+      async () => browser.keys("ArrowLeft"),
       async () => browser.$('[data-inkline-button="draw"]').click(),
     ]) {
       await browser.keys(["Shift", "b"]);
@@ -228,7 +229,7 @@ describe("The editor's status line", function () {
     await waitForStatus(
       "Flat ends is for freehand strokes and paths on the grid",
     );
-    await browser.keys("ArrowLeft");
+    await browser.keys("Delete");
     expect(await settledStatus()).toBe(
       "Flat ends is for freehand strokes and paths on the grid; turn on Snap first, with Draw, Erase, or Path",
     );

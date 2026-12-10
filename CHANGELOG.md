@@ -19,6 +19,16 @@ even one a public release; earlier pre-releases carry a suffix such as
   while its fields are open. Where its whole text would be wider than the ink's
   name field, the text is **Readings…**
   ([#695](https://github.com/viell-dev/slop-inkline/issues/695)).
+- The drawing area keeps one height and one scale in every window and pane: one
+  ink tall, and up to twice that with **Zoom**. A drawing wider than it no
+  longer shrinks to fit: it opens on its middle, and the scroll bar, the wheel,
+  and the left and right arrow keys move along it, as with **Zoom**. **Fit**
+  centers the drawing. Where an editor is too short to show everything, it
+  scrolls: there the wheel scrolls it, and moves along the drawing with Shift
+  held ([#704](https://github.com/viell-dev/slop-inkline/issues/704)). The quick
+  editor is only as wide as a drawing area of 768 pixels needs, rather than most
+  of a wide window
+  ([#700](https://github.com/viell-dev/slop-inkline/issues/700)).
 
 ### Fixed
 

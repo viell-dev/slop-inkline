@@ -286,33 +286,6 @@ describe("The editor", function () {
     ).toBeLessThanOrEqual(0.5);
   });
 
-  it("shows a symbol wider than the usual view whole", async function () {
-    await browser.executeObsidian(async ({ app }) => {
-      const { canvas } = window.inklineTest;
-      const stroke = (x: number) =>
-        ({
-          tool: "pen",
-          size: 256,
-          points: [x * 16, 1600, x * 16, 1920],
-        }) as const;
-      const { bytes } = await canvas.saveInk(
-        { strokes: [stroke(100), stroke(1100)] },
-        undefined,
-      );
-      await app.vault.createBinary("wide.ink.png", bytes.slice().buffer);
-    });
-    await editFile("wide.ink.png");
-    await settledSurface();
-    const origin = await surfaceOrigin();
-    await clickAt(origin.left + 2, origin.top + 40);
-    await browser.waitUntil(
-      async () => (await storedDrafts())[0]?.strokes.length === 3,
-    );
-    const [draft] = await storedDrafts();
-    // Left of the symbol's first stroke, at 8 pixels: the view starts before.
-    expect(draft?.strokes[2]?.points[0]).toBeLessThan(0);
-  });
-
   it("lets only the pointer already drawing draw, whatever kind each is", async function () {
     await insert();
     const { width, height } = await settledSurface();
@@ -394,7 +367,7 @@ describe("The editor", function () {
     expect(await widths(3)).toHaveLength(3);
   });
 
-  it("shows a restored drawing whole, even one wider than its file", async function () {
+  it("shows a restored drawing in its middle, even one wider than its file", async function () {
     await browser.executeObsidian(async ({ app }) => {
       const { canvas } = window.inklineTest;
       const stroke = (x: number) =>
@@ -423,18 +396,18 @@ describe("The editor", function () {
     await settledSurface();
     const origin = await surfaceOrigin();
     const width = await surface().getSize("width");
-    await clickAt(origin.left + 2, origin.top + 40);
-    await clickAt(origin.left + width - 4, origin.top + 40);
+    await clickAt(Math.round(origin.left + width / 2), origin.top + 40);
     await browser.waitUntil(
-      async () => (await storedDrafts())[0]?.strokes.length === 4,
+      async () => (await storedDrafts())[0]?.strokes.length === 3,
     );
     const [draft] = await storedDrafts();
     const xs = (draft?.strokes ?? []).map(
       (stroke) => stroke.points[0] ?? Number.NaN,
     );
-    // Clicks at both edges land outside both restored strokes.
-    expect(xs[2]).toBeLessThan(xs[0] ?? Number.NaN);
-    expect(xs[3]).toBeGreaterThan(xs[1] ?? Number.NaN);
+    // A click in the middle lands midway between the two restored strokes, to
+    // two pixels.
+    const middle = ((xs[0] ?? Number.NaN) + (xs[1] ?? Number.NaN)) / 2;
+    expect(Math.abs((xs[2] ?? Number.NaN) - middle)).toBeLessThanOrEqual(32);
   });
 
   it("draws a straight segment while Shift is held", async function () {

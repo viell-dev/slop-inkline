@@ -1182,12 +1182,12 @@ export const quickStart: {
         },
         {
           actions: helpActions("zoom"),
-          description:
-            "Magnify the view. Scroll to see more of a wide drawing.",
+          description: "Magnify the view.",
         },
         {
           actions: helpActions("fit"),
-          description: "Center the drawing in the view.",
+          description:
+            "Center the drawing in the view. Scroll to see more of a wide drawing.",
         },
       ],
     },

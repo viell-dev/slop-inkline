@@ -11,9 +11,9 @@ haven't opened an editor, [start an ink](./start.md).
    **Scale up** and **Scale down** to resize it. Use the arrow buttons for small
    moves. If it jumps farther than you want, turn off **Snap**.
 3. Line up the symbol with the guides. **Make ink** converts marks across the
-   whole drawing area. A wider editor can show several symbols at once. Crop the
-   picture first to show only the marks you want, or use **Erase** to remove the
-   extra marks after you apply the conversion.
+   whole drawing area, which can show several symbols at once. Crop the picture
+   first to show only the marks you want, or use **Erase** to remove the extra
+   marks after you apply the conversion.
 
 ## Draw over the picture
 

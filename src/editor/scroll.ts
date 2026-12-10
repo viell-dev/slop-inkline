@@ -194,9 +194,10 @@ export class EditorScrollBar {
 
   /**
    * Shows the bar for the view and the symbol's image as they are now, only
-   * while the drawing reaches past the view ({@link scrollSpan}). While the thumb is dragged, it spans what it did
-   * at the press, as the drag keeps the view within that, so that the thumb
-   * stays under the pointer wherever the view was then (#490).
+   * while the drawing reaches past the view ({@link scrollSpan}). While the
+   * thumb is dragged, it spans what it did at the press, as the drag keeps the
+   * view within that, so that the thumb stays under the pointer wherever the
+   * view was then (#490).
    */
   update(): void {
     const visible = this.#host.visible();

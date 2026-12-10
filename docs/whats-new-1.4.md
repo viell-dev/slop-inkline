@@ -34,14 +34,16 @@ Tools now sit beside the drawing area, with controls above it for the selected
 tool. **Move**, revised **Snap** and Shift behavior, and numbered brush widths
 are covered in [More drawing tools](./drawing.md).
 
-The drawing area fills the editor's width. A wider editor shows more of the
-drawing at the same scale. In a short pane or window, **Zoom** may show the
-drawing at the same size. **Make ink** converts the entire visible part of a
+The drawing area keeps one height and one scale, whatever the window, and
+**Zoom** makes both up to twice as large. A wide drawing scrolls instead of
+shrinking. The quick editor is only as wide as it needs to be, and the full
+editor uses its whole pane. **Make ink** converts the entire visible part of a
 reference picture, including marks visible in the extra width. See
 [Trace a symbol from a picture](./trace.md) and
 [Editor controls](./controls.md#view-and-preview).
 
-![Trace and Make ink controls above a preview of a gate symbol.](./screenshots/make-ink.png)
+![Trace and Make ink controls above a preview of a gate symbol.](./screenshots/make-ink.png)<br>
+_The symbol is from an AI-generated illustration of an invented game._
 
 ## New keys in the editor
 

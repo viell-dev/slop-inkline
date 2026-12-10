@@ -258,7 +258,8 @@ describe("The README's and the guide's pictures", function () {
 
     await setWindow(1300, 720);
     await useTheme("obsidian");
-    await copyScreenshot(aroundSign("road", { width: 930, height: 184 }));
+    // Whole signs, as many as the drawing area has room for.
+    await copyScreenshot(aroundSign("road", { width: 674, height: 184 }));
     await pastePicture();
     await nameInk("road");
     await chooseTool("draw");
