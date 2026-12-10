@@ -234,9 +234,16 @@ must keep released files readable and looking the same, as
   squares with them under Icons only, line up on the end edge when showing
   names, and keep **Save** under the close button's column when editing an
   existing ink without **Next**; **Readings and translations** has the other
-  buttons' height and text size; the editor's margin is the same at its end as
-  at its start and top; and the size field has room for the widest width's two
-  digits and no more, in its middle
+  buttons' height and text size, is as square as **Help** under Icons only, and
+  looks pressed while its fields are open; the editor's margin is the same at
+  its end as at its start and top; and the size field has room for the widest
+  width's two digits and no more, in its middle. In both editors, with the
+  button's text shown, it is **Readings…** at every width from 1000 pixels down
+  to 220 in the full editor and 280 in the quick one, where **Readings and
+  translations** would make the button wider than the name field, and the whole
+  text at every other, the same as the editor narrows and widens, from the first
+  frame at each width, and after the interface's font grows; the name and
+  tooltip stay whole, and the header keeps its height
   ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts)).
   Which tool draws what, with which brush, is pinned in
   [tools.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/tools.test.ts).
@@ -994,14 +1001,15 @@ must keep released files readable and looking the same, as
   ([library.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library.e2e.ts)).
 - A symbol's readings and translations: typed in the editor and saved with a new
   symbol, shown in the fields on opening again while the **Readings and
-  translations** button keeps its text and size in both editors, kept through
-  later saves and in a draft, and refused over the format's limit; changed from
-  the library with every chunk but their own as it was, byte for byte, no note
-  touched, on a file with no record, a damaged one, or a list Inkline cannot
-  read, which stays; a file that is not a whole PNG left alone; a change on disk
-  followed, warned of, or asked about, and never written over unseen; a value at
-  the limit, and bidirectional controls kept to their own value; a name and a
-  reading that disagree, through a rename; and Copy from leaving them behind
+  translations** button looks the same as with none in both editors, kept
+  through later saves and in a draft, and refused over the format's limit;
+  changed from the library with every chunk but their own as it was, byte for
+  byte, no note touched, on a file with no record, a damaged one, or a list
+  Inkline cannot read, which stays; a file that is not a whole PNG left alone; a
+  change on disk followed, warned of, or asked about, and never written over
+  unseen; a value at the limit, and bidirectional controls kept to their own
+  value; a name and a reading that disagree, through a rename; and Copy from
+  leaving them behind
   ([symbol-text-editor.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-editor.e2e.ts)
   and
   [symbol-text-library.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-library.e2e.ts)).

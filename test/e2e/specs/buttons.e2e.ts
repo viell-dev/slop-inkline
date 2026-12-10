@@ -28,6 +28,11 @@ import {
 } from "../support/editor.ts";
 import { warmUpPointer } from "../support/hover.ts";
 import { closeEditor } from "../support/menus.ts";
+import {
+  openFullEditor,
+  restoreWindow,
+  setWindowSize,
+} from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
 import { framesDrawn } from "../support/waits.ts";
@@ -72,6 +77,7 @@ const ctrl = process.platform === "darwin" ? "Cmd" : "Ctrl";
  * of what buttons show changes, fails.
  */
 const usual: Readonly<Record<string, string>> = {
+  readings: "Readings and translations",
   help: "Help (?)",
   undo: `Undo (${ctrl}+Z)`,
   redo: `Redo (${ctrl}+Shift+Z)`,
@@ -1275,6 +1281,105 @@ describe("The editor", function () {
   });
 });
 
+/** The editor's header at one width of the editor. */
+interface HeaderAt {
+  /** The editor's width, as asked for. */
+  readonly width: number;
+  /** What Readings and translations shows, and its accessible name. */
+  readonly text: string;
+  readonly label: string | null;
+  /** The button's width, and the name field's and the button's together. */
+  readonly button: number;
+  readonly room: number;
+  readonly height: number;
+  /** How far the header's content, and the button's, run out of them. */
+  readonly overflow: number;
+  readonly buttonOverflow: number;
+}
+
+/**
+ * The editor's header at each of `widths` in turn, read in the page once the
+ * first frame at that width is drawn, so that a text that shows for a frame
+ * before the right one does is seen.
+ */
+async function headersAt(widths: readonly number[]): Promise<HeaderAt[]> {
+  return browser.execute(async (wanted) => {
+    const part = (selector: string): HTMLElement => {
+      const found = activeDocument.querySelector(selector);
+      if (found?.instanceOf(HTMLElement) !== true) {
+        throw new Error(`no ${selector}`);
+      }
+      return found;
+    };
+    const editor = part(".inkline-editor");
+    const header = part(".inkline-editor .inkline-header");
+    const name = part(".inkline-editor .inkline-name");
+    const button = part('[data-inkline-button="readings"]');
+    const frame = (): Promise<void> =>
+      new Promise((resolve) => {
+        window.requestAnimationFrame(() => {
+          resolve();
+        });
+      });
+    const shown: HeaderAt[] = [];
+    for (const width of wanted) {
+      editor.setCssProps({ width: `${String(width)}px` });
+      // A frame's callbacks run before it is laid out and drawn, so the
+      // second runs once the first is drawn.
+      await frame();
+      await frame();
+      const wide = button.getBoundingClientRect().width;
+      shown.push({
+        width,
+        text: button.innerText.trim(),
+        label: button.getAttribute("aria-label"),
+        button: wide,
+        room: name.getBoundingClientRect().width + wide,
+        height: header.getBoundingClientRect().height,
+        overflow: header.scrollWidth - header.clientWidth,
+        buttonOverflow: button.scrollWidth - button.clientWidth,
+      });
+    }
+    return shown;
+  }, widths);
+}
+
+/** Sets the size of the font that Obsidian's buttons use, or its own with "". */
+async function setInterfaceFont(size: string): Promise<void> {
+  await browser.execute((wanted) => {
+    activeDocument.body.setCssProps({ "--font-ui-small": wanted });
+  }, size);
+}
+
+/**
+ * Keeps each change from now on between the two texts of Readings and
+ * translations, as whether it is then short, even one undone before the
+ * window draws.
+ */
+async function watchTexts(): Promise<void> {
+  await browser.execute(() => {
+    const button = activeDocument.querySelector(
+      '[data-inkline-button="readings"]',
+    );
+    if (button === null) throw new Error("no button");
+    let last = button.hasClass("is-short");
+    const changes: boolean[] = [];
+    Reflect.set(window, "inklineTestTexts", changes);
+    new MutationObserver(() => {
+      const short = button.hasClass("is-short");
+      if (short !== last) changes.push(short);
+      last = short;
+    }).observe(button, { attributes: true, attributeFilter: ["class"] });
+  });
+}
+
+/** The changes since {@link watchTexts}. */
+async function watchedTexts(): Promise<unknown> {
+  return browser.execute((): unknown =>
+    Reflect.get(window, "inklineTestTexts"),
+  );
+}
+
 describe("Editor buttons", function () {
   /** The theme classes the body had, to restore after each test. */
   let theme: string[] = [];
@@ -1548,8 +1653,12 @@ describe("Editor buttons", function () {
         expect(close.box.left - help.box.right).toBeCloseTo(gap, 0);
         expect(close.box.right).toBeCloseTo(content.right, 0);
         expectActionGrid(shown, choice, true);
-        // Readings and translations: a button of the others' size.
+        // Readings and translations: a button of the others' size, and as
+        // square as Help with its icon alone.
         expect(shown.toggle.height).toBeCloseTo(shown.undo.height, 0);
+        if (choice === "icons") {
+          expect(shown.toggle.width).toBeCloseTo(help.box.width, 0);
+        }
         expect(shown.toggle.font).toBe(shown.undo.font);
         // The same margin at the editor's end as at its start and top.
         expect(
@@ -1593,6 +1702,162 @@ describe("Editor buttons", function () {
       }
     });
   }
+
+  for (const choice of ["icons", "both", "text"] as const) {
+    it(`opens the readings and translations, and shows that they are open: ${choice}`, async function () {
+      await storeLabels(choice);
+      await openEditor();
+      /** The button's state, and whether it looks as a pressed one does. */
+      const state = async () => {
+        await surface().moveTo();
+        return browser.execute(() => {
+          const look = (selector: string) => {
+            const found = activeDocument.querySelector(
+              `.inkline-editor ${selector}`,
+            );
+            if (found === null) throw new Error(`no ${selector}`);
+            const { backgroundColor, color, outlineStyle } =
+              getComputedStyle(found);
+            return [backgroundColor, color, outlineStyle].join(" ");
+          };
+          const toggle = '[data-inkline-button="readings"]';
+          return {
+            expanded: activeDocument
+              .querySelector(toggle)
+              ?.getAttribute("aria-expanded"),
+            pressed: look(toggle) === look('[data-inkline-button="guides"]'),
+            unpressed: look(toggle) === look('[data-inkline-button="help"]'),
+            fields: activeDocument
+              .querySelector<HTMLElement>(".inkline-text-strip")
+              ?.isShown(),
+          };
+        });
+      };
+      const toggle = browser.$('[data-inkline-button="readings"]');
+      const closed = {
+        expanded: "false",
+        pressed: false,
+        unpressed: true,
+        fields: false,
+      };
+      expect(await state()).toEqual(closed);
+      await toggle.click();
+      expect(await state()).toEqual({
+        expanded: "true",
+        pressed: true,
+        unpressed: false,
+        fields: true,
+      });
+      await saveScreenshot(
+        `buttons-readings-open-${choice}`,
+        browser.$(".inkline-editor"),
+      );
+      await toggle.click();
+      expect(await state()).toEqual(closed);
+      await toggle.moveTo();
+      await browser.waitUntil(
+        async () =>
+          (await browser.$(".tooltip").isExisting()) &&
+          (await browser.$(".tooltip").getText()) === usual.readings,
+        { timeoutMsg: "no tooltip over Readings and translations" },
+      );
+      await surface().moveTo();
+    });
+  }
+
+  for (const editor of ["quick", "full"] as const) {
+    for (const choice of ["both", "text"] as const) {
+      it(`shortens Readings and translations where it would be wider than the name: ${editor}, ${choice}`, async function () {
+        await storeLabels(choice);
+        if (editor === "quick") {
+          await openEditor();
+        } else {
+          await createSymbol("one.ink.png", [400]);
+          await openFullEditor("one.ink.png");
+          await waitForEditor();
+        }
+        // A pane can be as narrow as a sidebar. The quick editor also has
+        // Close in its header, whose buttons alone fill it at about 240.
+        const least = editor === "quick" ? 280 : 220;
+        const wide = await headersAt([1000]);
+        const whole = wide[0]?.button ?? 0;
+        expect(wide[0]?.text).toBe("Readings and translations");
+        await watchTexts();
+        const down: number[] = [];
+        for (let width = 1000; width >= least; width -= 7) down.push(width);
+        const shown = await headersAt([...down, ...[...down].reverse()]);
+        for (const header of shown) {
+          // The whole text unless it would leave the name less room.
+          const fits = whole <= header.room - whole + 0.5;
+          const clear = Math.abs(whole - (header.room - whole)) > 1;
+          if (clear) {
+            expect([header.width, header.text]).toEqual([
+              header.width,
+              fits ? "Readings and translations" : "Readings…",
+            ]);
+          }
+          expect(header.label).toBe("Readings and translations");
+          // The header keeps its height, so the drawing stays where it is,
+          // and nothing in it runs out of it or of the button.
+          expect(header.height).toBe(wide[0]?.height);
+          expect(header.overflow).toBeLessThanOrEqual(0);
+          expect(header.buttonOverflow).toBeLessThanOrEqual(0);
+        }
+        // Both texts showed, each on its side of one width, the same on the
+        // way down as on the way back.
+        const texts = shown.map(({ text }) => text);
+        const there = texts.slice(0, down.length);
+        expect(new Set(there).size).toBe(2);
+        expect(there.lastIndexOf("Readings and translations")).toBe(
+          there.indexOf("Readings…") - 1,
+        );
+        expect(texts.slice(down.length)).toEqual([...there].reverse());
+
+        // Between the two, with the whole text just fitting, a larger font
+        // shortens it with no change to the editor's width, and a smaller
+        // one brings it back.
+        const just = down[there.indexOf("Readings…") - 1] ?? 0;
+        expect((await headersAt([just]))[0]?.text).toBe(
+          "Readings and translations",
+        );
+        await setInterfaceFont("22px");
+        expect((await headersAt([just]))[0]?.text).toBe("Readings…");
+        await saveScreenshot(
+          `buttons-readings-large-font-${editor}-${choice}`,
+          browser.$(".inkline-editor"),
+        );
+        await setInterfaceFont("");
+        expect((await headersAt([just]))[0]?.text).toBe(
+          "Readings and translations",
+        );
+        // One change each time, short and back: neither text made way for
+        // the other.
+        expect(await watchedTexts()).toEqual([true, false, true, false]);
+        for (const width of [700, 400, 320, least]) {
+          await headersAt([width]);
+          await saveScreenshot(
+            `buttons-readings-${editor}-${choice}-${String(width)}`,
+            browser.$(".inkline-editor"),
+          );
+        }
+      });
+    }
+  }
+
+  it("shortens Readings and translations in a narrow window", async function () {
+    await storeLabels("both");
+    await openEditor();
+    const text = () => browser.$('[data-inkline-button="readings"]').getText();
+    expect(await text()).toBe("Readings and translations");
+    try {
+      await setWindowSize({ width: 420 });
+      expect(await text()).toBe("Readings…");
+      await saveScreenshot("buttons-readings-window-420");
+    } finally {
+      await restoreWindow();
+    }
+    expect(await text()).toBe("Readings and translations");
+  });
 
   for (const choice of ["icons", "both", "text"] as const) {
     it(`keeps every button in a narrow editor in the dark theme, wrapping its rows: ${choice}`, async function () {
