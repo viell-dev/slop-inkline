@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  magnifiedScale,
   measuredAlone,
   missesDrawing,
-  scales,
+  roomiest,
+  surfaceScale,
   toMeasureAlone,
+  zoomScales,
 } from "../../../src/editor/view.ts";
 import type { Stroke } from "../../../src/format/record.ts";
 import { addedStrokes } from "../../../src/ink/document.ts";
@@ -24,24 +25,28 @@ const sides: Stroke = {
 };
 const png = new Uint8Array([1, 2, 3]);
 
-describe("magnifiedScale", () => {
-  it("is Zoom's most where the height has room for it", () => {
-    expect(magnifiedScale(Number.POSITIVE_INFINITY)).toBe(scales.magnified);
-    expect(magnifiedScale(scales.magnified * lineBox.height)).toBe(
-      scales.magnified,
-    );
-  });
+describe("surfaceScale", () => {
+  // Twice Zoom's too, as a larger zoom scale follows the same rule.
+  for (const least of [...Object.values(zoomScales), 4]) {
+    const most = roomiest * least;
 
-  it("fits the line box to a height between the two views'", () => {
-    const between = (scales.usual + scales.magnified) / 2;
-    expect(magnifiedScale(between * lineBox.height)).toBe(between);
-  });
+    it(`is ${String(most)} at most at a zoom scale of ${String(least)}`, () => {
+      for (const height of [most * lineBox.height, Number.POSITIVE_INFINITY]) {
+        expect(surfaceScale(least, height)).toBe(most);
+      }
+    });
 
-  it("is never smaller than the usual view, however little height there is", () => {
-    for (const height of [scales.usual * lineBox.height, 20, 0, -50]) {
-      expect(magnifiedScale(height)).toBe(scales.usual);
-    }
-  });
+    it(`fits the line box to the height from ${String(least)} to ${String(most)}`, () => {
+      const between = (least + most) / 2;
+      expect(surfaceScale(least, between * lineBox.height)).toBe(between);
+    });
+
+    it(`is never smaller than ${String(least)}, however little height there is`, () => {
+      for (const height of [least * lineBox.height, 20, 0, -50]) {
+        expect(surfaceScale(least, height)).toBe(least);
+      }
+    });
+  }
 });
 
 describe("toMeasureAlone", () => {

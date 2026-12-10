@@ -19,6 +19,7 @@ import {
   settled,
   type Point,
 } from "../support/pointer.ts";
+import { restoreWindow, setWindowHeight } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
 /** The note the tests double-click in, with symbols in text and in blocks. */
@@ -960,10 +961,16 @@ describe("Double-clicking a symbol", function () {
         if (left > 0) await closeEditor();
         return left;
       };
-      // The third click lands beside the quick editor, which it closes.
-      expect(await outcome(inText)).toBe(
-        await outcome(`${live} .cm-line img.inkline-symbol`),
-      );
+      // In a window tall enough that the quick editor, in its middle, is below
+      // both symbols, the third click lands beside it, which closes it.
+      await setWindowHeight(1400);
+      try {
+        for (const symbol of [inText, `${live} .cm-line img.inkline-symbol`]) {
+          expect(await outcome(symbol)).toBe(0);
+        }
+      } finally {
+        await restoreWindow();
+      }
       expect((await noteState()).text).toBe(callouts);
     });
 

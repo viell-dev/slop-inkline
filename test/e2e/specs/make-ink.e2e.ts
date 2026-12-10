@@ -350,10 +350,10 @@ describe("The editor", function () {
         height: 20,
         colour: "black",
       });
-      await pasteMarked(800, 40, "white", [
+      await pasteMarked(500, 40, "white", [
         square(10),
-        square(390),
-        square(770),
+        square(240),
+        square(470),
       ]);
       await enlarge();
       await browser.keys(["i"]);
@@ -386,7 +386,7 @@ describe("The editor", function () {
         height: 20,
         colour: "black",
       });
-      await pasteMarked(700, 40, "white", [square(340), square(670)]);
+      await pasteMarked(500, 40, "white", [square(240), square(470)]);
       await enlarge();
       await browser.keys(["i"]);
       await browser.waitUntil(inkInMiddle);

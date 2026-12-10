@@ -1187,7 +1187,7 @@ export const quickStart: {
         {
           actions: helpActions("fit"),
           description:
-            "Center the drawing in the view. Scroll to see more of a wide drawing.",
+            "Center the drawing in the view. Scroll to see more of a wide drawing. If the editor scrolls instead, hold Shift.",
         },
       ],
     },

@@ -176,8 +176,17 @@ export async function room(): Promise<Room> {
   return only;
 }
 
-/** A window, in pixels of the screen, too short for either editor. */
-export const tooShort = 360;
+/**
+ * Windows, in pixels of the screen, that both editors show everything in with
+ * a drawing area between its largest and its smallest, in either view.
+ */
+export const shorter = { usual: 560, magnified: 800 } as const;
+
+/**
+ * Windows, in pixels of the screen, too short for either editor with its
+ * smallest drawing area in either view, though not for that area alone.
+ */
+export const tooShort = { usual: 360, magnified: 600 } as const;
 
 /**
  * Scrolls the only editor until the drawing area is in the middle of its

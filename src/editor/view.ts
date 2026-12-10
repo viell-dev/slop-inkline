@@ -57,20 +57,23 @@ export function measureFont(font: FontStyle, doc: Document): FontMetrics {
 export const newCenter = 2.25 * lineBox.pxPerEm;
 
 /**
- * How large the surface shows the drawing, in CSS pixels per document pixel:
- * in the usual view, always, and magnified, at most (#704). At 1 the surface
- * is as tall as a symbol's image.
+ * How large the surface shows the drawing at least, in CSS pixels per document
+ * pixel: in the usual view, and magnified (#706). At 1 the surface is as tall
+ * as a symbol's image.
  */
-export const scales = { usual: 1, magnified: 2 } as const;
+export const zoomScales = { usual: 1, magnified: 2 } as const;
+
+/** How many times as large it may show it, with the height for that (#706). */
+export const roomiest = 1.5;
 
 /**
- * How large a magnified view shows the drawing, as {@link scales} says, with
- * room for a line box `height` CSS pixels tall: as large as fits, but never
- * smaller than the usual view, whatever the room (#704).
+ * How large the surface shows the drawing, as {@link zoomScales} says, with
+ * room for a line box `height` CSS pixels tall: as large as fits, from
+ * `zoomScale` to {@link roomiest} times that (#706).
  */
-export function magnifiedScale(height: number): number {
+export function surfaceScale(zoomScale: number, height: number): number {
   const fitting = height / lineBox.height;
-  return Math.max(scales.usual, Math.min(scales.magnified, fitting));
+  return Math.max(zoomScale, Math.min(roomiest * zoomScale, fitting));
 }
 
 /**
@@ -227,12 +230,6 @@ export class InkView {
    * the surface stays where it was.
    */
   magnified = false;
-  /**
-   * The tallest a magnified surface may be, in CSS pixels, its border
-   * included, as the editor has room for: the drawing is then smaller, down
-   * to the usual view's size, and more of it shows across.
-   */
-  heightLimit = Number.POSITIVE_INFINITY;
   /** CSS pixels per document pixel. */
   #scale = 1;
   /** The document x at the surface's left edge, in whole pixels. */
@@ -333,6 +330,16 @@ export class InkView {
     return markReach / this.#scale;
   }
 
+  /** Which of {@link zoomScales} the view is at. */
+  get #zoomScale(): number {
+    return this.magnified ? zoomScales.magnified : zoomScales.usual;
+  }
+
+  /** Whether the surface shows the drawing no larger than it may at least. */
+  get smallest(): boolean {
+    return this.#scale <= this.#zoomScale;
+  }
+
   /** The document's x from the surface's left edge to its right, in pixels. */
   get visible(): Span {
     return { left: this.#originX, right: this.#originX + this.#across };
@@ -362,8 +369,9 @@ export class InkView {
   /**
    * Fits the surface to as many whole device pixels across as `room` CSS
    * pixels hold, the width its content box has room for ({@link room}), and
-   * shows the drawing as large as {@link scales} says, magnified within
-   * {@link heightLimit}, about the middle it had.
+   * shows the drawing as large as {@link surfaceScale} says, about the middle
+   * it had. The room for its height is what `excess` says: how many CSS pixels
+   * too tall the surface is, asked with it laid out as tall as it may be.
    *
    * The browser paints the bitmap into the content box with each of the box's
    * edges on the device pixel nearest it, so a box that starts or ends between
@@ -379,7 +387,11 @@ export class InkView {
    * corner as laid out equal these, as on whole CSS pixels at 100%. Strokes
    * already recorded never change.
    */
-  resize(room: number, devicePixelRatio: number): void {
+  resize(
+    room: number,
+    devicePixelRatio: number,
+    excess: () => number = () => 0,
+  ): void {
     // Chromium lays boxes out in 64ths of a pixel, and a width read back from
     // the layout can fall short of a whole number of device pixels by less.
     const columns = Math.max(1, Math.floor(room * devicePixelRatio + 1 / 64));
@@ -387,41 +399,39 @@ export class InkView {
     // The line box fills the content box, which the bitmap is drawn into and
     // the pointer is mapped from, so the element is larger by its frame.
     const frame = this.#frame();
-    const scale = this.magnified
-      ? magnifiedScale(this.heightLimit - frame.height)
-      : scales.usual;
+    const { style } = this.canvas;
+    const pixels = (value: number): string => `${String(value)}px`;
+    style.setProperty("--inkline-surface-content-width", pixels(width));
+    style.setProperty("--inkline-surface-frame-width", pixels(frame.width));
+    style.setProperty("--inkline-surface-frame-height", pixels(frame.height));
+    /** Lays a line box `height` pixels tall out, in how many rows it says. */
+    const layOut = (height: number): number => {
+      const rows = Math.max(1, Math.round(height * devicePixelRatio));
+      style.setProperty(
+        "--inkline-surface-content-height",
+        pixels(rows / devicePixelRatio),
+      );
+      return rows;
+    };
+    const tallest = lineBox.height * roomiest * this.#zoomScale;
+    layOut(tallest);
+    const scale = surfaceScale(this.#zoomScale, tallest - excess());
     const lineBoxHeight = lineBox.height * scale;
-    const rows = Math.max(1, Math.round(lineBoxHeight * devicePixelRatio));
-    // Everything written below follows from these. The resize observer
-    // reports any change to the box the surface is in, its height too, and
-    // each resize clears the bitmaps, so a resize that would write what the
-    // surface already has leaves it alone (#618).
-    const size = [
-      columns,
-      rows,
-      devicePixelRatio,
-      scale,
-      frame.width,
-      frame.height,
-    ].join(" ");
+    const rows = layOut(lineBoxHeight);
+    // The line box's height, which the content box's is within half a device
+    // pixel of, for a CSS snippet or a test to read the scale from.
+    style.setProperty("--inkline-surface-height", pixels(lineBoxHeight));
+    // What the bitmaps and the view follow from. The resize observer reports
+    // any change to the box the surface is in, its height too, and each
+    // resize clears the bitmaps, so one to the size the surface already has
+    // leaves them alone (#618).
+    const size = [columns, rows, devicePixelRatio, scale].join(" ");
     if (size === this.#size) return;
     this.#size = size;
     this.#scale = scale;
     this.#ratio = devicePixelRatio;
     this.#across = width / scale;
     this.#place();
-    const { style } = this.canvas;
-    const pixels = (value: number): string => `${String(value)}px`;
-    // The line box's height, which the content box's is within half a device
-    // pixel of, for a CSS snippet or a test to read the scale from.
-    style.setProperty("--inkline-surface-height", pixels(lineBoxHeight));
-    style.setProperty("--inkline-surface-content-width", pixels(width));
-    style.setProperty(
-      "--inkline-surface-content-height",
-      pixels(rows / devicePixelRatio),
-    );
-    style.setProperty("--inkline-surface-frame-width", pixels(frame.width));
-    style.setProperty("--inkline-surface-frame-height", pixels(frame.height));
     for (const surface of [this.canvas, this.#committed, this.#work]) {
       surface.width = columns;
       surface.height = rows;

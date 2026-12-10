@@ -41,10 +41,10 @@
 - A draft from a folder's **New ink** keeps its destination when reopened in its
   own tab. **Recover drafts** uses the usual save folder for a never-saved ink.
   You can move the saved file afterward.
-- The drawing area keeps its height in a short pane, so the editor scrolls.
-  Increase the pane's height or close **Readings and translations** for more
-  room. A pane a few hundred pixels wide or less can scroll sideways too, as can
-  the quick editor in a window that narrow.
+- A short window or pane makes the drawing area smaller, and a very short one
+  makes the editor scroll. Increase its height or close **Readings and
+  translations** for more room. A pane a few hundred pixels wide or less can
+  scroll sideways too, as can the quick editor in a window that narrow.
 
 ## Shapes
 

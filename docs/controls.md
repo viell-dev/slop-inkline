@@ -93,18 +93,19 @@ endpoints. **Move** leaves the grid in place while you drag the ink.
 | **Zoom** | Magnifies the editor view by up to twice. It leaves the saved strokes and the size in notes as they are. |
 | **Fit**  | Centers the drawing, at the size it shows.                                                               |
 
-The drawing area is always one ink tall: 192 CSS pixels, where a drawing pixel
-shows as one CSS pixel. **Zoom** makes it up to twice that, or as tall as a
-smaller window or pane has room for. A wider editor shows more of the drawing.
-In the quick editor the drawing area is up to 768 CSS pixels wide, and the full
-editor uses its pane's full width.
+The drawing area is 288 CSS pixels tall, or 576 with **Zoom**. In a window or
+pane too short for that, it shrinks to 192 at least, or 384 with **Zoom**, and
+the editor scrolls if that still doesn't fit. At 192, a drawing pixel shows as
+one CSS pixel. A wider editor shows more of the drawing. In the quick editor the
+drawing area is up to 768 CSS pixels wide, and the full editor uses its pane's
+full width.
 
 A new drawing starts in the middle, and a saved one opens on its middle. If you
 narrow the editor and the drawing would go out of view, it moves to the center.
 
 To move along a drawing wider than the drawing area, use the wheel, the scroll
-bar below it, or the left and right arrow keys. In an editor too short to show
-everything, the wheel scrolls the editor; hold Shift to move along the drawing
+bar below it, or the left and right arrow keys. In an editor short enough to
+scroll, the wheel scrolls the editor; hold Shift to move along the drawing
 instead. With **Move** selected, the arrow keys move the ink. With **Move
 picture** on, the wheel scales the picture and the arrow keys move it. **Zoom**
 and **Fit** wait until you release the pointer during a drag.

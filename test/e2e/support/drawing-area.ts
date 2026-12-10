@@ -4,7 +4,7 @@
 
 import { browser, expect } from "@wdio/globals";
 import { unitsPerPixel } from "../../../src/format/record.ts";
-import { newCenter, scales } from "../../../src/editor/view.ts";
+import { newCenter, roomiest, zoomScales } from "../../../src/editor/view.ts";
 import { draw, storedDrafts } from "./editor.ts";
 import { room, type Room } from "./room.ts";
 
@@ -102,17 +102,19 @@ export async function inkAcross(): Promise<
 }
 
 /**
- * How large the drawing area shows the drawing: as the usual view always
- * does, as Zoom does at most, or between the two, as Zoom does in an editor
- * without the height for that.
+ * How large the drawing area shows the drawing, as the editor has the height
+ * for it: as large as its view goes, as small, or between the two.
  */
-export type Scale = "usual" | "between" | "zoomed";
+export type Size = "largest" | "between" | "smallest";
 
 /**
  * Checks that the only editor's drawing area is as wide as its room and shows
- * the drawing at `scale` (#687, #704).
+ * the drawing at `size` for its `view`, the usual one or Zoom's (#687, #706).
  */
-export async function expectScale(scale: Scale): Promise<Room> {
+export async function expectScale(
+  view: keyof typeof zoomScales,
+  size: Size = "largest",
+): Promise<Room> {
   const shown = await room();
   const { scale: found } = await areaShown();
   // To the device pixel it is cut to, and the 64ths the layout goes in.
@@ -121,16 +123,17 @@ export async function expectScale(scale: Scale): Promise<Room> {
     off,
     fills: true,
   });
-  const { usual, magnified } = scales;
+  const least = zoomScales[view];
+  const most = roomiest * least;
   const by =
-    Math.abs(found - usual) < 0.001
-      ? "usual"
-      : Math.abs(found - magnified) < 0.001
-        ? "zoomed"
-        : found > usual && found < magnified
+    Math.abs(found - least) < 0.001
+      ? "smallest"
+      : Math.abs(found - most) < 0.001
+        ? "largest"
+        : found > least && found < most
           ? "between"
           : "neither";
-  expect({ found, by }).toEqual({ found, by: scale });
+  expect({ found, by }).toEqual({ found, by: size });
   return shown;
 }
 

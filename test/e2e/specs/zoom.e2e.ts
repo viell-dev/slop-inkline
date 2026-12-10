@@ -1038,16 +1038,15 @@ describe("Zoom", function () {
     const end = await tap(0.5, 0.5);
     expect(Math.abs(end.x - start.x)).toBeLessThanOrEqual(1);
     // Where the room limits the zoom to a width of no whole number of pixels,
-    // as 333.3 pixels of height do for an 803-pixel surface, rounding moved
+    // as 433.3 pixels of height do for an 803-pixel surface, rounding moved
     // the middle a pixel each time: the view alone, a hundred times.
     const middle = await browser.execute(() => {
       const view = new window.inklineTest.view.InkView(createEl("canvas"));
       view.resize(803, 1);
       const before = view.center;
       for (let round = 0; round < 100; round++) {
-        view.heightLimit = 333.3;
         view.magnified = true;
-        view.resize(803, 1);
+        view.resize(803, 1, () => 576 - 433.3);
         view.magnified = false;
         view.resize(803, 1);
       }
