@@ -91,6 +91,15 @@ function noteAround(image: HTMLImageElement): Element | null {
   return image.closest(".markdown-preview-view, .markdown-source-view");
 }
 
+/** The symbol in an editor that `event` is on, if any. */
+function symbolInEditor(event: MouseEvent): HTMLImageElement | undefined {
+  const image = asSymbol(event.targetNode);
+  return image !== undefined &&
+    noteAround(image)?.hasClass("markdown-source-view") === true
+    ? image
+    : undefined;
+}
+
 /**
  * The symbol right-clicked in a rendered note, as in Reading view, an
  * embedded note, or a focused canvas card, if any.
@@ -136,11 +145,7 @@ function symbolUnderCardSheet(event: MouseEvent): HTMLImageElement | undefined {
  * any: in an editor, and under a canvas card's sheet.
  */
 export function symbolInBlock(event: MouseEvent): HTMLImageElement | undefined {
-  const image = asSymbol(event.targetNode);
-  if (image === undefined) return symbolUnderCardSheet(event);
-  return noteAround(image)?.hasClass("markdown-source-view") === true
-    ? image
-    : undefined;
+  return symbolInEditor(event) ?? symbolUnderCardSheet(event);
 }
 
 /** Whether `event` is a click of the main button with no key held. */
@@ -189,21 +194,15 @@ export function doubleClickEditor(event: MouseEvent): EditorMode | undefined {
 export function symbolModPressed(
   event: MouseEvent,
 ): HTMLImageElement | undefined {
-  if (!modClick(event)) return undefined;
-  const image = asSymbol(event.targetNode);
-  return image !== undefined &&
-    noteAround(image)?.hasClass("markdown-source-view") === true
-    ? image
-    : undefined;
+  return modClick(event) ? symbolInEditor(event) : undefined;
 }
 
 /**
  * The symbol that a double-click, or a click after the first of one, lands
  * on in a note, if any, with the keys {@link doubleClickEditor} answers: its
  * image in an editor or a rendered note, or one under the sheet a canvas
- * keeps over a card that is not focused. A click that Obsidian answers by
- * redrawing the symbol, as a Live Preview callout shown as text does, leaves
- * the next click nothing to land on.
+ * keeps over a card that is not focused. One whose first click took the symbol
+ * from under the second is {@link MissedDoubleClick}'s.
  */
 export function symbolDoubleClicked(
   event: MouseEvent,
@@ -214,6 +213,60 @@ export function symbolDoubleClicked(
   const image = asSymbol(event.targetNode);
   if (image === undefined) return symbolUnderCardSheet(event);
   return noteAround(image) === null ? undefined : image;
+}
+
+/**
+ * How far from its first press a double-click can end, in pixels: a hand can
+ * slip, while a drag goes further.
+ */
+const sameSpot = 5;
+
+/**
+ * Follows one document's double-clicks, with no key held, that begin on a
+ * symbol in an editor whose second press misses it, as where the first click
+ * has Live Preview show a callout as its text: the symbol is still the one the
+ * person double-clicked.
+ *
+ * The browser says which press is a double-click's second, by the system's
+ * time and distance, so a later or farther press is a first one here too.
+ */
+export class MissedDoubleClick {
+  readonly #app: App;
+  /** The last first press, if on a symbol that no second has landed on. */
+  #first: { file: TFile; x: number; y: number } | undefined;
+
+  constructor(app: App) {
+    this.#app = app;
+  }
+
+  /** Takes in `event`, a press, before anything answers it. */
+  press(event: MouseEvent): void {
+    const image = plainClick(event) ? symbolInEditor(event) : undefined;
+    const file = image && symbolOfImage(this.#app, image);
+    if (event.detail === 1) {
+      this.#first = file && { file, x: event.clientX, y: event.clientY };
+    } else if (
+      event.detail !== 2 ||
+      !plainClick(event) ||
+      file === this.#first?.file
+    ) {
+      this.#first = undefined;
+    }
+  }
+
+  /**
+   * The symbol that `event`, a press, a click, or the double-click, is the
+   * second of a double-click on but misses, if any.
+   */
+  symbol(event: MouseEvent): TFile | undefined {
+    if (event.detail !== 2 || !plainClick(event) || this.#first === undefined) {
+      return undefined;
+    }
+    const { file, x, y } = this.#first;
+    return Math.hypot(event.clientX - x, event.clientY - y) <= sameSpot
+      ? file
+      : undefined;
+  }
 }
 
 /**
@@ -322,8 +375,11 @@ export function explorerFileClicked(event: MouseEvent): string | undefined {
  * their open menus show in `data-section`, as Obsidian's API suggests reading
  * them, in Obsidian 1.13.4 and 1.15.1. A menu that Inkline builds names none,
  * and takes the ink's items before any other, so they come first there too.
- * A menu that names neither section, as a callout's and a table's in Live
- * Preview, takes them last, as before.
+ * A callout's and a table's menus in Live Preview name neither section, and
+ * take them last. Adding them before Obsidian adds its own doesn't help:
+ * asking for the event's menu prevents the event's default, and a table then
+ * adds none of its items, while a callout's menu puts its named sections first
+ * whatever came before (#694).
  */
 export function inkMenuSection(source?: string): string {
   return source === "more-options" ? "close" : "title";
