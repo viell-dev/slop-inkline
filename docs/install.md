@@ -18,6 +18,24 @@ it, and in the latest public release of Obsidian. The host tests run on Linux;
 see [Promises and evidence](./verification.md) for the tested platforms and
 limits.
 
+## The community directory
+
+Public releases have an even minor version, such as `1.2.0`. Pre-releases have
+an odd one, such as `1.3.0`, and are for trying changes before the next public
+release. Before 0.9.0, pre-releases used a suffix such as `0.3.0-alpha.8`. 1.0.0
+was the first stable release.
+
+Obsidian's community directory offers public releases only, regardless of how
+you first installed Inkline. If Inkline does not show there yet, install or
+update by ZIP. GitHub keeps every release's ZIP and loose files, including
+pre-releases.
+
+Obsidian offers the newest public release only when it is higher than the
+version installed: someone on a 0.9 or 1.1 pre-release, or on an earlier public
+release, is offered it. Someone on a later pre-release, such as `1.3.0` while
+`1.2.0` is the newest public release, stays on it until a public release is
+higher, such as `1.4.0`.
+
 ## Install from Obsidian's community plugins
 
 1. In Obsidian, open **Settings → Community plugins**, and turn community
@@ -28,30 +46,19 @@ limits.
 Inkline's page in the directory is
 <https://community.obsidian.md/plugins/inkline>.
 
-Inkline is ready: run **Inkline: Create and insert ink** from the command
-palette in a note, as [Your first symbol](./start.md) shows.
-
 If Inkline does not show there yet, install the ZIP from the latest release,
 below.
 
 ## Install the ZIP
 
-1. Open the [releases page](https://github.com/viell-dev/slop-inkline/releases)
-   and download **inkline-&lt;version&gt;.zip** from the **Assets** of the
-   release marked **Latest**, the newest public release, such as `1.0.0`. A
-   public release has an even minor version. A pre-release, marked
-   **Pre-release**, has an odd one, such as `1.1.0`, and is for trying changes
-   before the next public release; take one only if you want to. Releases before
-   0.9.0 have a suffix instead, such as `0.3.0-alpha.8`, and are pre-releases
-   too. 1.0.0 is the first stable release, and the file format is frozen: a
-   symbol saved by 0.9.2 or later opens as it is, and one saved by an earlier
-   version opens as a picture, as [Update](#update) says. GitHub's **Source
-   code** archives contain source files, not the built plugin.
-2. If the vault has an `inkline/` folder already, follow [Update](#update)
-   instead: that folder also holds `data.json`, your Inkline settings, and
-   replacing the whole folder loses them. Otherwise, extract the ZIP into your
-   vault's `.obsidian/plugins/` directory. The ZIP contains its own `inkline/`
-   folder, so the result must be:
+1. Download **inkline-&lt;version&gt;.zip** from the **Assets** of your chosen
+   [GitHub release](https://github.com/viell-dev/slop-inkline/releases).
+   **Latest** marks the newest public release. GitHub's **Source code** archives
+   contain source files, not the built plugin.
+2. If Inkline is already installed, follow [Update](#update) instead to keep
+   your settings. Otherwise, extract the ZIP into your vault's
+   `.obsidian/plugins/` directory. The ZIP contains its own `inkline/` folder,
+   so the result must be:
 
    ```text
    .obsidian/plugins/inkline/main.js
@@ -65,18 +72,13 @@ below.
 3. In Obsidian, open **Settings → Community plugins**, turn community plugins on
    if needed, and enable **Inkline**. Restart Obsidian if it is not listed.
 
-Inkline is ready: run **Inkline: Create and insert ink** from the command
-palette in a note, as [Your first symbol](./start.md) shows.
-
 The ZIP has the same three plugin files as the loose assets. `SHA256SUMS`
 records SHA-256 checksums for both. The older 0.1.0 release predates the install
 ZIP; use the loose-file steps below for that version.
 
-From 0.9.4, a release also carries a copy of the [file format](./file-format.md)
-as that release has it, named by the format's version and the document's
-revision, such as `inkline-file-format-version-1-revision-1.md`. Installing does
-not need it: it is there so that what symbol files hold stays described wherever
-the release is kept.
+The release also carries a
+[copy of the file format](./versions.md#copies-of-the-file-format). You do not
+need it to install Inkline.
 
 ## Install the loose files
 
@@ -106,11 +108,8 @@ install ZIP as well, run `node scripts/package.ts dist test-results/package`.
 
 ## Update
 
-Once Inkline shows in Obsidian's community plugins, Obsidian offers each new
-public release as an update under **Settings → Community plugins**, however you
-installed it, as [The community directory](#the-community-directory) says. Until
-then, update a ZIP installation by hand, as below. Move to a pre-release by hand
-too:
+Check for public updates under **Settings → Community plugins**. To install an
+update by hand or move between public and pre-release versions:
 
 1. Save any open drawing, then turn Inkline off under **Settings → Community
    plugins**.
@@ -118,8 +117,7 @@ too:
    From its `inkline/` folder, copy only the three plugin files, `main.js`,
    `manifest.json`, and `styles.css`, into the vault's existing
    `plugins/inkline/` folder, in `.obsidian/` or the vault's own configuration
-   directory, replacing the files there, and keep `data.json`, which holds your
-   settings. For a loose-file installation, download those three files from the
+   directory. For a loose-file installation, download those three files from the
    release and copy them in the same way.
 
    ::: warning Keep data.json
@@ -133,12 +131,9 @@ too:
 
 3. Turn Inkline on again under **Settings → Community plugins**.
 
-Your drawings remain ordinary PNG attachments in the vault.
-
-To go back to an earlier release, as from a pre-release to the latest public
-release, follow the same steps with that release's three files, keeping
-`data.json`. Each pre-release's notes say whether the symbols it saves open in
-the public release before it.
+Use the same steps to go back to an earlier release. Each pre-release's notes
+say whether its inks open in the public release before it. The file format has
+been frozen since 1.0.0: inks saved by 0.9.2 or later keep opening as they are.
 
 **Updating from a version before 0.9.2:** the file format became final in 0.9.2,
 and Inkline no longer reads the strokes of earlier files. Your symbols and the
@@ -180,49 +175,23 @@ once the next pre-release is published, **latest** moves to it, and to every
 pre-release after it. To stay on public releases, choose a public version, such
 as `1.0.0`, and change it yourself when the next one comes out.
 
-With **latest**, BRAT looks for a new version about a minute after Obsidian
-starts, unless you turn off **Auto-update plugins at startup** in its settings,
-and when you run **BRAT: Plugins: Check for updates to all beta plugins and
-UPDATE**. It replaces the three plugin files and reloads Inkline, so you need
-not turn it off first. `data.json` and your drawings stay as they are. An open
-editor closes when Inkline reloads, and keeps its unsaved strokes as a
-[draft](./recovery.md#drafts-after-a-crash), which it offers back when you next
-open that symbol, or a new symbol in the same note. Pre-releases are for
-testing, so choose a version number if you want to decide when you update.
+With **latest**, BRAT checks about a minute after Obsidian starts, unless you
+turn off **Auto-update plugins at startup**, and when you run **BRAT: Plugins:
+Check for updates to all beta plugins and UPDATE**. It replaces the plugin files
+and reloads Inkline, keeping settings and drawings. Open editors close; you can
+[recover their drafts](./recovery.md#recover-drafts). Choose a version number to
+decide when you update.
 
 BRAT never updates a version you chose. To change it, or to move between a
 version and **latest**, repeat steps 2 to 5 with your new choice, and BRAT
 installs it at once.
 
-## The community directory
-
-Obsidian's community plugins, under **Settings → Community plugins → Browse**,
-offer Inkline's public releases, from 1.0.0 on, as
-[Install from Obsidian's community plugins](#install-from-obsidian-s-community-plugins)
-shows. If Inkline does not show there yet, install the [ZIP](#install-the-zip).
-Once it shows there, Obsidian offers each new public release to every
-installation of Inkline, from its community plugins or from a ZIP.
-
-The directory offers public releases only, those with an even minor version.
-Pre-releases stay on the
-[releases page](https://github.com/viell-dev/slop-inkline/releases), where every
-release keeps its ZIP and loose files, and BRAT remains an optional way to
-follow them.
-
-Obsidian offers the newest public release only when it is higher than the
-version installed: someone on a 0.9 or 1.1 pre-release, or on an earlier public
-release, is offered it. Someone on a later pre-release, such as `1.3.0` while
-`1.2.0` is the newest public release, stays on it until a public release is
-higher, such as `1.4.0`.
-
 ## Turn off or remove
 
 Turn Inkline off under **Settings → Community plugins**, or uninstall it there,
-which deletes its plugin directory. Your symbols stay in the vault with ordinary
-embeds, which Obsidian shows as images, as
-[Without Inkline](./without-inkline.md) describes. Turning Inkline off with an
-editor open keeps its unsaved strokes as a draft, which the editor offers back
-when Inkline is on again.
+which deletes its plugin directory. Saved inks and notes stay in the vault;
+[Without Inkline](./without-inkline.md) shows how they look. Turning Inkline off
+with an editor open keeps its unsaved work as a draft.
 
 Turning Inkline off also closes **Inkline: Insert existing ink**, and stops a
 rename or a change of readings and translations that the library is still saving

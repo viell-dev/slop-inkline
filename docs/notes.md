@@ -1,22 +1,17 @@
 # Reuse inks in notes
 
-Open a note in Live Preview or source mode. Place the cursor where the symbol
-goes.
-
 ## Insert an ink you have {#insert-a-symbol-you-have}
 
-- **While typing**, enter the insert trigger, `;;` by default, and part of the
-  ink's name, reading, or translation. Select the matching row with the arrow
-  keys, then press Enter or Tab, or click the ink.
-- **From the command palette**, run **Inkline: Insert existing ink** and search
-  the list.
-- **From the library**, run **Inkline: Show ink library**. Use **Filter inks**
-  or **All folders** to narrow the list, then click the ink's picture. The
-  cursor advances in the note, so the next click inserts after it.
+The [first-symbol walkthrough](./start.md#insert-and-reuse) shows trigger and
+library insertion. Both can find an ink by a reading or translation as well as
+its name. After the trigger (`;;` by default), you can also type pieces in any
+order: `;;gatedo` can find `door gate`. The library's **All folders** filter
+narrows the search to one folder. See
+[What matches](./library-reference.md#what-matches) for the search rules.
 
-If clicking the picture doesn't insert, click in the note first. Check that the
-note is in editing view and the library is in an Obsidian sidebar. You can also
-type an ordinary image embed such as `![[tower.ink.png]]`.
+To search from the command palette, place the cursor in a note in editing view
+and run **Inkline: Insert existing ink**. You can also type an ordinary image
+embed such as `![[tower.ink.png]]`.
 
 ## Find where an ink is used {#find-where-a-symbol-is-used}
 
@@ -25,9 +20,6 @@ counts each note once, even if it uses the ink several times. Click a note to
 open it. Ctrl-click (Cmd-click on macOS) opens a new tab.
 
 ![The Inks sidebar with folder and text filters and the gate ink's Uses expanded.](./screenshots/library-cards-light.png)
-
-See [Library and search](./library-reference.md) for what matches, how the lists
-are ordered, and which actions are available on a card.
 
 ## How symbols show
 
@@ -46,3 +38,7 @@ Open the note and run Obsidian's **Export to PDF**. Choose the export options
 and save the PDF. Symbols keep their size, baseline, and color preference,
 including explicit embed sizes. Obsidian uses its light print theme. See
 [Known limits](./limits.md#in-general) for PDF edge lines and printing coverage.
+
+## Insert a new symbol
+
+See [Draw and insert as you write](./start.md#draw-it).

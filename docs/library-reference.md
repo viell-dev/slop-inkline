@@ -20,16 +20,13 @@ folder. The filters stay at the top as the cards scroll.
 
 ## What matches
 
-Search ignores letter case. The library's filter looks for the text you typed as
-a continuous part of the name or a value. Use the name or a value from a reading
-or translation. The insert lists can match parts of a name in order. Without
-spaces, the insert and copy lists can also split the query into two or three
-pieces and find them in any order in the name, a reading, or a translation. For
-example, `;;gatedo` can find `door gate`. Each piece must have at least two
-characters. When the search splits a query, it keeps consecutive digits
-together, such as `42` in `;;gate42`. Queries longer than 32 characters aren't
-split. When a trigger query has spaces, it needs a continuous match in a name or
-value.
+Search ignores letter case. The library matches a continuous part of a name,
+reading, or translation. Insert lists also match parts of a name in order.
+Without spaces, insert and copy lists can split a query into two or three
+pieces, each at least two characters, in any order in a name, reading, or
+translation. Consecutive digits stay together, such as `42` in `;;gate42`.
+Queries longer than 32 characters aren't split. A trigger query with spaces
+needs a continuous match in a name or value.
 
 The insert list puts stronger matches first, then favors name matches, inks used
 more in the note, and recently changed inks. It shows up to 50. **Copy from**
@@ -60,8 +57,7 @@ keeps the current name.
 
 **Readings** and **Translations** are separate. Each takes one value per line,
 with a limit of 4,096 bytes per field. Spaces at the ends and empty lines are
-removed. A reading can help find an ink even when its filename uses different
-words. The values travel with the PNG when copied.
+removed. The values travel with the PNG when copied.
 
 ![The sun ink's Details form with Name, Readings, and Translations.](./screenshots/library-details-light.png)
 

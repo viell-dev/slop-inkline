@@ -107,7 +107,6 @@ export default defineConfig<ThemeConfig>({
           { text: "What Inkline is", link: "/" },
           { text: "Install", link: "/install" },
           { text: "Your first symbol", link: "/start" },
-          { text: "Create an ink ahead of time", link: "/create" },
           { text: "Draw a symbol", link: "/drawing" },
           { text: "Trace a symbol from a picture", link: "/trace" },
           { text: "Reuse inks in notes", link: "/notes" },

@@ -10,7 +10,7 @@ hero:
       link: /start
     - theme: alt
       text: Create an ink ahead of time
-      link: /create
+      link: /start#create-an-ink-ahead-of-time
     - theme: alt
       text: Install
       link: /install

@@ -1,10 +1,8 @@
 # Settings
 
-Open **Settings → Inkline**. Inkline stores settings in the vault's plugin data.
-When updating by hand, replace only the plugin files so you keep `data.json`.
-See [Update](./install.md#update). If a write fails, a notice says the change
-applies for this session. The next successful change saves the current settings
-together.
+Open **Settings → Inkline**. Settings are stored in the vault's plugin
+`data.json`. If a write fails, a notice says the change applies for this
+session. The next successful change saves the current settings together.
 
 ## General
 
@@ -48,12 +46,9 @@ An explicit size such as `![[tower.ink.png|24]]` is kept.
 | **Brush size**          | 11 drawing pixels    | Sets the starting width for Draw, Erase, and shapes.                                               |
 | **Shared brush size**   | On                   | Uses one brush width for Draw, Erase, and shapes.                                                  |
 
-Choose **Quick editor in a dialog** to open the default editor over the note.
-Commands that name an editor open that editor. Double-clicking an ink in a note,
-choosing a new ink from the insert trigger, and **Create and insert ink** use
-the quick editor. Ctrl/Cmd+double-click and plain clicks on ink files in the
-file explorer open the full editor. An ink already open comes forward in its
-current editor.
+**Default editor mode** also offers **Quick editor in a dialog**. Other entry
+points keep their [chosen editor](./edit.md#open-the-editor); creating an ink to
+insert always uses the quick editor. An already-open ink stays in its editor.
 
 Button and brush settings apply from the next editor. **Next** carries the
 current brush width to the following drawing. A change to **Shared brush size**
@@ -72,7 +67,8 @@ Switching it on starts them at the width last used.
 | **Baseline**                    | On      | Shows where letters sit, as a solid orange line.            |
 | **Descender line**              | On      | Shows the font's lower extent in pink.                      |
 
+### Grid size
+
 The line choices and grid size apply on the next redraw. **Next** keeps the
-current visibility of the guides. In **Zoom**, the grid has twice as many cells
-in each direction. See [Grid and guides](./controls.md#grid-and-guides) for
-square cells, snapping, and flat ends.
+current visibility of the guides. Grid geometry and snapping rules are in
+[Grid and guides](./controls.md#grid-and-guides).
