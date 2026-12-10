@@ -120,6 +120,20 @@
 }
 
 /*
+ * A faint yellow over the dark theme's near black reads as brown, so there the
+ * banner is a solid yellow, and what is on it dark.
+ */
+.dark .inkline-version-banner {
+  border-bottom-color: transparent;
+  color: #1b1b1f;
+  background: #e6c645;
+}
+
+.dark .inkline-version-banner a {
+  color: inherit;
+}
+
+/*
  * On a narrow screen, the banner leaves out its detail, and wraps to a second
  * line rather than cut its link short where the rest does not fit beside it.
  */
