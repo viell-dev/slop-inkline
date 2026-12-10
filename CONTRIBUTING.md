@@ -495,6 +495,18 @@ same: their links, by GitHub's rules, the public release's minimum Obsidian
 version and the Node.js version, the commands they name, their examples, and the
 versions of the BRAT recipe above.
 
+The reading order is set in `docs/.vitepress/config.mts`. `start.md` teaches
+both workflows with shared drawing and saving steps; `drawing.md` and `trace.md`
+add techniques. `notes.md` covers reuse beyond that first insertion, and
+`edit.md` covers changing existing inks. `recovery.md` owns drafts and save
+failures. Controls, keys, settings, and search rules have their own reference
+pages.
+
+Explain an idea where a reader in order first needs it. Later tasks rely on it,
+with a short link only where a reader arriving directly would be stuck.
+Reference pages state lookup facts tersely rather than teaching the task again.
+Keep published page URLs and externally linked anchors working when moving text.
+
 Each branch's guide describes that branch's code. A change that users can see
 updates the guide on `main` in the same pull request; it shows under `/next/`
 once merged, and at the site's root once a public release ships it.

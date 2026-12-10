@@ -19,8 +19,8 @@ An ink that's already open comes forward with its drawing and Undo history.
 ## Change the drawing
 
 Open the ink, make your changes, then select **Save**. If the ink is used more
-than once, Inkline asks before saving a changed drawing. Choose **Replace** to
-update all uses or **Keep editing** to return to the editor.
+than once, the first save asks **Change … everywhere?**. Choose **Replace** to
+update all uses or **Keep editing** to return to the editor without saving.
 
 ## Rename an ink or add what it means
 
@@ -30,9 +30,7 @@ update all uses or **Keep editing** to return to the editor.
   library and select **Details** on its card. Edit the fields and select
   **Save**.
 
-A reading records how the symbol is read. A translation records what it means.
-Put one value per line, with the most useful one first. You can find the ink by
-any of these values as well as by its name.
+For what to put in those fields, see [Draw and save](./start.md#draw-and-save).
 
 Obsidian updates links on rename according to **Settings → Files and links →
 Automatically update internal links**. Changing readings and translations alone

@@ -16,10 +16,9 @@ draft there.
 
 ## Saving
 
-**Save** keeps the full editor open and closes the quick editor. Use Ctrl+S
-(Cmd+S on macOS) to save and keep drawing in either editor. If a save fails, the
-editor stays open with the drawing. Check the message, fix the problem it names,
-and save again.
+Use Ctrl+S (Cmd+S on macOS) to save and keep drawing in either editor. If a save
+fails, the editor stays open with the drawing. Check the message, fix the
+problem it names, and save again.
 
 ## Closing with unsaved changes
 
@@ -30,22 +29,14 @@ and save again.
   Obsidian restores full editor tabs left open at shutdown. They also restore
   their own drafts, asking first if the drawing on disk changed.
 
-## Changing a symbol used elsewhere
-
-When a changed drawing is used more than once, the first save asks **Change …
-everywhere?**. **Replace** updates all placements. **Keep editing** returns to
-the drawing without saving. To keep both versions, start a new ink with
-[Copy from](./drawing.md#start-from-a-copy).
-
 ## Drafts after a crash
 
 Inkline keeps drafts on this computer for this vault. It updates the draft after
 each finished stroke and other drawing or text changes. A stroke or handle drag
 still in progress at the time of a crash can be lost. An unfinished shape in a
-restored draft comes back as ink. A reference picture you were tracing is left
-out. Ink you make from a picture with **Make ink** sits under your strokes as
-the _base layer_. Inkline keeps it with the draft or reads it again from the
-saved ink.
+restored draft comes back as ink. Inkline keeps the base layer with the draft or
+reads it again from the saved ink. It leaves out the
+[reference picture](./trace.md#draw-over-the-picture).
 
 The recovery list shows drafts newest first and omits those already open or that
 match the saved ink. Reopening an ink can also offer a draft if you only moved
