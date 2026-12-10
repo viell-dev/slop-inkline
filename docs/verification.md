@@ -941,20 +941,24 @@ must keep released files readable and looking the same, as
   and if the canvas's sheet over a card is renamed, its menu stays as it is
   ([symbol-menus.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-menus.e2e.ts)).
 - A double-click on a symbol opens that symbol in the editor, once and without
-  Obsidian's image viewer, in Live Preview, a table in it, a popout window, a
-  canvas card that is not focused, instead of the card's text, a note on a
-  canvas, and a text card's own editor. The first click still puts the cursor at
-  the embed. A double-click on a picture, on words, beside a symbol on a card,
-  or in a callout in Live Preview opens no editor, and once Inkline is off
-  nothing answers one, and a symbol opens the image viewer as any picture does.
-  A double-click also opens a symbol already selected in Live Preview, and one
-  in Reading view, an embedded note, a hover preview, and a focused card,
-  instead of the card's text. The viewer opens on none: not on a click there,
-  with Shift or Ctrl held too, nor on a click on the selected symbol in Live
-  Preview or on Space, which leave it selected, while a click and Space open it
-  on a photo. Enter still shows the selected symbol's link, a click with Shift
-  in Live Preview leaves the selection as on a photo, and one with Ctrl leaves
-  the note's selection as it was
+  Obsidian's image viewer, in Live Preview, a table in it, a callout in it, a
+  popout window, a canvas card that is not focused, instead of the card's text,
+  a note on a canvas, and a text card's own editor. The first click still puts
+  the cursor at the embed. In a callout it still shows the callout as its text,
+  and the second click, whatever it lands on, changes nothing more: in the
+  callout's text, its title, and a callout or a table inside it. Two clicks
+  apart and a second press that drags away open nothing there, and a triple
+  click does what it does elsewhere. A double-click on a picture, on words, on a
+  callout's title, or beside a symbol on a card opens no editor, and once
+  Inkline is off nothing answers one, and a symbol opens the image viewer as any
+  picture does. A double-click also opens a symbol already selected in Live
+  Preview, and one in Reading view, an embedded note, a hover preview, and a
+  focused card, instead of the card's text. The viewer opens on none: not on a
+  click there, with Shift or Ctrl held too, nor on a click on the selected
+  symbol in Live Preview or on Space, which leave it selected, while a click and
+  Space open it on a photo. Enter still shows the selected symbol's link, a
+  click with Shift in Live Preview leaves the selection as on a photo, and one
+  with Ctrl leaves the note's selection as it was
   ([double-click.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/double-click.e2e.ts)).
 - Ctrl/Cmd+double-click on a symbol in Live Preview, Reading view, and a canvas
   card opens the full editor in a new tab, with the note's tab and its history

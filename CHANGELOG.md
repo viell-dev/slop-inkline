@@ -15,6 +15,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   inks ahead of time. The shared drawing and tracing tasks have their own pages,
   with controls, shortcuts, settings, and search rules in the reference.
 
+### Fixed
+
+- A double-click on a symbol in a Live Preview callout opens the quick editor,
+  as it does elsewhere. The callout turned into text on the first click, so the
+  second missed the symbol
+  ([#694](https://github.com/viell-dev/slop-inkline/issues/694)).
+
 ## 1.3.5 - 2026-12-10
 
 This is the sixth alpha of 1.4.0, the next public release. The drawing area

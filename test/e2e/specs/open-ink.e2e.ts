@@ -723,8 +723,8 @@ describe("Opening an ink", function () {
       await leaveCards();
     });
 
-    // Their menus name no section ahead of the others, so an item can only
-    // join them in order, after their own: the guide's known limits say so.
+    // Neither menu takes an item above Obsidian's own, with a divider under
+    // it, by Obsidian's public API (#694): the guide's known limits say so.
     it("puts Edit ink last in a callout's and a table's menus in Live Preview", async function () {
       await open("Open.md", "live");
       await rightClick(await placeOf(`${live} .cm-callout img.inkline-symbol`));

@@ -10,8 +10,7 @@ used. To make a separate version,
   editor. Hold Ctrl (Cmd on macOS) and double-click to open the full editor.
 - Click an ink file in Obsidian's file explorer to open the full editor.
 - Right-click an ink in a note, the file explorer, or the library and choose
-  **Edit ink**. It follows **Default editor mode**. In a Live Preview callout,
-  use this menu if the first click switches the callout to text.
+  **Edit ink**. It follows **Default editor mode**.
 - In an editing view, put the cursor on the embed and run **Inkline: Edit ink**,
   or run the command that names the editor you want.
 

@@ -40,6 +40,29 @@ const note = [
   "",
 ].join("\n");
 
+/**
+ * Callouts with a symbol in their text, a callout in one, a title, and a
+ * table. Showing one as its text moves what is under it, so the second click
+ * of a double-click lands on text, on the next callout, or on another symbol.
+ */
+const callouts = [
+  "Top ![[One.ink.png]] line.",
+  "",
+  "> [!note] Title",
+  "> In ![[Two.ink.png]] callout.",
+  ">",
+  "> > [!tip] Inner",
+  "> > Nested ![[One.ink.png]] here.",
+  "",
+  "> [!info] Named ![[One.ink.png]] so",
+  "> | Left | Right |",
+  "> | --- | --- |",
+  "> | x ![[Two.ink.png]] | words |",
+  "",
+  "Last line.",
+  "",
+].join("\n");
+
 const live = ".workspace-leaf.mod-active .markdown-source-view";
 const reading = ".workspace-leaf.mod-active .markdown-reading-view";
 const symbolInText = `${live} .cm-line img.inkline-symbol`;
@@ -323,10 +346,11 @@ describe("Double-clicking a symbol", function () {
     await createSymbol("Two.ink.png", [200, 800]);
     const data = new Uint8Array(64 * 64 * 4).fill(160);
     await browser.executeObsidian(
-      async ({ app }, photo, text) => {
+      async ({ app }, photo, text, calloutText) => {
         const bytes = Uint8Array.from(atob(photo), (c) => c.charCodeAt(0));
         await app.vault.createBinary("photo.png", bytes.buffer);
         await app.vault.create("Double.md", text);
+        await app.vault.create("Callouts.md", calloutText);
         await app.vault.create("Host.md", "Host.\n\n![[Double]]\n");
         await app.vault.create("Linker.md", "See [[Double]] here.\n");
         await app.vault.create(
@@ -358,9 +382,26 @@ describe("Double-clicking a symbol", function () {
             edges: [],
           }),
         );
+        await app.vault.create(
+          "Called.canvas",
+          JSON.stringify({
+            nodes: [
+              {
+                ...card,
+                id: "called",
+                type: "text",
+                x: 0,
+                y: 0,
+                text: "> [!note] Title\n> In ![[Two.ink.png]] callout.\n\nPlain words.",
+              },
+            ],
+            edges: [],
+          }),
+        );
       },
       toBase64(encodePng({ width: 64, height: 64, data })),
       note,
+      callouts,
     );
   });
 
@@ -623,13 +664,16 @@ describe("Double-clicking a symbol", function () {
       if (popout === undefined) throw new Error("no popout window");
       try {
         await browser.switchToWindow(popout);
-        await doubleClick(
-          await placeOf(".markdown-source-view .cm-line img.inkline-symbol"),
-        );
-        expect(await editorName()).toBe("One");
-        await browser.pause(settleMs);
-        expect(await editors()).toBe(1);
-        await closeEditor();
+        for (const [selector, name] of [
+          [".cm-line img.inkline-symbol", "One"],
+          [".cm-callout img.inkline-symbol", "Two"],
+        ] as const) {
+          await doubleClick(await placeOf(`.markdown-source-view ${selector}`));
+          expect(await editorName()).toBe(name);
+          await browser.pause(settleMs);
+          expect(await editors()).toBe(1);
+          await closeEditor();
+        }
       } finally {
         await browser.switchToWindow(main);
         await browser.executeObsidian(({ app }) => {
@@ -726,6 +770,20 @@ describe("Double-clicking a symbol", function () {
       await browser.pause(settleMs);
       expect(await editors()).toBe(1);
       expect(await viewerOpen()).toBe(false);
+      await closeEditor();
+    });
+
+    it("opens a symbol in a callout in a card's own editor", async function () {
+      await openCanvas("Called.canvas");
+      await doubleClick(await placeInCard("Plain words", "p"));
+      await browser.$(".canvas-node.is-editing iframe").waitForExist();
+      await cursorInCard("Plain words");
+      await doubleClick(
+        await placeInCardEditor(".cm-callout img.inkline-symbol"),
+      );
+      expect(await editorName()).toBe("Two");
+      await browser.pause(settleMs);
+      expect(await editors()).toBe(1);
       await closeEditor();
     });
   });
@@ -828,15 +886,137 @@ describe("Double-clicking a symbol", function () {
     });
   });
 
-  describe("where Obsidian answers the first click otherwise", function () {
-    it("leaves a callout in Live Preview, which shows its text on a click", async function () {
-      await open("Double.md", "live");
-      await doubleClick(
-        await placeOf(`${live} .cm-callout img.inkline-symbol`),
+  // The first click shows the callout as its text, and the second lands on
+  // whatever is there by then (#694).
+  describe("in a callout in Live Preview", function () {
+    const callout = `${live} .cm-callout`;
+    const inText = `${callout} img[alt="Two.ink.png"]`;
+    /** Where a symbol is in a callout, and the ink it is. */
+    const symbols = [
+      ["its text", inText, "Two"],
+      ["a callout in it", `${callout} .callout .callout img`, "One"],
+      ["its title", `${callout} .callout-title img`, "One"],
+      ["a table in it", `${callout} table img`, "Two"],
+    ] as const;
+
+    for (const [where, selector, name] of symbols) {
+      it(`opens a symbol in ${where}, once, as its first click left the note`, async function () {
+        await open("Callouts.md", "live");
+        const shown = await browser.$$(callout).length;
+        await click(await placeOf(selector));
+        await browser.pause(settleMs);
+        // A single click shows the callout as its text, and opens nothing.
+        expect(await browser.$$(callout).length).toBe(shown - 1);
+        expect(await editors()).toBe(0);
+        const single = await noteState();
+        await open("Callouts.md", "live");
+        await doubleClick(await placeOf(selector));
+        expect(await editorName()).toBe(name);
+        // Over the note, as elsewhere.
+        expect(await browser.$(".modal.inkline-editor").isExisting()).toBe(
+          true,
+        );
+        expect(await pageOpen()).toBe(false);
+        await saveScreenshot(
+          `double-click-callout-${where.replaceAll(" ", "-")}`,
+        );
+        await browser.pause(settleMs);
+        expect(await editors()).toBe(1);
+        expect(await viewerOpen()).toBe(false);
+        await closeEditor();
+        expect(await noteState()).toEqual(single);
+        expect(single.text).toBe(callouts);
+      });
+    }
+
+    it("opens the full editor with Ctrl/Cmd", async function () {
+      await open("Callouts.md", "live");
+      await doubleClick(await placeOf(inText), true);
+      expect(await editorName()).toBe("Two");
+      expect(await pageOpen()).toBe(true);
+      await browser.pause(settleMs);
+      expect(await editors()).toBe(1);
+      await closeEditor();
+    });
+
+    it("answers a triple click as on a symbol in text", async function () {
+      /** How many editors a triple click on `selector` leaves open. */
+      const outcome = async (selector: string): Promise<number> => {
+        await open("Callouts.md", "live");
+        const symbol = await placeOf(selector);
+        await doubleClick(symbol);
+        await browser.$(".inkline-editor").waitForExist();
+        for (const type of ["mousePressed", "mouseReleased"]) {
+          await browser.sendCommand("Input.dispatchMouseEvent", {
+            type,
+            ...symbol,
+            button: "left",
+            buttons: type === "mousePressed" ? 1 : 0,
+            clickCount: 3,
+          });
+        }
+        await browser.pause(settleMs);
+        const left = await editors();
+        if (left > 0) await closeEditor();
+        return left;
+      };
+      // The third click lands beside the quick editor, which it closes.
+      expect(await outcome(inText)).toBe(
+        await outcome(`${live} .cm-line img.inkline-symbol`),
       );
+      expect((await noteState()).text).toBe(callouts);
+    });
+
+    it("opens nothing on two clicks apart, or on a drag", async function () {
+      await open("Callouts.md", "live");
+      expect(await twoClicksApart(await placeOf(inText))).toEqual({
+        viewer: false,
+        editors: 0,
+      });
+      // A second press that drags away, which the browser still calls a
+      // double-click as it lets go.
+      await open("Callouts.md", "live");
+      const { x, y } = await placeOf(inText);
+      await click({ x, y });
+      await browser.pause(50);
+      for (const [type, right] of [
+        ["mousePressed", 0],
+        ["mouseMoved", 10],
+        ["mouseMoved", 25],
+        ["mouseReleased", 25],
+      ] as const) {
+        await browser.sendCommand("Input.dispatchMouseEvent", {
+          type,
+          x: x + right,
+          y,
+          button: "left",
+          buttons: type === "mouseReleased" ? 0 : 1,
+          clickCount: type === "mouseMoved" ? 0 : 2,
+        });
+      }
       await browser.pause(settleMs);
       expect(await editors()).toBe(0);
-      expect(await viewerOpen()).toBe(false);
+    });
+
+    it("leaves a double-click on a callout's words as it was", async function () {
+      /** What a double-click on the callout's title leaves. */
+      const outcome = async (): Promise<unknown> => {
+        await open("Callouts.md", "live");
+        await doubleClick(await placeOf(`${callout} .callout-title-inner`));
+        await browser.pause(settleMs);
+        return {
+          ...(await noteState()),
+          shown: await browser.$$(callout).length,
+        };
+      };
+      const withInkline = await outcome();
+      expect(await editors()).toBe(0);
+      await obsidianPage.disablePlugin("inkline");
+      try {
+        expect(withInkline).toEqual(await outcome());
+      } finally {
+        await obsidianPage.enablePlugin("inkline");
+      }
     });
   });
 });

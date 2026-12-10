@@ -12,9 +12,8 @@
   it before editing the table. Use the insert trigger or remove the final space
   before opening the dialog
   ([#441](https://github.com/viell-dev/slop-inkline/issues/441)).
-- A double-click in a Live Preview callout can turn the callout into text before
-  the second click. Right-click for **Edit ink**. In Obsidian's callout and
-  table menus, **Edit ink** is at the bottom, after the host's other items.
+- In Obsidian's menus for a callout or a table in Live Preview, **Edit ink** is
+  at the bottom, after the host's other items.
 - Enter on an ink in the file explorer opens the PNG viewer. Use the file's
   **Edit ink** menu item to edit it with the keyboard. Ctrl-click (Cmd-click on
   macOS) and the Explorer menu's **Open in new tab** also open the PNG. The
