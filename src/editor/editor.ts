@@ -270,6 +270,12 @@ export interface EditorFrame {
   /** Brings the frame forward and gives it the focus, as when asked again. */
   reveal(): void;
   /**
+   * Closes the frame as the ink's file was deleted, ending the editor, which
+   * keeps what is unsaved as a draft. Undefined for a frame that stays open
+   * then, as a modal does.
+   */
+  readonly closeDeleted?: () => void;
+  /**
    * Closes the frame now, without asking, as the editor has finished; the
    * frame unloads the editor as it closes.
    */
@@ -645,6 +651,7 @@ export class InkEditor extends Component {
 
   /** What keeping the drawing safe is given of the editor. */
   #keepingHost(): KeepingHost {
+    const { closeDeleted } = this.#frame;
     return {
       closing: () => this.#closing,
       say: (text, holds) => {
@@ -697,9 +704,10 @@ export class InkEditor extends Component {
       showWaiting: (text) => {
         this.#saveWait?.setText(text);
       },
-      later: (then) => {
-        this.#frame.element.win.setTimeout(then);
+      later: (then, delay) => {
+        this.#frame.element.win.setTimeout(then, delay);
       },
+      ...(closeDeleted === undefined ? {} : { closeDeleted }),
     };
   }
 

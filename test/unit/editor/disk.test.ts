@@ -84,8 +84,13 @@ describe("FileWatch", () => {
     const watch = new FileWatch("a");
     expect(watch.noticed(gone, true)).toBe("gone");
     expect(watch.noticed(gone, true)).toBe("nothing");
+    expect(watch.gone).toBe(true);
     expect(watch.noticed(file("a"), true)).toBe("nothing");
+    expect(watch.gone).toBe(false);
     expect(watch.noticed(gone, true)).toBe("gone");
+    // Made again by a save.
+    watch.took("b");
+    expect(watch.gone).toBe(false);
   });
 
   it("takes in a change to the text alone, whatever is unsaved", () => {

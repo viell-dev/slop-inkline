@@ -3,6 +3,15 @@
 // when sync, another app, or another editor changes it. Plain state with no
 // files or Obsidian, so that unit tests can drive it.
 
+/**
+ * How long, in milliseconds, a file found gone is given to come back before an
+ * editor in a tab closes. Some sync tools replace a file by deleting it and
+ * making it again, and Obsidian's API reports a person's own deletion just as
+ * it reports theirs. A wait that proves too short loses nothing, as unsaved
+ * changes are kept as a draft, so it is no longer than a person would notice.
+ */
+export const fileReturnWait = 1000;
+
 /** A fresh read of the symbol's file. */
 export type Reading =
   | { readonly kind: "gone" }
@@ -72,6 +81,11 @@ export class FileWatch {
   /** The same of all but the file's text, where that is known. */
   get drawing(): string | undefined {
     return this.#drawing;
+  }
+
+  /** Whether the file was found gone, and has not been found there since. */
+  get gone(): boolean {
+    return this.#goneTold;
   }
 
   /**

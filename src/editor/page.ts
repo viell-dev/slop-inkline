@@ -4,13 +4,15 @@
 // active one. A tab closes as Obsidian closes it, without asking, so the page
 // keeps unsaved work as a draft, which the ink offers when it opens again and
 // which Recover drafts lists; the workspace's layout keeps each page's ink and
-// draft, so that it reopens where it was at startup. A page can also hold a new
-// ink, which it saves without inserting it anywhere.
+// draft, so that it reopens where it was at startup. A page closes as its ink
+// is deleted. It can also hold a new ink, which it saves without inserting it
+// anywhere.
 
 import {
   ItemView,
   Notice,
   Scope,
+  type App,
   type TFile,
   type ViewStateResult,
   type WorkspaceLeaf,
@@ -136,13 +138,48 @@ export async function openNewPage(
 }
 
 /**
+ * Says that the editor of the ink at `path` closed, as the ink is no longer in
+ * the vault, and how to get back what `drafts` keeps of it. With `expected`, as
+ * when it was just deleted, it says so only if a draft is kept.
+ */
+function sayGone(path: string, drafts: DraftStore, expected: boolean): void {
+  const kept = drafts.forTarget({ kind: "file", path }).length > 0;
+  if (expected && !kept) return;
+  markNotice(
+    new Notice(
+      kept
+        ? `${inkName(path)} is no longer in the vault, so its editor closed. Its unsaved changes are kept as a draft. To get them back, run Inkline: Recover drafts from the command palette.`
+        : `${inkName(path)} is no longer in the vault, so its editor closed.`,
+    ),
+  );
+}
+
+/**
+ * Closes the tabs on the ink at `path`, just deleted, that Obsidian has not
+ * loaded since startup, as none was shown. One that is loaded closes itself.
+ */
+export function closeUnloadedPages(
+  app: App,
+  drafts: DraftStore,
+  path: string,
+): void {
+  for (const leaf of app.workspace.getLeavesOfType(pageViewType)) {
+    if (leaf.view instanceof InkEditorPage) continue;
+    if (leaf.getViewState().state?.file !== path) continue;
+    leaf.detach();
+    sayGone(path, drafts, true);
+  }
+}
+
+/**
  * The editor in a page of the workspace. The page reads its ink as Obsidian
  * gives it its state, from {@link openPage} or the layout at startup, and
  * loads an editor on it, ending and unloading that editor before the page's
  * own unloading, as {@link EditorFrame} asks: a tab that closes retires its
  * editor, which keeps unsaved work as a draft. Each load of an editor has a
  * scope of its own for its keys. The page stays open as the editor saves, and
- * Esc never closes it: its tab closes as other tabs do.
+ * Esc never closes it: its tab closes as other tabs do, and as its ink is
+ * deleted.
  *
  * A page from {@link openNewPage} holds a new ink, which no note inserts,
  * until its first save makes the file; from then on, it is that ink's page.
@@ -312,7 +349,8 @@ export class InkEditorPage extends ItemView {
       read === this.#reads && !this.#unloading && !this.#host.unloaded.aborted;
     const file = this.app.vault.getFileByPath(path);
     if (file === null) {
-      this.#gone(path);
+      sayGone(path, this.#host.drafts, false);
+      this.#closeLater();
       return;
     }
     // As when a tab on it is split, or the layout has two.
@@ -395,6 +433,13 @@ export class InkEditorPage extends ItemView {
           const { workspace } = this.app;
           void workspace.revealLeaf(this.leaf);
           workspace.setActiveLeaf(this.leaf, { focus: true });
+        },
+        closeDeleted: () => {
+          if (this.#editor !== editor) return;
+          const { path } = editor;
+          this.#endEditor();
+          if (path !== undefined) sayGone(path, this.#host.drafts, true);
+          this.#closeLater();
         },
         close: () => {
           // The editor has ended of its own accord, as when it retired: the
@@ -482,19 +527,6 @@ export class InkEditorPage extends ItemView {
     // Obsidian show the name again, which it offers no other way to do.
     void this.leaf.setViewState(this.leaf.getViewState());
     this.app.workspace.requestSaveLayout();
-  }
-
-  /** Says that the ink at `path` is gone, and closes the page. */
-  #gone(path: string): void {
-    const kept = this.#host.drafts.forTarget({ kind: "file", path }).length > 0;
-    markNotice(
-      new Notice(
-        kept
-          ? `${inkName(path)} is no longer in the vault, so its editor closed. Its unsaved changes are kept as a draft. To get them back, run Inkline: Recover drafts from the command palette.`
-          : `${inkName(path)} is no longer in the vault, so its editor closed.`,
-      ),
-    );
-    this.#closeLater();
   }
 
   /**

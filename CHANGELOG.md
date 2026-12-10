@@ -14,6 +14,11 @@ even one a public release; earlier pre-releases carry a suffix such as
 - The user guide walks through drawing and inserting as you write or creating
   inks ahead of time. The shared drawing and tracing tasks have their own pages,
   with controls, shortcuts, settings, and search rules in the reference.
+- Deleting an ink, or the folder it's in, closes its full editor, in whichever
+  window or tab group it is. Unsaved changes are kept as a draft, with a notice
+  that says how to get them back. A file that a sync tool deletes and puts back
+  at once keeps its editor open
+  ([#702](https://github.com/viell-dev/slop-inkline/issues/702)).
 
 ## 1.3.5 - 2026-12-10
 

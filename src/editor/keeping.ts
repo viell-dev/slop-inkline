@@ -25,7 +25,12 @@ import type { DrawableBase } from "../ink/render.ts";
 import { savingWaits, type RenameWait } from "../notes/file-writes.ts";
 import { chooseRename, symbolStem } from "../notes/names.ts";
 import { textFields, type TextFields } from "../notes/text-fields.ts";
-import { FileWatch, type FileReading, type Reading } from "./disk.ts";
+import {
+  fileReturnWait,
+  FileWatch,
+  type FileReading,
+  type Reading,
+} from "./disk.ts";
 import {
   draftBase,
   draftOffer,
@@ -321,8 +326,17 @@ export interface KeepingHost {
   showText(): void;
   /** Says that a save waits for Obsidian, and what to do, or nothing for "". */
   showWaiting(text: string): void;
-  /** Runs `then` once what runs now has finished, in the editor's window. */
-  later(then: () => void): void;
+  /**
+   * Runs `then` once what runs now has finished, in the editor's window, or
+   * after `delay` milliseconds.
+   */
+  later(then: () => void, delay?: number): void;
+  /**
+   * Closes the editor without asking, as its file was deleted and what is
+   * unsaved is kept as a draft. Undefined where a deleted file leaves the
+   * editor open, to save it again.
+   */
+  readonly closeDeleted?: () => void;
 }
 
 /** What keeping the drawing safe shares with the rest of the editor. */
@@ -353,6 +367,8 @@ class SaveAgain extends Error {
     this.again = again;
   }
 }
+
+const savesAgain = "The file was deleted; saving makes it again";
 
 const unreadable =
   "the file changed on disk, and this version of Inkline cannot read it";
@@ -386,6 +402,11 @@ export class Keeping {
   /** Whether the file is being read again, and whether to read it once more. */
   #checking = false;
   #recheck = false;
+  /**
+   * Counts the waits for a deleted file to come back, and its coming back, so
+   * that only the latest wait closes the editor.
+   */
+  #returnWaits = 0;
   /** The file's chunks to keep when it is saved, from the file last read. */
   #carried: readonly CarriedChunk[];
   /** The document the file held as opened or last reloaded. */
@@ -618,6 +639,16 @@ export class Keeping {
     this.keepDraft();
   }
 
+  /**
+   * Ends a stroke still being drawn, and leaves the drawing being dragged where
+   * it shows.
+   */
+  #endDrawing(): void {
+    if (!this.#session.drawing && !this.#session.dragging) return;
+    this.#session.end();
+    this.#changed();
+  }
+
   /** Says that a save is running, which stays said until it ends. */
   announceSaving(): void {
     this.#host.say("Saving…", () => this.#saving !== undefined);
@@ -663,11 +694,13 @@ export class Keeping {
     // While a save runs, the file holds the drawing as it was or as the save
     // writes it, so the draft is kept, and keeps its own base layer, but for
     // one that stands in for a draft opened as a new symbol, as #draft says.
-    const pending = this.#saving !== undefined;
-    if (!pending && !this.unsaved) {
+    const saving = this.#saving !== undefined;
+    if (!saving && !this.unsaved) {
       this.forgetDraft();
       return true;
     }
+    // A file that is gone gives no base layer back, either.
+    const pending = saving || this.#watch.gone;
     const kept = drafts.store.put(this.#draft(drafts.target(), pending));
     if (!kept && this.#draftKept) {
       // The latest changes stay unkept until a draft is kept again.
@@ -705,9 +738,9 @@ export class Keeping {
 
   /**
    * This editor's drawing as its draft for `target`. While the file may hold
-   * the drawing as it was or as a save writes it, the draft is `pending`, and
-   * keeps its own base layer, so that it does not depend on which version the
-   * file holds. A draft that stands in for one opened as a new symbol, as
+   * the drawing as it was or as a save writes it, or is gone, the draft is
+   * `pending`, and keeps its own base layer, so that it does not depend on
+   * which version the file holds, or on there being one. A draft that stands in for one opened as a new symbol, as
    * below, names instead the base layer that one named and this editor could
    * not show, until the first save has made a file of its own.
    */
@@ -988,8 +1021,11 @@ export class Keeping {
    * Reads the symbol's file again, as after the vault reports a change to
    * it, and responds to what changed. A save reads it itself, so a check
    * waits for a running save, and one asked for meanwhile runs after it.
+   * `waited` says that a deleted file was given its time to come back: if this
+   * read finds it still gone, the editor can close. One put off, or set aside as
+   * stale, gives it that time again.
    */
-  checkFile(): void {
+  checkFile(waited = false): void {
     if (this.#ended()) return;
     if (this.#checking || this.#saving !== undefined) {
       this.#recheck = true;
@@ -1005,7 +1041,7 @@ export class Keeping {
           this.#recheck = true;
           return;
         }
-        this.#respond(found.reading, found.opened);
+        this.#respond(found.reading, found.opened, waited);
       })
       // A file that cannot be read now is read again at the next report, and
       // a save reads it itself.
@@ -1059,17 +1095,23 @@ export class Keeping {
   /**
    * Responds to the file as read while editing. Text typed that a change to
    * the file would be lost to, or replace, is as much to ask about as strokes.
+   * `waited` is as {@link checkFile} takes it.
    */
-  #respond(reading: Reading, opened: OpenedFile | undefined): void {
+  #respond(
+    reading: Reading,
+    opened: OpenedFile | undefined,
+    waited: boolean,
+  ): void {
     const action = this.#watch.noticed(
       reading,
       this.#session.dirty || this.#textClashes(opened),
     );
-    if (action === "gone") {
-      this.#host.say("The file was deleted; saving makes it again");
+    if (reading.kind === "gone") {
+      this.#fileGone(action === "gone", waited);
       return;
     }
-    if (reading.kind !== "file") return;
+    // It is there, so no wait for it to come back goes on.
+    this.#returnWaits++;
     if (action === "unreadable") {
       this.#host.say(`Not reloaded: ${unreadable}`);
       this.#host.notice(
@@ -1084,6 +1126,45 @@ export class Keeping {
     } else if (action === "ask") {
       this.#askChanged(reading, opened);
     }
+  }
+
+  /**
+   * Responds to the file being gone: says so if that is `news`, and, in an
+   * editor that a deletion closes, waits for the file to come back, as a sync
+   * tool that replaces it makes it again, then closes once it has `waited`.
+   * Each report about the file meanwhile starts the wait again.
+   */
+  #fileGone(news: boolean, waited: boolean): void {
+    const closes = this.#host.closeDeleted !== undefined;
+    if (news) {
+      this.#host.say(
+        closes
+          ? "The file was deleted; the editor closes unless it comes back"
+          : savesAgain,
+      );
+      // With its own base layer, which the file no longer holds.
+      this.keepDraft();
+    }
+    if (!closes) return;
+    if (waited) {
+      this.#closeDeleted();
+      return;
+    }
+    const wait = ++this.#returnWaits;
+    this.#host.later(() => {
+      if (wait === this.#returnWaits) this.checkFile(true);
+    }, fileReturnWait);
+  }
+
+  /**
+   * Closes the editor, as its file was deleted, once what is unsaved is kept
+   * as a draft, with a stroke still being drawn. While storage refuses the
+   * draft, the editor stays open instead, as only saving keeps the drawing.
+   */
+  #closeDeleted(): void {
+    this.#endDrawing();
+    if (this.keepDraft()) this.#host.closeDeleted?.();
+    else this.#host.say(savesAgain);
   }
 
   /**
@@ -1181,7 +1262,7 @@ export class Keeping {
     }
     const { reading, opened } = found;
     if (reading.kind === "gone") {
-      this.#host.say("The file was deleted; saving makes it again");
+      this.#host.say(savesAgain);
     } else if (!this.#watch.differs(reading.fingerprint)) {
       // Changed back meanwhile: the drawing already follows it.
     } else if (opened === undefined) {
@@ -1396,10 +1477,7 @@ export class Keeping {
   #save(resume: () => void = () => void this.#save()): Promise<boolean> {
     if (this.#saving !== undefined) return this.#saving;
     if (this.#retired) return Promise.resolve(false);
-    if (this.#session.drawing || this.#session.dragging) {
-      this.#session.end();
-      this.#changed();
-    }
+    this.#endDrawing();
     if (this.#nothingToMake()) {
       this.#host.say("Not saved: nothing drawn yet");
       return Promise.resolve(false);
