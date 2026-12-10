@@ -9,11 +9,44 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.3.6 - 2026-12-10
+
+This is the seventh alpha of 1.4.0, the next public release. The drawing area is
+larger, and its height no longer changes with the editor's width. A wide drawing
+now scrolls instead of shrinking, and the quick editor no longer spans a wide
+screen. Those come from the [owner's test of 1.3.5][owner-testing-1-3-6]. The
+task-based guide is in too.
+
+Obsidian's community plugins still offer 1.2.0. To try 1.3.6, install
+`inkline-1.3.6.zip` from this release's assets, or choose version `1.3.6` in
+BRAT. For an existing installation, save any open drawing and turn Inkline off
+before copying only the ZIP's three plugin files, `main.js`, `manifest.json`,
+and `styles.css`, into its existing folder. Keep `data.json` for your settings
+and turn Inkline back on. BRAT's **latest** choice moves to 1.3.6 automatically.
+To go back, use the ZIP for 1.3.5 or 1.2.0, or choose that version explicitly in
+BRAT. Save and close any full editor tabs before returning to 1.2.0. See the
+[install guide][install-guide-1-3-6] for both methods.
+
+Inks and drafts are stored as in 1.3.5.
+
+[owner-testing-1-3-6]: https://github.com/viell-dev/slop-inkline/issues/691
+[install-guide-1-3-6]: https://viell-dev.github.io/slop-inkline/install
+
 ### Changed
 
-- The user guide walks through drawing and inserting as you write or creating
-  inks ahead of time. The shared drawing and tracing tasks have their own pages,
-  with controls, shortcuts, settings, and search rules in the reference.
+- The drawing area is 288 pixels tall, or 576 with **Zoom**, half as tall again
+  as in 1.3.5. A window or pane too short for that shrinks it, to 192 at least,
+  or 384 with **Zoom**; below that, the editor scrolls. Its height no longer
+  depends on the editor's width or the drawing's
+  ([#706](https://github.com/viell-dev/slop-inkline/issues/706)).
+- A drawing wider than the drawing area no longer shrinks to fit. It opens on
+  its middle, and the wheel, the scroll bar, and the left and right arrow keys
+  move along it, with **Zoom** on or off. **Fit** centers the drawing. In an
+  editor that scrolls, the wheel scrolls the editor; hold Shift to move along
+  the drawing ([#704](https://github.com/viell-dev/slop-inkline/issues/704)).
+- The quick editor is only as wide as a drawing area of 768 pixels needs, rather
+  than most of a wide window
+  ([#700](https://github.com/viell-dev/slop-inkline/issues/700)).
 - Deleting an ink, or the folder it's in, closes its full editor, in whichever
   window or tab group it is. Unsaved changes are kept as a draft, with a notice
   that says how to get them back. A file that a sync tool deletes and puts back
@@ -24,18 +57,9 @@ even one a public release; earlier pre-releases carry a suffix such as
   while its fields are open. Where its whole text would be wider than the ink's
   name field, the text is **Readings…**
   ([#695](https://github.com/viell-dev/slop-inkline/issues/695)).
-- The drawing area's height no longer depends on the editor's width or the
-  drawing's. It is 288 pixels, or 576 with **Zoom**; a window or pane too short
-  for that shrinks it, to 192 at least, or 384 with **Zoom**, and then the
-  editor scrolls ([#706](https://github.com/viell-dev/slop-inkline/issues/706)).
-  A drawing wider than the drawing area no longer shrinks to fit: it opens on
-  its middle, and the scroll bar, the wheel, and the left and right arrow keys
-  move along it, as with **Zoom**. **Fit** centers the drawing. In an editor
-  that scrolls, the wheel scrolls it, and moves along the drawing with Shift
-  held ([#704](https://github.com/viell-dev/slop-inkline/issues/704)). The quick
-  editor is only as wide as a drawing area of 768 pixels needs, rather than most
-  of a wide window
-  ([#700](https://github.com/viell-dev/slop-inkline/issues/700)).
+- The user guide walks through drawing and inserting as you write or creating
+  inks ahead of time. The shared drawing and tracing tasks have their own pages,
+  with controls, shortcuts, settings, and search rules in the reference.
 
 ### Fixed
 
