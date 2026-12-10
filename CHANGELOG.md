@@ -14,6 +14,11 @@ even one a public release; earlier pre-releases carry a suffix such as
 - The user guide walks through drawing and inserting as you write or creating
   inks ahead of time. The shared drawing and tracing tasks have their own pages,
   with controls, shortcuts, settings, and search rules in the reference.
+- **Readings and translations** has an icon and follows **Editor buttons** as
+  the other buttons do, so it shows only its icon by default. It looks pressed
+  while its fields are open. Where its whole text would be wider than the ink's
+  name field, the text is **Readings…**
+  ([#695](https://github.com/viell-dev/slop-inkline/issues/695)).
 
 ## 1.3.5 - 2026-12-10
 
