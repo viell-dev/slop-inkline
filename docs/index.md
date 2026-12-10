@@ -24,7 +24,8 @@ in any note. Inkline shows it in the line like a letter. You can find it by
 name, by how it's read, or by what it means. The ordinary image embed still
 shows the picture [without Inkline](./without-inkline.md).
 
-![An invented inscription in Reading view beside the Inks library, which lists two notes using the return ink.](./screenshots/reading-light.png)
+![A player's notes on an invented game, with an AI-generated illustration of signs over a gate, a caption that says so, and the same signs written into the text as symbols, beside the Inks library, which lists two notes using the gate ink.](./screenshots/reading-light.png)<br>
+_The game is invented, and its picture is an AI-generated illustration._
 
 Inkline runs in Obsidian 1.13.4 or later on desktop. See [Install](./install.md)
 for setup, [Known limits](./limits.md) for workarounds, or

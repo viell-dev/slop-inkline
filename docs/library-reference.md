@@ -59,7 +59,7 @@ keeps the current name.
 with a limit of 4,096 bytes per field. Spaces at the ends and empty lines are
 removed. The values travel with the PNG when copied.
 
-![The sun ink's Details form with Name, Readings, and Translations.](./screenshots/library-details-light.png)
+![The gate ink's Details form with Name, Readings, and Translations.](./screenshots/library-details-light.png)
 
 While **Details** is open, filters, **Uses**, other **Details** buttons, and
 **Show more** wait for you to save or cancel. Ink pictures still insert and

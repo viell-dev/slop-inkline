@@ -28,7 +28,8 @@ stays out of the saved ink and drafts.
 2. Select **Apply**. The converted ink sits under your strokes as the _base
    layer_. Use **Erase** to clean up stray marks if needed, then save.
 
-![The Make ink preview of a gate symbol, with the Threshold slider and Apply button above it.](./screenshots/make-ink.png)
+![The Make ink preview of a gate symbol cropped from an AI-generated illustration, with the Threshold slider, Light ink turned on, and the Apply button above it.](./screenshots/make-ink.png)<br>
+_The symbol is from an AI-generated illustration of an invented game._
 
 If you started from the insert trigger or **Inkline: Create and insert ink**,
 **Next** saves and inserts this ink and carries the reference picture into the
