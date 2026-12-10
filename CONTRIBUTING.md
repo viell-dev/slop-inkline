@@ -500,7 +500,7 @@ both workflows with shared drawing and saving steps; `drawing.md` and `trace.md`
 add techniques. `notes.md` covers reuse beyond that first insertion, and
 `edit.md` covers changing existing inks. `recovery.md` owns drafts and save
 failures. Controls, keys, settings, and search rules have their own reference
-pages. `create.md` is a compatibility pointer, outside the sidebar.
+pages.
 
 Explain an idea where a reader in order first needs it. Later tasks rely on it,
 with a short link only where a reader arriving directly would be stuck.

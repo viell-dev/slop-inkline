@@ -1,5 +1,7 @@
 # Known limits
 
+<a id="menus-without-edit-symbol"></a>
+
 ## In general
 
 - A pen or touchscreen acts like a mouse, without pressure or a pen's eraser
@@ -138,7 +140,3 @@ those notes link to
   blurry source, draw over the picture instead.
 - Images outside the vault stay ordinary images, even if the filename ends in
   `.ink.png`.
-
-## Menus without Edit ink {#menus-without-edit-symbol}
-
-For callout and table menu behavior, see [In general](#in-general).

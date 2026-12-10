@@ -1,9 +1,4 @@
-# Draw a symbol
-
-## Draw and erase
-
-For opening the editor and drawing your first strokes, see
-[Your first symbol](./start.md#draw-and-save).
+# More drawing tools {#draw-and-erase}
 
 ## Straight lines and the grid
 

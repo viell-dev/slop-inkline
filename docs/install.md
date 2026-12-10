@@ -18,24 +18,6 @@ it, and in the latest public release of Obsidian. The host tests run on Linux;
 see [Promises and evidence](./verification.md) for the tested platforms and
 limits.
 
-## The community directory
-
-Public releases have an even minor version, such as `1.2.0`. Pre-releases have
-an odd one, such as `1.3.0`, and are for trying changes before the next public
-release. Before 0.9.0, pre-releases used a suffix such as `0.3.0-alpha.8`. 1.0.0
-was the first stable release.
-
-Obsidian's community directory offers public releases only, regardless of how
-you first installed Inkline. If Inkline does not show there yet, install or
-update by ZIP. GitHub keeps every release's ZIP and loose files, including
-pre-releases.
-
-Obsidian offers the newest public release only when it is higher than the
-version installed: someone on a 0.9 or 1.1 pre-release, or on an earlier public
-release, is offered it. Someone on a later pre-release, such as `1.3.0` while
-`1.2.0` is the newest public release, stays on it until a public release is
-higher, such as `1.4.0`.
-
 ## Install from Obsidian's community plugins
 
 1. In Obsidian, open **Settings → Community plugins**, and turn community
@@ -105,6 +87,23 @@ npm run build
 The build writes `main.js`, `manifest.json`, and `styles.css` to `dist/`.
 Install those three files with the loose-file steps above. To make a local
 install ZIP as well, run `node scripts/package.ts dist test-results/package`.
+
+## Public releases and pre-releases {#the-community-directory}
+
+Public releases have an even minor version, such as `1.2.0`. Pre-releases have
+an odd one, such as `1.3.0`, and are for trying changes before the next public
+release. Before 0.9.0, pre-releases used a suffix such as `0.3.0-alpha.8`. 1.0.0
+was the first stable release.
+
+Obsidian's community directory offers public releases only, regardless of how
+you first installed Inkline. GitHub keeps every release's ZIP and loose files,
+including pre-releases.
+
+Obsidian offers the newest public release only when it is higher than the
+version installed: someone on a 0.9 or 1.1 pre-release, or on an earlier public
+release, is offered it. Someone on a later pre-release, such as `1.3.0` while
+`1.2.0` is the newest public release, stays on it until a public release is
+higher, such as `1.4.0`.
 
 ## Update
 

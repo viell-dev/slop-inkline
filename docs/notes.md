@@ -1,5 +1,7 @@
 # Reuse inks in notes
 
+<a id="insert-a-new-symbol"></a>
+
 ## Insert an ink you have {#insert-a-symbol-you-have}
 
 The [first-symbol walkthrough](./start.md#insert-and-reuse) shows trigger and
@@ -38,7 +40,3 @@ Open the note and run Obsidian's **Export to PDF**. Choose the export options
 and save the PDF. Symbols keep their size, baseline, and color preference,
 including explicit embed sizes. Obsidian uses its light print theme. See
 [Known limits](./limits.md#in-general) for PDF edge lines and printing coverage.
-
-## Insert a new symbol
-
-See [Draw and insert as you write](./start.md#draw-it).

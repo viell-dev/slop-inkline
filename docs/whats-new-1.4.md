@@ -32,7 +32,7 @@ Ctrl/Cmd+double-click. **Edit ink** follows your default editor setting. See
 
 Tools now sit beside the drawing area, with controls above it for the selected
 tool. **Move**, revised **Snap** and Shift behavior, and numbered brush widths
-are covered in [Draw a symbol](./drawing.md).
+are covered in [More drawing tools](./drawing.md).
 
 The drawing area fills the editor's width. A wider editor shows more of the
 drawing at the same scale. In a short pane or window, **Zoom** may show the
