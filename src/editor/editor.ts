@@ -1,11 +1,11 @@
 // The editor: a drawing session and its surface, with its controls, saving,
 // drafts, and the question before unsaved work is closed, put together in a
-// frame that is not its own: modal.ts shows it in a modal. controls.ts makes
-// the buttons and keys, which run the commands this implements, tools.ts says
-// what each tool in the tool column draws with, surface.ts holds the drawing
-// area, which the pointer draws on, picture.ts holds the picture to trace
-// over and Make ink, and keeping.ts keeps the drawing safe: drafts, the
-// symbol's file, and saving.
+// frame that is not its own: modal.ts shows it in a modal, and page.ts in a
+// tab. controls.ts makes the buttons and keys, which run the commands this
+// implements, tools.ts says what each tool in the tool column draws with,
+// surface.ts holds the drawing area, which the pointer draws on, picture.ts
+// holds the picture to trace over and Make ink, and keeping.ts keeps the
+// drawing safe: drafts, the symbol's file, and saving.
 
 import {
   Component,
@@ -75,7 +75,7 @@ import { TextToggle } from "./text-toggle.ts";
 import type { InkView } from "./view.ts";
 import { markNotice } from "../notices.ts";
 
-export type { SymbolFile, SymbolUses } from "./keeping.ts";
+export type { SymbolUses } from "./keeping.ts";
 
 /** A symbol opened to start another from, and the name it goes by. */
 export interface SymbolCopy {
@@ -1590,7 +1590,7 @@ export class InkEditor extends Component {
   /**
    * Takes back the last corner or step of a polygon or a path being placed,
    * as Undo does then, for Delete and Backspace; otherwise they say how to
-   * clear, as they cleared the drawing until 1.4.0.
+   * clear, for someone who expects them to.
    */
   #takeBack(): void {
     if (this.#session.placing) {

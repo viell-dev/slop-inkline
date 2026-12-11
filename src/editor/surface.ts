@@ -780,9 +780,9 @@ export class EditorSurface {
    * the status line does when the press empties a message of two lines, or
    * a message said meanwhile wraps, moved the drawing under the pointer in
    * the middle of a stroke (#427). What does not fit shows once the pointer
-   * is let go, and a screen reader hears it at once, as before. Make ink's
-   * row and the picture's arrows, which open or close whole, show or not as
-   * they did at the press ({@link #rowsHeld}).
+   * is let go, and a screen reader hears it at once. Make ink's row and the
+   * picture's arrows, which open or close whole, show or not as they did at
+   * the press ({@link #rowsHeld}).
    */
   #holdAround(): void {
     for (const element of this.#heldAround) {

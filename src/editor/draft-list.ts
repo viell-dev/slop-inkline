@@ -23,7 +23,7 @@ import {
   type EditorHost,
 } from "./symbols.ts";
 import { showFolderLine } from "../notes/folder-line.ts";
-import { symbolStem } from "../notes/names.ts";
+import { inkName } from "../notes/names.ts";
 import { markNotice } from "../notices.ts";
 import { symbolScaleRange } from "../settings.ts";
 
@@ -41,7 +41,7 @@ async function fileStateAt(app: App, path: string): Promise<FileState> {
         kind: "opens",
         document: reading.opened.document,
         // As the editor's name field starts, which a draft's name is judged by.
-        name: symbolStem(file.name) ?? file.basename,
+        name: inkName(file),
       };
     case "newer":
       return { kind: "newer" };

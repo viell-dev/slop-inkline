@@ -26,7 +26,7 @@ import { isInkPath } from "../format/ink-file.ts";
 import { insideCode } from "./code.ts";
 import { embedFor } from "./embeds.ts";
 import { showFolderLine } from "./folder-line.ts";
-import { offeredName, symbolStem } from "./names.ts";
+import { inkName, offeredName } from "./names.ts";
 import {
   findText,
   holdsTyped,
@@ -92,11 +92,6 @@ interface SymbolMatch extends Candidate {
   readonly nameSpans?: readonly Span[];
 }
 
-/** A symbol's name: its file's name without `.ink.png`. */
-function nameOf(file: TFile): string {
-  return symbolStem(file.name) ?? file.basename;
-}
-
 /**
  * The vault's symbols whose names match `query`, as Obsidian's fuzzy search
  * matches them, or with a reading or translation that holds it, best first: by
@@ -125,7 +120,7 @@ function matchSymbols(
     .getFiles()
     .filter((file) => isInkPath(file.path))
     .flatMap((file): SymbolMatch[] => {
-      const name = nameOf(file);
+      const name = inkName(file);
       const named =
         query.includes(" ") && !holdsTyped(name, query)
           ? null
@@ -191,7 +186,7 @@ function isOffer(row: TriggerRow): row is NewInkOffer {
 }
 
 /** The first symbols of {@link matchSymbols}, as many as a list shows. */
-export function findSymbols(
+function findSymbols(
   app: App,
   texts: SymbolTexts,
   query: string,
@@ -238,7 +233,7 @@ function renderSymbol(
   const text = el.createDiv({ cls: "inkline-suggestion-text" });
   showMatched(
     text.createDiv({ cls: "inkline-suggestion-name" }),
-    nameOf(file),
+    inkName(file),
     nameSpans,
   );
   if (file.parent !== null) {
@@ -289,7 +284,7 @@ function renderOffer(name: string, el: HTMLElement): void {
 function stillThere(app: App, file: TFile): boolean {
   if (app.vault.getFileByPath(file.path) === file) return true;
   markNotice(
-    new Notice(`${nameOf(file)} was deleted, so it was not inserted.`),
+    new Notice(`${inkName(file)} was deleted, so it was not inserted.`),
   );
   return false;
 }
@@ -671,7 +666,7 @@ export class SymbolChoice extends FuzzySuggestModal<TFile> {
   ): void {
     const found = this.#found.get(file);
     // A match of the path shows the letters in the name, which ends it.
-    const name = symbolStem(file.name) ?? file.basename;
+    const name = inkName(file);
     renderSymbol(this.app, file, el, {
       ...(found?.found === undefined ? {} : { found: found.found }),
       nameSpans:

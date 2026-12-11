@@ -6,7 +6,7 @@
 
 /**
  * The brush's widths, in drawing pixels, thinnest first. The drawing has 128
- * pixels to the em, so at a 16 px font and Symbol size 100% a drawing pixel
+ * pixels to the em, so at a 16 px font and Ink size 100% a drawing pixel
  * shows as an eighth of a screen pixel. The steps are one drawing pixel apart
  * from 8 to 16, where a stroke is about as heavy as the text beside it, so
  * that a stroke can be a little thinner or thicker than the letters, and

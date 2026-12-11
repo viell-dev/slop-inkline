@@ -13,7 +13,7 @@ import {
 import { isBlank } from "../notes/text-fields.ts";
 
 /** A symbol file as the catalog reads it. */
-export interface SymbolFile {
+export interface CatalogFile {
   readonly path: string;
   /** Its name: the file's name without `.ink.png`. */
   readonly name: string;
@@ -28,13 +28,13 @@ export interface SymbolFile {
  * symbol that has none, as for one not read yet, so that the library need not
  * redraw as the index reads it.
  */
-export function shownText(file: SymbolFile): SymbolText | undefined {
+export function shownText(file: CatalogFile): SymbolText | undefined {
   const { text } = file;
   return text === undefined || isBlank(text.text) ? undefined : text.text;
 }
 
 /** A symbol in the library, with the notes that use it. */
-export interface CatalogEntry extends SymbolFile {
+export interface CatalogEntry extends CatalogFile {
   /** The paths of the notes that link to it, in order. */
   readonly notes: readonly string[];
   /** The value the filter found it by, where its name did not match. */
@@ -59,7 +59,7 @@ function compare(a: string, b: string): number {
  * then by name, numbers by value: `2` before `10`.
  */
 export function catalog(
-  files: readonly SymbolFile[],
+  files: readonly CatalogFile[],
   resolvedLinks: Readonly<Record<string, Readonly<Record<string, number>>>>,
 ): CatalogEntry[] {
   const notes = new Map<string, string[]>();

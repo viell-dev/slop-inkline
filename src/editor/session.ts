@@ -483,7 +483,7 @@ interface ActiveStroke {
    * Whether it is an eraser's stroke drawn as the pointer goes, started
    * without Flat ends and the grid both on, which takes away exactly what its
    * brush sweeps, and is saved as that area, never cut. One started with both
-   * on is a smooth stroke, as in 1.0.1, which they can cut.
+   * on is a smooth stroke, which they can cut.
    */
   readonly sweep: boolean;
 }
@@ -554,7 +554,7 @@ export type Shape = "free" | "ellipse" | "polygon" | "path";
  * document pixels: as an ellipse's are, close enough that the smoothing of
  * {@link Stroke}s without a kind keeps to the curve.
  */
-export const curveSpacing = maxGap / 2;
+const curveSpacing = maxGap / 2;
 
 /**
  * How near a release must be to a polygon's first or last corner, in
@@ -1015,7 +1015,7 @@ export class DrawingSession {
    * With Snap on, the end goes to the grid point nearest the release, or
    * without a release to the grid point nearest the last point; a straight
    * segment runs to it, and the end is cut with Flat ends. Otherwise it goes
-   * to the release. As in 1.0.1, which made them by drawing the end on.
+   * to the release.
    *
    * A smooth stroke with straight parts is a stroke for each part between
    * where one starts or ends, as {@link splitStroke} makes them, with the
@@ -1463,11 +1463,11 @@ export class DrawingSession {
    * not matter. A straight part that Shift drew runs to the release, as it
    * ran to the last move.
    *
-   * A stroke dragged commits just what {@link #ending} makes, as 1.0.1's
-   * did. An eraser's sweep commits just what it shows: a release where the
-   * pointer moved counts as its last move, with Shift as the editor last
-   * knew it, from the pointer and the keys, whatever the release says, so
-   * that a key it missed can change nothing it showed.
+   * A stroke dragged commits just what {@link #ending} makes. An eraser's
+   * sweep commits just what it shows: a release where the pointer moved
+   * counts as its last move, with Shift as the editor last knew it, from the
+   * pointer and the keys, whatever the release says, so that a key it missed
+   * can change nothing it showed.
    *
    * The drawing being dragged with Move stays where it shows, as
    * {@link endDrag} leaves it, as when a save ends what the pointer is doing.

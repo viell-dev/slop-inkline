@@ -23,8 +23,9 @@ import { nextTask, type EditableInk, type UnusableInk } from "../ink/canvas.ts";
 import type { InkDocument } from "../ink/document.ts";
 import type { DrawableBase } from "../ink/render.ts";
 import { savingWaits, type RenameWait } from "../notes/file-writes.ts";
-import { chooseRename, symbolStem } from "../notes/names.ts";
+import { chooseRename, lastPart, symbolStem } from "../notes/names.ts";
 import { textFields, type TextFields } from "../notes/text-fields.ts";
+import { message } from "../notices.ts";
 import {
   fileReturnWait,
   FileWatch,
@@ -60,7 +61,7 @@ export function usedText(name: string, { links, notes }: SymbolUses): string {
 }
 
 /** The symbol's file, as the editor reads it again to see if it changed. */
-export interface SymbolFile {
+export interface EditedFile {
   /** Where it is, following renames, or where it was once deleted. */
   readonly path: string;
   /** What it holds now, or undefined when no file is there. */
@@ -72,7 +73,7 @@ type OpenedFile = EditableInk & { readonly text: SymbolText };
 
 /** What keeping the drawing safe is given of the editor's options. */
 export interface KeepingOptions {
-  /** What the editor calls the symbol until it has a name: "New symbol". */
+  /** What the editor calls the symbol until it has a name: "New ink". */
   readonly title: string;
   /**
    * The symbol's name, which its name field starts with, or undefined for a
@@ -132,7 +133,7 @@ export interface KeepingOptions {
    * the vault says it changed and before each save, so that a change made
    * elsewhere is never written over unasked.
    */
-  readonly file?: () => SymbolFile | undefined;
+  readonly file?: () => EditedFile | undefined;
   /** A fingerprint of the file as opened, for an existing symbol. */
   readonly fingerprint?: string;
   /** The same of all but its text, as `drawingOf` gives it. */
@@ -569,7 +570,7 @@ export class Keeping {
     );
   }
 
-  /** What notices call the symbol: its name, or "New symbol" until it has one. */
+  /** What notices call the symbol: its name, or "New ink" until it has one. */
   get displayName(): string {
     return this.#savedName === "" ? this.#options.title : this.#savedName;
   }
@@ -587,8 +588,7 @@ export class Keeping {
   /** The name of the file the editor saves to, or undefined before it has one. */
   #fileName(): string | undefined {
     const path = this.#options.file?.()?.path;
-    const file = path?.slice(path.lastIndexOf("/") + 1);
-    return file === undefined ? undefined : symbolStem(file);
+    return path === undefined ? undefined : symbolStem(lastPart(path));
   }
 
   /**
@@ -1573,7 +1573,7 @@ export class Keeping {
           again = error.again;
           return false;
         }
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = message(error);
         this.#host.say(`Not saved: ${reason}`);
         if (!(error instanceof Unsaved)) {
           this.#host.notice(`Could not save the ink: ${reason}`);

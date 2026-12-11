@@ -10,8 +10,7 @@ import { lineBox } from "../ink/geometry.ts";
  * How far below its bottom edge, as a fraction of its height, a symbol's
  * baseline lies: the line box's, a quarter of the way up.
  */
-export const baselineFraction =
-  (lineBox.height - lineBox.baseline) / lineBox.height;
+const baselineFraction = (lineBox.height - lineBox.baseline) / lineBox.height;
 
 /**
  * Whether an image's URL is a symbol file's in the vault: whether it starts

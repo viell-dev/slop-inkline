@@ -60,12 +60,6 @@ export function toBuffer(bytes: Uint8Array): ArrayBuffer {
   return bytes.slice().buffer;
 }
 
-/** The folder `path` is in, `""` for the vault's top. */
-export function parentPath(path: string): string {
-  const slash = path.lastIndexOf("/");
-  return slash === -1 ? "" : path.slice(0, slash);
-}
-
 /**
  * Throws once `unloaded` has aborted, as Inkline unloads, so that nothing more
  * is written.

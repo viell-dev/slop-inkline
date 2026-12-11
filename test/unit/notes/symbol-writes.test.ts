@@ -17,6 +17,7 @@ import {
   stalledAfter,
   TextMoved,
 } from "../../../src/notes/file-writes.ts";
+import { parentPath } from "../../../src/notes/names.ts";
 import {
   NotListed,
   sweepStaged,
@@ -24,11 +25,10 @@ import {
   takenReason,
 } from "../../../src/notes/symbol-writes.ts";
 import type { TextChanges } from "../../../src/notes/text-fields.ts";
-import {
-  parentPath,
-  type SymbolDisk,
-  type SymbolVault,
-  type VaultFile,
+import type {
+  SymbolDisk,
+  SymbolVault,
+  VaultFile,
 } from "../../../src/notes/vault.ts";
 
 const pinned = new Uint8Array(
