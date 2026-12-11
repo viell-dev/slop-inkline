@@ -4,7 +4,9 @@
 
 import { browser } from "@wdio/globals";
 import { brushWidths } from "../../../src/editor/brushes.ts";
-import { draw, openAtMarker, recordOf, waitForEditor } from "./editor.ts";
+import { draw, waitForEditor } from "./editor.ts";
+import { openAtMarker } from "./notes.ts";
+import { recordOf } from "./vault-files.ts";
 
 /** A stroke of four points across the middle of the surface, for {@link draw}. */
 export const zigzag = [

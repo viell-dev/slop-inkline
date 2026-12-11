@@ -3,6 +3,7 @@ import { obsidianPage } from "wdio-obsidian-service";
 import { wheelFactor } from "../../../src/editor/reference.ts";
 import { unitsPerPixel } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop } from "../support/dialogs.ts";
 import {
   editFile,
   inklineOn,
@@ -13,24 +14,20 @@ import {
   waitClosed,
 } from "../support/editing.ts";
 import {
-  createSymbol,
-  editorGrid,
   editorOpen,
   markEditor,
-  recordOf,
   settledSurface,
   storedDrafts,
   waitForNext,
-  startOver,
   surface,
-  symbolFiles,
-  clickTop,
   waitForStatus,
 } from "../support/editor.ts";
 import { undoStubs } from "../support/faults.ts";
+import { editorGrid } from "../support/grid.ts";
 import { click } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { scrollBar } from "../support/scroll-bar.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   near,
   pastePicture,
@@ -39,6 +36,7 @@ import {
   surfaceLayout,
   waitForPicture,
 } from "../support/tracing.ts";
+import { createSymbol, recordOf, symbolFiles } from "../support/vault-files.ts";
 
 /** A rectangle on a picture, in its pixels and a CSS colour. */
 interface Mark {

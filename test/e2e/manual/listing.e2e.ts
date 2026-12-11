@@ -12,17 +12,17 @@ import { obsidianPage } from "wdio-obsidian-service";
 import { defaultSettings } from "../../../src/settings.ts";
 import type { Mark } from "../browser/pictures.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop } from "../support/dialogs.ts";
 import {
-  clickTop,
   draw,
-  openAtMarker,
-  startOver,
   surface,
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
 import { outputDirectory } from "../support/harness.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const outputDir = outputDirectory(process.env.E2E_OUTPUT_DIR, root);

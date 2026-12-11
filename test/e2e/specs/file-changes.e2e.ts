@@ -1,6 +1,7 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, topButton, topText } from "../support/dialogs.ts";
 import {
   editFile,
   inklineOn,
@@ -14,11 +15,6 @@ import {
   draw,
   settledSurface,
   storedDrafts,
-  startOver,
-  symbolFiles,
-  clickTop,
-  topButton,
-  topText,
   waitForStatus,
 } from "../support/editor.ts";
 import {
@@ -27,7 +23,8 @@ import {
   unlockNotes,
 } from "../support/failed-insertion.ts";
 import { restoreVault, undoStubs } from "../support/faults.ts";
-import { changeElsewhere } from "../support/vault-files.ts";
+import { startOver } from "../support/start-over.ts";
+import { changeElsewhere, symbolFiles } from "../support/vault-files.ts";
 
 /** Two readings, as the data of the `iTXt` chunk that holds them. */
 const readings = "Inkline reading\0\0\0\0\0TA\nた";

@@ -10,7 +10,6 @@ import {
   placeInCard,
   placeInCardEditor,
 } from "../support/canvas.ts";
-import { createSymbol } from "../support/editor.ts";
 import { closeEditor, editorName, pageOpen } from "../support/menus.ts";
 import {
   click,
@@ -22,6 +21,7 @@ import {
 } from "../support/pointer.ts";
 import { restoreWindow, setWindowHeight } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { createSymbol } from "../support/vault-files.ts";
 
 /** The note the tests double-click in, with symbols in text and in blocks. */
 const note = [

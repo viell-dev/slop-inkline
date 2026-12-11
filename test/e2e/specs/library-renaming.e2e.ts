@@ -1,15 +1,6 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
-import {
-  addUnsaved,
-  clickTop,
-  createSymbol,
-  startOver,
-  symbolFiles,
-  waitForNotice,
-  waitForPanes,
-  waitForTop,
-} from "../support/editor.ts";
+import { clickTop, waitForNotice, waitForTop } from "../support/dialogs.ts";
 import {
   delayVault,
   failSaves,
@@ -30,10 +21,14 @@ import {
 import { showLibrary } from "../support/symbol-text-library.ts";
 import {
   bytesOf,
+  createSymbol,
   noteOnDisk,
+  symbolFiles,
   waitForLinkWithoutSaving,
 } from "../support/vault-files.ts";
 import { setLinkUpdates } from "../support/insertion.ts";
+import { addUnsaved, waitForPanes } from "../support/notes.ts";
+import { startOver } from "../support/start-over.ts";
 
 const quickEditNameField = () => browser.$(".inkline-library-edit-form input");
 const errorField = () => browser.$(".inkline-library-edit-error");

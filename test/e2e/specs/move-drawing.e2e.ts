@@ -7,15 +7,10 @@ import { loadModules } from "../support/browser.ts";
 import {
   chooseTool,
   clickEach,
-  createSymbol,
   draw,
   drawAndHold,
   drawShifted,
-  editorGrid,
-  openAtMarker,
-  recordOf,
   settledSurface,
-  startOver,
   storedDrafts,
   surface,
   waitForEditor,
@@ -28,9 +23,12 @@ import {
   waitClosed,
 } from "../support/editing.ts";
 import { hold, letGo } from "../support/faults.ts";
-import { settledDots } from "../support/grid.ts";
+import { editorGrid, settledDots } from "../support/grid.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { openFullEditor } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol, recordOf } from "../support/vault-files.ts";
 
 async function openEditor(): Promise<void> {
   await openAtMarker("Editor.md", "HERE");

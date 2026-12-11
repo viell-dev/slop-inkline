@@ -6,14 +6,13 @@ import { waitClosed } from "../support/editing.ts";
 import {
   draw,
   editorOpen,
-  noteText,
-  openAtMarker,
-  startOver,
-  symbolFiles,
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
 import { attachmentFolder, setAttachmentFolder } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
+import { symbolFiles } from "../support/vault-files.ts";
 
 /** A stroke of three points, shorter than `zigzag`. */
 const shortZigzag: [number, number][] = [

@@ -1,14 +1,8 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
+import { waitForNotice } from "../support/dialogs.ts";
 import { save, zigzag } from "../support/editing.ts";
-import {
-  draw,
-  openAtMarker,
-  startOver,
-  waitForEditor,
-  waitForNotice,
-  waitForStatus,
-} from "../support/editor.ts";
+import { draw, waitForEditor, waitForStatus } from "../support/editor.ts";
 import {
   closeTabs,
   createNote,
@@ -19,6 +13,8 @@ import {
   waitForFile,
   waitForNote,
 } from "../support/insertion.ts";
+import { openAtMarker } from "../support/notes.ts";
+import { startOver } from "../support/start-over.ts";
 
 /** Writes `text` to the note's file as it is, as another program would. */
 async function writeFile(path: string, text: string): Promise<void> {

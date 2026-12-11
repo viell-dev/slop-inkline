@@ -6,16 +6,12 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import { nameField, waitClosed } from "../support/editing.ts";
-import {
-  createSymbol,
-  noteText,
-  openAtMarker,
-  startOver,
-  waitForEditor,
-  waitForStatus,
-} from "../support/editor.ts";
+import { waitForEditor, waitForStatus } from "../support/editor.ts";
 import { type, waitForNote } from "../support/insertion.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
 import { saveClip } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol } from "../support/vault-files.ts";
 
 /** Names of the ink rows in the open suggestion list or prompt, top first. */
 async function listNames(): Promise<string[]> {

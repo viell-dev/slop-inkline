@@ -5,11 +5,8 @@ import { pressed, turnOnGrid } from "../support/editing.ts";
 import {
   draw,
   drawShifted,
-  editorGrid,
   hoverShifted,
-  openAtMarker,
   settledSurface,
-  startOver,
   storedDrafts,
   waitForEditor,
   waitForStatus,
@@ -19,7 +16,10 @@ import {
   fractionsOf,
   type AreaShown,
 } from "../support/drawing-area.ts";
+import { editorGrid } from "../support/grid.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 
 /** How the surface shows the new symbol last opened. */
 let area: AreaShown;

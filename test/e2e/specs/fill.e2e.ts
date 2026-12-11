@@ -13,15 +13,15 @@ import {
   draw,
   drawAndHold,
   hoverShifted,
-  openAtMarker,
-  recordOf,
   settledSurface,
-  startOver,
   storedDrafts,
   toggleErase,
   waitForEditor,
 } from "../support/editor.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 async function openEditor(): Promise<void> {

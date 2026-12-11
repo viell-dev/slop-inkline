@@ -4,7 +4,9 @@
 
 import path from "node:path";
 import { browser } from "@wdio/globals";
-import { createSymbol, openAtMarker, waitForEditor } from "./editor.ts";
+import { waitForEditor } from "./editor.ts";
+import { openAtMarker } from "./notes.ts";
+import { createSymbol } from "./vault-files.ts";
 
 export const fixtures = path.resolve(
   import.meta.dirname,

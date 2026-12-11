@@ -19,7 +19,6 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { browser } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
-import { startOver } from "../support/editor.ts";
 import {
   analyse,
   draftHolds,
@@ -35,6 +34,7 @@ import {
 import { stepBrushSize } from "../support/editing.ts";
 import { outputDirectory } from "../support/harness.ts";
 import { saveScreenshotData } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");

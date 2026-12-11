@@ -2,14 +2,7 @@ import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { loadModules } from "../support/browser.ts";
 import { save, waitClosed, zigzag } from "../support/editing.ts";
-import {
-  createSymbol,
-  draw,
-  noteText,
-  startOver,
-  waitForEditor,
-  waitForStatus,
-} from "../support/editor.ts";
+import { draw, waitForEditor, waitForStatus } from "../support/editor.ts";
 import {
   chooseExisting,
   holdClosingTimers,
@@ -23,8 +16,10 @@ import {
   waitForNoteFocus,
 } from "../support/insertion.ts";
 import { showLibrary } from "../support/library.ts";
+import { noteText } from "../support/notes.ts";
 import { reachablePlaceOf } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   backIntoCell,
   holdInklineTimers,
@@ -36,6 +31,7 @@ import {
   waitForRowEverywhere,
   watchLibraryInsertion,
 } from "../support/table-cell.ts";
+import { createSymbol } from "../support/vault-files.ts";
 
 /**
  * The library's insert button for the symbol at `file`, which a test waits to

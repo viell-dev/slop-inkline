@@ -15,10 +15,8 @@ import { cursorImage, hasBrushCursor, setPageZoom } from "../support/cursor.ts";
 import { areaShown, expectScale } from "../support/drawing-area.ts";
 import { insert } from "../support/editing.ts";
 import {
-  createSymbol,
   draw,
   settledSurface,
-  startOver,
   storedDrafts,
   surface,
   waitForStatus,
@@ -35,6 +33,8 @@ import {
   tooShort,
 } from "../support/room.ts";
 import { saveScreenshotData } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 /**

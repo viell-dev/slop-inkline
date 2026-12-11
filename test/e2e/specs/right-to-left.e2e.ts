@@ -5,16 +5,14 @@
 
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
-import {
-  createSymbol,
-  openAtMarker,
-  startOver,
-  waitForEditor,
-} from "../support/editor.ts";
+import { waitForEditor } from "../support/editor.ts";
 import { warmUpPointer } from "../support/hover.ts";
 import { closeEditor } from "../support/menus.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { type Box, boxOf } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 /** The note the lists insert into. */

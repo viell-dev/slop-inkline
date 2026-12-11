@@ -4,6 +4,7 @@ import { unitsPerPixel, type Stroke } from "../../../src/format/record.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { defaultSettings, type Settings } from "../../../src/settings.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop } from "../support/dialogs.ts";
 import {
   editFile,
   inklineOn,
@@ -15,20 +16,23 @@ import {
 } from "../support/editing.ts";
 import {
   clickEach,
-  clickTop,
   draw,
-  editorGrid,
-  openAtMarker,
-  recordOf,
   settledSurface,
-  startOver,
   storedDrafts,
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
 import { undoStubs } from "../support/faults.ts";
-import { dotsShown, settledDots, type DotsShown } from "../support/grid.ts";
+import {
+  dotsShown,
+  type DotsShown,
+  editorGrid,
+  settledDots,
+} from "../support/grid.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf } from "../support/vault-files.ts";
 
 /** The distance from `value` to the nearest of `values`. */
 function offBy(values: readonly number[], value: number): number {

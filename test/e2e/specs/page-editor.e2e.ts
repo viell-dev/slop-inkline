@@ -3,20 +3,22 @@ import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
 import {
   clickTop,
-  createSymbol,
-  openAtMarker,
-  recordOf,
-  startOver,
-  storedDrafts,
   topText,
   waitForNotice,
   waitForTop,
-} from "../support/editor.ts";
+} from "../support/dialogs.ts";
+import { storedDrafts } from "../support/editor.ts";
 import { strokeCount, zigzag } from "../support/editing.ts";
 import { editorName, pageOpen } from "../support/menus.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
-import { createSquare } from "../support/vault-files.ts";
+import { startOver } from "../support/start-over.ts";
+import {
+  createSquare,
+  createSymbol,
+  recordOf,
+} from "../support/vault-files.ts";
 
 /** The full editor's view type. */
 const pageType = "inkline-ink-editor";

@@ -4,7 +4,8 @@
 // tests.
 
 import { browser } from "@wdio/globals";
-import { markEditor, noteText, waitForNext } from "./editor.ts";
+import { markEditor, waitForNext } from "./editor.ts";
+import { noteText } from "./notes.ts";
 
 /** Presses Next, and waits for the editor of the symbol after `count`. */
 export async function next(count: number): Promise<void> {

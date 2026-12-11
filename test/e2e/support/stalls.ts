@@ -19,7 +19,7 @@ export const shortStall = 2000;
  * Has the running plugin say that a save or a rename waits for Obsidian once
  * it has waited `wait` milliseconds, from the next one that starts. It lasts
  * until the plugin loads again, which starts from the users' wait, or until
- * `startOver()` in support/editor.ts puts that back.
+ * `startOver()` in support/start-over.ts puts that back.
  */
 export async function setStalledAfter(wait: number): Promise<void> {
   await browser.executeObsidian(({ plugins }, after) => {

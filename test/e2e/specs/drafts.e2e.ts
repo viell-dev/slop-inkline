@@ -2,6 +2,13 @@ import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
 import {
+  clickTop,
+  topButton,
+  topText,
+  waitForNotice,
+  waitForTop,
+} from "../support/dialogs.ts";
+import {
   draftCount,
   editFile,
   inklineOn,
@@ -17,19 +24,10 @@ import {
   draw,
   editorOpen,
   followSave,
-  noteText,
-  recordOf,
   storedDrafts,
   waitForEditor,
-  waitForNotice,
   waitForSaveEnd,
-  startOver,
-  symbolFiles,
-  clickTop,
-  topButton,
-  topText,
   waitForStatus,
-  waitForTop,
 } from "../support/editor.ts";
 import {
   delayVault,
@@ -46,7 +44,9 @@ import {
   waitForHeld,
   waitForHeldDecoding,
 } from "../support/faults.ts";
-import { createSquare } from "../support/vault-files.ts";
+import { noteText } from "../support/notes.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSquare, recordOf, symbolFiles } from "../support/vault-files.ts";
 
 /**
  * Keeps a draft for a new symbol in Editor.md, as an earlier editor would

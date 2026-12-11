@@ -2,8 +2,9 @@ import { browser, expect } from "@wdio/globals";
 import { encodePng } from "../../support/png.ts";
 import { codeCases, triggerCases } from "../../support/code-cases.ts";
 import { toBase64 } from "../support/browser.ts";
-import { noteText, openAtMarker, waitForNotice } from "../support/editor.ts";
+import { waitForNotice } from "../support/dialogs.ts";
 import { type } from "../support/insertion.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
 /** A synthetic symbol: the line box, with a grey block in it. */

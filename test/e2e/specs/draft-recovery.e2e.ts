@@ -2,6 +2,12 @@ import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
 import {
+  clickTop,
+  topButton,
+  topText,
+  waitForNotice,
+} from "../support/dialogs.ts";
+import {
   chooseSymbol,
   draftCount,
   editFile,
@@ -14,19 +20,10 @@ import {
   zigzag,
 } from "../support/editing.ts";
 import {
-  clickTop,
-  createSymbol,
   draw,
   editorOpen,
-  openAtMarker,
-  recordOf,
-  startOver,
   storedDrafts,
-  symbolFiles,
-  topButton,
-  topText,
   waitForEditor,
-  waitForNotice,
   waitForStatus,
 } from "../support/editor.ts";
 import {
@@ -46,12 +43,17 @@ import {
   waitForHeldDecoding,
   waitForListed,
 } from "../support/faults.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   bytesOfFile,
   createSquare,
+  createSymbol,
   noteOnDisk,
+  recordOf,
+  symbolFiles,
 } from "../support/vault-files.ts";
 
 /**

@@ -2,15 +2,8 @@ import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { stalledAfter } from "../../../src/notes/file-writes.ts";
 import { loadModules } from "../support/browser.ts";
-import {
-  createSymbol,
-  editorOpen,
-  noteText,
-  openAtMarker,
-  startOver,
-  symbolFiles,
-  waitForNotice,
-} from "../support/editor.ts";
+import { waitForNotice } from "../support/dialogs.ts";
+import { editorOpen } from "../support/editor.ts";
 import {
   hold,
   holdIndex,
@@ -21,12 +14,15 @@ import {
 import { waitForNote } from "../support/insertion.ts";
 import { showLibrary } from "../support/library.ts";
 import { choose, menuItems } from "../support/menus.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import {
   setStalledAfter,
   shortStall,
   waitForStallSaid,
 } from "../support/stalls.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol, symbolFiles } from "../support/vault-files.ts";
 
 async function isLoaded(): Promise<boolean> {
   return browser.executeObsidian(({ plugins }) => "inkline" in plugins);

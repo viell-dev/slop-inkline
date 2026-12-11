@@ -3,7 +3,6 @@ import { obsidianPage } from "wdio-obsidian-service";
 import { stalledAfter } from "../../../src/notes/file-writes.ts";
 import { loadModules } from "../support/browser.ts";
 import { inklineOn } from "../support/editing.ts";
-import { createSymbol, openAtMarker, startOver } from "../support/editor.ts";
 import {
   delayVault,
   hold,
@@ -14,7 +13,9 @@ import {
   waitForHeld,
   waitForHeldDecoding,
 } from "../support/faults.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { setStalledAfter, shortStall } from "../support/stalls.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   holdNextRead,
   holdNextWrite,
@@ -23,7 +24,7 @@ import {
   waitForHeldRead,
   waitForHeldWrite,
 } from "../support/symbol-text.ts";
-import { noteOnDisk } from "../support/vault-files.ts";
+import { createSymbol, noteOnDisk } from "../support/vault-files.ts";
 
 describe("The editor", function () {
   before(async function () {

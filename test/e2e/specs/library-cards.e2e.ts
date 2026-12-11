@@ -14,14 +14,16 @@
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { loadModules } from "../support/browser.ts";
-import { createSymbol, openAtMarker, startOver } from "../support/editor.ts";
 import {
   setSidebarWidth,
   showLibrary as openLibrary,
 } from "../support/library.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
 import { setSymbolScale } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
 import { fieldsOf, symbolWith } from "../support/symbol-text.ts";
+import { createSymbol } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 import {
   moveLibraryBack,

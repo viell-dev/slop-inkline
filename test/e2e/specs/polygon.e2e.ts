@@ -1,6 +1,7 @@
 import { browser, expect } from "@wdio/globals";
 import type { PolygonStroke, Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, waitForTop } from "../support/dialogs.ts";
 import {
   pressed,
   save,
@@ -10,18 +11,16 @@ import {
 import {
   clickEach,
   clickSurfacePoints,
-  clickTop,
-  openAtMarker,
-  recordOf,
   settledSurface,
-  startOver,
   storedDrafts,
   toggleErase,
   waitForEditor,
   waitForStatus,
-  waitForTop,
 } from "../support/editor.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf } from "../support/vault-files.ts";
 
 /**
  * Opens the editor for a new symbol, with Polygon on and the brush at 24, and

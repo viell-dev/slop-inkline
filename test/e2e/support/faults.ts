@@ -38,7 +38,7 @@ const replaceable = {
 
 /**
  * The longest {@link undoStubs} waits for what it let go to finish, as long as
- * `startOver()` in support/editor.ts waits for a note's save.
+ * `startOver()` in support/start-over.ts waits for a note's save.
  */
 const letGoBound = 15_000;
 

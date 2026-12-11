@@ -1,18 +1,9 @@
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, waitForNotice } from "../support/dialogs.ts";
 import { insert, save, waitClosed, zigzag } from "../support/editing.ts";
-import {
-  clickTop,
-  createSymbol,
-  draw,
-  openAtMarker,
-  startOver,
-  symbolFiles,
-  waitForEditor,
-  waitForNotice,
-  waitForStatus,
-} from "../support/editor.ts";
+import { draw, waitForEditor, waitForStatus } from "../support/editor.ts";
 import {
   chooseExisting,
   createNote,
@@ -31,8 +22,14 @@ import {
   waitForMarked,
   waitForNote,
 } from "../support/insertion.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
-import { waitForLink } from "../support/vault-files.ts";
+import { startOver } from "../support/start-over.ts";
+import {
+  createSymbol,
+  symbolFiles,
+  waitForLink,
+} from "../support/vault-files.ts";
 
 const live = ".workspace-leaf.mod-active .markdown-source-view";
 

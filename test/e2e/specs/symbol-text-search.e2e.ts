@@ -5,16 +5,12 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import { editFile } from "../support/editing.ts";
-import {
-  createSymbol,
-  noteText,
-  openAtMarker,
-  startOver,
-  waitForStatus,
-} from "../support/editor.ts";
+import { waitForStatus } from "../support/editor.ts";
 import { delayVault, restoreVault } from "../support/faults.ts";
 import { type } from "../support/insertion.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   row,
   rows,
@@ -34,6 +30,7 @@ import {
   showFields,
   symbolWith,
 } from "../support/symbol-text.ts";
+import { createSymbol } from "../support/vault-files.ts";
 
 /** Bulk files, each with a reading of its own, for an index to take time over. */
 async function bulkSymbols(count: number): Promise<void> {

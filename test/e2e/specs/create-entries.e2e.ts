@@ -9,17 +9,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
+import { waitForNotice } from "../support/dialogs.ts";
 import { strokeCount, waitClosed } from "../support/editing.ts";
-import {
-  draw,
-  openAtMarker,
-  startOver,
-  symbolFiles,
-  waitForEditor,
-  waitForNotice,
-  waitForStatus,
-} from "../support/editor.ts";
+import { draw, waitForEditor, waitForStatus } from "../support/editor.ts";
 import { choose, menuItems, pageOpen } from "../support/menus.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { placeOf, rightClick } from "../support/pointer.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
 import {
@@ -27,6 +21,8 @@ import {
   setAttachmentFolder,
   setSetting,
 } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
+import { symbolFiles } from "../support/vault-files.ts";
 
 /** The full editor's view type. */
 const pageType = "inkline-ink-editor";

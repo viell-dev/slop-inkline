@@ -17,10 +17,8 @@ import {
 import { editFile, insert, pressed } from "../support/editing.ts";
 import {
   chooseTool,
-  createSymbol,
   draw,
   settledSurface,
-  startOver,
   storedDrafts,
   surface,
   waitForStatus,
@@ -46,11 +44,13 @@ import {
 } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { scrollBar } from "../support/scroll-bar.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   pastePicture,
   pictureShown,
   waitForPicture,
 } from "../support/tracing.ts";
+import { createSymbol } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 /** Where the ink's three strokes start, in document pixels. */

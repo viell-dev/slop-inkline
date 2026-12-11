@@ -1,6 +1,7 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, topButton, waitForNotice } from "../support/dialogs.ts";
 import {
   editFile,
   inklineOn,
@@ -13,18 +14,9 @@ import {
   zigzag,
 } from "../support/editing.ts";
 import {
-  addUnsaved,
   draw,
   editorOpen,
-  noteText,
-  openAtMarker,
   waitForEditor,
-  waitForNotice,
-  waitForPanes,
-  startOver,
-  symbolFiles,
-  clickTop,
-  topButton,
   waitForStatus,
 } from "../support/editor.ts";
 import {
@@ -36,11 +28,22 @@ import {
   waitForHeld,
 } from "../support/faults.ts";
 import {
+  addUnsaved,
+  noteText,
+  openAtMarker,
+  waitForPanes,
+} from "../support/notes.ts";
+import {
   setStalledAfter,
   shortStall,
   waitForStallSaid,
 } from "../support/stalls.ts";
-import { noteOnDisk, waitForLink } from "../support/vault-files.ts";
+import { startOver } from "../support/start-over.ts";
+import {
+  noteOnDisk,
+  symbolFiles,
+  waitForLink,
+} from "../support/vault-files.ts";
 
 describe("The editor", function () {
   before(async function () {

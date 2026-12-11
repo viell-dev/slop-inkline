@@ -7,12 +7,7 @@
 
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
-import {
-  createSymbol,
-  startOver,
-  symbolFiles,
-  waitForNotice,
-} from "../support/editor.ts";
+import { waitForNotice } from "../support/dialogs.ts";
 import {
   countNoteReads,
   hold,
@@ -36,6 +31,7 @@ import {
   shortStall,
   waitForStallSaid,
 } from "../support/stalls.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   formError,
   showLibrary,
@@ -49,7 +45,7 @@ import {
   symbolWith,
   waitForHeldRead,
 } from "../support/symbol-text.ts";
-import { bytesOf } from "../support/vault-files.ts";
+import { bytesOf, createSymbol, symbolFiles } from "../support/vault-files.ts";
 
 /** A note's text and when it was last written, from its file. */
 async function noteOf(

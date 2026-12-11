@@ -1,6 +1,7 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, topButton, topText } from "../support/dialogs.ts";
 import {
   chooseSymbol,
   draftCount,
@@ -15,17 +16,17 @@ import {
 import {
   draw,
   editorOpen,
-  recordOf,
   storedDrafts,
-  startOver,
-  symbolFiles,
-  clickTop,
-  topButton,
-  topText,
   waitForStatus,
 } from "../support/editor.ts";
 import { undoStubs } from "../support/faults.ts";
-import { bytesOfFile, createSquare } from "../support/vault-files.ts";
+import { startOver } from "../support/start-over.ts";
+import {
+  bytesOfFile,
+  createSquare,
+  recordOf,
+  symbolFiles,
+} from "../support/vault-files.ts";
 
 describe("The editor", function () {
   before(async function () {

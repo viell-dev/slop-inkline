@@ -1,6 +1,7 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
+import { waitForNotice } from "../support/dialogs.ts";
 import {
   chooseSymbol,
   editFile,
@@ -14,16 +15,18 @@ import {
 import {
   draw,
   editorOpen,
-  recordOf,
   storedDrafts,
-  waitForNotice,
-  startOver,
-  symbolFiles,
   waitForStatus,
 } from "../support/editor.ts";
 import { holdAfter, letGo, undoStubs, waitForHeld } from "../support/faults.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
-import { createSquare, writeSymbol } from "../support/vault-files.ts";
+import { startOver } from "../support/start-over.ts";
+import {
+  createSquare,
+  recordOf,
+  symbolFiles,
+  writeSymbol,
+} from "../support/vault-files.ts";
 
 /** How many chunks a symbol file holds that Inkline carries through saves. */
 async function carriedIn(path: string): Promise<number> {

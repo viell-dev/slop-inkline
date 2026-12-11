@@ -6,14 +6,9 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import { editFile } from "../support/editing.ts";
-import {
-  draw,
-  recordOf,
-  startOver,
-  symbolFiles,
-  waitForStatus,
-} from "../support/editor.ts";
+import { draw, waitForStatus } from "../support/editor.ts";
 import { delayVault, restoreVault } from "../support/faults.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   fieldsInSecondLibrary,
   formError,
@@ -32,6 +27,7 @@ import {
   saveEditor,
   symbolWith,
 } from "../support/symbol-text.ts";
+import { recordOf, symbolFiles } from "../support/vault-files.ts";
 
 /**
  * Has the next write to the vault start the other of the two saves, and go on

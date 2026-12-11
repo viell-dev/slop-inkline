@@ -5,27 +5,24 @@
 
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, topText, waitForTop } from "../support/dialogs.ts";
 import { strokeCount, waitClosed } from "../support/editing.ts";
 import {
-  clickTop,
-  createSymbol,
   draw,
-  openAtMarker,
-  startOver,
   storedDrafts,
-  symbolFiles,
-  topText,
   waitForEditor,
   waitForStatus,
-  waitForTop,
 } from "../support/editor.ts";
 import { pageOpen } from "../support/menus.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import {
   attachmentFolder,
   setAttachmentFolder,
   setSetting,
 } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol, symbolFiles } from "../support/vault-files.ts";
 
 /** The full editor's view type. */
 const pageType = "inkline-ink-editor";

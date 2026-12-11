@@ -4,13 +4,9 @@ import { unitsPerPixel } from "../../../src/format/record.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
 import {
-  createSymbol,
   draw,
   markEditor,
-  openAtMarker,
-  recordOf,
   settledSurface,
-  startOver,
   storedDrafts,
   surface,
   waitForEditor,
@@ -19,6 +15,7 @@ import {
 } from "../support/editor.ts";
 import { setPageZoom } from "../support/cursor.ts";
 import { inkAcross, tap } from "../support/drawing-area.ts";
+import { openAtMarker } from "../support/notes.ts";
 import {
   doubleClick,
   inWindow,
@@ -30,6 +27,8 @@ import {
 import { restoreWindow, setWindowSize } from "../support/room.ts";
 import { scrollBar } from "../support/scroll-bar.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol, recordOf } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 async function openEditor(): Promise<void> {

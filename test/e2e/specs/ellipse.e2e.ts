@@ -4,13 +4,13 @@ import { pressed } from "../support/editing.ts";
 import {
   draw,
   drawHoldingShift,
-  openAtMarker,
   settledSurface,
-  startOver,
   storedDrafts,
   waitForEditor,
 } from "../support/editor.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 
 /** A stroke's points as `x, y` pairs, in units. */
 function pairs(points: readonly number[]): [number, number][] {

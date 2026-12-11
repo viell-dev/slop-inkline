@@ -1,16 +1,16 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
+import { waitForNotice } from "../support/dialogs.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { waitForEditor } from "../support/editor.ts";
+import { closeEditor, menuItems, pageOpen } from "../support/menus.ts";
+import { openAtMarker } from "../support/notes.ts";
+import { startOver } from "../support/start-over.ts";
+import { showLibrary } from "../support/symbol-text-library.ts";
 import {
   createSymbol,
-  openAtMarker,
-  startOver,
-  waitForEditor,
-  waitForNotice,
-} from "../support/editor.ts";
-import { closeEditor, menuItems, pageOpen } from "../support/menus.ts";
-import { showLibrary } from "../support/symbol-text-library.ts";
-import { waitForLinkWithoutSaving } from "../support/vault-files.ts";
+  waitForLinkWithoutSaving,
+} from "../support/vault-files.ts";
 
 /** What a row of the library shows. */
 interface Row {

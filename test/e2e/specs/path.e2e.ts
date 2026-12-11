@@ -3,6 +3,7 @@ import { Key } from "webdriverio";
 import { obsidianPage } from "wdio-obsidian-service";
 import type { Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, topText, waitForTop } from "../support/dialogs.ts";
 import { areaShown, fractionsOf } from "../support/drawing-area.ts";
 import {
   editFile,
@@ -14,23 +15,19 @@ import {
 } from "../support/editing.ts";
 import {
   clickSurfacePoints as click,
-  clickTop,
   draw,
   markEditor,
-  openAtMarker,
-  recordOf,
-  savedAlpha,
   settledSurface,
-  startOver,
   surface,
   toggleErase,
-  topText,
   waitForEditor,
   waitForNext,
   waitForStatus,
-  waitForTop,
 } from "../support/editor.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf, savedAlpha } from "../support/vault-files.ts";
 
 /** A place on the surface, as fractions of its width and height. */
 type At = readonly [number, number];

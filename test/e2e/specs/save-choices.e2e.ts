@@ -2,19 +2,17 @@ import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 
 import { loadModules } from "../support/browser.ts";
+import { clickTop } from "../support/dialogs.ts";
 import { editFile } from "../support/editing.ts";
 import {
-  clickTop,
-  createSymbol,
   draw,
   editorOpen,
-  recordOf,
-  startOver,
   storedDrafts,
-  symbolFiles,
   waitForStatus,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol, recordOf, symbolFiles } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 const tower = "Signs/tower.ink.png";

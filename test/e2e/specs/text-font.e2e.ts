@@ -2,14 +2,10 @@ import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
 import { inklineOn, insert, zigzag } from "../support/editing.ts";
-import {
-  draw,
-  drawAndHold,
-  guideRows,
-  settledSurface,
-  startOver,
-} from "../support/editor.ts";
+import { draw, drawAndHold, settledSurface } from "../support/editor.ts";
 import { undoStubs } from "../support/faults.ts";
+import { guideRows } from "../support/grid.ts";
+import { startOver } from "../support/start-over.ts";
 
 describe("The editor", function () {
   before(async function () {

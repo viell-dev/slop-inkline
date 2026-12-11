@@ -11,7 +11,6 @@ import type { WorkspaceLeaf } from "obsidian";
 import { encodePng } from "../../support/png.ts";
 import { loadModules, toBase64 } from "../support/browser.ts";
 import { leaveCards, openCanvas, placeInCard } from "../support/canvas.ts";
-import { createSymbol, startOver } from "../support/editor.ts";
 import {
   choose,
   closeEditor,
@@ -30,7 +29,9 @@ import {
 } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
 import { showLibrary } from "../support/symbol-text-library.ts";
+import { createSymbol } from "../support/vault-files.ts";
 
 /** The note the tests open the inks from. */
 const note = [

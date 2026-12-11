@@ -9,7 +9,6 @@
 
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
-import { recordOf, startOver } from "../support/editor.ts";
 import {
   analyse,
   draftHolds,
@@ -25,6 +24,8 @@ import {
 } from "../support/erasing.ts";
 import { save, stepBrushSize } from "../support/editing.ts";
 import { saveScreenshot, saveScreenshotData } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 /** The middle of the loop path, which its brush never reaches. */

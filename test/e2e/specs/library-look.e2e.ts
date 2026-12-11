@@ -12,9 +12,10 @@
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { loadModules } from "../support/browser.ts";
-import { openAtMarker, startOver } from "../support/editor.ts";
 import { setSidebarWidth, showLibrary } from "../support/library.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 import { symbolWith, type Fields } from "../support/symbol-text.ts";
 import { framesDrawn } from "../support/waits.ts";
 import { moveLibraryToPopout, setLibraryWidth } from "../support/windows.ts";
