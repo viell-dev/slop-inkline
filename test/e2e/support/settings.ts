@@ -50,3 +50,24 @@ export async function setSetting(
 export async function setSymbolScale(percent: number): Promise<void> {
   await setSetting("symbolScale", percent);
 }
+
+/** Obsidian's setting for where new attachments go, as its config holds it. */
+export async function setAttachmentFolder(value: string): Promise<void> {
+  await browser.executeObsidian(({ app }, chosen) => {
+    const set: unknown = Reflect.get(app.vault, "setConfig");
+    if (typeof set !== "function") throw new Error("no vault config");
+    Reflect.apply(set, app.vault, ["attachmentFolderPath", chosen]);
+  }, value);
+}
+
+/** Obsidian's setting for where new attachments go, as it is now. */
+export async function attachmentFolder(): Promise<string> {
+  return browser.executeObsidian(({ app }) => {
+    const get: unknown = Reflect.get(app.vault, "getConfig");
+    if (typeof get !== "function") throw new Error("no vault config");
+    const value: unknown = Reflect.apply(get, app.vault, [
+      "attachmentFolderPath",
+    ]);
+    return typeof value === "string" ? value : "/";
+  });
+}

@@ -1,14 +1,10 @@
 import { browser, expect } from "@wdio/globals";
 import { wheelFactor } from "../../../src/editor/reference.ts";
 import { loadModules } from "../support/browser.ts";
-import {
-  openAtMarker,
-  startOver,
-  surface,
-  waitForEditor,
-  waitForStatus,
-} from "../support/editor.ts";
+import { surface, waitForEditor, waitForStatus } from "../support/editor.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 import { surfaceLayout } from "../support/tracing.ts";
 
 describe("Enlarged picture conversion", function () {

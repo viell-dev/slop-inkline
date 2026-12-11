@@ -5,15 +5,15 @@ import { cursorImage, hasBrushCursor, setPageZoom } from "../support/cursor.ts";
 import {
   chooseTool,
   drawAndHold,
-  openAtMarker,
-  startOver,
   surface,
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
 import { brushSize } from "../support/editing.ts";
 import { areaShown } from "../support/drawing-area.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 
 describe("Fixed brush bitmap", function () {
   before(async function () {

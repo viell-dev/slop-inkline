@@ -10,7 +10,6 @@ import {
   placeInCard,
   placeInCardEditor,
 } from "../support/canvas.ts";
-import { createSymbol } from "../support/editor.ts";
 import {
   choose,
   closeEditor,
@@ -22,6 +21,7 @@ import {
 import { click, placeOf, rightClick, type Point } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
+import { createSymbol } from "../support/vault-files.ts";
 
 /** What a card's text holds, to tell cards apart. */
 const textCard = "Plain words";

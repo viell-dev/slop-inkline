@@ -6,29 +6,24 @@
 import { browser, expect } from "@wdio/globals";
 import { stalledAfter } from "../../../src/notes/file-writes.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, waitForNotice } from "../support/dialogs.ts";
 import { editFile } from "../support/editing.ts";
+import { draw, waitForStatus } from "../support/editor.ts";
 import {
-  clickTop,
-  createSymbol,
   delayVault,
-  draw,
   fillStorage,
   freeStorage,
   hold,
   letGo,
-  recordOf,
   restoreVault,
-  startOver,
-  symbolFiles,
-  waitForNotice,
-  waitForStatus,
-} from "../support/editor.ts";
+} from "../support/faults.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import {
   setStalledAfter,
   shortStall,
   waitForStallSaid,
 } from "../support/stalls.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   fieldsInSecondLibrary,
   formSave,
@@ -49,7 +44,12 @@ import {
   symbolWith,
   waitForHeldWrite,
 } from "../support/symbol-text.ts";
-import { bytesOf } from "../support/vault-files.ts";
+import {
+  bytesOf,
+  createSymbol,
+  recordOf,
+  symbolFiles,
+} from "../support/vault-files.ts";
 
 describe("A symbol's readings and translations", function () {
   before(async function () {

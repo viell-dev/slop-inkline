@@ -1,6 +1,7 @@
 import { browser, expect } from "@wdio/globals";
 import type { PolygonStroke, Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, waitForTop } from "../support/dialogs.ts";
 import {
   pressed,
   save,
@@ -9,19 +10,17 @@ import {
 } from "../support/editing.ts";
 import {
   clickEach,
-  clickTop,
-  openAtMarker,
-  recordOf,
+  clickSurfacePoints,
   settledSurface,
-  startOver,
   storedDrafts,
-  surface,
   toggleErase,
   waitForEditor,
   waitForStatus,
-  waitForTop,
 } from "../support/editor.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf } from "../support/vault-files.ts";
 
 /**
  * Opens the editor for a new symbol, with Polygon on and the brush at 24, and
@@ -38,31 +37,6 @@ async function openPolygon(grid: boolean): Promise<void> {
   expect(await pressed("polygon")).toBe("true");
   expect(await pressed("draw")).toBe("false");
   expect(await pressed("erasing")).toBe("false");
-}
-
-/**
- * Clicks the surface at each point, as fractions of its width and height
- * from its top left corner: a press and a release, with the pointer moved
- * there between them as a mouse is.
- */
-async function clickSurfacePoints(
-  ...points: readonly (readonly [number, number])[]
-): Promise<void> {
-  const canvas = surface();
-  const { width, height } = await settledSurface();
-  for (const [x, y] of points) {
-    await browser
-      .action("pointer", { parameters: { pointerType: "mouse" } })
-      .move({
-        origin: canvas,
-        x: Math.round((x - 0.5) * width),
-        y: Math.round((y - 0.5) * height),
-        duration: 20,
-      })
-      .down()
-      .up()
-      .perform();
-  }
 }
 
 /** The strokes of the editor's draft, once it holds `count` of them. */

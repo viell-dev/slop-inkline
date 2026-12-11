@@ -8,31 +8,31 @@
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, waitForTop } from "../support/dialogs.ts";
 import { insert, strokeCount, waitClosed } from "../support/editing.ts";
 import {
-  clickTop,
-  createSymbol,
   draw,
+  settledSurface,
+  storedDrafts,
+  waitForStatus,
+} from "../support/editor.ts";
+import {
   fillStorage,
   freeStorage,
   hold,
   letGo,
-  recordOf,
-  settledSurface,
-  startOver,
-  storedDrafts,
   waitForHeld,
-  waitForStatus,
-  waitForTop,
-} from "../support/editor.ts";
+} from "../support/faults.ts";
 import { dragInWindow, inWindow, tops, watchTops } from "../support/pointer.ts";
 import { openFullEditor } from "../support/room.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   inkShown,
   making,
   pastePicture,
   pictureHint,
 } from "../support/tracing.ts";
+import { createSymbol, recordOf } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 /** What the status line says now. */

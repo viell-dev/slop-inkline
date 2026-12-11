@@ -9,19 +9,19 @@ import {
 } from "../support/editing.ts";
 import {
   clickEach,
+  clickSurfacePoints,
   draw,
   drawAndHold,
   hoverShifted,
-  openAtMarker,
-  recordOf,
   settledSurface,
-  startOver,
   storedDrafts,
-  surface,
   toggleErase,
   waitForEditor,
 } from "../support/editor.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 async function openEditor(): Promise<void> {
@@ -29,30 +29,6 @@ async function openEditor(): Promise<void> {
   await browser.executeObsidianCommand("inkline:insert-symbol");
   await waitForEditor();
   await settledSurface();
-}
-
-/**
- * Clicks the surface at each point, as fractions of its width and height
- * from its top left corner.
- */
-async function clickSurfacePoints(
-  ...points: readonly (readonly [number, number])[]
-): Promise<void> {
-  const canvas = surface();
-  const { width, height } = await settledSurface();
-  for (const [x, y] of points) {
-    await browser
-      .action("pointer", { parameters: { pointerType: "mouse" } })
-      .move({
-        origin: canvas,
-        x: Math.round((x - 0.5) * width),
-        y: Math.round((y - 0.5) * height),
-        duration: 20,
-      })
-      .down()
-      .up()
-      .perform();
-  }
 }
 
 /** A point on the surface, as fractions of its width and height. */

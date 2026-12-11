@@ -1,14 +1,6 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
-import {
-  clickTop,
-  createSymbol,
-  draw,
-  noteText,
-  startOver,
-  surface,
-  waitForEditor,
-} from "../support/editor.ts";
+import { draw, surface, waitForEditor } from "../support/editor.ts";
 import {
   cursorInCard,
   leaveCards,
@@ -16,9 +8,13 @@ import {
   placeInCard,
   placeInCardEditor,
 } from "../support/canvas.ts";
+import { clickTop } from "../support/dialogs.ts";
 import { closeEditor, editorName } from "../support/menus.ts";
+import { noteText } from "../support/notes.ts";
 import { doubleClick } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol } from "../support/vault-files.ts";
 import { waitOrSay } from "../support/waits.ts";
 
 const edited = "Glyphs/sign % one.ink.png";

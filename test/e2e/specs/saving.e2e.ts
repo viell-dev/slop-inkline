@@ -4,6 +4,7 @@ import { obsidianPage } from "wdio-obsidian-service";
 import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { unitsPerPixel } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, topButton } from "../support/dialogs.ts";
 import {
   editFile,
   inklineOn,
@@ -19,20 +20,13 @@ import {
   draw,
   drawAndHold,
   editorOpen,
-  hold,
-  letGo,
-  noteText,
-  recordOf,
-  undoStubs,
-  waitForHeld,
-  startOver,
-  symbolFiles,
-  clickTop,
-  topButton,
   waitForStatus,
 } from "../support/editor.ts";
+import { hold, letGo, undoStubs, waitForHeld } from "../support/faults.ts";
+import { noteText } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
-import { createSquare } from "../support/vault-files.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSquare, recordOf, symbolFiles } from "../support/vault-files.ts";
 
 describe("The editor", function () {
   before(async function () {

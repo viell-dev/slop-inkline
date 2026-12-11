@@ -5,23 +5,24 @@
 
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, topText, waitForTop } from "../support/dialogs.ts";
 import { strokeCount, waitClosed } from "../support/editing.ts";
 import {
-  clickTop,
-  createSymbol,
   draw,
-  openAtMarker,
-  startOver,
   storedDrafts,
-  symbolFiles,
-  topText,
   waitForEditor,
   waitForStatus,
-  waitForTop,
 } from "../support/editor.ts";
 import { pageOpen } from "../support/menus.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
-import { setSetting } from "../support/settings.ts";
+import {
+  attachmentFolder,
+  setAttachmentFolder,
+  setSetting,
+} from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol, symbolFiles } from "../support/vault-files.ts";
 
 /** The full editor's view type. */
 const pageType = "inkline-ink-editor";
@@ -32,27 +33,6 @@ const shortZigzag: [number, number][] = [
   [0.4, 0.6],
   [0.5, 0.3],
 ];
-
-/** Obsidian's setting for where new attachments go, as its config holds it. */
-async function setAttachmentFolder(value: string): Promise<void> {
-  await browser.executeObsidian(({ app }, chosen) => {
-    const set: unknown = Reflect.get(app.vault, "setConfig");
-    if (typeof set !== "function") throw new Error("no vault config");
-    Reflect.apply(set, app.vault, ["attachmentFolderPath", chosen]);
-  }, value);
-}
-
-/** Obsidian's setting for where new attachments go, as it is now. */
-async function attachmentFolder(): Promise<string> {
-  return browser.executeObsidian(({ app }) => {
-    const get: unknown = Reflect.get(app.vault, "getConfig");
-    if (typeof get !== "function") throw new Error("no vault config");
-    const value: unknown = Reflect.apply(get, app.vault, [
-      "attachmentFolderPath",
-    ]);
-    return typeof value === "string" ? value : "/";
-  });
-}
 
 /** Runs an Inkline command by its id, as the palette or a hotkey does. */
 async function run(id: string): Promise<boolean> {

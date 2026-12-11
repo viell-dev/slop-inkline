@@ -5,21 +5,17 @@
 
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, topButton, topText } from "../support/dialogs.ts";
 import { editFile } from "../support/editing.ts";
 import {
-  clickTop,
   draw,
   markEditor,
-  recordOf,
-  startOver,
   storedDrafts,
-  symbolFiles,
-  topButton,
-  topText,
   waitForNext,
   waitForStatus,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   openFields,
   saveFields,
@@ -40,6 +36,7 @@ import {
   symbolWith,
   toggle,
 } from "../support/symbol-text.ts";
+import { recordOf, symbolFiles } from "../support/vault-files.ts";
 
 /**
  * Has a sync tool change `file`'s reading just as the next read of the file

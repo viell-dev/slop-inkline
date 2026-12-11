@@ -2,7 +2,7 @@ import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { encodePng } from "../../support/png.ts";
 import { toBase64 } from "../support/browser.ts";
-import { draw, openAtMarker, waitForEditor } from "../support/editor.ts";
+import { draw, waitForEditor } from "../support/editor.ts";
 import {
   choose,
   chooseOnShowing,
@@ -11,6 +11,7 @@ import {
   holdMenuLoad,
   menuItems,
 } from "../support/menus.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { placeOf, rightClick } from "../support/pointer.ts";
 
 /** Opens `path` in the active leaf, in Live Preview, source, or Reading view. */

@@ -12,16 +12,11 @@ import path from "node:path";
 import { browser } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import { editFile } from "../support/editing.ts";
-import {
-  createSymbol,
-  draw,
-  largeOpenLimit,
-  startOver,
-  timedEditorSave,
-  writeNoise,
-} from "../support/editor.ts";
+import { draw, largeOpenLimit, timedEditorSave } from "../support/editor.ts";
 import { outputDirectory } from "../support/harness.ts";
+import { startOver } from "../support/start-over.ts";
 import { showLibrary } from "../support/symbol-text-library.ts";
+import { createSymbol, writeNoise } from "../support/vault-files.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const outputDir = outputDirectory(process.env.E2E_OUTPUT_DIR, root);

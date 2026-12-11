@@ -7,15 +7,12 @@ import {
   stepBrushSize,
   typeBrushSize,
 } from "../support/editing.ts";
-import {
-  draw,
-  editorGrid,
-  openAtMarker,
-  recordOf,
-  startOver,
-  waitForEditor,
-} from "../support/editor.ts";
+import { draw, waitForEditor } from "../support/editor.ts";
+import { editorGrid } from "../support/grid.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf } from "../support/vault-files.ts";
 
 /** Stems of a font's regular and bold weights, in pixels at 128 px an em. */
 interface Stems {

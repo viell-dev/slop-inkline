@@ -8,14 +8,10 @@ import path from "node:path";
 import { browser, expect } from "@wdio/globals";
 import { loadModules, toBase64 } from "../support/browser.ts";
 import { editFile } from "../support/editing.ts";
-import {
-  createSymbol,
-  openAtMarker,
-  startOver,
-  symbolFiles,
-} from "../support/editor.ts";
 import { type } from "../support/insertion.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   formError,
   formSave,
@@ -40,7 +36,7 @@ import {
   showFields,
   symbolWith,
 } from "../support/symbol-text.ts";
-import { bytesOf } from "../support/vault-files.ts";
+import { bytesOf, createSymbol, symbolFiles } from "../support/vault-files.ts";
 import { waitOrSay } from "../support/waits.ts";
 
 /**

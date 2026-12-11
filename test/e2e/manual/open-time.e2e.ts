@@ -13,15 +13,10 @@ import type { TFile } from "obsidian";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
 import { editFile } from "../support/editing.ts";
-import {
-  createSymbol,
-  draw,
-  startOver,
-  timedEditorOpen,
-  timedEditorSave,
-  writeNoise,
-} from "../support/editor.ts";
+import { draw, timedEditorOpen, timedEditorSave } from "../support/editor.ts";
 import { outputDirectory } from "../support/harness.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol, writeNoise } from "../support/vault-files.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const outputDir = outputDirectory(process.env.E2E_OUTPUT_DIR, root);

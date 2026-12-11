@@ -7,21 +7,20 @@ import {
   symbolScaleRange,
 } from "../../../src/settings.ts";
 import { loadModules } from "../support/browser.ts";
+import { waitForNotice } from "../support/dialogs.ts";
 import { brushSize, chooseBrushSize } from "../support/editing.ts";
 import {
   chooseTool,
-  createSymbol,
   draw,
-  guideRows,
-  noteText,
-  openAtMarker,
   settledSurface,
-  startOver,
   waitForEditor,
-  waitForNotice,
   waitForStatus,
 } from "../support/editor.ts";
+import { guideRows } from "../support/grid.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 let mainWindow = "";

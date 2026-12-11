@@ -3,18 +3,13 @@ import { obsidianPage } from "wdio-obsidian-service";
 import { defaultSettings } from "../../../src/settings.ts";
 import type { Mark } from "../browser/pictures.ts";
 import { loadModules } from "../support/browser.ts";
-import {
-  openAtMarker,
-  startOver,
-  surface,
-  symbolFiles,
-  waitForEditor,
-  waitForStatus,
-} from "../support/editor.ts";
+import { surface, waitForEditor, waitForStatus } from "../support/editor.ts";
 import { showLibrary } from "../support/library.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { click, reachablePlaceOf } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
-import { bytesOf } from "../support/vault-files.ts";
+import { startOver } from "../support/start-over.ts";
+import { bytesOf, symbolFiles } from "../support/vault-files.ts";
 
 /** Three distinct synthetic glyphs, spaced so one fits the editor at a time. */
 const marks: readonly Mark[] = [

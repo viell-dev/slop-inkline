@@ -11,14 +11,10 @@ import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
 import { editFile, insert, save } from "../support/editing.ts";
-import {
-  createSymbol,
-  draw,
-  settledSurface,
-  startOver,
-  waitForStatus,
-} from "../support/editor.ts";
+import { draw, settledSurface, waitForStatus } from "../support/editor.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 /** The test vault's text size, the note's and the line's, in CSS pixels. */

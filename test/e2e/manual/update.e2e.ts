@@ -17,18 +17,12 @@ import { obsidianPage } from "wdio-obsidian-service";
 import packageJson from "../../../package.json" with { type: "json" };
 import { keepsStrokesFrom, noStrokes } from "../../support/updates.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop } from "../support/dialogs.ts";
 import { brushSize, editFile } from "../support/editing.ts";
-import {
-  clickTop,
-  draw,
-  noteText,
-  openAtMarker,
-  recordOf,
-  symbolFiles,
-  waitForEditor,
-  waitForStatus,
-} from "../support/editor.ts";
+import { draw, waitForEditor, waitForStatus } from "../support/editor.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { recordOf, symbolFiles } from "../support/vault-files.ts";
 
 const given = process.env.E2E_UPDATE_ZIP;
 const previous = process.env.E2E_PREVIOUS_VERSION;

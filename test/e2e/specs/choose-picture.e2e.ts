@@ -8,17 +8,17 @@ import { loadModules } from "../support/browser.ts";
 import {
   chooseTool,
   draw,
-  openAtMarker,
   settledSurface,
-  startOver,
   storedDrafts,
-  symbolFiles,
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
+import { openAtMarker } from "../support/notes.ts";
 import type { Box } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 import { near } from "../support/tracing.ts";
+import { symbolFiles } from "../support/vault-files.ts";
 import { waitOrSay } from "../support/waits.ts";
 
 /** What the file chooser holds after a choice: its value and its files. */

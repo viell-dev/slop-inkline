@@ -1,5 +1,5 @@
-// The test vault's notes and symbol files, read back or written as another
-// app or a sync tool would write them, in end-to-end tests.
+// The test vault's notes and symbol files, made for a test, read back, or
+// written as another app or a sync tool would write them, in end-to-end tests.
 
 import { browser } from "@wdio/globals";
 
@@ -159,4 +159,137 @@ export async function bytesOfFile(path: string): Promise<number[]> {
     if (file === null) throw new Error(`no ${filePath}`);
     return [...new Uint8Array(await app.vault.readBinary(file))];
   }, path);
+}
+
+/** The symbol files in the vault, by path. */
+export async function symbolFiles(): Promise<string[]> {
+  return browser.executeObsidian(({ app }) =>
+    app.vault
+      .getFiles()
+      .map((file) => file.path)
+      .filter((path) => path.endsWith(".ink.png"))
+      .sort(),
+  );
+}
+
+/**
+ * Writes a symbol file at `path`, with its folders, holding one stroke 16
+ * pixels wide for each of `xs`, in the format the editor saves. Needs
+ * `loadModules`, from browser.ts.
+ */
+export async function createSymbol(
+  path: string,
+  xs: readonly number[] = [400],
+): Promise<void> {
+  await browser.executeObsidian(
+    async ({ app }, filePath, starts) => {
+      const { bytes } = await window.inklineTest.canvas.saveInk(
+        {
+          strokes: starts.map((x) => ({
+            tool: "pen" as const,
+            size: 256,
+            points: [x, 800, x + 400, 2000],
+          })),
+        },
+        undefined,
+        [],
+      );
+      const folder = filePath.slice(0, Math.max(0, filePath.lastIndexOf("/")));
+      if (folder !== "" && app.vault.getFolderByPath(folder) === null) {
+        await app.vault.createFolder(folder);
+      }
+      await app.vault.createBinary(filePath, bytes.slice().buffer);
+    },
+    path,
+    xs,
+  );
+}
+
+/** The record a symbol file holds, as JSON, or why it has none. */
+export async function recordOf(path: string): Promise<string> {
+  return browser.executeObsidian(async ({ app }, filePath) => {
+    const file = app.vault.getFileByPath(filePath);
+    if (file === null) throw new Error(`no ${filePath}`);
+    const { inkFile, record } = window.inklineTest;
+    const source = await inkFile.readInkFile(
+      new Uint8Array(await app.vault.readBinary(file)),
+    );
+    return source.kind === "record"
+      ? record.serializeRecord(source.record)
+      : JSON.stringify(source);
+  }, path);
+}
+
+/**
+ * The alpha of the symbol saved at `path` at each point, in its pixels, and
+ * how many of its pixels differ by more than one level from a redraw of its
+ * record. Needs `loadModules`, from browser.ts.
+ */
+export async function savedAlpha(
+  points: readonly { x: number; y: number }[],
+  path = "001.ink.png",
+): Promise<{ alpha: number[]; redrawn: number }> {
+  return browser.executeObsidian(
+    async ({ app }, points, filePath) => {
+      const file = app.vault.getFileByPath(filePath);
+      if (file === null) throw new Error(`no ${filePath}`);
+      const bytes = new Uint8Array(await app.vault.readBinary(file));
+      const { canvas, render } = window.inklineTest;
+      const opened = await canvas.openInk(bytes);
+      if (opened.kind !== "editable") throw new Error("not editable");
+      const bitmap = await canvas.decodePng(bytes);
+      const saved = canvas.readPixels(bitmap);
+      bitmap.close();
+      const { width, height } = saved;
+      const surface = new OffscreenCanvas(width, height);
+      const context = surface.getContext("2d");
+      if (context === null) throw new Error("no context");
+      render.drawInk(context, opened.document.strokes, undefined);
+      const again = context.getImageData(0, 0, width, height).data;
+      let redrawn = 0;
+      for (let at = 3; at < again.length; at += 4) {
+        if (Math.abs((again[at] ?? 0) - (saved.data[at] ?? 0)) > 1) redrawn++;
+      }
+      return {
+        alpha: points.map(
+          ({ x, y }) =>
+            saved.data[(Math.floor(y) * width + Math.floor(x)) * 4 + 3] ?? 0,
+        ),
+        redrawn,
+      };
+    },
+    points,
+    path,
+  );
+}
+
+/**
+ * Writes a picture as a symbol: a `side` square of noise, which PNG cannot
+ * compress, in every `spacing`th pixel.
+ */
+export async function writeNoise(
+  file: string,
+  side: number,
+  spacing = 1,
+): Promise<void> {
+  await browser.executeObsidian(
+    async ({ app }, filePath, size, every) => {
+      const { canvas } = window.inklineTest;
+      const data = new Uint8ClampedArray(size * size * 4);
+      let seed = 7;
+      for (let index = 0; index < size * size; index++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        if (index % every === 0) data[index * 4 + 3] = seed >>> 24;
+      }
+      const bytes = await canvas.encodePixels({
+        width: size,
+        height: size,
+        data,
+      });
+      await app.vault.createBinary(filePath, bytes.slice().buffer);
+    },
+    file,
+    side,
+    spacing,
+  );
 }

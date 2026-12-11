@@ -1,15 +1,11 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import { setPageZoom } from "../support/cursor.ts";
-import {
-  openAtMarker,
-  startOver,
-  surface,
-  waitForEditor,
-  waitForStatus,
-} from "../support/editor.ts";
+import { surface, waitForEditor, waitForStatus } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { stepBrushSize } from "../support/editing.ts";
+import { openAtMarker } from "../support/notes.ts";
+import { startOver } from "../support/start-over.ts";
 
 async function bitmap() {
   return browser.execute(() => {

@@ -33,18 +33,11 @@ import {
   noStrokes,
 } from "../../support/updates.ts";
 import { loadModules } from "../support/browser.ts";
-import {
-  clickTop,
-  draw,
-  noteText,
-  openAtMarker,
-  recordOf,
-  symbolFiles,
-  waitForEditor,
-  waitForNotice,
-  waitForStatus,
-} from "../support/editor.ts";
+import { clickTop, waitForNotice } from "../support/dialogs.ts";
+import { draw, waitForEditor, waitForStatus } from "../support/editor.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { recordOf, symbolFiles } from "../support/vault-files.ts";
 
 declare module "wdio-obsidian-service" {
   interface InstalledPlugins {

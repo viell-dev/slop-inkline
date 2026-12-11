@@ -2,6 +2,7 @@ import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { linkFinds } from "../../../src/notes/names.ts";
 import { loadModules } from "../support/browser.ts";
+import { waitForNotice } from "../support/dialogs.ts";
 import {
   editFile,
   inklineOn,
@@ -14,19 +15,20 @@ import {
   zigzag,
 } from "../support/editing.ts";
 import {
-  createSymbol,
   draw,
   editorOpen,
-  openAtMarker,
-  recordOf,
   storedDrafts,
-  undoStubs,
   waitForEditor,
-  waitForNotice,
-  startOver,
-  symbolFiles,
 } from "../support/editor.ts";
-import { noteOnDisk } from "../support/vault-files.ts";
+import { undoStubs } from "../support/faults.ts";
+import { openAtMarker } from "../support/notes.ts";
+import { startOver } from "../support/start-over.ts";
+import {
+  createSymbol,
+  noteOnDisk,
+  recordOf,
+  symbolFiles,
+} from "../support/vault-files.ts";
 
 describe("The editor", function () {
   before(async function () {

@@ -3,14 +3,11 @@ import { obsidianPage } from "wdio-obsidian-service";
 import { defaultSettings, type Settings } from "../../../src/settings.ts";
 import { loadModules } from "../support/browser.ts";
 import { insert } from "../support/editing.ts";
-import {
-  guideRows,
-  openAtMarker,
-  settledSurface,
-  startOver,
-  waitForEditor,
-} from "../support/editor.ts";
+import { settledSurface, waitForEditor } from "../support/editor.ts";
+import { guideRows } from "../support/grid.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 
 /** What the drawing area shows on one font line's row. */
 interface LineShown {

@@ -16,11 +16,8 @@ import {
 } from "../support/editing.ts";
 import {
   chooseTool,
-  createSymbol,
   draw,
-  openAtMarker,
   settledSurface,
-  startOver,
   surface,
   toggleErase,
   waitForEditor,
@@ -28,6 +25,7 @@ import {
 } from "../support/editor.ts";
 import { warmUpPointer } from "../support/hover.ts";
 import { closeEditor } from "../support/menus.ts";
+import { openAtMarker } from "../support/notes.ts";
 import {
   openFullEditor,
   restoreWindow,
@@ -35,12 +33,14 @@ import {
 } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
 import { framesDrawn } from "../support/waits.ts";
 import {
   pastePicture,
   pictureHint,
   waitForPicture,
 } from "../support/tracing.ts";
+import { createSymbol } from "../support/vault-files.ts";
 
 /** One of the editor's buttons, as it is shown and named. */
 interface Shown {

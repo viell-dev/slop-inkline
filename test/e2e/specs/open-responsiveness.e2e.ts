@@ -6,27 +6,25 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, topButton, waitForNotice } from "../support/dialogs.ts";
 import { editFile, zigzag } from "../support/editing.ts";
 import {
-  clickTop,
-  createSymbol,
-  delayVault,
   draw,
   largeOpenLimit,
-  noteText,
-  openAtMarker,
-  restoreVault,
-  startOver,
   storedDrafts,
-  symbolFiles,
   timedEditorOpen,
   timedEditorSave,
-  topButton,
   waitForEditor,
-  waitForNotice,
   waitForStatus,
-  writeNoise,
 } from "../support/editor.ts";
+import { delayVault, restoreVault } from "../support/faults.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
+import { startOver } from "../support/start-over.ts";
+import {
+  createSymbol,
+  symbolFiles,
+  writeNoise,
+} from "../support/vault-files.ts";
 
 /**
  * The two ways a symbol is large, as in save-responsiveness.e2e.ts: nearly the 8

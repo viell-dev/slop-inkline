@@ -13,14 +13,13 @@ import {
   chooseTool,
   draw,
   markEditor,
-  recordOf,
-  startOver,
-  symbolFiles,
   toggleErase,
   waitForNext,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf, symbolFiles } from "../support/vault-files.ts";
 
 /**
  * The brush's size field in the settings row, in real Obsidian: a width typed

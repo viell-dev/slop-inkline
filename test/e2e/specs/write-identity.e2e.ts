@@ -12,30 +12,24 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
-import {
-  cutCopyAt,
-  holdWatch,
-  releaseWatch,
-  waitForListed,
-} from "../support/disk-faults.ts";
+import { clickTop, waitForNotice, waitForTop } from "../support/dialogs.ts";
 import {
   editFile,
   insert,
   nameSymbol,
   strokeCount,
 } from "../support/editing.ts";
+import { draw, waitForStatus } from "../support/editor.ts";
 import {
-  clickTop,
-  createSymbol,
-  draw,
-  noteText,
-  startOver,
-  symbolFiles,
-  waitForNotice,
-  waitForStatus,
-  waitForTop,
-} from "../support/editor.ts";
+  cutCopyAt,
+  holdWatch,
+  releaseWatch,
+  waitForListed,
+} from "../support/faults.ts";
 import { showLibrary } from "../support/library.ts";
+import { noteText } from "../support/notes.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol, symbolFiles } from "../support/vault-files.ts";
 
 /** What the symbol at `path` says as its reading, from the file itself. */
 async function readingOf(path: string): Promise<readonly string[] | null> {

@@ -5,13 +5,9 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import { editFile } from "../support/editing.ts";
-import {
-  draw,
-  largeOpenLimit,
-  startOver,
-  timedEditorSave,
-  writeNoise,
-} from "../support/editor.ts";
+import { draw, largeOpenLimit, timedEditorSave } from "../support/editor.ts";
+import { startOver } from "../support/start-over.ts";
+import { writeNoise } from "../support/vault-files.ts";
 
 /**
  * The two ways a symbol is large: nearly the 8 MiB of PNG a base layer can hold,

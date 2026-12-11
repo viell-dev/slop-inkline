@@ -9,15 +9,13 @@
 import { browser, expect } from "@wdio/globals";
 import { symbolScaleRange } from "../../../src/settings.ts";
 import { loadModules } from "../support/browser.ts";
-import {
-  createSymbol,
-  openAtMarker,
-  startOver,
-  waitForEditor,
-} from "../support/editor.ts";
+import { waitForEditor } from "../support/editor.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { type Box } from "../support/pointer.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
 import { setSymbolScale } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 /** A symbol: its path, and the x of each of its strokes, in file units. */

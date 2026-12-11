@@ -2,28 +2,27 @@ import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { stalledAfter } from "../../../src/notes/file-writes.ts";
 import { loadModules } from "../support/browser.ts";
+import { waitForNotice } from "../support/dialogs.ts";
+import { editorOpen } from "../support/editor.ts";
 import {
-  createSymbol,
-  editorOpen,
   hold,
   holdIndex,
   letGo,
-  noteText,
-  openAtMarker,
-  startOver,
-  symbolFiles,
   waitForHeld,
   waitForIndexWait,
-  waitForNotice,
-} from "../support/editor.ts";
+} from "../support/faults.ts";
+import { waitForNote } from "../support/insertion.ts";
 import { showLibrary } from "../support/library.ts";
 import { choose, menuItems } from "../support/menus.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import {
   setStalledAfter,
   shortStall,
   waitForStallSaid,
 } from "../support/stalls.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol, symbolFiles } from "../support/vault-files.ts";
 
 async function isLoaded(): Promise<boolean> {
   return browser.executeObsidian(({ plugins }) => "inkline" in plugins);
@@ -68,22 +67,6 @@ async function open(path: string, mode: "live" | "preview"): Promise<void> {
     path,
     mode === "live" ? "source" : "preview",
   );
-}
-
-/** Waits for the active note to read `text`, failing with what it read. */
-async function waitForText(text: string): Promise<void> {
-  let read = "";
-  try {
-    await browser.waitUntil(async () => {
-      read = await noteText();
-      return read === text;
-    });
-  } catch (error) {
-    throw new Error(
-      `waited for ${JSON.stringify(text)}, but the note read ${JSON.stringify(read)}`,
-      { cause: error },
-    );
-  }
 }
 
 /** The library's Details, where a new name is typed. */
@@ -249,7 +232,7 @@ describe("What Inkline started, once it unloads", function () {
     await browser.executeObsidianCommand("inkline:insert-existing-symbol");
     await browser.$(".prompt-input").waitForDisplayed();
     await browser.keys(["Enter"]);
-    await waitForText("First , then ![[tower.ink.png]].\n");
+    await waitForNote("First , then ![[tower.ink.png]].\n");
   });
 
   it("inserts nothing from a choice that reaches the dialog after it unloads", async function () {

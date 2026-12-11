@@ -5,15 +5,11 @@
 
 import { browser } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
-import {
-  createSymbol,
-  noteText,
-  openAtMarker,
-  startOver,
-  waitForStatus,
-} from "../support/editor.ts";
+import { waitForStatus } from "../support/editor.ts";
 import { type } from "../support/insertion.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
 import { saveClip } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   rows,
   showLibrary,
@@ -26,6 +22,7 @@ import {
   noteFile,
   symbolWith,
 } from "../support/symbol-text.ts";
+import { createSymbol } from "../support/vault-files.ts";
 
 /** The translation that the ink `san` is found by. */
 const marker = "Singular Abstract Noun Marker";

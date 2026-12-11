@@ -11,6 +11,7 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import { openCanvas, placeInCard, cursorInCard } from "../support/canvas.ts";
+import { clickTop } from "../support/dialogs.ts";
 import {
   nameField,
   nameSymbol,
@@ -18,22 +19,19 @@ import {
   zigzag,
 } from "../support/editing.ts";
 import {
-  clickTop,
-  createSymbol,
   draw,
   editorOpen,
-  noteText,
-  openAtMarker,
-  startOver,
-  symbolFiles,
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
 import { marked, next, type, waitForNote } from "../support/insertion.ts";
 import { choose, menuItems } from "../support/menus.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
 import { doubleClick, rightClick } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 import { intoCell, waitForLastRow } from "../support/table-cell.ts";
+import { createSymbol, symbolFiles } from "../support/vault-files.ts";
 
 /** What the test note reads with `middle` where its marker was. */
 function noteWith(middle: string): string {

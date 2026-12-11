@@ -11,18 +11,14 @@ import {
   turnOnGrid,
 } from "../support/editing.ts";
 import { areaShown } from "../support/drawing-area.ts";
-import { settledDots } from "../support/grid.ts";
+import { editorGrid, settledDots } from "../support/grid.ts";
 import { pointAt, warmUpPointer } from "../support/hover.ts";
 import {
   draw,
-  editorGrid,
   markEditor,
-  recordOf,
   settledSurface,
-  startOver,
   storedDrafts,
   surface,
-  symbolFiles,
   toggleErase,
   waitForNext,
   waitForStatus,
@@ -30,6 +26,8 @@ import {
 import { boxOf } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf, symbolFiles } from "../support/vault-files.ts";
 
 /** How Help names the key that Obsidian calls Mod (#673). */
 const ctrl = process.platform === "darwin" ? "Cmd" : "Ctrl";

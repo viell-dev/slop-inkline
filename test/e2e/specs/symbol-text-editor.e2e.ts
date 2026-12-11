@@ -7,22 +7,19 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { browser, expect } from "@wdio/globals";
 import { loadModules, toBase64 } from "../support/browser.ts";
+import { clickTop, topButton } from "../support/dialogs.ts";
 import { editFile } from "../support/editing.ts";
 import {
-  clickTop,
   draw,
   markEditor,
-  recordOf,
-  startOver,
   surface,
-  symbolFiles,
-  topButton,
   waitForEditor,
   waitForNext,
   waitForStatus,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   area,
   changeOnDisk,
@@ -40,7 +37,7 @@ import {
   symbolWith,
   toggle,
 } from "../support/symbol-text.ts";
-import { bytesOf } from "../support/vault-files.ts";
+import { bytesOf, recordOf, symbolFiles } from "../support/vault-files.ts";
 
 describe("A symbol's readings and translations", function () {
   before(async function () {
