@@ -62,7 +62,7 @@ the newer settings, including the numbered brush width.
   ink**, and **Show ink library**
   ([#586](https://github.com/viell-dev/slop-inkline/issues/586),
   [#587](https://github.com/viell-dev/slop-inkline/issues/587)).
-- Double-click a symbol in a note for the quick editor. Hold Ctrl (Cmd on macOS)
+- Double-click an ink in a note for the quick editor. Hold Ctrl (Cmd on macOS)
   and double-click for the full editor. In the file explorer, a click opens the
   full editor and Ctrl/Cmd+click still opens the picture. **Edit ink** comes
   first in an ink's menu. If the ink is already open for editing, its editor
