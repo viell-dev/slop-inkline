@@ -9,6 +9,13 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- With **Zoom** on, the quick editor's drawing area is up to 1536 pixels wide
+  rather than 768, so it shows as much of the drawing as without **Zoom** where
+  the window has room for it
+  ([#713](https://github.com/viell-dev/slop-inkline/issues/713)).
+
 ### Fixed
 
 - Corrected editor Help, tooltips, and settings descriptions, clarified how to

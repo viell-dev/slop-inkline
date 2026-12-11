@@ -59,7 +59,7 @@ export const newCenter = 2.25 * lineBox.pxPerEm;
 /**
  * How large the surface shows the drawing at least, in CSS pixels per document
  * pixel: in the usual view, and magnified (#706). At 1 the surface is as tall
- * as a symbol's image.
+ * as a symbol's image. The quick editor's width follows it too (styles.css).
  */
 export const zoomScales = { usual: 1, magnified: 2 } as const;
 
@@ -331,13 +331,13 @@ export class InkView {
   }
 
   /** Which of {@link zoomScales} the view is at. */
-  get #zoomScale(): number {
+  get zoomScale(): number {
     return this.magnified ? zoomScales.magnified : zoomScales.usual;
   }
 
   /** Whether the surface shows the drawing no larger than it may at least. */
   get smallest(): boolean {
-    return this.#scale <= this.#zoomScale;
+    return this.#scale <= this.zoomScale;
   }
 
   /** The document's x from the surface's left edge to its right, in pixels. */
@@ -413,9 +413,9 @@ export class InkView {
       );
       return rows;
     };
-    const tallest = lineBox.height * roomiest * this.#zoomScale;
+    const tallest = lineBox.height * roomiest * this.zoomScale;
     layOut(tallest);
-    const scale = surfaceScale(this.#zoomScale, tallest - excess());
+    const scale = surfaceScale(this.zoomScale, tallest - excess());
     const lineBoxHeight = lineBox.height * scale;
     const rows = layOut(lineBoxHeight);
     // The line box's height, which the content box's is within half a device
