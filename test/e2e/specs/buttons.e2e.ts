@@ -85,14 +85,14 @@ const usual: Readonly<Record<string, string>> = {
   copy: "Copy from: start from a copy of another ink (C)",
   guides: "Guides (Shift+G)",
   grid: "Grid: show a grid of dots as a guide, for Snap to put points on (G)",
-  snap: "Snap: with the grid on, put each point you place on the nearest dot: the ends of strokes, the corners of shapes, and the points and handles of paths; Move and Move picture, dragged or with their arrows, go by whole grid cells (S)",
+  snap: "Snap: place stroke ends, shape corners, and path points and handles on the nearest grid dot. Move and Move picture use whole grid cells (S)",
   "flat-ends":
-    "Flat ends: with Snap on, ends of strokes drawn with Draw or Erase, and of paths, that Snap puts on a row, coming in at 45° or steeper, stop flush with it, rather than rounding past it (F)",
-  zoom: "Zoom: a taller view of the drawing, up to twice as large, with twice as many grid cells each way (Z)",
-  fit: "Fit: center the drawing in the view; the scroll bar and the wheel move along it, and so do the left and right arrow keys with a tool other than Move while Move picture is off (Shift+F)",
+    "Flat ends: cut steep stroke ends flat against a grid row. Works with Grid and Snap on in Draw, Erase, and Path (F)",
+  zoom: "Zoom: magnify the drawing up to twice its usual scale and double the grid density (Z)",
+  fit: "Fit: center the drawing in the view (Shift+F)",
   save: `Save (${ctrl}+Enter)`,
-  next: `Next: save this ink and start a new one (${ctrl}+Shift+Enter)`,
-  move: "Move: drag the whole drawing anywhere, or move it with Up, Down, Left, and Right or the arrow keys; with Snap on, it goes by whole grid cells (V)",
+  next: `Next: save and insert this ink, then start a new one (${ctrl}+Shift+Enter)`,
+  move: "Move: drag the whole drawing or move it with the arrow buttons or keys. With Snap on, move it by whole grid cells (V)",
   draw: "Draw: add ink freehand (D)",
   erase: "Erase: take ink away freehand (E)",
   ellipse:
@@ -103,13 +103,13 @@ const usual: Readonly<Record<string, string>> = {
   trace:
     "Trace: choose a picture to trace over, move and scale it, or make ink of it (T)",
   "move-up":
-    "Up: move the whole drawing up a pixel, or a grid cell's width with Snap on (↑)",
+    "Up: move the drawing up one pixel or, with Snap on, one grid cell (↑)",
   "move-down":
-    "Down: move the whole drawing down a pixel, or a grid cell's width with Snap on (↓)",
+    "Down: move the drawing down one pixel or, with Snap on, one grid cell (↓)",
   "move-left":
-    "Left: move the whole drawing left a pixel, or a grid cell's width with Snap on; a save crops the drawing across, so a move by whole pixels leaves the saved ink as it was (←)",
+    "Left: move the drawing left one pixel or, with Snap on, one grid cell (←)",
   "move-right":
-    "Right: move the whole drawing right a pixel, or a grid cell's width with Snap on; a save crops the drawing across, so a move by whole pixels leaves the saved ink as it was (→)",
+    "Right: move the drawing right one pixel or, with Snap on, one grid cell (→)",
   erasing:
     "Toggle erase: while on, this shape takes ink away rather than adding it; each shape keeps its own (Shift+E)",
   fill: "Toggle fill: while on, this shape is drawn solid: an ellipse, and a polygon or path closed on its first point; each shape keeps its own, and it doesn't fill what is already drawn (Shift+B)",
@@ -125,14 +125,15 @@ const usual: Readonly<Record<string, string>> = {
   ink: "Make ink: convert the picture's marks into editable ink in the drawing (I)",
   remove: "Remove picture",
   "picture-up":
-    "Up: move the picture up a pixel, or a grid cell's width with Snap on (↑)",
+    "Up: move the picture up one pixel or, with Snap on, one grid cell (↑)",
   "picture-down":
-    "Down: move the picture down a pixel, or a grid cell's width with Snap on (↓)",
+    "Down: move the picture down one pixel or, with Snap on, one grid cell (↓)",
   "picture-left":
-    "Left: move the picture left a pixel, or a grid cell's width with Snap on (←)",
+    "Left: move the picture left one pixel or, with Snap on, one grid cell (←)",
   "picture-right":
-    "Right: move the picture right a pixel, or a grid cell's width with Snap on (→)",
-  light: "Light ink: the ink is lighter than the ground around it",
+    "Right: move the picture right one pixel or, with Snap on, one grid cell (→)",
+  light:
+    "Light ink: pick out light marks on a darker or transparent background",
   apply: "Apply",
   cancel: "Cancel",
 };

@@ -4,7 +4,7 @@
 
 | What you see                                    | What to check or do                                                                                                                                                            |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The symbol is a large gray picture.             | Check that Inkline is enabled and that the image is an embedded vault file ending in `.ink.png`. An ink opened as an image on its own still shows as a picture.                |
+| The ink shows as a large gray picture.          | Check that Inkline is enabled and that the image is an embedded vault file ending in `.ink.png`. An ink opened as an image on its own still shows as a picture.                |
 | **Create and insert ink** is absent.            | Open a note in Live Preview or source mode and put the cursor where the ink belongs.                                                                                           |
 | **Edit ink** is absent.                         | Put the cursor on the ink embed outside code or front matter, or right-click the symbol and use its menu.                                                                      |
 | Typing the insert trigger does nothing.         | Check **Insert trigger**. Type the name immediately after it, with no leading space. The list stays closed in code, front matter, math, comments, HTML, and Canvas text cards. |

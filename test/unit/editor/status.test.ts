@@ -27,15 +27,13 @@ describe("StatusLine", () => {
     const { status, shown } = line();
     status.say("Polygon dropped");
     status.act(() => {
-      status.say("Making ink of the picture: set the threshold, then Apply.");
+      status.say("Adjust Threshold, then select Apply.");
     });
-    expect(status.text).toBe(
-      "Making ink of the picture: set the threshold, then Apply.",
-    );
+    expect(status.text).toBe("Adjust Threshold, then select Apply.");
     // Never emptied on the way, so a screen reader hears one change.
     expect(shown).toEqual([
       "Polygon dropped",
-      "Making ink of the picture: set the threshold, then Apply.",
+      "Adjust Threshold, then select Apply.",
     ]);
   });
 

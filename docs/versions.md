@@ -50,7 +50,7 @@ picture, it is corrected there too, in a pull request to that guide's branch.
 ## Copies of the file format
 
 From 0.9.4, the [file format](./file-format.md) is also kept outside this site,
-so that what a symbol file holds stays known if the site or the repository goes.
+so that what an ink file holds stays known if the site or the repository goes.
 Every GitHub release carries a copy of it as of the commit the release tags,
 named by the format's version and the document's revision, listed in the
 release's `SHA256SUMS` and attested with its other files. From 1.0.0, each

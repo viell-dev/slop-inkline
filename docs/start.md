@@ -42,16 +42,19 @@ The editor shows icons by default. Point at a button to see its name, or change
 
 ![The quick editor shows the tower symbol on the orange baseline and in the text preview.](./screenshots/quick-editor.png)
 
-The quick editor closes. Inkline saves the drawing as `tower.ink.png` and
-inserts the embed in your note. If you started by typing `;;tower`, the embed
-takes the place of those characters.
+If you started in [Draw and insert as you write](#draw-it), the quick editor
+closes. Inkline saves the drawing as `tower.ink.png` and inserts the embed in
+your note. If you started by typing `;;tower`, the embed takes the place of
+those characters.
 
 ```md
 The door is marked with ![[tower.ink.png]].
 ```
 
-If you started ahead of time, **Save** keeps the tab open without inserting. The
-first save tells you which folder it used.
+If you started in [Create an ink ahead of time](#create-an-ink-ahead-of-time),
+**Save** keeps the full editor tab open. If your default is the quick editor,
+**Save** closes the dialog. Neither inserts the ink. The first save tells you
+which folder it used.
 
 ![The full editor shows a saved moon symbol in a tab beside a note.](./screenshots/full-editor.png)
 

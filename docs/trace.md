@@ -5,15 +5,16 @@ haven't opened an editor, [start an ink](./start.md).
 
 ## Put the symbol in place
 
-1. Choose **Trace**. Drop a picture on the drawing area, paste one, or select
-   **Choose picture…**.
+1. Choose **Trace**. Drop a picture on the drawing area, or select **Choose
+   picture…** to open a file. To paste a picture after typing in a field, click
+   **Trace** to leave the field, then paste.
 2. Turn on **Move picture** and drag the symbol into place. Use the wheel or
    **Scale up** and **Scale down** to resize it. Use the arrow buttons for small
    moves. If it jumps farther than you want, turn off **Snap**.
-3. Line up the symbol with the guides. **Make ink** converts marks across the
-   whole drawing area, which can show several symbols at once. Crop the picture
-   first to show only the marks you want, or use **Erase** to remove the extra
-   marks after you apply the conversion.
+3. Line up the symbol with the guides. **Make ink** can pick up several symbols
+   across the visible width. It only picks up marks within the height of the
+   saved image. Crop the picture first to show only the marks you want, or use
+   **Erase** to remove the extra marks after you apply the conversion.
 
 ## Draw over the picture
 
@@ -23,7 +24,7 @@ stays out of the saved ink and drafts.
 ## Turn the picture into ink
 
 1. Choose **Trace**, then **Make ink**. Adjust the **Threshold** slider until
-   the strokes you want are visible in the preview. Use **Light ink** for light
+   the marks you want are visible in the preview. Use **Light ink** for light
    marks on a dark background.
 2. Select **Apply**. The converted ink sits under your strokes as the _base
    layer_. Use **Erase** to clean up stray marks if needed, then save.

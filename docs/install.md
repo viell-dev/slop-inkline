@@ -1,9 +1,9 @@
 # Install
 
 Install Inkline from Obsidian's community plugins, or by hand with the install
-ZIP from [GitHub releases](https://github.com/viell-dev/slop-inkline/releases);
-no separate installer plugin is needed. If you would rather have updates arrive
-by themselves, [BRAT](#install-with-brat) is an optional alternative.
+ZIP from [GitHub releases](https://github.com/viell-dev/slop-inkline/releases).
+To follow pre-releases as well as public releases, you can use
+[BRAT](#install-with-brat).
 
 ## What you need
 
@@ -123,8 +123,8 @@ update by hand or move between public and pre-release versions:
 
    Inkline keeps its settings in `data.json`, in the same `inkline/` folder as
    the plugin's files. Deleting or replacing that folder, rather than the three
-   files in it, puts every setting back to its default. Your symbols and notes
-   are not in it, and stay as they are.
+   files in it, puts every setting back to its default. Your inks and notes stay
+   in the vault.
 
    :::
 
@@ -135,18 +135,16 @@ say whether its inks open in the public release before it. The file format has
 been frozen since 1.0.0: inks saved by 0.9.2 or later keep opening as they are.
 
 **Updating from a version before 0.9.2:** the file format became final in 0.9.2,
-and Inkline no longer reads the strokes of earlier files. Your symbols and the
-notes that use them don't change, and they look as they did, but each symbol
-opens in the editor as a
+and Inkline no longer reads the strokes of earlier files. The inks and the notes
+that use them still look the same. In the editor, each of those inks opens as a
 [picture to draw over](./recovery.md#pictures-without-strokes), and the editor
 says why. Saving one stores strokes from then on. Unsaved drawings kept as
 [drafts](./recovery.md#drafts-after-a-crash) by an earlier version are dropped,
 so finish what you are drawing before you update.
 
-A symbol saved in a newer version of the file format than the one your Inkline
-reads opens with a notice to update Inkline rather than in the editor, so that
-it is never saved over by a version that does not understand it. A symbol that a
-later Inkline saved in a format your version reads opens as usual.
+If a file uses a newer format than your version can read, Inkline shows an
+update notice and leaves the file alone. Inks in a format your version supports
+open as usual.
 
 ## Install with BRAT
 
@@ -198,7 +196,7 @@ and that has not yet reached Obsidian, with a notice saying so, so that you can
 make it again once Inkline is on. A rename that Obsidian has not begun, from the
 library or the editor, stops at once even if it is waiting for Obsidian to index
 the vault or finish another rename. One that Obsidian has begun finishes, and
-the embed of a new symbol renamed as it was saved follows it to the new name.
+the embed of a new ink renamed as it was saved follows it to the new name.
 
 If you installed Inkline with BRAT, also remove `viell-dev/slop-inkline` from
 the **Beta plugin list** in BRAT's settings, with its **×** button, twice: BRAT

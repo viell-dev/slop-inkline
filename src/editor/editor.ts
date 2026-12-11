@@ -913,15 +913,15 @@ export class InkEditor extends Component {
     const shape = this.#placedShape;
     const unsaved =
       shape === undefined
-        ? "The drawing has changes that are not saved."
-        : `The drawing has changes that are not saved, and saving will apply the ${shape} you are placing as it is.`;
+        ? "The drawing has unsaved changes."
+        : `The drawing has unsaved changes. Saving applies the unfinished ${shape} as it is.`;
     this.#ask({
       title:
         uses === undefined ? "Save this ink?" : `Save the changes to ${name}?`,
       content:
         uses === undefined
           ? unsaved
-          : `${unsaved} ${usedText(name, uses)} Replace changes it in all of them. For a variant that leaves them as they are, start a new ink with Copy from instead.`,
+          : `${unsaved} ${usedText(name, uses)} Replace updates every use. To make a separate version, start a new ink with Copy from.`,
       answers: [
         {
           text: uses === undefined ? "Save" : "Replace",
