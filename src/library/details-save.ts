@@ -1,7 +1,8 @@
 // Details' save, apart from Obsidian: one Save of a symbol's readings and
 // translations and then of its name, run as two steps, and what the library's
-// row and notices say of how it went. view.ts gives it the write and the rename
-// to run, and shows what it decides; unit tests run it with steps of their own.
+// row and notices say of how it went. details.ts gives it the write and the
+// rename to run, and shows what it decides; unit tests run it with steps of
+// their own.
 
 import type { SymbolText } from "../format/text.ts";
 import {
