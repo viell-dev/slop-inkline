@@ -72,8 +72,9 @@ For any other request, two questions decide it, and it needs a yes to both:
   and using it again as easily. A request fits when it makes one of those easier
   or safer. It supports desktop Obsidian with a mouse or trackpad. The
   [stable release goal](RELEASING.md#the-stable-release-goal), which the owner
-  agreed, sets the core. Adding what that goal puts out of scope requires the
-  owner's decision, as [What Inkline is](SCOPE.md#scope) explains.
+  agreed, says what the first stable release covers. Growing Inkline beyond its
+  core, or adding what that goal puts out of scope, is the owner's decision, as
+  [What Inkline is](SCOPE.md#scope) explains.
 - **Is the benefit worth what it adds?** That means the code, tests,
   documentation, and support it needs for as long as the project is maintained,
   and the risk it brings to saving and drawing, where mistakes cost people their
@@ -88,13 +89,6 @@ justifies the change.
 
 An agent proposing a feature, for its operator or as a maintainer, reads
 [What Inkline is](SCOPE.md) first.
-
-Use [the agreed vocabulary][vocabulary] in text people read. An **ink** is the
-saved `.ink.png` with its drawing, readings, and translations. A **symbol** is
-the character it depicts. Use **ink** also for the marks in the editor. Write in
-American English and use Obsidian's terms, such as **folder**.
-
-[vocabulary]: https://github.com/viell-dev/slop-inkline/issues/587
 
 ## Set up
 
@@ -224,10 +218,8 @@ do with `expectLinear()` from `test/support/linear.ts`, against 64 simple passes
 over the same text.
 
 End-to-end tests live in `test/e2e/` and run the built plugin in real Obsidian
-through WebdriverIO and [wdio-obsidian-service][wdio-obsidian-service].
-
-[wdio-obsidian-service]:
-  https://github.com/jesse-r-s-hines/wdio-obsidian-service
+through WebdriverIO and
+[wdio-obsidian-service](https://github.com/jesse-r-s-hines/wdio-obsidian-service).
 
 Build first, then run them in one of two ways:
 
@@ -337,10 +329,9 @@ earlier version, it keeps the pixels, the note, and the preferences: the symbol
 opens as a picture to draw over, and the draft is dropped, as
 [the install guide](https://viell-dev.github.io/slop-inkline/install#update)
 says. So checking that strokes and a draft survive needs two published releases
-from `0.9.2` on, as the pair above is. See [#152][brat-record] for the check
-that BRAT's **latest** follows pre-releases.
-
-[brat-record]: https://github.com/viell-dev/slop-inkline/issues/152
+from `0.9.2` on, as the pair above is. See
+[#152](https://github.com/viell-dev/slop-inkline/issues/152) for the check that
+BRAT's **latest** follows pre-releases.
 
 Before any request, the check refuses a missing version, a latest one before
 `0.9.2`, and a start that is not earlier than the latest. Before BRAT's
@@ -421,10 +412,11 @@ part of `check`, which a shallow clone must pass; CI runs it on Linux.
 
 Some end-to-end specs hold work to a time budget, such as the longest task and
 frame of opening and saving the largest symbols, and tagging a thousand symbols
-in a note; the guide's [Promises and evidence][performance-evidence] lists most
-of them under "It stays quick". CI's runners, which run nothing else, keep well
-inside them. A machine busy with other work can go past them on `main` too
-([#401](https://github.com/viell-dev/slop-inkline/issues/401),
+in a note; the guide's
+[Promises and evidence](https://viell-dev.github.io/slop-inkline/verification#it-stays-quick)
+lists most of them under "It stays quick". CI's runners, which run nothing else,
+keep well inside them. A machine busy with other work can go past them on `main`
+too ([#401](https://github.com/viell-dev/slop-inkline/issues/401),
 [#462](https://github.com/viell-dev/slop-inkline/issues/462)), so a local
 failure of a budget counts against a change only where a run of `main` in the
 same conditions passes; otherwise CI's run of the pull request is the evidence.
@@ -500,10 +492,14 @@ Its tools are type-checked, linted, and unit-tested with the rest, in
 `test/unit/hand-copy/`, and CI runs none of them against Obsidian: after a
 change to one that needs it, run a session as the recipe describes.
 
-[performance-evidence]:
-  https://viell-dev.github.io/slop-inkline/verification#it-stays-quick
-
 ## Documentation
+
+Use
+[the agreed vocabulary](https://github.com/viell-dev/slop-inkline/issues/587) in
+text people read. An **ink** is the saved `.ink.png` with its drawing, readings,
+and translations. A **symbol** is the character it depicts. Use **ink** also for
+the marks in the editor. Write in American English and use Obsidian's terms,
+such as **folder**.
 
 The user guide and the reference are a [VitePress](https://vitepress.dev/) site
 in `docs/`, which the Pages workflow deploys to GitHub Pages with a guide for

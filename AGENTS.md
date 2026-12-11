@@ -269,7 +269,7 @@ owner's other agent-maintained projects.
 - Agents own functional verification. A person must also try the first stable
   release and substantial interface or workflow changes before stable
   publication, as [RELEASING.md](RELEASING.md#human-release-testing) describes.
-  Automated evidence and agent review cannot replace that usability judgement.
+  Automated evidence and agent review cannot replace that usability judgment.
 - Before ending a thread with a human request, verify its live assignee and
   labels and link it with the pending action and release impact. Keep the issue
   open after candidate publication or preparation merges; close it only after
@@ -300,17 +300,17 @@ for each one. The owner's explicit stable-publication hold in
 authorization for each stable release, as the release guide explains. For
 [`1.4.0`](RELEASING.md#the-goal-for-140), ask in a `Needs: Owner` issue once the
 release is otherwise ready and verified, and get approval before merging the
-stable release PR. Submitting or updating the community listing requires the
-owner's sign-in. Changing what Inkline is for or where it is distributed needs
-the owner's decision. `manifest.json` on `main` is what Obsidian offers, so a
-pre-release's version stays out of it; see
+stable release PR. Submitting or updating the community listing is the owner's
+own step, with their sign-in. Changing what Inkline is for or where it is
+distributed needs the owner's decision. `manifest.json` on `main` is what
+Obsidian offers, so a pre-release's version stays out of it; see
 [RELEASING.md](RELEASING.md#where-a-version-is-recorded).
 
 ## The prototype branch
 
 `prototype` holds the history of the earlier prototype, frozen by a ruleset.
-Read it for reference, for example with `git show prototype:src/main.ts`, but
-never merge it or base work on it. Its drawings are not test fixtures. Once
+Read it for reference, for example with `git show origin/prototype:src/main.ts`,
+but never merge it or base work on it. Its drawings are not test fixtures. Once
 nothing needs it, delete the branch and its ruleset in the pull request that
 makes it unneeded.
 

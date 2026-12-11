@@ -71,8 +71,9 @@ serves the two needs, whoever asks for it.
 ## Two needs
 
 1. **Notate.** Writing a symbol that cannot be typed into a note should be as
-   easy as writing a letter. The person can draw the symbol where they are
-   writing or prepare the ink in advance. The result reads as part of the text.
+   easy as writing a letter. The person can draw it where they are writing, or
+   draw the ink ahead of time and insert it there. Either way, the result reads
+   as part of the text, not as a picture set into a paragraph.
 2. **Reuse.** Writing a symbol already drawn should be as easy again, in any
    note, without drawing it a second time or looking for its file. The same ink
    is one file, however many notes use it, so a change to it shows everywhere.
@@ -104,8 +105,8 @@ record readings, how the symbol is read aloud, and translations, what it means,
 filled in from the editor or the library. The lists that insert an ink find it
 by pieces of its name, readings, and translations in any order. Editing the
 readings and translations changes no note, and renaming an ink updates its links
-as Obsidian's settings say. Each ink records one symbol, and a symbol can have
-several inks.
+as Obsidian's settings say. Several inks can show the same symbol. Today, what
+Inkline records is about one symbol at a time.
 
 ## Scope
 
@@ -138,21 +139,20 @@ They are ideas only: none is approved for any release, and none has a version or
 a date. Two things are allowed. One is investigating whether an idea is
 possible. The other is raising an idea as a feature request of its own when use
 or testing shows a difficulty it would solve, with concrete examples of the
-failure, as the owner decided in [#525][held-ideas-decision]. Such examples are
-what show that a feature belongs in Inkline, as working out a game's script is
-one of the main uses it is made for, and the changes they lead to are made bit
-by bit. Raising a request approves nothing by itself: the idea is built only on
-the owner's decision. An idea that fits the purpose is not approved by fitting
-it, and an idea that is held is not ruled out for good. The issue's comments,
-the agents' "vision" report among them, describe what Inkline could become, not
-what it is for or what is planned; [Vision](#vision) below is what the owner has
-said. Pen input is held as well: the owner took it out of the first stable
-release in [#101](https://github.com/viell-dev/slop-inkline/issues/101), and its
-work is kept, unmerged, on
-[the pen-input branch](AGENTS.md#the-pen-input-branch) for the owner's decision.
-
-[held-ideas-decision]:
-  https://github.com/viell-dev/slop-inkline/issues/525#issuecomment-7425390265
+failure, as the owner decided in
+[#525](https://github.com/viell-dev/slop-inkline/issues/525#issuecomment-7425390265).
+Such examples are what show that a feature belongs in Inkline, as working out a
+game's script is one of the main uses it is made for, and the changes they lead
+to are made bit by bit. Raising a request approves nothing by itself: the idea
+is built only on the owner's decision. An idea that fits the purpose is not
+approved by fitting it, and an idea that is held is not ruled out for good. The
+issue's comments, the agents' "vision" report among them, describe what Inkline
+could become, not what it is for or what is planned; [Vision](#vision) below is
+what the owner has said. Pen input is held as well: the owner took it out of the
+first stable release in
+[#101](https://github.com/viell-dev/slop-inkline/issues/101), and its work is
+kept, unmerged, on [the pen-input branch](AGENTS.md#the-pen-input-branch) for
+the owner's decision.
 
 ## Deciding what belongs
 

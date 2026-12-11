@@ -15,11 +15,11 @@ Versions are plain `x.y.z`, with no `v` prefix, build metadata or prerelease
 suffix. **An odd minor version is a pre-release, and an even one a public
 release:**
 
-| Versions | What they are                     |
-| -------- | --------------------------------- |
-| `1.2.x`  | Public releases of the 1.2 series |
-| `1.3.x`  | Pre-releases leading to 1.4.0     |
-| `1.4.x`  | Public releases of the 1.4 series |
+| Example versions    | What they are                                   |
+| ------------------- | ----------------------------------------------- |
+| `1.3.0`, `1.3.1`, … | Pre-releases leading to 1.4.0                   |
+| `1.4.0`, `1.4.1`, … | Public releases. Patches are fixes until 1.5.0. |
+| `1.5.0`, `1.5.1`, … | Pre-releases leading to 1.6.0                   |
 
 A line of pre-releases counts its builds in the patch number, and leads to the
 next even minor version, or from the last odd minor of a major version to the
@@ -68,16 +68,14 @@ line starts. Once `1.3.0` is published, a `1.2.1` would fail the version-order
 check, and `main` carries the next series' changes. The next public release is
 then `1.4.0`. Publishing fixes independently from a series branch also requires
 changes to the Release workflow and the metadata on `main` that Obsidian reads,
-tracked in [#593][series-fixes]. Until then, publish every release from `main`.
-Series branches build the guides, as [Documentation](#documentation) describes.
+tracked in [#593](https://github.com/viell-dev/slop-inkline/issues/593). Until
+then, publish every release from `main`. Series branches build the guides, as
+[Documentation](#documentation) describes.
 
 Obsidian and BRAT install `main.js`, `manifest.json`, and `styles.css` by name.
 The ZIP is for [manual installation](docs/install.md). BRAT is an optional
-alternative ([#149][brat-optional]). The community directory offers public
-releases only.
-
-[series-fixes]: https://github.com/viell-dev/slop-inkline/issues/593
-[brat-optional]: https://github.com/viell-dev/slop-inkline/issues/149
+alternative ([#149](https://github.com/viell-dev/slop-inkline/issues/149)). The
+community directory offers public releases only.
 
 The maintaining agents publish prereleases once ready by the steps below,
 without asking the owner for each one: GitHub releases are the plugin's channel.
@@ -86,11 +84,10 @@ without asking the owner for each one: GitHub releases are the plugin's channel.
 testing does not lift it. A stable release requires the owner's explicit change
 of direction as well as the agreed goal, human evidence, and blocker
 dispositions below. Each public release has a tracker for its test requests and
-remaining work, currently [#591][plan-140] for `1.4.0`. For `1.4.0` the owner
-requires a final publication decision in a `Needs: Owner` issue, as
-[the goal for 1.4.0](#the-goal-for-140) says.
-
-[plan-140]: https://github.com/viell-dev/slop-inkline/issues/591
+remaining work, currently
+[#591](https://github.com/viell-dev/slop-inkline/issues/591) for `1.4.0`. For
+`1.4.0` the owner requires a final publication decision in a `Needs: Owner`
+issue, as [the goal for 1.4.0](#the-goal-for-140) says.
 
 Submitting the plugin to Obsidian's community directory is the owner's own step,
 with their sign-in, as [The community directory](#the-community-directory) says.
@@ -136,31 +133,27 @@ host.
 layers, selecting or transforming parts of a drawing, and ready-made symbol
 libraries.
 
-The original stage criteria are in [#144][goal-100]. The release records below
-show how they were met.
-
-[goal-100]: https://github.com/viell-dev/slop-inkline/issues/144
+The original stage criteria are in
+[#144](https://github.com/viell-dev/slop-inkline/issues/144). The release
+records below show how they were met.
 
 ### Why 1.0.0 meets the goal
 
-[The 1.0.0 release PR][release-100] records the candidate-to-final changes,
-human testing, independent reviews, open findings, and the file-format freeze.
-The owner lifted the hold for 1.0.0 in [#5][hold] and designated it the first
-release in the directory in [#141][version-decision].
-
-[release-100]: https://github.com/viell-dev/slop-inkline/pull/306
-[hold]: https://github.com/viell-dev/slop-inkline/issues/5
-[version-decision]: https://github.com/viell-dev/slop-inkline/issues/141
+[The 1.0.0 release PR](https://github.com/viell-dev/slop-inkline/pull/306)
+records the candidate-to-final changes, human testing, independent reviews, open
+findings, and the file-format freeze. The owner lifted the hold for 1.0.0 in
+[#5](https://github.com/viell-dev/slop-inkline/issues/5) and designated it the
+first release in the directory in
+[#141](https://github.com/viell-dev/slop-inkline/issues/141).
 
 ### The goal for 1.2.0
 
-[#453][goal-120] records the agreed additions within the first stable goal, the
-stage criteria, and the owner's publication authorization. [The 1.2.0 release
-PR][release-120] records how the release met the goal, including the human
-testing and verification.
-
-[goal-120]: https://github.com/viell-dev/slop-inkline/issues/453
-[release-120]: https://github.com/viell-dev/slop-inkline/pull/579
+[#453](https://github.com/viell-dev/slop-inkline/issues/453) records the agreed
+additions within the first stable goal, the stage criteria, and the owner's
+publication authorization.
+[The 1.2.0 release PR](https://github.com/viell-dev/slop-inkline/pull/579)
+records how the release met the goal, including the human testing and
+verification.
 
 ### The goal for 1.4.0
 
@@ -380,10 +373,10 @@ On a branch from `main`:
    installation and update path. Lead with Obsidian's community plugins and link
    to the guide's ZIP steps from the README. Keep the README aligned with the
    public release, including its minimum Obsidian version in `versions.json`.
-   Update it with the public release PR if the workflow, requirements, or
-   screenshots change. The guide on `main` describes its own branch, including
-   the minimum in its `manifest.json`, which a pre-release may raise. The site
-   root describes the published release until the next public release is out, as
+   Update it in the public release's pull request wherever the release changes
+   what it says. The guide on `main` describes its own branch, including the
+   minimum in its `manifest.json`, which a pre-release may raise. The site root
+   describes the published release until the next public release is out, as
    [Documentation](#documentation) says. Update the **What's new** page in
    `docs/whats-new-<series>.md` with the changes that matter to users, update
    steps, and links to the guide and full changelog. Fold pre-release changes
@@ -611,15 +604,15 @@ Obsidian hosts:
    version, commands, and styles. The release preparation already tested these
    exact extracted bytes; published checksums and attestations tie the download
    to that tested build.
-2. Draw, save, and reopen a synthetic ink. Save a preference, turn Inkline off
-   and on, and confirm the drawing and preference survive.
-3. For an update, start from the actual previous release, save a synthetic
-   drawing and preference, turn Inkline off, extract the new ZIP outside the
-   vault, and copy only its three plugin files into the plugin's folder, as the
+2. Draw a synthetic symbol, then save and reopen the ink. Save a preference,
+   turn Inkline off and on, and confirm the drawing and preference survive.
+3. For an update, start from the actual previous release, save a synthetic ink
+   and a preference, turn Inkline off, extract the new ZIP outside the vault,
+   and copy only its three plugin files into the plugin's folder, as the
    [install guide's Update](docs/install.md#update) says, preserving `data.json`
    and vault attachments; turn Inkline on and recheck both. From a release
-   before `0.9.2`, the drawing's file and look stay, and it opens as a picture
-   to draw over, as [the goal](#the-stable-release-goal) allows.
+   before `0.9.2`, the ink file and its appearance stay, and it opens as a
+   picture to draw over, as [the goal](#the-stable-release-goal) allows.
 4. Record the release commit, Obsidian versions, checksums, attestation and
    installation/update results, and evidence limits in the release PR. Never
    invent or modify a published release to simulate an upgrade.
@@ -638,20 +631,21 @@ sh test/e2e/session.sh --spec test/e2e/manual/update.e2e.ts
 For Docker, mount both artifact paths read-only and pass those variables to the
 project's test image. The check refuses missing inputs or a non-temporary vault,
 draws with the old release, saves a preference, extracts the new ZIP with
-`unzip`, reloads the host, and verifies the unchanged symbol file, note and
-preferences through another plugin reload, that the note still shows the symbol,
-and that a stroke drawn over it and a new symbol save and reopen. Then, in a
-fresh copy of the vault, it leaves the old release's editor open over a saved
-symbol with an unsaved stroke, updates the same way, and opens the symbol again.
+`unzip`, and reloads the host. The check verifies through another plugin reload
+that the ink file, note, and preferences are unchanged and the note still shows
+the symbol. It verifies that an ink with an added stroke and a new ink both save
+and reopen. Then, in a fresh copy of the vault, it leaves the old release's
+editor open on a saved ink with an unsaved stroke, updates the same way, and
+opens the ink again.
 
-What the symbol must open as, and what becomes of its draft, go by
-`E2E_PREVIOUS_VERSION` alone. From a release before `0.9.2` the symbol is a
-picture to draw over, whose status line says why, and the draft is dropped, as
-[the install guide](docs/install.md#update) says, so the editor asks nothing.
-From `0.9.2` on it is the strokes, and the editor offers the draft back, which
-saves both strokes, so that a release that stopped reading either fails with no
-change to the check. It runs on both default host versions; inspect the
-resulting screenshots as well as the assertions.
+How the ink opens and what becomes of its draft depend on `E2E_PREVIOUS_VERSION`
+alone. From a release before `0.9.2`, the ink opens as a picture to draw over,
+with an explanation in the status line. The draft is dropped and the editor asks
+nothing, as the [install guide](docs/install.md#update) says. From `0.9.2` on,
+the ink opens as strokes and the editor offers the draft back. The test saves
+both strokes and catches a release that stops reading either. It runs on both
+default host versions; inspect the resulting screenshots as well as the
+assertions.
 
 ## Documentation
 
@@ -732,6 +726,8 @@ request with the verification.
    Then check that the archive holds the release's tag. The latest visit, from
 
    ```sh
+   swh=https://archive.softwareheritage.org/api/1
+   origin=https://github.com/viell-dev/slop-inkline/
    curl --fail "$swh/origin/${origin}visit/latest/?require_snapshot=true"
    ```
 
@@ -740,6 +736,7 @@ request with the verification.
    Substitute the snapshot ID and release version:
 
    ```sh
+   swh=https://archive.softwareheritage.org/api/1
    snapshot='<snapshot>'
    version='<version>'
    branch="refs/tags/$version"
@@ -758,6 +755,7 @@ request with the verification.
    wait and ask again. To check the capture closest to the day of the save:
 
    ```sh
+   page=https://viell-dev.github.io/slop-inkline/file-format
    day='<YYYYMMDD>'
    curl --fail "https://archive.org/wayback/available?url=$page&timestamp=$day"
    ```
@@ -769,9 +767,8 @@ request with the verification.
 
 The owner signs in to Obsidian's developer dashboard to manage the listing.
 [listing/](listing/README.md) holds the form's current content and
-[#309][first-listing] records its original submission for 1.0.0.
-
-[first-listing]: https://github.com/viell-dev/slop-inkline/issues/309
+[#309](https://github.com/viell-dev/slop-inkline/issues/309) records its
+original submission for 1.0.0.
 
 The dashboard's automated review runs on public releases and can take a plugin
 out of search. In required CI, `npm run lint` holds as errors the rules of
@@ -786,17 +783,15 @@ A warning there fails nothing, but the review gives the same warnings, and the
 directory shows them to everyone. So a public release answers each new one
 first, by a fix or by a comment at the code it names, as `styles.css` explains
 the `:has()` selectors it keeps. The action's copy of a rule can differ from the
-pinned one `npm run lint` uses, as [the 1.2.0 review][review-120] shows.
+pinned one `npm run lint` uses, as
+[the 1.2.0 review](https://github.com/viell-dev/slop-inkline/issues/580) shows.
 
 Obsidian's review also rebuilds the plugin and compares it with the release.
-Prior reviews verified the `dist/` build, including [1.0.0][review-100]. The
-**Scorecard** on [Inkline's page][directory] shows the current review. The
-owner's dashboard also keeps earlier reviews and previews. A branch preview runs
-a subset of the checks and cannot verify reproduction of the published build.
-[#312][first-listed-prerelease] records that behavior and why an ordinary
-pre-release needs no preview or listing change.
-
-[review-120]: https://github.com/viell-dev/slop-inkline/issues/580
-[review-100]: https://github.com/viell-dev/slop-inkline/issues/308
-[directory]: https://community.obsidian.md/plugins/inkline
-[first-listed-prerelease]: https://github.com/viell-dev/slop-inkline/issues/312
+Prior reviews verified the `dist/` build, including
+[1.0.0](https://github.com/viell-dev/slop-inkline/issues/308). The **Scorecard**
+on [Inkline's page](https://community.obsidian.md/plugins/inkline) shows the
+current review. The owner's dashboard also keeps earlier reviews and previews. A
+branch preview runs a subset of the checks and cannot verify reproduction of the
+published build. [#312](https://github.com/viell-dev/slop-inkline/issues/312)
+records that behavior and why an ordinary pre-release needs no preview or
+listing change.
