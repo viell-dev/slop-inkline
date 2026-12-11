@@ -13,6 +13,9 @@ up.
 The recipe gates nothing. It finds difficulties so that they can be reported and
 weighed. A run that finds none is a valid run.
 
+It is for Inkline 1.4.0 and its release candidates. To test an older release,
+check out its tag and use the recipe there.
+
 ## What a run can show, and what it cannot
 
 It can show that a recorded sequence of input, on a recorded build, gave a
@@ -54,7 +57,7 @@ results are reported apart.
    changes in Obsidian's settings. Page evaluation is for setting up and
    measuring: reading where things are, changing how a test note is shown
    between conditions, writing the text of a test note. Never to draw, and never
-   to change a saved symbol.
+   to change a saved ink.
 3. **Copy by eye.** Place each stroke from what you see: the example's picture,
    and a look at the editor. Judge where a stroke goes against the guides and
    the ink already drawn, as a hand aims by eye, and read that place off the
@@ -268,44 +271,79 @@ Inkline's settings hold for the whole vault, and the editor has no button for
 them. A person sets them for the script they are working on and leaves them. Do
 the same.
 
-1. **See what the editor offers.** With the cursor in the note, open the editor
-   for a first symbol, `trial-1`, show the grid, and look at the whole window:
+1. **See what the editor offers.** Inkline draws in one of two editors, which
+   have the same tools. Draw every copy of this recipe in the **quick editor**:
+   it opens over the note you are writing and puts the ink at the cursor, its
+   **Next** goes on to the following ink, and it opens in the same place and at
+   the same size each time. The **full editor** is a tab of its own, for making
+   inks ahead of writing with them, and puts them in no note: step 6 uses it for
+   that.
+
+   With the cursor in the note, type the insert trigger, `;;`, and a name for a
+   first ink, `trial-1`. Choose to draw it, show the grid, and look at the whole
+   window:
 
    ```json
    [
      { "label": "trial-1", "note": "first contact: the editor as it opens" },
      { "hand": { "wobble": 3, "seed": 1 } },
-     { "key": "Mod+P" },
-     { "type": "Inkline: Insert symbol" },
+     { "type": ";;trial-1" },
+     { "wait": 500 },
+     { "key": "ArrowUp" },
      { "key": "Enter" },
      { "waitFor": "editor" },
-     { "type": "trial-1" },
-     { "key": "Enter" },
      { "key": "G" },
      { "look": "/out/looks/editor.png", "clip": [0, 0, 1594, 976], "scale": 1 }
    ]
    ```
 
    The label names what follows in the hand's log, and `hand` gives the hand its
-   wobble. The editor opens with the cursor in its name field, where single keys
-   are typed and choose nothing, so the name goes in first; `Enter` there goes
-   to the drawing, and `G` shows the grid (`Shift+G` in a release before 1.4.0,
-   where `G` is Guides). Then:
+   wobble. The trigger lists the inks whose names match, and for a name that no
+   ink has, the last row of its list offers to draw it. `ArrowUp` goes from the
+   first row to the last, and `Enter` chooses it. The editor opens with the name
+   filled in and the focus on the drawing, where a key on its own is a command:
+   `G` shows the grid. Find these in the look:
+   - The top row holds the **Ink name**, **Readings and translations** (a letter
+     and a character of two scripts), which this recipe leaves alone, **Help**
+     (a question mark), which lists every key, and the cross that closes the
+     quick editor.
+   - The row below it holds, from the left, **Undo** and **Redo** (curved
+     arrows), **Clear** (a bin), and **Copy from** (two sheets); **Guides** (a
+     dotted line), **Grid** (nine dots), **Snap** (a magnet), **Flat ends**
+     (scissors), **Zoom** (a magnifying glass), and **Fit** (four corners); and
+     at the right end, **Save** (a disk) and **Next** (an arrow).
+   - The row below that begins with the name of the tool in use and holds its
+     settings: the brush's **Size**, for a shape **Toggle erase** (an eraser)
+     and **Toggle fill** (a paint bucket), and for a path **Finish path** (a
+     check mark).
+   - The column at the left of the drawing holds the tools, from the top:
+     **Move** (an arrowhead), **Draw** (a pencil), **Erase** (an eraser),
+     **Ellipse** (a circle), **Polygon** (a pentagon), **Path** (a pen's nib),
+     and **Trace** (a picture).
+   - The text under the drawing shows the ink in a line of words, and below that
+     there is a message at times.
+
+   The buttons show icons alone. One that is on, such as the tool in use, has a
+   colored ground, and one that does nothing as things stand is faint. To see a
+   button's name, what it does, and its key, rest the pointer on it:
+   `{ "move": [x, y] }`, `{ "wait": 1200 }`, and a look.
+
+   Then:
 
    ```sh
    node test/hand-copy/session.ts geometry copy --table
    ```
 
-   It prints where the drawing area, the guides, and the controls are, how wide
-   each brush is in the editor, the rows and columns of the grid, and how wide
-   each brush and how tall a symbol will show in a note at 16 px and at 12 px
-   text. Hold that against your contracts: the thinnest line and the narrowest
-   gap of the script, at each of the two sizes of step 4.
-   - A gap stays open only while the centre lines of the strokes on its two
+   It prints where the drawing area, the guides, and the controls are, the rows
+   and columns of the grid, how tall an ink will show in a note at 16 px and at
+   12 px text, and for each width that a brush can have, how wide it is in the
+   editor and in a note. Hold that against your contracts: the thinnest line and
+   the narrowest gap of the script, at each of the two sizes of step 4.
+   - A gap stays open only while the center lines of the strokes on its two
      sides are more than a brush's width apart. The gap that shows is that
      distance less the brush's width.
    - The grid's rows pass through the baseline and through each guide that is
-     turned on, and the space between two neighbouring guides is divided evenly.
+     turned on, and the space between two neighboring guides is divided evenly.
      So with every guide on, the rows above the x-height need not be as far
      apart as those below it, and a script built on one even lattice may want a
      guide turned off. The dots stand on the corners of the cells.
@@ -322,22 +360,27 @@ the same.
 3. **Decide, for the script**, and write each choice and its reason in
    `<out>/settings.md` before you change anything. Keeping a default is a choice
    too.
-   - **Brush size**: the size each editor starts with, for every tool. The
-     table's `Brush weight` line gives each brush's width as a share of the
-     ink's height, at `letter` and at `line`. It is the same measure as the
-     weight in your contracts, so the brush whose number is nearest draws lines
-     about as thick as the example's. The two sizes seldom want the same brush,
-     since a `line` copy is nearly twice as tall: set the brush of the size you
-     will draw most, and change it in the editor for the other. The weight of a
-     solid block chooses no brush: such a script is drawn with filled shapes,
-     which want the thinnest brush at both sizes, as step 4 says.
+   - **Brush size**: the width each editor starts with, for every tool, in
+     drawing pixels: 6, 8 to 16, 18, 21, or 24. The table's `of letter` and
+     `of line` give each width as a share of the ink's height at that size. It
+     is the same measure as the weight in your contracts, so the brush whose
+     number is nearest draws lines about as thick as the example's. The two
+     sizes seldom want the same brush, since a `line` copy is nearly twice as
+     tall: set the brush of the size you will draw most, and change it in the
+     editor for the other. The weight of a solid block chooses no brush: such a
+     script is drawn with filled shapes, which want the thinnest brush at both
+     sizes, as step 4 says.
+   - **Shared brush size**: whether all the tools use one brush. Leave it on,
+     unless the script wants one width for its lines and another for its filled
+     shapes or for what is cut out of them.
    - **Grid size**: how many cells span the x-height, from 2 to 10. More cells
      suit a script of many small parts.
    - **Guides**: which of the font's lines show. The grid's rows pass through
      them, so the choice shapes the grid too.
-   - **Symbol size**: how tall every symbol shows in a note, from 50% to 200%. A
-     script that takes all of 200% leaves no larger setting to try: steps 8 and
-     9 say what to do then.
+   - **Ink size**: how tall every ink shows in a note, from 50% to 400%. Steps 8
+     and 9 show the copies larger than you choose here, so leave them room: a
+     script set to 200% or more leaves the setting one larger size to try, or
+     none, and those steps say what to do then.
 
    `docs/settings.md` describes them. Two limits no setting moves: the thinnest
    brush can be thicker than the script's lines at one of the two sizes, and the
@@ -345,15 +388,17 @@ the same.
    with the numbers, and go on; step 4 says how to draw a broad part.
 
 4. **Set them by hand**, once `settings.md` says what you chose and why. Saving
-   `trial-1` closed the editor. Give the hand the label `settings`, so that the
-   attempts table shows what this step cost, press `Mod+,`, and look. Obsidian
-   opens its settings in a window of their own, so begin each command that acts
-   there with `{ "window": "Settings" }`, which waits for that window;
+   `trial-1` closed the quick editor. Give the hand the label `settings`, so
+   that the attempts table shows what this step cost, press `Mod+,`, and look.
+   Obsidian opens its settings in a window of their own, so begin each command
+   that acts there with `{ "window": "Settings" }`, which waits for that window;
    coordinates and looks are then that window's. While it is open, each of the
-   two windows has half the screen's height, so its lists need scrolling. The
-   list on the left scrolls apart from the settings beside it: roll the wheel
-   with the pointer over that list until the heading **Community plugins**
-   shows, and click **Inkline** under it. Change each setting, looking before
+   two windows has half the screen's height, so its settings need scrolling. The
+   window opens with the cursor in its search field: type `Inkline`, and click
+   the last **Inkline** in the list below the field, which opens the settings
+   beside it. Roll the wheel with the pointer over those. **Ink size** is under
+   **Appearance**, **Brush size** and **Shared brush size** under **Editor**,
+   and the others under **Grid and guides**. Change each setting, looking before
    each click and after each change. A command that ends in the main window
    while the settings are open warns that another window is open, which is as it
    should be until you close them.
@@ -363,7 +408,7 @@ the same.
      value after `Enter`: if it has not changed, the click missed the control,
      and `Enter` may have pressed another button.
    - A slider moves with the left and right arrow keys once its thumb has been
-     clicked: Symbol size by 5% a press, Grid size by one cell.
+     clicked: Ink size by 5% a press, Grid size by one cell.
 
    Close the settings with the close button at the top right corner of that
    window, since `Escape` can leave it open. The result of that command says
@@ -377,11 +422,12 @@ the same.
    node test/hand-copy/session.ts env copy --out <out>/environment-fitted.json
    ```
 
-   It names the starting brush as `brushSizeName`. If the record carries a
-   warning that a window is still open or that the main window is not its full
-   size, close the window it names and record again. The table of part 1 changes
-   with the settings. When you open the editor for your first copy in step 4,
-   press `G` and print the table again: step 4 uses that one.
+   It gives the starting brush as `brushWidth`, and Ink size as `symbolScale`.
+   If the record carries a warning that a window is still open or that the main
+   window is not its full size, close the window it names and record again. The
+   table of part 1 changes with the settings. When you open the editor for your
+   first copy in step 4, press `G` and print the table again: step 4 uses that
+   one.
 
 5. **Keep them** for every symbol of the run. Choosing a brush, Shift, the grid,
    Snap, or Zoom in the editor is ordinary drawing and is free. Going back to
@@ -389,11 +435,9 @@ the same.
    its script's, write that down as a finding and draw it with the script's. The
    one exception is a rescue in step 8, which says that it changed a setting.
 
-While you draw, the line of text under the drawing shows the symbol among
-letters. As this is written, it shows the symbol at Symbol size 100% whatever
-the setting ([#534](https://github.com/viell-dev/slop-inkline/issues/534)), so
-judge fine detail from the note after saving. If your build's line follows the
-setting, say so in the report.
+While you draw, the line of text under the drawing shows the ink among words, at
+the script's Ink size. It shows whether a feature is lost as soon as you have
+drawn it. What is kept in a note you judge from the note after saving.
 
 ## 4. Copy each symbol by hand, at two sizes
 
@@ -406,11 +450,10 @@ Each symbol is copied twice, at two sizes within the line:
 
 Keep the symbol's proportions at both: a `line` copy is the `letter` copy
 enlarged, gaps and all. That takes a thicker brush at `line`: choose the brush
-for each size from the table's `Brush weight` line, and change it with its key
-(`1` to `4` for S to XL, which are 6, 12, 18, and 24 drawing pixels; in a
-release with the numbered scale, `−` and `+` step down and up it, and its Size
-field takes any width on it). Copy half the symbols at `letter` first and half
-at `line` first, so that practice does not favour one size. Three symbols at
+for each size from the table's `of letter` and `of line`, and change it with the
+keys `[` and `]`, which go one width thinner and one thicker. The row above the
+drawing shows the width in **Size**. Copy half the symbols at `letter` first and
+half at `line` first, so that practice does not favor one size. Three symbols at
 `letter`, then all six at `line`, then the other three at `letter` does that
 with two changes of brush.
 
@@ -427,30 +470,29 @@ The rules of every command, in short; the rest of this step says how and why:
 
 **An attempt is several commands.** Each ends at a look, and you write the next
 one after you have opened that look. The first command names the attempt, sets
-the hand with a seed you have not used before, opens the editor, names the
-symbol, and looks. The label's note says what you mean to do:
+the hand with a seed you have not used before, opens the quick editor on a new
+ink by its name, and looks. The label's note says what you mean to do:
 
 ```json
 [
-  { "label": "a1-letter-1", "note": "S, grid off; outline first" },
+  { "label": "a1-letter-1", "note": "brush 8, grid off; outline first" },
   { "hand": { "wobble": 3, "seed": 11 } },
-  { "key": "Mod+P" },
-  { "type": "Inkline: Insert symbol" },
+  { "type": ";;a1-letter-1" },
+  { "wait": 500 },
+  { "key": "ArrowUp" },
   { "key": "Enter" },
   { "waitFor": "editor" },
-  { "type": "a1-letter-1" },
-  { "key": "Enter" },
-  { "look": "/out/looks/a1-letter-1-0.png", "clip": [325, 395, 944, 330] }
+  { "look": "/out/looks/a1-letter-1-0.png", "clip": [390, 320, 850, 370] }
 ]
 ```
 
-The editor opens with the cursor in the name field, so the name goes in first;
-`Enter` there goes to the drawing, where single keys choose tools. A letter sent
-while the name field has the focus again, as `Tab` can give it, is typed into
-the name, and a symbol renamed so makes Obsidian ask about its links when it is
-saved. The label comes before the look, or the look is counted for the attempt
-before. The clip is the drawing area with a margin, as `geometry --table` gave
-it; a smaller one around the part you are working on does as well. A look of the
+If `waitFor` fails, no editor opened: look at what the list offered. The editor
+opens with the focus on the drawing, where single keys choose tools. A letter
+sent while the name field has the focus, as a click or `Tab` can give it, is
+typed into the name; `Enter` there goes back to the drawing. The label comes
+before the look, or the look is counted for the attempt before. The clip is the
+drawing area with a margin, as `geometry --table` gave it, and the row above it;
+a smaller one around the part you are working on does as well. A look of the
 whole window, enlarged twice as looks are, is a picture of 3188 by 1952 pixels:
 ask for the area you need. A look counts for the rules above when its picture
 holds the drawing or a part of it, in the main window with the editor open. One
@@ -475,12 +517,12 @@ those after it in the command; what came before it stands, and the editor is as
 that left it. So a command that opens the editor and draws stops at its first
 stroke, with the editor open: open the look, and send the strokes in the next
 command. A click is asked about before each of its presses, and stops before one
-that the hand refuses, with the presses before it sent. The second press on a
-symbol in a note opens its editor, and a third would draw there. On the drawing,
-each press with the pen draws a dot, so a double click after two strokes draws
-the third and stops; the two presses that end a polygon on its last corner make
-one shape, and count as one. A refusal costs the command and nothing else, and
-the attempts table counts it.
+that the hand refuses, with the presses before it sent. The second press on an
+ink in a note opens its editor, and a third would draw there. On the drawing,
+each press with Draw draws a dot, so a double click after two strokes draws the
+third and stops; the two presses that end a polygon on its last corner make one
+shape, and count as one. A refusal costs the command and nothing else, and the
+attempts table counts it.
 
 Two more refusals keep a look with the attempt it belongs to:
 
@@ -510,10 +552,10 @@ hand draws, saves, and changes the label again only once a look has been seen.
 
 A stroke is as wide as its brush, so a stroke drawn along a guide reaches half a
 brush past it. `session.ts geometry copy` gives, for the brush in use, the
-centre lines that put the ink's outer edge on the guides for `letter` and for
+center lines that put the ink's outer edge on the guides for `letter` and for
 `line`. Run it again after you change the brush. A shape drawn with a shape
 tool, filled or not, reaches half its brush past its corners as well, so the
-same centre lines hold for the corners you click.
+same center lines hold for the corners you click.
 
 **Draw**, stroke by stroke:
 
@@ -529,13 +571,13 @@ same centre lines hold for the corners you click.
    [
      {
        "stroke": [
-         [452, 630],
-         [455, 560],
-         [451, 494]
+         [482, 586],
+         [485, 525],
+         [481, 465]
        ]
      },
      { "move": [300, 800] },
-     { "look": "/out/looks/a1-letter-1-1.png", "clip": [325, 395, 944, 330] }
+     { "look": "/out/looks/a1-letter-1-1.png", "clip": [390, 320, 850, 370] }
    ]
    ```
 
@@ -556,33 +598,30 @@ start a stroke on ink that is already there, move, look at the brush's circle in
 an enlarged look, and then press `"here"`.
 
 **Tools.** Use what the editor offers, as someone who has read `docs/drawing.md`
-would: the brush sizes, Shift for straight lines, the grid, Snap, Flat ends,
-Zoom, the shape tools, the Path tool, Toggle fill (`Shift+B`, or `B` before
-1.4.0) for solid shapes (it works once a shape tool is chosen), Erase to cut a
-gap, Clear (`Mod+Delete`, or `Delete` in a release before 1.4.0) to start the
-drawing again. Say which you chose for a symbol, and why.
+and `docs/controls.md` would: the brush's widths, Shift for straight lines, the
+grid, Snap, Flat ends, Zoom, the shape tools, the Path tool, Toggle fill
+(`Shift+B`, with a shape tool chosen) for solid shapes, Erase to cut a gap,
+Clear (`Mod+Delete`) to start the drawing again. Say which you chose for a
+symbol, and why.
 
-- The tool column holds one chosen tool. **Draw** (`D`) and **Erase** (`E`) draw
-  freehand; **Ellipse** (`O`), **Polygon** (`L`), and **Path** (`P`) draw their
-  shapes. A release before 1.4.0 has Draw on `P`, Polygon on `Y`, and Path on
-  `A`; the editor's Help lists the keys of the release in hand. A shape tool
-  stays chosen after its shape is drawn, and through Next, until you choose
-  another. A stroke sent while Polygon is chosen is not a stroke: its two ends
-  become corners of a polygon. Each shape keeps its own Toggle fill and Toggle
-  erase, in its settings row above the drawing; with Toggle erase on, the shape
-  takes ink away. The `Tool` line of `geometry --table` names the brush and the
-  shape, as `pen, polygon` or `eraser, freehand`. Before a freehand stroke that
-  follows a shape, press Draw's key or `E`, and see in the look that the stroke
-  came out as one. A release from before the tool column has **Pen** (`P`) and
-  **Eraser** (`E`) instead, which choose between drawing and erasing and leave a
-  shape tool on, and there a shape's key turns it off again.
-- With **Shared brush size** on, the default, every tool uses one brush size,
-  and a size key sets it for all of them. With it off, each tool keeps its own,
-  so choose the tool first and its size after. A release before it has two
-  sizes: Draw and the shapes that add ink share one, and Erase and the shapes
-  that take ink away share another.
-- After Zoom (`Z`), press `F` and look: Zoom enlarges the middle of the view,
-  and a symbol drawn at the left can be outside it until Fit brings it back.
+- The column beside the drawing holds one chosen tool. **Draw** (`D`) and
+  **Erase** (`E`) draw freehand; **Ellipse** (`O`), **Polygon** (`L`), and
+  **Path** (`P`) draw their shapes. A tool stays chosen, after its shape is
+  drawn and through Next, until you choose another. A stroke sent while Polygon
+  is chosen is not a stroke: its two ends become corners of a polygon. Each
+  shape keeps its own Toggle fill and Toggle erase (`Shift+E`), in the row above
+  the drawing; with Toggle erase on, the shape takes ink away. The row names the
+  tool, and the `Tool` line of `geometry --table` does too, as `draw` or
+  `polygon, filled`. Before a freehand stroke that follows a shape, press `D` or
+  `E`, and see in the look that the stroke came out as one.
+- While a polygon or a path is being placed, `Delete` takes back its last corner
+  or point, as Undo does.
+- With **Shared brush size** on, the default, every tool uses one brush, and a
+  change of width is for all of them. With it off, each tool keeps its own, so
+  choose the tool first and its width after.
+- Zoom (`Z`) makes the drawing area larger and moves it, so run
+  `geometry --table` again. It enlarges the middle of the view, and a symbol
+  drawn at the left can be outside it until Fit (`Shift+F`) brings it back.
 - A solid shape filled by scribbling with Draw must be checked in an enlarged
   look for slivers left open.
 - A part broader than the thickest brush is a filled shape, not a stroke: choose
@@ -594,21 +633,22 @@ drawing again. Say which you chose for a symbol, and why.
   Polygon keeps the corner.
 - The hand's wobble moves each click as it moves a stroke, so the sides of a
   polygon tilt a little unless Snap puts its corners on the grid.
-- A click within the brush's circle of a polygon's last corner ends the shape
-  there, left open, and one within it of the first corner closes it. So no side
-  of a polygon can be shorter than that reach, which in the editor is about 6
-  pixels with S, 10 with M, 14 with L, and 19 with XL: a step of 8 pixels cannot
-  be clicked with M, and can with S. While a side still follows the pointer in a
-  look, the shape is not finished; when none does before you meant to finish, it
-  ended early.
+- A click close to a polygon's last corner ends the shape there, left open, and
+  one close to its first corner closes it. Close is within the brush's circle,
+  and for a thin brush a little more: in the editor without Zoom, 6 pixels with
+  a brush of 6 or 8, about 8 with 11, 12 with 16, and 18 with 24. No side of a
+  polygon can be shorter than that: a step of 8 pixels cannot be clicked with
+  11, and can with 6. While a side still follows the pointer in a look, the
+  shape is not finished; when none does before you meant to finish, it ended
+  early.
 
 **On the grid.** The grid (`G`) is a guide: nothing goes on it until **Snap**
 (`S`) is on too. Snap then puts each point placed on the nearest dot: a stroke's
 start and end, a shape's corners, and a path's points. It is off in an editor
-opened with the command, and hiding the grid pauses it. Shift is separate: held
+opened from the note, and hiding the grid pauses it. Shift is separate: held
 through a whole stroke, it draws one straight line from the first point to the
 last, whatever lies between, so a shape with corners is not one stroke with
-Shift held. Draw it with **Polygon** (`Y`), with Snap on, clicking each corner.
+Shift held. Draw it with **Polygon** (`L`), with Snap on, clicking each corner.
 The hand sends Shift with a click as `{ "click": [x, y], "shift": true }`, and
 with a stroke as a list with a value for each of its points, as
 `"shift": [true, true]`. A click on the first corner closes the shape:
@@ -616,13 +656,14 @@ with a stroke as a list with a value for each of its points, as
 ```json
 [
   { "key": "S" },
-  { "click": [445, 635] },
-  { "click": [445, 525] },
-  { "click": [534, 525] },
-  { "click": [534, 635] },
-  { "click": [445, 635] },
+  { "key": "L" },
+  { "click": [488, 594] },
+  { "click": [488, 473] },
+  { "click": [570, 473] },
+  { "click": [570, 594] },
+  { "click": [488, 594] },
   { "move": [300, 800] },
-  { "look": "/out/looks/a1-letter-1-2.png", "clip": [325, 395, 944, 330] }
+  { "look": "/out/looks/a1-letter-1-2.png", "clip": [390, 320, 850, 370] }
 ]
 ```
 
@@ -630,49 +671,52 @@ Read each dot's place off a look with the grid shown, and aim at the dot: Snap
 puts a click on the nearest one, and a click aimed halfway between two rows can
 go to either. The corners of one shape can share a look when each aims at a dot.
 
-A stroke's round end passes its dot by half a brush. **Flat ends** (`T`) stops
+A stroke's round end passes its dot by half a brush. **Flat ends** (`F`) stops
 an end that Snap put on a dot flush with the row through it. It cuts along rows
 only: the ends of a level stroke stay round. Shapes are never cut, so a polygon
 still reaches half a brush past its corners.
 
-**From one attempt to the next.** An editor opened with the command starts over:
+**From one attempt to the next.** An editor opened from the note starts over:
 the grid and Snap off, Draw chosen, every shape's Toggle fill and Toggle erase
-off, and every tool's brush at the size of the settings. **Next**
-(`Mod+Shift+Enter`) saves the symbol, puts it in the note, and opens an editor
-for the following one that keeps the grid, Snap, Flat ends, the tool chosen,
-each shape's toggles, Zoom, and each brush's size: after an attempt that ended
-with Erase, press `P` before you draw. So a switch that is not as you left it
-was most likely reset by an editor opened with the command, or pressed twice.
-Read the hand's log before you report it as a fault of Inkline. When the
-following attempt wants the same tools, end with Next, and begin the following
-attempt in the same command:
+off, and the brush at the width of the settings. **Next** (`Mod+Shift+Enter`)
+saves the ink, puts it in the note, and opens an editor for the following one
+that keeps the grid, Snap, Flat ends, the tool chosen, each shape's toggles,
+Zoom, and the brush's width: after an attempt that ended with Erase, press `D`
+before you draw. So a switch that is not as you left it was most likely reset by
+an editor opened from the note, or pressed twice. Read the hand's log before you
+report it as a fault of Inkline. When the following attempt wants the same
+tools, end with Next, and begin the following attempt in the same command:
 
 ```json
 [
   { "key": "Mod+Shift+Enter" },
   { "waitFor": "editor" },
-  { "label": "a2-letter-1", "note": "as a1: filled polygon on the dots, S" },
+  { "label": "a2-letter-1", "note": "as a1: filled polygon on the dots, 6" },
   { "hand": { "wobble": 3, "seed": 12 } },
+  { "click": [740, 260] },
   { "type": "a2-letter-1" },
   { "key": "Enter" },
-  { "look": "/out/looks/a2-letter-1-0.png", "clip": [325, 395, 944, 330] }
+  { "look": "/out/looks/a2-letter-1-0.png", "clip": [390, 320, 850, 370] }
 ]
 ```
 
-The following editor opens with the cursor in its name field, as the first did.
-Draw nothing in that command: check in its look that the drawing is empty, and
-plan the first stroke from it. Symbols saved with Next stand side by side on one
-line of the note, which does no harm here.
+The following ink has no name yet, and the focus is on its drawing. So click the
+name field, where `geometry --table` gives **Ink name**; `Enter` there goes to
+the drawing. Draw nothing in that command: check in its look that the name is
+there and the drawing is empty, and plan the first stroke from it. Inks saved
+with Next stand side by side on one line of the note, which does no harm here.
 
 **Save** the last attempt before a change of tools, and any attempt you want to
 see in the note, with `Mod+Enter`. Wait with `{ "waitFor": "note" }`, and take a
 screenshot of the whole window, with `"scale": 1`, to see that the new copy is
-there; an enlarged look of its place shows its detail. Saving closes the editor
-and puts the symbol where the cursor was; press `End` and `Enter`, so that the
-next one stands on a line of its own. Send those two keys in the following
-attempt's first command, after its label and before `Mod+P`, so that the table
-counts them as that attempt's setup. An attempt you could not finish or save is
-recorded as that.
+there; an enlarged look of its place shows its detail. Saving closes the quick
+editor and puts the ink where the trigger stood; press `End` and `Enter`, so
+that the next one stands on a line of its own. Send those two keys in the
+following attempt's first command, after its label and before the trigger, so
+that the table counts them as that attempt's setup. An attempt you could not
+finish or save is recorded as that. An editor closed without saving leaves the
+trigger and the name in the note as text: `Shift+Home` and `Delete` take them
+away, on a line that holds nothing else.
 
 **Attempts.** If the result does not meet the contract, make up to two more
 attempts. Before each, name the one thing you change, and why. The weight of a
@@ -736,7 +780,7 @@ separate test.
 
 ## 5. Grade the structure and the weight
 
-Copy the saved symbols out of the vault, so that you can look at the files, and
+Copy the saved inks out of the vault, so that you can look at the files, and
 measure them against their examples:
 
 ```sh
@@ -772,9 +816,9 @@ is not the saved file. Then hold the numbers against the contract:
   far that went. The same drawing can be `copy` at letter size and not at line
   size, where the same brush covers less of it;
 - the gap or mark that carries a feature, measured through it with `--row` or
-  `--column` and `--brief`, as you measured the example. A saved symbol is 192
-  pixels tall and cropped to the width of its ink, so a row or column of the
-  example does not carry over: choose it again on the zoom of the saved symbol.
+  `--column` and `--brief`, as you measured the example. A saved ink is 192
+  pixels tall and cropped to the width of what is drawn, so a row or column of
+  the example does not carry over: choose it again on the zoom of the saved ink.
 
 The best attempt of each symbol and size goes on. The first attempt stays in the
 record beside it. A `blind` attempt is not graded: say in the report how many
@@ -782,21 +826,24 @@ there were.
 
 ## 6. Use one again
 
-Using a symbol again is half of what Inkline is for. Once in the run, with a
-symbol whose look-alike is also saved:
+Using an ink again is half of what Inkline is for. Once in the run, with a
+symbol whose look-alike is also saved, and under the label `reuse`:
 
 1. On an empty line of the note, type the insert trigger (`;;` unless it was
-   changed) and a few letters of the symbol's name, and look at the suggestions.
-   Can you tell it from its look-alike by the pictures in the list, without the
-   names? Pick it.
-2. Make a spare to change, so that the copy you graded stays as it is: open the
-   editor for a new symbol with the command, as in step 4 (the trigger lists
-   saved symbols only), choose **Copy from** (its button, or `V` once the cursor
-   is out of the name field), choose the symbol, and save it under a new name.
-   Insert the spare a second time with the trigger.
-3. Open the spare's drawing from the note: double-click it, or right-click it
-   and choose **Edit symbol**. Change one feature of its contract (add a dot,
-   close a gap), and save. Answer the question the editor asks about the other
+   changed) and a few letters of the ink's name, and look at the list. Can you
+   tell it from its look-alike by the pictures there, without the names? Pick
+   it.
+2. Make a spare to change, so that the copy you graded stays as it is. No note
+   needs it yet, so use the full editor: click the pencil, the last of the icons
+   down the window's left edge, which opens it in a tab, and wait for the
+   editor. Choose **Copy from** (its button, or `C`), type a few letters of the
+   copy's name, and press `Enter`. Click the name field, type a new name, and
+   press `Enter`. Look, and save with `Mod+Enter`: the full editor stays open
+   after a save, and says so under the drawing. Close its tab with the cross on
+   it, wait for the note, and insert the spare twice with the trigger.
+3. Open the spare's drawing from the note with a double click, which opens the
+   quick editor over it. Change one feature of its contract (add a dot, close a
+   gap), look, and save. Answer the question the editor asks about the other
    places it is used, and write down what it asked.
 4. Look at both places in the note. Record what each shows.
 
@@ -806,7 +853,7 @@ Put the best copy of each symbol and size into a test note, in ordinary text,
 and photograph it. Write `<out>/layout.json`: one line for the `letter` copies,
 one for the `line` copies, and two runs of the hardest pair side by side with no
 spaces, one of its `letter` copies and one of its `line` copies, which show
-whether neighbours crowd each other. Each line has a letter for a label, and a
+whether neighbors crowd each other. Each line has a letter for a label, and a
 code of letters and digits, which is ordinary text to compare the symbols with.
 
 ```json
@@ -875,27 +922,27 @@ node test/hand-copy/session.ts run copy node reading/page.ts \
   shoot /out/shots/t16
 ```
 
-and the same at `{"fontSize": 12}` into `/out/shots/t12`. Symbol size stays as
-step 3 set it; it is a share of the text's size, so the symbols are smaller at
-12 px. Each shot prints the condition it was made under, and writes the note at
-its real size, a copy enlarged by repeating pixels, the layout it showed, and a
-JSON file with each copy's measurements on the screen: its ink's height, its
-share of the line, its thinnest stroke, how much of its ink is faint, how far
-apart its parts stand (`partGap`), the distance between neighbours (`gap`), and
-whether a run broke across lines. [TOOLS.md](TOOLS.md) lists its fields. Look at
-each capture before you use it.
+and the same at `{"fontSize": 12}` into `/out/shots/t12`. Ink size stays as step
+3 set it; it is a share of the text's size, so the inks are smaller at 12 px.
+Each shot prints the condition it was made under, and writes the note at its
+real size, a copy enlarged by repeating pixels, the layout it showed, and a JSON
+file with each copy's measurements on the screen: its ink's height, its share of
+the line, its thinnest stroke, how much of its ink is faint, how far apart its
+parts stand (`partGap`), the distance between neighbors (`gap`), and whether a
+run broke across lines. [TOOLS.md](TOOLS.md) lists its fields. Look at each
+capture before you use it.
 
 For each copy, from the capture at its real size, tick each feature of the
 contract as still visible or not; use the enlarged copy only to decide what a
 speck is. Look at the runs: do the two symbols still look like two, and like
 different ones? Does a symbol made of separate parts still look like one symbol
-among its neighbours, or do its parts stand as far from each other as from the
+among its neighbors, or do its parts stand as far from each other as from the
 next symbol's? `shoot` prints a line where they do, with the two distances. A
 symbol whose strokes all touch is one piece: its `partGap` is 0, and no line is
 printed for it. Compare the `letter` run with the `line` run for that. The space
-between two neighbours is part of every saved picture, about a twelfth of its
-height, whatever the size of the drawing in it. So drawing a symbol larger
-widens the gaps inside it and not the space around it, and a larger Symbol size
+between two neighbors is part of every saved ink's picture, about a twelfth of
+its height, whatever the size of the drawing in it. So drawing a symbol larger
+widens the gaps inside it and not the space around it, and a larger Ink size
 widens both alike.
 
 These are your grades of features. Whether a pair can be told apart is not yours
@@ -929,25 +976,26 @@ layout names, and the first capture's note is worth keeping.
 - **The hand could not place a stroke.** Draw it again with the grid and Snap
   on, and once with the grid off, at the same size.
 - **Every feature is there in the drawing and lost at text size.** Keep the copy
-  as it is and show it larger: Symbol size 200%; then 20 px text at 200%, which
-  is the most a person can do with settings today; then, back at 16 px text, a
-  size halfway between the script's setting and 200%, to see how much is needed.
-  If the script's own Symbol size is 200%, the larger text is all that is left.
+  as it is and show it larger: Ink size 200%; then 400%, the largest the setting
+  gives; then halfway between the largest size that lost the feature and the
+  smallest that kept it, to see how much is needed. Leave out a size that is no
+  larger than the script's own. If that is 400%, show the copy in 20 px text
+  instead.
 - **One small feature is lost.** Draw the symbol again with only that feature
   changed: the gap wider, the dot larger. Say that the copy now departs from the
   source, and by how much.
 - **A symbol of separate parts no longer looks like one symbol.** Draw it again
   with its parts closer together and its proportions otherwise kept. Say by how
   much the copy now departs from the source.
-- **Neighbours crowd in a run.** The space between two symbols is no wider than
-  a gap inside one, so a run reads as one long shape, or as more symbols than it
+- **Neighbors crowd in a run.** The space between two symbols is no wider than a
+  gap inside one, so a run reads as one long shape, or as more symbols than it
   holds. Put a space between them, which a person would type, and capture the
   run again: give the run's line `"separator": " "` in a copy of step 7's
   layout. No drawing mends this, since the space around a symbol is not drawn:
   report it as a finding, with both captures' distances.
 
 A rescue that needs one of step 3's settings changed for one symbol (Grid size,
-the starting brush, Symbol size) says so: the script's settings did not fit that
+the starting brush, Ink size) says so: the script's settings did not fit that
 symbol, and that is the finding.
 
 Record, for each: the failure, the change, and whether each contract feature is
@@ -960,7 +1008,7 @@ A packet is a folder for one fresh reader: a capture of a note, sheets of
 numbered candidates, and instructions, with nothing in it that gives away the
 answers. Write these:
 
-- the `letter` copies of all three pairs, at 16 px text and the script's Symbol
+- the `letter` copies of all three pairs, at 16 px text and the script's Ink
   size;
 - the `line` copies of all three pairs, the same way;
 - the `line` copies again at each larger size of the ladder in part 5;
@@ -1039,9 +1087,9 @@ it into your list of packets, since a line a reader miscounts is not scored.
    details to `/out/ink-report.jsonl`: whether the copy matches its picture, and
    whether it had to switch **Light ink** to stop a large solid shape coming out
    as its own negative. Look at each saved copy in `/out/ink-shots` before you
-   use it, and replace an item the tool reports as failed. The copies look grey
-   there: every saved symbol stores its ink as grey, and a note paints it in the
-   colour of its text.
+   use it, and replace an item the tool reports as failed. The copies look gray
+   there: every saved ink is stored gray, and a note paints it in the color of
+   its text.
 
 4. **Lay out, show, and photograph** the two base conditions.
    `<out>/copies-letter.json` maps every symbol of the key to the saved copy to
@@ -1076,28 +1124,27 @@ it into your list of packets, since a line a reader miscounts is not scored.
 5. **The ladder.** Whatever you think of the copies, capture the `line` note at
    two larger sizes as well. Leave the note of `layout-line.json` in front, set
    the condition, and shoot:
-   - Symbol size 200%, the largest the setting gives:
-     `condition '{"symbolScale": 200}'`, into `/out/shots/read-line-200`;
-   - twice as tall as that, as a size written into the note:
-     `condition '{"embedHeight": 96}'` at 16 px text, where 200% is 48 pixels,
-     into `/out/shots/read-line-96`.
+   - Ink size 200%: `condition '{"symbolScale": 200}'`, into
+     `/out/shots/read-line-200`;
+   - Ink size 400%, the largest the setting gives:
+     `condition '{"symbolScale": 400}'`, into `/out/shots/read-line-400`.
 
-   The second is a size no setting reaches. It shows what a larger Symbol size
-   would give, if readers can tell a pair apart there and not at 200%. If your
-   most detailed pair is plainly lost to your own eye even there, add
-   `{"embedHeight": 144}`. At these sizes a line of eight may no longer fit the
-   note's width, and breaks onto a second row; the capture records where, and
-   how tall each symbol really shows, which is what to report. All three pairs
-   stand in each capture, so that the packets of the ladder differ from the
-   `line` packet in size alone. If the script's own Symbol size is 200%, the
-   first of the two is the `line` capture over again: leave it out, say so, and
-   capture `{"embedHeight": 144}` after the 96, so that the ladder still has two
-   sizes above the script's.
+   At 16 px text that is 48 and 96 pixels, where 100% is 24. If your most
+   detailed pair is plainly lost to your own eye even at 400%, add
+   `condition '{"embedHeight": 144}'`, a height written into the note, into
+   `/out/shots/read-line-144`: it shows what a size that no setting reaches
+   would give. At these sizes a line of eight may no longer fit the note's
+   width, and breaks onto a second row; the capture records where, and how tall
+   each symbol really shows, which is what to report. All three pairs stand in
+   each capture, so that the packets of the ladder differ from the `line` packet
+   in size alone. The ladder has two sizes above the script's own: if its Ink
+   size is 200% or more, leave out what is no larger, say so, and capture
+   `{"embedHeight": 144}` as well, and `{"embedHeight": 192}` for a script at
+   400%.
 
    A `condition` call changes only what it names, and the rest stays as it was.
-   A height written into the note holds whatever Symbol size is set, so the
-   capture at 96 pixels follows the one at 200% with no reset between. After the
-   last, put everything back with `condition --reset`.
+   A height written into the note holds whatever Ink size is set, so a capture
+   with one comes last. After it, put everything back with `condition --reset`.
 
    A rescue of step 8 is a capture of its own, made the same way: a copies file
    with the rescued copy in the failed one's place, or the rescue's condition.
@@ -1122,7 +1169,7 @@ it into your list of packets, since a line a reader miscounts is not scored.
      <out>/readers --condition letter=<out>/shots/read-letter \
      --condition line=<out>/shots/read-line \
      --condition line-200=<out>/shots/read-line-200 \
-     --condition line-96=<out>/shots/read-line-96
+     --condition line-400=<out>/shots/read-line-400
    ```
 
    A condition you capture later is added with `init --append`. Keep a list of
@@ -1143,7 +1190,7 @@ difficulties encountered while trying to draw the symbol, even when the final
 copy succeeds or a rescue works. Describe the intended result, the settings and
 actions that mattered, what happened, and the effect on the drawing. For
 example, when trying to draw closely spaced parallel lines on adjacent grid
-rows, the S brush may leave too wide a gap while the M brush makes the lines
+rows, a brush of 10 may leave too wide a gap while one of 12 makes the lines
 touch. Describe what you saw and how it affected the result.
 
 Where a shape is needed to show the finding, use an invented one, such as a ring

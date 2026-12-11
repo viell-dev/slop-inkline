@@ -81,13 +81,13 @@ Read the result with care:
 ## Two scripts in one vault: what do shared settings cost?
 
 Step 3 fits Inkline's settings to one script. A person who keeps two scripts in
-one vault has one Brush size, one Grid size, one choice of guides, and one
-Symbol size for both. If you ran the recipe for two scripts and their fitted
-settings differ, start a session with the first script's settings, copy the
-second script's most detailed pair in it at both sizes, and show it beside the
-first script's copies. Report what each setting cost the script it was not
-chosen for, and which setting it was: the brush an editor starts with is a click
-to change, the grid's fineness and the size in notes are not.
+one vault has one Brush size, one Grid size, one choice of guides, and one Ink
+size for both. If you ran the recipe for two scripts and their fitted settings
+differ, start a session with the first script's settings, copy the second
+script's most detailed pair in it at both sizes, and show it beside the first
+script's copies. Report what each setting cost the script it was not chosen for,
+and which setting it was: the brush an editor starts with is a key or two to
+change, the grid's fineness and the size in notes are not.
 
 ## An agent told nothing: can the way be found?
 
@@ -109,7 +109,7 @@ ink height: the source picture, a copy converted with **Make ink**
 (`reading/ink.ts` makes it through the editor's own controls), and the hand
 copy. If the source loses it too, the size is the limit. If only the conversion
 loses it, the conversion is: it can widen a stroke, soften an edge, or take the
-wrong side of a cut-out, as `docs/drawing.md` says. If only the hand copy loses
+wrong side of a cut-out, as `docs/limits.md` says. If only the hand copy loses
 it, the drawing is. A converted copy is not the best possible copy: a hand copy
 with a widened gap can keep what a faithful conversion loses. Never count the
 source or the conversion as hand work.
@@ -117,6 +117,6 @@ source or the conversion as hand work.
 ## Others
 
 When a finding may depend on how a note is shown, change that one thing and
-repeat step 7 of the recipe: the theme, **Text colour** off, which shows the
-ink's stored colour, another text font, or a pixel ratio of 2 (`shoot --dpr 2`),
+repeat step 7 of the recipe: the theme, **Text color** off, which shows the
+ink's stored color, another text font, or a pixel ratio of 2 (`shoot --dpr 2`),
 which stands in for a dense display and is not one.
