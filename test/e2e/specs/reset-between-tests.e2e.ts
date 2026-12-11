@@ -1,6 +1,6 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
-import { stalledAfter } from "../../../src/notes/file-writes.ts";
+import { stalledAfter } from "../../../src/vault/file-writes.ts";
 import { loadModules } from "../support/browser.ts";
 import { inklineOn } from "../support/editing.ts";
 import {

@@ -7,7 +7,7 @@ import type { SymbolText } from "../../../src/format/text.ts";
 import {
   searchableText,
   type SearchableText,
-} from "../../../src/notes/search.ts";
+} from "../../../src/vault/search.ts";
 
 const syllables = ["ka", "ri", "to", "ne", "sa", "mu", "lo", "fi", "de", "bo"];
 const words = [

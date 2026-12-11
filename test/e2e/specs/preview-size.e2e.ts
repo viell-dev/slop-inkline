@@ -54,7 +54,7 @@ interface InLine {
 }
 
 /**
- * The editor's line of text, with the width view.ts gives its symbol, and
+ * The editor's line of text, with the width ink-view.ts gives its symbol, and
  * where the line and the status line below it end, against the editor's
  * box and the window's.
  */

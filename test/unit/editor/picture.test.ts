@@ -10,7 +10,7 @@ import {
   placePicture,
   scaleAboutMiddle,
   wheelFactor,
-} from "../../../src/editor/reference.ts";
+} from "../../../src/editor/picture-placement.ts";
 import { recordChunkType } from "../../../src/format/ink-file.ts";
 import { writeChunks } from "../../../src/format/png.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";

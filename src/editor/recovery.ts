@@ -7,10 +7,10 @@
 // say where in the note the symbol was to go. Which drafts they are, the name
 // a new symbol made of one starts with, the symbol its own draft is for, and
 // what Inkline says of each. Plain functions with unit tests; draft-list.ts
-// shows the list, and symbols.ts reads the files and opens the editor.
+// shows the list, and opening.ts reads the files and opens the editor.
 
 import type { InkDocument } from "../ink/document.ts";
-import { inkNameAt, lastPart, parentPath, symbolStem } from "../notes/names.ts";
+import { inkNameAt, lastPart, parentPath, symbolStem } from "../vault/names.ts";
 import {
   restoresNothing,
   type CreatedFile,

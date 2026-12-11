@@ -7,7 +7,7 @@ import {
   isTouched,
   takeFile,
   typedValues,
-} from "../../../src/notes/text-fields.ts";
+} from "../../../src/vault/text-fields.ts";
 
 describe("typedValues", () => {
   it("takes a value from each line, without the spaces around it", () => {

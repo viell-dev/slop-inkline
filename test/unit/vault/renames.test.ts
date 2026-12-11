@@ -1,6 +1,6 @@
 import type { EventRef } from "obsidian";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parentPath } from "../../../src/notes/names.ts";
+import { parentPath } from "../../../src/vault/names.ts";
 import {
   checkRename,
   renameChecked,
@@ -10,8 +10,8 @@ import {
   type RenameFiles,
   type Renaming,
   type RenameVault,
-} from "../../../src/notes/renames.ts";
-import type { VaultFile } from "../../../src/notes/vault.ts";
+} from "../../../src/vault/renames.ts";
+import type { VaultFile } from "../../../src/vault/vault.ts";
 
 /** A file of the fake vault: an object of its own, as Obsidian's `TFile` is. */
 class Fake implements VaultFile {

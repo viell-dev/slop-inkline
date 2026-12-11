@@ -1,6 +1,6 @@
 // Measures how a rename goes in real Obsidian, by how many notes link to the
 // symbol: how long it takes, and how often the vault reports something while it
-// does, which is how `watchRename` in src/notes/file-writes.ts tells a rename that
+// does, which is how `watchRename` in src/vault/file-writes.ts tells a rename that
 // stopped from a slow one. It sits outside the ordinary suite's specs/ glob: its
 // result is numbers for a person to read, written to rename-time-<version>.json in
 // the end-to-end output, and it takes minutes. Every note and symbol is synthetic.

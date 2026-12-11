@@ -12,7 +12,7 @@ import {
 import { legacyBrushWidths } from "../../../src/editor/brushes.ts";
 import { cropSpan, joinSpans, type Span } from "../../../src/editor/guides.ts";
 import { DrawingSession, type Shape } from "../../../src/editor/session.ts";
-import { InkView } from "../../../src/editor/view.ts";
+import { InkView } from "../../../src/editor/ink-view.ts";
 import {
   baseFromPicture,
   findInk,
@@ -39,7 +39,7 @@ const tileWidth = 4096;
 
 /**
  * A height a preview is usually shown at, in CSS pixels: the line box's in
- * 16-pixel text, at the usual Symbol size.
+ * 16-pixel text, at the usual Ink size.
  */
 const textHeight = 24;
 

@@ -8,14 +8,10 @@ import {
   legacyBrushWidths,
   nearestBrushWidth,
 } from "./editor/brushes.ts";
-import { isButtonLabels, type ButtonLabels } from "./editor/buttons.ts";
-import {
-  defaultGridCells,
-  gridCellRange,
-  guideNames,
-  type GuideName,
-} from "./editor/guides.ts";
-import { chooseFolder } from "./notes/names.ts";
+import { isButtonLabels, type ButtonLabels } from "./editor/control-table.ts";
+import { defaultGridCells, gridCellRange } from "./editor/grid.ts";
+import { guideNames, type GuideName } from "./editor/guides.ts";
+import { chooseFolder } from "./vault/names.ts";
 
 /**
  * The editors an ink opens in: the full editor in a tab of its own, or the

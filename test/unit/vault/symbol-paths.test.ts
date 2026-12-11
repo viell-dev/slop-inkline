@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parentPath, type NameChoice } from "../../../src/notes/names.ts";
+import { parentPath, type NameChoice } from "../../../src/vault/names.ts";
 import {
   chosen,
   claimName,
@@ -7,7 +7,7 @@ import {
   nameTaken,
   symbolPathIn,
   type SymbolPlaces,
-} from "../../../src/notes/symbol-paths.ts";
+} from "../../../src/vault/symbol-paths.ts";
 
 /**
  * A vault holding `paths`, files and folders alike, with the folders they are

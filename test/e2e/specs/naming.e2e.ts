@@ -1,6 +1,6 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
-import { linkFinds } from "../../../src/notes/names.ts";
+import { linkFinds } from "../../../src/vault/names.ts";
 import { loadModules } from "../support/browser.ts";
 import { waitForNotice } from "../support/dialogs.ts";
 import {

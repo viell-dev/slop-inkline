@@ -19,8 +19,8 @@ import {
 } from "obsidian";
 import { InkEditor, type EditorOptions, type EditorTools } from "./editor.ts";
 import type { DraftStore } from "./drafts.ts";
-import type { EditorRequest, NewInkPlace, NewInkRequest } from "./symbols.ts";
-import { inkNameAt } from "../notes/names.ts";
+import type { EditorRequest, NewInkPlace, NewInkRequest } from "./opening.ts";
+import { inkNameAt } from "../vault/names.ts";
 import { markNotice } from "../notices.ts";
 
 /** The page's view type, as Obsidian registers and restores it. */
@@ -28,14 +28,14 @@ export const pageViewType = "inkline-ink-editor";
 
 /** What a page is lent by the plugin. */
 export interface PageHost {
-  /** Reads `file` for an editor, as `readEditor` in symbols.ts does. */
+  /** Reads `file` for an editor, as `readEditor` in opening.ts does. */
   readonly read: (
     file: TFile,
     request: EditorRequest,
   ) => Promise<EditorOptions | undefined>;
   /**
    * The options of an editor for a new ink that no note inserts, as
-   * `newInkEditor` in symbols.ts gives them.
+   * `newInkEditor` in opening.ts gives them.
    */
   readonly create: (
     place: NewInkPlace,

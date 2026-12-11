@@ -26,13 +26,13 @@ import { embedFor } from "../notes/embeds.ts";
 import { showLinkMenu } from "../notes/menus.ts";
 import { closeCell, writeAt } from "../notes/insertion.ts";
 import { insertionAt } from "../notes/links.ts";
-import { inkName, parentPath } from "../notes/names.ts";
+import { inkName, parentPath } from "../vault/names.ts";
 import { editingCell } from "../notes/note-insertion.ts";
 import type { SymbolTexts } from "../notes/suggest.ts";
 import type { SymbolFiles } from "../notes/symbol-files.ts";
-import { topFolderLabel } from "../notes/folder-path.ts";
-import { showFolderLine } from "../notes/folder-line.ts";
-import { showValues, textFields } from "../notes/text-fields.ts";
+import { topFolderLabel } from "../vault/folder-path.ts";
+import { showFolderLine } from "../vault/folder-line.ts";
+import { showValues, textFields } from "../vault/text-fields.ts";
 import { textClass } from "../render/symbols.ts";
 import {
   catalog,

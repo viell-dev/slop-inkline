@@ -1,5 +1,5 @@
 // Measures what saving a large symbol costs in real Obsidian: how long a save
-// takes, which is what src/notes/file-writes.ts chooses its `stalledAfter` by,
+// takes, which is what src/vault/file-writes.ts chooses its `stalledAfter` by,
 // and whether the rest of the plugin feels stuck while one runs. It sits outside
 // the ordinary suite's specs/ glob: its result is numbers for a person to read,
 // written to save-time-<version>.json in the end-to-end output, and it takes

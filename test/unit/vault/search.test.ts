@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defaultSettings } from "../../../src/settings.ts";
 import {
   findText,
   holdsTyped,
@@ -7,8 +8,7 @@ import {
   textQuery,
   triggerQuery,
   type TextQuery,
-} from "../../../src/notes/search.ts";
-import { defaultSettings } from "../../../src/settings.ts";
+} from "../../../src/vault/search.ts";
 
 const defaultTrigger = defaultSettings.trigger;
 

@@ -36,11 +36,11 @@ import {
   readEditor,
   type EditorHost,
   type OpenEditor,
-} from "./editor/symbols.ts";
-import { stalledAfter } from "./notes/file-writes.ts";
+} from "./editor/opening.ts";
+import { stalledAfter } from "./vault/file-writes.ts";
 import { symbolFiles, type SymbolFiles } from "./notes/symbol-files.ts";
-import { sweepStaged } from "./notes/symbol-writes.ts";
-import { SymbolTextIndex } from "./notes/text-index.ts";
+import { sweepStaged } from "./vault/symbol-writes.ts";
+import { SymbolTextIndex } from "./vault/text-index.ts";
 import { SymbolRenderer } from "./render/symbols.ts";
 import { InklineSettingTab } from "./settings-tab.ts";
 import {

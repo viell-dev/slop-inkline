@@ -7,7 +7,7 @@
 
 import { browser, expect } from "@wdio/globals";
 import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
-import { newCenter } from "../../../src/editor/view.ts";
+import { newCenter } from "../../../src/editor/ink-view.ts";
 import { toUnits } from "../../../src/ink/document.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";

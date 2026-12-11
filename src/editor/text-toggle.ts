@@ -5,7 +5,7 @@
 
 import { ButtonComponent } from "obsidian";
 import { observeSize } from "../windows.ts";
-import { buttonFace, type ButtonLabels } from "./buttons.ts";
+import { buttonFace, type ButtonLabels } from "./control-table.ts";
 import { addButtonIcon } from "./controls.ts";
 
 /** What {@link TextToggle} is made with. */

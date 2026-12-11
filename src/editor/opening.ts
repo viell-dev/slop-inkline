@@ -2,10 +2,10 @@
 // no note inserts, one already in the vault, one started from another, and a
 // kept draft, from draft-list.ts's list or a symbol that does not open, with
 // what each one's save does to the vault and the note. Writing a symbol's file
-// is in src/notes/symbol-writes.ts, renaming it in renames.ts there, where a
+// is in src/vault/symbol-writes.ts, renaming it in renames.ts there, where a
 // new one goes in symbol-paths.ts and symbol-folders.ts, and putting its embed
-// in a note in note-insertion.ts; this module puts them together, as the
-// editor's saves.
+// in a note in src/notes/note-insertion.ts; this module puts them together, as
+// the editor's saves.
 
 import {
   ConfirmationModal,
@@ -34,7 +34,7 @@ import type {
   SymbolUses,
 } from "./editor.ts";
 import { InkEditorModal } from "./modal.ts";
-import { newCenter } from "./view.ts";
+import { newCenter } from "./ink-view.ts";
 import type { InsertionPoint } from "../notes/insertion.ts";
 import { embedFor } from "../notes/embeds.ts";
 import {
@@ -44,14 +44,14 @@ import {
   watchSave,
   type RenameWait,
   type SaveWait,
-} from "../notes/file-writes.ts";
+} from "../vault/file-writes.ts";
 import type { SymbolFiles } from "../notes/symbol-files.ts";
 import {
   cutShortReason,
   NotListed,
   takenReason,
-} from "../notes/symbol-writes.ts";
-import { present, stillAlive, toBuffer } from "../notes/vault.ts";
+} from "../vault/symbol-writes.ts";
+import { present, stillAlive, toBuffer } from "../vault/vault.ts";
 import { shownGuides, type EditorMode, type Settings } from "../settings.ts";
 import {
   inkName,
@@ -60,21 +60,21 @@ import {
   sameInkName,
   symbolStem,
   type NameChoice,
-} from "../notes/names.ts";
-import { makeFolder, newSymbolPath } from "../notes/symbol-folders.ts";
+} from "../vault/names.ts";
+import { makeFolder, newSymbolPath } from "../vault/symbol-folders.ts";
 import {
   chosen,
   claimName,
   claimNameInVault,
   nameTaken,
   symbolPathIn,
-} from "../notes/symbol-paths.ts";
+} from "../vault/symbol-paths.ts";
 import {
   SymbolChoice,
   SymbolSearch,
   type SymbolTexts,
 } from "../notes/suggest.ts";
-import { isBlank } from "../notes/text-fields.ts";
+import { isBlank } from "../vault/text-fields.ts";
 import { markNotice, message } from "../notices.ts";
 import {
   existingEmbed,
@@ -84,7 +84,7 @@ import {
   targetOf,
   type Target,
 } from "../notes/note-insertion.ts";
-import { renameSaved, renamingOf, type Renaming } from "../notes/renames.ts";
+import { renameSaved, renamingOf, type Renaming } from "../vault/renames.ts";
 
 /**
  * How many numbers a new symbol's first save tries, as files keep coming to

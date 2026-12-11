@@ -4,7 +4,11 @@
 
 import { browser, expect } from "@wdio/globals";
 import { unitsPerPixel } from "../../../src/format/record.ts";
-import { newCenter, roomiest, zoomScales } from "../../../src/editor/view.ts";
+import {
+  newCenter,
+  roomiest,
+  zoomScales,
+} from "../../../src/editor/ink-view.ts";
 import { draw, storedDrafts } from "./editor.ts";
 import { room, type Room } from "./room.ts";
 

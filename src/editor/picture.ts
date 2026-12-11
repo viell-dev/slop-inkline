@@ -24,7 +24,8 @@ import {
 } from "../ink/pixels.ts";
 import type { DrawableBase } from "../ink/render.ts";
 import { message } from "../notices.ts";
-import { pictureHints } from "./buttons.ts";
+import { pictureHints } from "./control-table.ts";
+import type { InkView } from "./ink-view.ts";
 import {
   decodePicture,
   isSymbolImage,
@@ -35,9 +36,8 @@ import {
   scaleAboutMiddle,
   wheelFactor,
   type Placement,
-} from "./reference.ts";
-import type { InputPoint } from "./session.ts";
-import type { InkView } from "./view.ts";
+} from "./picture-placement.ts";
+import type { InputPoint } from "./pointer.ts";
 
 /** A picture to trace over, shown faintly under the drawing, never saved. */
 export interface TracedPicture {

@@ -5,9 +5,9 @@
 
 import { Notice, Scope, type TFile } from "obsidian";
 import { markNotice } from "../notices.ts";
-import { watchSave, type SaveWait } from "../notes/file-writes.ts";
-import { inkName } from "../notes/names.ts";
-import { checkRename, renameChecked, type Renaming } from "../notes/renames.ts";
+import { watchSave, type SaveWait } from "../vault/file-writes.ts";
+import { inkName } from "../vault/names.ts";
+import { checkRename, renameChecked, type Renaming } from "../vault/renames.ts";
 import type { SymbolTexts } from "../notes/suggest.ts";
 import type { SymbolFiles } from "../notes/symbol-files.ts";
 import {
@@ -15,7 +15,7 @@ import {
   type TextChanges,
   TextFields,
   type TypedText,
-} from "../notes/text-fields.ts";
+} from "../vault/text-fields.ts";
 import {
   DetailsSave,
   followName,

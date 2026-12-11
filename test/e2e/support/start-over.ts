@@ -2,7 +2,7 @@
 
 import { browser } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
-import { stalledAfter } from "../../../src/notes/file-writes.ts";
+import { stalledAfter } from "../../../src/vault/file-writes.ts";
 import { recordRenames, topButton } from "./dialogs.ts";
 import { freeStorage, undoStubs } from "./faults.ts";
 

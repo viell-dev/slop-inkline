@@ -56,11 +56,29 @@ export default defineConfig(
       ],
     },
   },
-  // The editor and the library build on src/notes/, which imports neither, so
-  // that no module there imports one that imports it back (#488). This is the
-  // core rule, which the recommended config turns off for typescript-eslint's
-  // of the same name: options given here to that one would replace the imports
-  // the recommended config restricts with it, rather than add to them.
+  // src/notes/ builds on src/vault/, and the editor and the library build on
+  // both. Neither imports what builds on it, so that no module there imports
+  // one that imports it back (#488). This is the core rule, which the
+  // recommended config turns off for typescript-eslint's of the same name:
+  // options given here to that one would replace the imports the recommended
+  // config restricts with it, rather than add to them.
+  {
+    files: ["src/vault/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["../notes/*", "../editor/*", "../library/*"],
+              message:
+                "src/vault/ is what src/notes/, the editor, and the library build on, so it imports none of them.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: ["src/notes/**/*.ts"],
     rules: {

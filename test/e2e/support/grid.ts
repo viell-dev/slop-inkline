@@ -196,13 +196,13 @@ export async function editorGrid(): Promise<{
 }> {
   await loadModules();
   return browser.executeObsidian(async ({ app }) => {
-    const { guides, settings, view } = window.inklineTest;
+    const { grid, guides, inkView, settings } = window.inklineTest;
     const line = activeDocument.querySelector(
       ".inkline-editor .inkline-preview",
     );
     if (line?.instanceOf(HTMLElement) !== true) throw new Error("no preview");
     const font = activeWindow.getComputedStyle(line);
-    const metrics = view.measureFont(
+    const metrics = inkView.measureFont(
       {
         style: font.fontStyle,
         weight: font.fontWeight,
@@ -216,7 +216,7 @@ export async function editorGrid(): Promise<{
       : undefined;
     const chosen = settings.readSettings(stored);
     const shown = settings.shownGuides(chosen);
-    const { spacing, rows } = guides.fontGrid(
+    const { spacing, rows } = grid.fontGrid(
       guides.fontGuides(metrics).filter((guide) => shown.has(guide.name)),
       metrics.xHeight * 128,
       chosen.gridCells,

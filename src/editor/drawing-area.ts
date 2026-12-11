@@ -12,17 +12,15 @@ import { documentSpan, type InkDocument } from "../ink/document.ts";
 import { lineBox } from "../ink/geometry.ts";
 import type { DrawableBase } from "../ink/render.ts";
 import { ownWindow } from "../windows.ts";
-import type { ArrowKey, RowsShown } from "./buttons.ts";
+import type { ArrowKey, RowsShown } from "./control-table.ts";
 import {
   contrastBrushCursor,
   paintBrushCursor,
   type BrushCursor,
 } from "./cursor.ts";
 import { keepsArrows } from "./focus.ts";
+import { defaultGridCells, finerGrid, fontGrid } from "./grid.ts";
 import {
-  defaultGridCells,
-  finerGrid,
-  fontGrid,
   fontGuides,
   joinSpans,
   type FontMetrics,
@@ -30,13 +28,14 @@ import {
   type GuideName,
   type Span,
 } from "./guides.ts";
+import { InkView, measureFont, missesDrawing } from "./ink-view.ts";
 import { dragsPicture, type PictureTracing } from "./picture.ts";
+import { wheelFactor } from "./picture-placement.ts";
 import { PointerGate } from "./pointer.ts";
-import { wheelFactor } from "./reference.ts";
+import type { InputPoint } from "./pointer.ts";
 import { EditorScrollBar } from "./scroll.ts";
-import type { DrawingSession, InputPoint } from "./session.ts";
+import type { DrawingSession } from "./session.ts";
 import type { StatusLine } from "./status.ts";
-import { InkView, measureFont, missesDrawing } from "./view.ts";
 
 /** What the drawing area reads of the picture to trace over, and moves of it. */
 export type SurfacePicture = Pick<

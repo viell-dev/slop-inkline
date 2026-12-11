@@ -350,11 +350,12 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 /*
  * The modal is as wide as a drawing area of --inkline-drawing-width needs, or
  * as Obsidian lets a dialog be in a smaller window (#700). Zoom makes it wider
- * by the scale that surface.ts sets, so that it shows as much of the drawing
- * (#713). Without a limit the dialog spanned a very wide screen for one small
- * symbol, away from the note's text; an ink wider than it scrolls, and the full
- * editor has the whole window. Only the tool column's buttons and the drawing
- * area count: what is above them wraps within their width, whatever it says.
+ * by the scale that drawing-area.ts sets, so that it shows as much of the
+ * drawing (#713). Without a limit the dialog spanned a very wide screen for
+ * one small symbol, away from the note's text; an ink wider than it scrolls,
+ * and the full editor has the whole window. Only the tool column's buttons and
+ * the drawing area count: what is above them wraps within their width,
+ * whatever it says.
  *
  * Its padding at the scroll bar's end gives the place back, so that the
  * editor's margin there is the same as at its other sides (#641): editor.ts
@@ -716,7 +717,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   display: block;
   /* The content box, as many whole device pixels across and down as the
      bitmap, which the browser then paints without moving or stretching it,
-     and the border and padding that the border box adds to it; view.ts sets
+     and the border and padding that the border box adds to it; ink-view.ts sets
      them all. Until then, it is as tall as a symbol's image. */
   width: calc(
     var(--inkline-surface-content-width, 100%) +
@@ -831,9 +832,9 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 
 /*
  * The symbol in that line, as tall as in a note and standing on the baseline
- * as there, at the Symbol size setting, as img.inkline-symbol above is
+ * as there, at the Ink size setting, as img.inkline-symbol above is
  * (#534). At 200% it makes the line two lines tall, as it does a note's,
- * which the drawing area makes room for while zoomed. view.ts gives it the
+ * which the drawing area makes room for while zoomed. ink-view.ts gives it the
  * image's width at that height; one wider than the line shrinks evenly to
  * fit it, with its baseline kept, as in a note (#241).
  */
@@ -849,11 +850,12 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
  * The messages below the line of text, on a line kept for them: what the
  * status line says of what was done, or else the quiet hint, which says what
  * the tool chosen is for. Longer messages wrap. After a press on the drawing
- * area, the row stays as tall as it was, as surface.ts sets it, so that
+ * area, the row stays as tall as it was, as drawing-area.ts sets it, so that
  * emptying it moves nothing as the pointer is let go.
  */
 .inkline-messages {
-  /* The height surface.ts takes is the border box's, whatever a theme pads. */
+  /* The height drawing-area.ts takes is the border box's, whatever a theme
+     pads. */
   box-sizing: border-box;
   min-height: max(1.5em, var(--inkline-kept-height, 0px));
   margin-top: var(--size-4-2);
@@ -867,13 +869,14 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 
 /*
  * The settings row above the drawing area, and the lines below it, keep
- * their height while the pointer is pressed on it, as surface.ts sets it, so
- * that a message that grows or empties there does not move the drawing under
+ * their height while the pointer is pressed on it, as drawing-area.ts sets it,
+ * so that a message that grows or empties there does not move the drawing under
  * the pointer in the editor, which Obsidian keeps in the middle of the window
  * (#427). After the rules above, which it overrides.
  */
 .inkline-editor .inkline-held {
-  /* The height surface.ts takes is the border box's, whatever a theme pads. */
+  /* The height drawing-area.ts takes is the border box's, whatever a theme
+     pads. */
   box-sizing: border-box;
   height: var(--inkline-held-height);
   min-height: 0;
@@ -926,7 +929,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
  * on one line each.
  *
  * The picture is as tall as the symbol in a note's text: a line of it, 1.5
- * times Font size, which Obsidian keeps in --font-text-size, times Symbol size
+ * times Font size, which Obsidian keeps in --font-text-size, times Ink size
  * (#573). It is as wide as the symbol at that height, and centred across the
  * column, which is at least as wide as it is tall and as wide as its widest
  * picture, so that no symbol shrinks to fit it. Only a symbol too wide for the
@@ -1185,7 +1188,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 /*
  * The symbol's button holds a line of a note's text, with the symbol where it
  * sits in that line, at its size in notes (#573): 1.5 times Font size, times
- * Symbol size. It is at least square, with the symbol in its middle; a wider
+ * Ink size. It is at least square, with the symbol in its middle; a wider
  * symbol widens it rather than shrinking. Only a symbol wider than the card
  * shrinks, evenly, as one wider than its space does in a note (#241).
  */
@@ -1274,7 +1277,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 }
 
 /*
- * From a Symbol size whose button is about as tall as the name, the folder,
+ * From an Ink size whose button is about as tall as the name, the folder,
  * and a row of buttons (twoColumnsFrom in view.ts), every card puts Uses and
  * Details under the folder, side by side, and gives the name and folder the
  * card's width beside the symbol. The two wrap onto two lines when a wide

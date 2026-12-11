@@ -3,6 +3,12 @@
 // does. Pen pressure, a pen's eraser end and palm rejection were removed with
 // the decision in #101; the `pen-input` branch keeps them.
 
+/** A point from the pointer, in document pixels. */
+export interface InputPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** The fields of a `PointerEvent` that decide whether it draws. */
 export interface PointerSample {
   readonly pointerId: number;

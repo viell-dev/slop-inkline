@@ -9,8 +9,8 @@ import {
   textQuery,
   type FoundText,
   type SearchableText,
-} from "../notes/search.ts";
-import { isBlank } from "../notes/text-fields.ts";
+} from "../vault/search.ts";
+import { isBlank } from "../vault/text-fields.ts";
 
 /** A symbol file as the catalog reads it. */
 export interface CatalogFile {

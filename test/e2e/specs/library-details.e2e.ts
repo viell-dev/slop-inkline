@@ -761,7 +761,7 @@ describe("Details in the library", function () {
         .getText(),
     ).toBe("Details");
     await quickEdit("gate.ink.png");
-    await saveScreenshot("library-quick-edit");
+    await saveScreenshot("library-details");
     expect(await formNameField().getValue()).toBe("gate");
     expect(await area("reading").getValue()).toBe("TA");
     expect(await area("translation").getValue()).toBe("door");
@@ -819,7 +819,7 @@ describe("Details in the library", function () {
       const widths = await listWidths();
       expect(widths.scroll).toBeLessThanOrEqual(widths.client);
       expect(await formNameField().getValue()).toBe(name);
-      await saveScreenshot("library-quick-edit-narrow");
+      await saveScreenshot("library-details-narrow");
     } finally {
       await setSidebarWidth(300);
     }
@@ -1143,7 +1143,7 @@ describe("Details in the library", function () {
       (await menuItems()).includes("Edit ink"),
     );
     expect(await menuItems()).toContain("Open in new tab");
-    await saveScreenshot("library-quick-edit-menu");
+    await saveScreenshot("library-details-menu");
     // Closed, so that it covers nothing the next test clicks.
     await browser.keys(["Escape"]);
     await browser.$(".menu").waitForExist({ reverse: true });
@@ -1186,7 +1186,7 @@ describe("Details in the library", function () {
     expect(await formError().getText()).toContain(
       "The readings and translations are saved, but the ink was not renamed:",
     );
-    await saveScreenshot("library-quick-edit-rename-failed", form());
+    await saveScreenshot("library-details-rename-failed", form());
     expect(await symbolFiles()).toEqual(["gate.ink.png"]);
     expect((await fieldsOf("gate.ink.png")).reading).toEqual(["KA"]);
     // What was typed stays, the readings as saved, and the name to try again.

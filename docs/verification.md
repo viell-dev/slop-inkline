@@ -121,7 +121,7 @@ must keep released files readable and looking the same, as
   ([tracing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tracing.e2e.ts),
   [journey.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/journey.e2e.ts),
   with the arithmetic in
-  [reference.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/reference.test.ts),
+  [picture-placement.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/picture-placement.test.ts),
   [#472](https://github.com/viell-dev/slop-inkline/issues/472)).
 
 ### Symbols read as characters
@@ -355,9 +355,9 @@ must keep released files readable and looking the same, as
   the middle; in a wide window it shows as much of the drawing across as the
   usual view. The full editor has no such limit, and **Zoom** leaves its width
   as it is
-  ([fit-height.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/fit-height.e2e.ts),
+  ([drawing-area-size.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drawing-area-size.e2e.ts),
   with the rule itself in
-  [view.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/view.test.ts),
+  [ink-view.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/ink-view.test.ts),
   [#700](https://github.com/viell-dev/slop-inkline/issues/700),
   [#706](https://github.com/viell-dev/slop-inkline/issues/706),
   [#713](https://github.com/viell-dev/slop-inkline/issues/713)).
@@ -436,7 +436,7 @@ must keep released files readable and looking the same, as
   edge of the view from inside leaves the view where it is, a sixteenth of a
   pixel past it moves the view, and so does a drawing as wide as the view, while
   one a sixteenth of a pixel wider does not
-  ([view.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/view.test.ts),
+  ([ink-view.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/ink-view.test.ts),
   [#541](https://github.com/viell-dev/slop-inkline/issues/541)).
 - **Make ink** of a synthetic H, enlarged from about 1.2 to 11.5 times, leaves
   at most two partly covered document pixels at each edge of the saved symbol,
@@ -639,11 +639,11 @@ must keep released files readable and looking the same, as
   the drag or between steps; that a step leaves what a drag as far leaves; and
   when Snap's button is on and available
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts),
-  [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts));
+  [control-table.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/control-table.test.ts));
   and that Move picture's drag and arrows go by whole cells while snapping and
   by whole pixels otherwise
   ([picture.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/picture.test.ts),
-  [reference.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/reference.test.ts)).
+  [picture-placement.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/picture-placement.test.ts)).
 - A view that adds each stroke to what it has drawn and measured shows what a
   new view does, pixel for pixel on the surface and in the preview, at full size
   and at 16 px, and the image's ends are exactly those of a full measurement,
@@ -895,9 +895,9 @@ must keep released files readable and looking the same, as
   ([new-ink-offer.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/new-ink-offer.e2e.ts),
   [insertion.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/insertion.test.ts),
   [links.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/links.test.ts),
-  [symbol-paths.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/symbol-paths.test.ts),
+  [symbol-paths.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/symbol-paths.test.ts),
   and
-  [names.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/names.test.ts)).
+  [names.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/names.test.ts)).
   What it counts as code is checked in unit tests against a set of synthetic
   notes, each as Obsidian renders it, which a test in Obsidian checks, and
   against CommonMark for every short note of a set of lines on which the two
@@ -955,12 +955,12 @@ must keep released files readable and looking the same, as
   leaves no tagged symbols, display settings, menus, or commands behind, and the
   next load has them all
   ([plugin.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/plugin.e2e.ts),
-  [library-quick-edit.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-quick-edit.e2e.ts)
+  [library-details.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-details.e2e.ts)
   for the change of readings, and
   [rename-races.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/rename-races.e2e.ts),
   [renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/renaming.e2e.ts),
   and
-  [renames.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/renames.test.ts)
+  [renames.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/renames.test.ts)
   for the renames).
 - Names and renames: what a file name cannot hold, names a folder already has,
   numbers a note still links to, read as Obsidian resolves links, renames that
@@ -968,9 +968,9 @@ must keep released files readable and looking the same, as
   when an external rename follows a successful native rename. A rename refused
   for a symbol renamed elsewhere while its drawing was written reads no open
   note first
-  ([names.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/names.test.ts),
-  [symbol-paths.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/symbol-paths.test.ts),
-  [renames.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/renames.test.ts),
+  ([names.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/names.test.ts),
+  [symbol-paths.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/symbol-paths.test.ts),
+  [renames.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/renames.test.ts),
   [naming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/naming.e2e.ts),
   [renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/renaming.e2e.ts),
   and
@@ -1065,8 +1065,8 @@ must keep released files readable and looking the same, as
   that writes after the last read is
   [a limit](./limits.md#a-file-written-at-the-moment-inkline-saves), which this
   does not cover
-  ([symbol-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/symbol-writes.test.ts),
-  [file-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/file-writes.test.ts),
+  ([symbol-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/symbol-writes.test.ts),
+  [file-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/file-writes.test.ts),
   and
   [symbol-text-concurrent-saves.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-concurrent-saves.e2e.ts)).
 - A symbol deleted, and another file put at its path, through Obsidian while a
@@ -1115,9 +1115,9 @@ must keep released files readable and looking the same, as
   look, and writes as before once the disk stays busy, or where Obsidian's line
   of disk operations cannot be seen
   ([write-identity.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/write-identity.e2e.ts),
-  [symbol-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/symbol-writes.test.ts),
+  [symbol-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/symbol-writes.test.ts),
   and
-  [file-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/file-writes.test.ts)).
+  [file-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/file-writes.test.ts)).
 - A write Obsidian does not finish, held back in the host: a save that takes
   less than the wait shows nothing; a save behind it in the library says so
   after the wait, keeps what was typed to copy, and finishes when the write
@@ -1130,7 +1130,7 @@ must keep released files readable and looking the same, as
   ([symbol-text-unfinished-writes.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-unfinished-writes.e2e.ts),
   [note-insertion.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/note-insertion.e2e.ts),
   and
-  [file-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/file-writes.test.ts)).
+  [file-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/file-writes.test.ts)).
 - A rename Obsidian does not finish, with its own move, a note's save, or a
   link's update held back in the host: nothing is said during Obsidian's
   question, however long, or of a slow rename that keeps moving; one held says
@@ -1142,15 +1142,15 @@ must keep released files readable and looking the same, as
   same
   ([library-renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-renaming.e2e.ts),
   [renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/renaming.e2e.ts),
-  [renames.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/renames.test.ts),
+  [renames.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/renames.test.ts),
   and
-  [file-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/file-writes.test.ts)).
+  [file-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/file-writes.test.ts)).
 - The wait before a save or a rename is said to wait is five seconds, which each
   load of the plugin starts from. The tests above that wait it out in the host
   shorten it to two seconds on the running plugin, and fail unless the message
   comes sooner than five seconds would let it; a save that takes half of the
   five seconds shows nothing
-  ([file-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/file-writes.test.ts),
+  ([file-writes.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/file-writes.test.ts),
   [plugin.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/plugin.e2e.ts),
   and
   [symbol-text-unfinished-writes.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-unfinished-writes.e2e.ts)).
@@ -1163,9 +1163,9 @@ must keep released files readable and looking the same, as
   All of them search alike: an accent needs no typing, and a mark that makes
   another sound counts, in kana, Indic scripts, Thai, Arabic, Hebrew, and
   Cyrillic
-  ([search.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/search.test.ts)),
+  ([search.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/search.test.ts)),
   and the index goes on past a damaged file and a costly one
-  ([text-index.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/text-index.test.ts)).
+  ([text-index.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/text-index.test.ts)).
 - The insert trigger's list, Insert existing ink, and Copy from find an ink by
   two or three pieces of what was typed, in any order, in its name and one
   reading or translation, after every other match, and show the letters that
@@ -1174,7 +1174,7 @@ must keep released files readable and looking the same, as
   The pieces' rules and limits, their ranking, and which letters show bold are
   unit-tested, and so is the time they take: matching 5,000 inks, and texts made
   to cost the most, takes time in line with the text's length
-  ([pieces.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/pieces.test.ts)).
+  ([pieces.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/pieces.test.ts)).
 - Tab chooses the highlighted ink, or the offer to draw a new one, in the insert
   trigger's list, Insert existing ink, and Copy from, while leaving Shift+Tab
   unchanged and leaving Tab indenting in a note when no list is open, and the
@@ -1278,7 +1278,7 @@ must keep released files readable and looking the same, as
   the card's buttons follow a rename made elsewhere, into another folder. Its
   symbol shows the file's menu, and its fields do not. What each outcome writes,
   renames, and says is also unit-tested
-  ([library-quick-edit.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-quick-edit.e2e.ts),
+  ([library-details.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-details.e2e.ts),
   [library-renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-renaming.e2e.ts)
   for a name alone,
   [symbol-text-library.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-library.e2e.ts)
@@ -1308,7 +1308,7 @@ must keep released files readable and looking the same, as
   when the keyboard reaches it, and its symbol still inserts
   ([library-look.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-look.e2e.ts)
   and
-  [text-fields.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/text-fields.test.ts)).
+  [text-fields.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/text-fields.test.ts)).
 
 ### Preferences are kept and apply where they are shown
 
@@ -1326,7 +1326,7 @@ must keep released files readable and looking the same, as
   stops the save with the drawing kept, which saves once the file is gone
   ([symbol-folder.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-folder.e2e.ts)).
   Unit tests refuse folders that leave or hide from the vault or break a name
-  ([names.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/notes/names.test.ts)).
+  ([names.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/vault/names.test.ts)).
 - **Create new ink** and its commands for each editor open the editor that
   **Default editor mode** or the command names, save without inserting, and put
   the ink where a new attachment of the active file goes, or of a note in the
@@ -1354,7 +1354,7 @@ must keep released files readable and looking the same, as
   [drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drawing.e2e.ts)).
   Which buttons are pressed and which are off, for every state of the editor
   they show, is pinned in
-  [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts).
+  [control-table.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/control-table.test.ts).
   Tooltips and Help name Obsidian's Mod as Ctrl, or Cmd on macOS
   ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts),
   [shortcuts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/shortcuts.e2e.ts),
@@ -1365,7 +1365,7 @@ must keep released files readable and looking the same, as
   nothing, while + and − typed on other keys do; a letter still goes by its
   key's place, as on a Russian layout
   ([shortcuts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/shortcuts.e2e.ts),
-  [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts)).
+  [control-table.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/control-table.test.ts)).
 - After Esc in the name field, or in the readings or translations, **Keep
   drawing**, by its button or Esc, gives the focus to the drawing area, so that
   the single keys choose tools rather than type in the field

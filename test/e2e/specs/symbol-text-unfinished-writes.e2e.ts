@@ -4,7 +4,7 @@
 // Chromium. All the text is synthetic.
 
 import { browser, expect } from "@wdio/globals";
-import { stalledAfter } from "../../../src/notes/file-writes.ts";
+import { stalledAfter } from "../../../src/vault/file-writes.ts";
 import { loadModules } from "../support/browser.ts";
 import { clickTop, waitForNotice } from "../support/dialogs.ts";
 import { editFile } from "../support/editing.ts";

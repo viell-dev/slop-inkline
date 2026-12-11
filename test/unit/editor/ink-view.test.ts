@@ -6,7 +6,7 @@ import {
   surfaceScale,
   toMeasureAlone,
   zoomScales,
-} from "../../../src/editor/view.ts";
+} from "../../../src/editor/ink-view.ts";
 import type { Stroke } from "../../../src/format/record.ts";
 import { addedStrokes } from "../../../src/ink/document.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
