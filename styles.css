@@ -1,4 +1,23 @@
-/* Inkline's styles. Released with main.js and manifest.json. */
+/*
+ * Inkline's styles. Released with main.js and manifest.json.
+ *
+ * In order:
+ *
+ * 1. Inks in notes, which people's CSS snippets build on
+ * 2. Parts that the editor, the lists, and the library share
+ * 3. The editor, with its Help
+ * 4. The lists of inks and drafts
+ * 5. The library
+ * 6. Notices
+ *
+ * An ink's picture in a list or the library has the class of an ink in a note
+ * too. The rules for it there are as specific as those for notes, and win by
+ * coming after them.
+ */
+
+/* ========================================================================
+ * 1. Inks in notes
+ * ======================================================================== */
 
 /*
  * A symbol in a note, as a character: as tall as the line box, 1.5 em, with
@@ -167,6 +186,10 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   display: none;
 }
 
+/* ========================================================================
+ * 2. Parts that the editor, the lists, and the library share
+ * ======================================================================== */
+
 /*
  * Inkline's own words are English, which a right-to-left interface would lay
  * out from the right, moving the full stop or ellipsis at the end of a
@@ -307,6 +330,10 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 .inkline-save-wait:empty {
   display: none;
 }
+
+/* ========================================================================
+ * 3. The editor, with its Help
+ * ======================================================================== */
 
 /*
  * The scroll bar the modal or the page shows when the editor is taller than
@@ -804,7 +831,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 
 /*
  * The symbol in that line, as tall as in a note and standing on the baseline
- * as there, at the Symbol size setting, as img.inkline-symbol below is
+ * as there, at the Symbol size setting, as img.inkline-symbol above is
  * (#534). At 200% it makes the line two lines tall, as it does a note's,
  * which the drawing area makes room for while zoomed. view.ts gives it the
  * image's width at that height; one wider than the line shrinks evenly to
@@ -886,6 +913,10 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   direction: ltr;
   unicode-bidi: isolate;
 }
+
+/* ========================================================================
+ * 4. The lists of inks and drafts
+ * ======================================================================== */
 
 /*
  * The lists that insert a symbol, the insert trigger's and Insert existing
@@ -1031,6 +1062,10 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 .inkline-suggestion-detail {
   overflow-wrap: anywhere;
 }
+
+/* ========================================================================
+ * 5. The library
+ * ======================================================================== */
 
 /*
  * The symbol library (#582): the filters, pinned at the top of the sidebar,
@@ -1224,7 +1259,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   text-align: right;
 }
 
-/* The top folder's own style is the lists' folder line's, above. */
+/* The top folder's own style is the folder line's, above. */
 .inkline-library-folder-name {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
@@ -1422,12 +1457,16 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   display: none;
 }
 
+/* ========================================================================
+ * 6. Notices
+ * ======================================================================== */
+
 /*
  * A notice is Obsidian's, in an element that every plugin's notices share,
- * and a right-to-left interface lays it out from the right too (#267). The
- * message of each of Inkline's runs left to right, as it is an English
- * sentence even where a symbol's name in another script starts it, and stays
- * on the right, as the others do.
+ * and a right-to-left interface lays it out from the right too, as it does
+ * Inkline's screens (#267). The message of each of Inkline's runs left to
+ * right, as it is an English sentence even where a symbol's name in another
+ * script starts it, and stays on the right, as the others do.
  */
 .mod-rtl .notice-message.inkline-notice {
   direction: ltr;
