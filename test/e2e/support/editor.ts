@@ -307,6 +307,32 @@ export async function clickEach(
   for (const at of points) await draw([at]);
 }
 
+/**
+ * Clicks the surface at each point, as fractions of its width and height
+ * from its top left corner: a press and a release, with the pointer moved
+ * there between them as a mouse is. The surface settles once, before the
+ * first, where {@link clickEach} has it settle before each.
+ */
+export async function clickSurfacePoints(
+  ...points: readonly (readonly [number, number])[]
+): Promise<void> {
+  const canvas = surface();
+  const { width, height } = await settledSurface();
+  for (const [x, y] of points) {
+    await browser
+      .action("pointer", { parameters: { pointerType: "mouse" } })
+      .move({
+        origin: canvas,
+        x: Math.round((x - 0.5) * width),
+        y: Math.round((y - 0.5) * height),
+        duration: 20,
+      })
+      .down()
+      .up()
+      .perform();
+  }
+}
+
 /** Clicks at each point, as fractions of the surface, with Shift held. */
 export async function shiftClick(
   ...points: readonly (readonly [number, number])[]

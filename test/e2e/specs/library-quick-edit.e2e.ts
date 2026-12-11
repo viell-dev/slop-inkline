@@ -20,6 +20,7 @@ import {
   waitForNotice,
 } from "../support/editor.ts";
 import { pointAt, warmUpPointer } from "../support/hover.ts";
+import { setSidebarWidth } from "../support/library.ts";
 import { menuItems } from "../support/menus.ts";
 import {
   type Box,
@@ -433,16 +434,6 @@ async function errorLines(): Promise<string[]> {
 /** The row's wait line. */
 const waitLine = () => form().$(".inkline-save-wait");
 
-/** Sets the right sidebar's width, as dragging its edge does. */
-async function setSidebar(width: number): Promise<void> {
-  await browser.executeObsidian(({ app }, size) => {
-    const sidebar = app.workspace.rightSplit;
-    const setSize: unknown = Reflect.get(sidebar, "setSize");
-    if (typeof setSize !== "function") throw new Error("no sidebar size");
-    Reflect.apply(setSize, sidebar, [size]);
-  }, width);
-}
-
 /** How wide the library's list is, and how far what it holds reaches. */
 async function listWidths(): Promise<{ client: number; scroll: number }> {
   return browser.execute(() => {
@@ -822,7 +813,7 @@ describe("Details in the library", function () {
     await symbolWith(`${name}.ink.png`, { reading: ["TA"] });
     await showLibrary();
     // The narrowest Obsidian lets a sidebar be, less the library's padding.
-    await setSidebar(200);
+    await setSidebarWidth(200);
     try {
       await browser.waitUntil(async () => (await listWidths()).client === 176);
       await quickEdit(`${name}.ink.png`);
@@ -832,7 +823,7 @@ describe("Details in the library", function () {
       expect(await formNameField().getValue()).toBe(name);
       await saveScreenshot("library-quick-edit-narrow");
     } finally {
-      await setSidebar(300);
+      await setSidebarWidth(300);
     }
   });
 

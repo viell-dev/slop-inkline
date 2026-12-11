@@ -14,6 +14,7 @@ import { createSymbol } from "../support/editor.ts";
 import { closeEditor, editorName, pageOpen } from "../support/menus.ts";
 import {
   click,
+  clickHolding,
   doubleClick,
   placeOf,
   settled,
@@ -288,25 +289,6 @@ async function selected(selector: string): Promise<boolean> {
         ?.classList.contains("is-selected") === true,
     selector,
   );
-}
-
-/** Clicks at `point` with `key` held. */
-async function clickHolding(point: Point, key: string): Promise<void> {
-  const keyboard = browser
-    .action("key")
-    .down(key)
-    .pause(0)
-    .pause(0)
-    .pause(0)
-    .up(key);
-  const pointer = browser
-    .action("pointer", { parameters: { pointerType: "mouse" } })
-    .pause(0)
-    .move(point)
-    .down({ button: 0 })
-    .up({ button: 0 })
-    .pause(0);
-  await browser.actions([keyboard, pointer]);
 }
 
 /**

@@ -9,13 +9,13 @@ import {
 } from "../support/editing.ts";
 import {
   clickEach,
+  clickSurfacePoints,
   clickTop,
   openAtMarker,
   recordOf,
   settledSurface,
   startOver,
   storedDrafts,
-  surface,
   toggleErase,
   waitForEditor,
   waitForStatus,
@@ -38,31 +38,6 @@ async function openPolygon(grid: boolean): Promise<void> {
   expect(await pressed("polygon")).toBe("true");
   expect(await pressed("draw")).toBe("false");
   expect(await pressed("erasing")).toBe("false");
-}
-
-/**
- * Clicks the surface at each point, as fractions of its width and height
- * from its top left corner: a press and a release, with the pointer moved
- * there between them as a mouse is.
- */
-async function clickSurfacePoints(
-  ...points: readonly (readonly [number, number])[]
-): Promise<void> {
-  const canvas = surface();
-  const { width, height } = await settledSurface();
-  for (const [x, y] of points) {
-    await browser
-      .action("pointer", { parameters: { pointerType: "mouse" } })
-      .move({
-        origin: canvas,
-        x: Math.round((x - 0.5) * width),
-        y: Math.round((y - 0.5) * height),
-        duration: 20,
-      })
-      .down()
-      .up()
-      .perform();
-  }
 }
 
 /** The strokes of the editor's draft, once it holds `count` of them. */

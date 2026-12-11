@@ -22,6 +22,7 @@ import {
 } from "../support/menus.ts";
 import {
   click,
+  clickHolding,
   doubleClick,
   placeOf,
   rightClick,
@@ -291,25 +292,6 @@ async function explorerItem(path: string): Promise<string> {
   const selector = `.workspace-leaf-content[data-type="file-explorer"] .nav-file-title[data-path="${path}"]`;
   await browser.$(selector).waitForDisplayed();
   return selector;
-}
-
-/** Clicks at `point` with `key` held. */
-async function clickHolding(point: Point, key: string): Promise<void> {
-  const keyboard = browser
-    .action("key")
-    .down(key)
-    .pause(0)
-    .pause(0)
-    .pause(0)
-    .up(key);
-  const pointer = browser
-    .action("pointer", { parameters: { pointerType: "mouse" } })
-    .pause(0)
-    .move(point)
-    .down({ button: 0 })
-    .up({ button: 0 })
-    .pause(0);
-  await browser.actions([keyboard, pointer]);
 }
 
 /**

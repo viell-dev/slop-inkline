@@ -13,6 +13,7 @@ import {
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
+import { attachmentFolder, setAttachmentFolder } from "../support/settings.ts";
 
 /** A stroke of three points, shorter than `zigzag`. */
 const shortZigzag: [number, number][] = [
@@ -20,26 +21,6 @@ const shortZigzag: [number, number][] = [
   [0.4, 0.6],
   [0.5, 0.3],
 ];
-
-/** Obsidian's setting for where new attachments go, as its config holds it. */
-async function setAttachmentFolder(value: string): Promise<void> {
-  await browser.executeObsidian(({ app }, chosen) => {
-    const set: unknown = Reflect.get(app.vault, "setConfig");
-    if (typeof set !== "function") throw new Error("no vault config");
-    Reflect.apply(set, app.vault, ["attachmentFolderPath", chosen]);
-  }, value);
-}
-
-async function attachmentFolder(): Promise<string> {
-  return browser.executeObsidian(({ app }) => {
-    const get: unknown = Reflect.get(app.vault, "getConfig");
-    if (typeof get !== "function") throw new Error("no vault config");
-    const value: unknown = Reflect.apply(get, app.vault, [
-      "attachmentFolderPath",
-    ]);
-    return typeof value === "string" ? value : "/";
-  });
-}
 
 /** Starts Inkline again with its settings stored as `symbolFolder` says. */
 async function setSymbolFolder(symbolFolder: string): Promise<void> {

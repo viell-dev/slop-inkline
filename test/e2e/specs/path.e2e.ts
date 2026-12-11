@@ -13,6 +13,7 @@ import {
   turnOnGrid,
 } from "../support/editing.ts";
 import {
+  clickSurfacePoints as click,
   clickTop,
   draw,
   markEditor,
@@ -69,25 +70,6 @@ async function openPath(grid = false): Promise<void> {
   await browser.waitUntil(async () => (await pressed("path")) === "true");
   expect(await pressed("draw")).toBe("false");
   expect(await pressed("erasing")).toBe("false");
-}
-
-/** Clicks the surface at each point: a press and a release, without a drag. */
-async function click(...points: readonly At[]): Promise<void> {
-  const canvas = surface();
-  const { width, height } = await settledSurface();
-  for (const [x, y] of points) {
-    await browser
-      .action("pointer", { parameters: { pointerType: "mouse" } })
-      .move({
-        origin: canvas,
-        x: Math.round((x - 0.5) * width),
-        y: Math.round((y - 0.5) * height),
-        duration: 20,
-      })
-      .down()
-      .up()
-      .perform();
-  }
 }
 
 /**
