@@ -1,6 +1,6 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
-import { wheelFactor } from "../../../src/editor/reference.ts";
+import { wheelFactor } from "../../../src/editor/picture-placement.ts";
 import { unitsPerPixel } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
 import { clickTop } from "../support/dialogs.ts";

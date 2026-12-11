@@ -121,7 +121,7 @@ must keep released files readable and looking the same, as
   ([tracing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/tracing.e2e.ts),
   [journey.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/journey.e2e.ts),
   with the arithmetic in
-  [reference.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/reference.test.ts),
+  [picture-placement.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/picture-placement.test.ts),
   [#472](https://github.com/viell-dev/slop-inkline/issues/472)).
 
 ### Symbols read as characters
@@ -643,7 +643,7 @@ must keep released files readable and looking the same, as
   and that Move picture's drag and arrows go by whole cells while snapping and
   by whole pixels otherwise
   ([picture.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/picture.test.ts),
-  [reference.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/reference.test.ts)).
+  [picture-placement.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/picture-placement.test.ts)).
 - A view that adds each stroke to what it has drawn and measured shows what a
   new view does, pixel for pixel on the surface and in the preview, at full size
   and at 16 px, and the image's ends are exactly those of a full measurement,

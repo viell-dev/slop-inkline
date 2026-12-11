@@ -22,7 +22,7 @@ import {
   type Span,
 } from "./guides.ts";
 import { handleEnd, type PathMarks } from "./path.ts";
-import type { Placement } from "./reference.ts";
+import type { Placement } from "./picture-placement.ts";
 
 /** A font as CSS describes it, for {@link measureFont}. */
 export interface FontStyle {

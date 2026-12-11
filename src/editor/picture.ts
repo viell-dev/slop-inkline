@@ -36,7 +36,7 @@ import {
   scaleAboutMiddle,
   wheelFactor,
   type Placement,
-} from "./reference.ts";
+} from "./picture-placement.ts";
 import type { InputPoint } from "./session.ts";
 
 /** A picture to trace over, shown faintly under the drawing, never saved. */

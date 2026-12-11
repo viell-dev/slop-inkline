@@ -21,7 +21,7 @@ export * as status from "../../../src/editor/status.ts";
 export * as sweep from "../../../src/editor/sweep.ts";
 export * as settings from "../../../src/settings.ts";
 export * as cursor from "../../../src/editor/cursor.ts";
-export * as reference from "../../../src/editor/reference.ts";
+export * as picturePlacement from "../../../src/editor/picture-placement.ts";
 export * as pictures from "./pictures.ts";
 export * as inkBlock from "../../support/ink-block.ts";
 export * as longDrawing from "./long-drawing.ts";

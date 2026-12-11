@@ -32,8 +32,8 @@ import {
 } from "./guides.ts";
 import { InkView, measureFont, missesDrawing } from "./ink-view.ts";
 import { dragsPicture, type PictureTracing } from "./picture.ts";
+import { wheelFactor } from "./picture-placement.ts";
 import { PointerGate } from "./pointer.ts";
-import { wheelFactor } from "./reference.ts";
 import { EditorScrollBar } from "./scroll.ts";
 import type { DrawingSession, InputPoint } from "./session.ts";
 import type { StatusLine } from "./status.ts";

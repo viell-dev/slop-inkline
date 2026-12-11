@@ -12,7 +12,7 @@ import {
   scaleLimits,
   scalePicture,
   wheelFactor,
-} from "../../../src/editor/reference.ts";
+} from "../../../src/editor/picture-placement.ts";
 import { recordChunkType } from "../../../src/format/ink-file.ts";
 import { writeChunks, type Chunk } from "../../../src/format/png.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";

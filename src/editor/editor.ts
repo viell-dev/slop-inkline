@@ -55,7 +55,7 @@ import {
   type TracedPicture,
   type TracingHost,
 } from "./picture.ts";
-import { isPicturePath, openLinkPath } from "./reference.ts";
+import { isPicturePath, openLinkPath } from "./picture-placement.ts";
 import {
   EditorSurface,
   type SurfaceHost,
