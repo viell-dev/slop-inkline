@@ -1278,7 +1278,7 @@ must keep released files readable and looking the same, as
   for a name alone,
   [symbol-text-library.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-library.e2e.ts)
   for readings and translations alone, and
-  [quick-edit.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/library/quick-edit.test.ts)).
+  [details-save.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/library/details-save.test.ts)).
 - Measured in both themes, each card's readings and translations, and the notes
   Uses lists, are under a divider 8 px below the card's first line, with no
   space between them, and end 8 px inside the card, where a card with neither

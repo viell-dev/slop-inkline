@@ -60,7 +60,7 @@ import {
   type Names,
   type Steps,
   type Work,
-} from "./quick-edit.ts";
+} from "./details-save.ts";
 import { markNotice } from "../notices.ts";
 import { ownWindow } from "../windows.ts";
 
@@ -1003,7 +1003,7 @@ export class SymbolLibraryView extends ItemView {
    * its first line, without opening the editor. This shows the fields, checks
    * what Save can refuse before anything is written, and gives the library's
    * own write and rename to {@link QuickSave}, which runs them in turn;
-   * quick-edit.ts says what the row and notices say of how it went. The
+   * details-save.ts says what the row and notices say of how it went. The
    * rename is of the file as {@link checkRename} checked it, from where it was
    * then, so that one renamed elsewhere while the readings are written is
    * refused rather than renamed again. This works on a file the editor will

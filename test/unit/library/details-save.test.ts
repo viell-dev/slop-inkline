@@ -11,7 +11,7 @@ import {
   type Outcome,
   type Step,
   type Work,
-} from "../../../src/library/quick-edit.ts";
+} from "../../../src/library/details-save.ts";
 import { PngError } from "../../../src/format/png.ts";
 import {
   RenameDisturbed,

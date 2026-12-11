@@ -114,7 +114,7 @@ function rowButton(
  * person would: Cancel, and Esc on the row's own Details. The third, a
  * click on that button, has a test of its own. Each calls the row's one way
  * of leaving, whichever step of the save waits, and that step alone decides
- * what is said, which quick-edit.test.ts checks for each step; so the tests
+ * what is said, which details-save.test.ts checks for each step; so the tests
  * share the ways out between the two steps.
  */
 const leavers = {
