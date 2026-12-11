@@ -5,7 +5,7 @@
 // picture inserts it at the cursor of the most recently active note; its menu
 // is the one Obsidian shows for a link to it, with Edit symbol among its
 // items. Details changes its name, readings, and translations in its card.
-// catalog.ts decides what it lists.
+// catalog.ts decides what it lists, and details.ts is the form of Details.
 
 import {
   debounce,
@@ -14,7 +14,6 @@ import {
   MarkdownView,
   Notice,
   type Menu,
-  Scope,
   setIcon,
   setTooltip,
   type TAbstractFile,
@@ -25,22 +24,15 @@ import {
 import { isInkPath } from "../format/ink-file.ts";
 import { embedFor } from "../notes/embeds.ts";
 import { showLinkMenu } from "../notes/menus.ts";
-import { watchSave, type SaveWait } from "../notes/file-writes.ts";
 import { closeCell, writeAt } from "../notes/insertion.ts";
 import { insertionAt } from "../notes/links.ts";
 import { symbolStem } from "../notes/names.ts";
 import { editingCell } from "../notes/note-insertion.ts";
 import type { SymbolTexts } from "../notes/suggest.ts";
 import type { SymbolFiles } from "../notes/symbol-files.ts";
-import { checkRename, renameChecked, type Renaming } from "../notes/renames.ts";
 import { topFolderLabel } from "../notes/folder-path.ts";
 import { showFolderLine } from "../notes/folder-line.ts";
-import {
-  noText,
-  showValues,
-  TextFields,
-  textFields,
-} from "../notes/text-fields.ts";
+import { showValues, textFields } from "../notes/text-fields.ts";
 import { textClass } from "../render/symbols.ts";
 import {
   catalog,
@@ -49,18 +41,8 @@ import {
   shownText,
   type CatalogEntry,
 } from "./catalog.ts";
-import {
-  followName,
-  leftNotice,
-  QuickSave,
-  reasonOf,
-  reportSave,
-  rowLines,
-  waitLine,
-  type Names,
-  type Steps,
-  type Work,
-} from "./quick-edit.ts";
+import { DetailsForm, type EditPanel } from "./details.ts";
+import { nameFor, newId } from "./element-names.ts";
 import { markNotice } from "../notices.ts";
 import { ownWindow } from "../windows.ts";
 
@@ -93,17 +75,6 @@ const twoColumnsFrom = 2;
  * its symbol. styles.css says the same for `.inkline-library-narrow`.
  */
 const nameAtLeast = 6;
-
-/**
- * Whether a modal is open where `element` is, or where Obsidian opens one now.
- * Obsidian's question about links has nothing public to tell it by, but under
- * any modal a person cannot reach `element`, so nothing there is stuck on them.
- */
-function modalOpen(element: HTMLElement): boolean {
-  return [element.doc, activeDocument].some(
-    (doc) => doc.querySelector(".modal-container") !== null,
-  );
-}
 
 /** The address of `file`'s picture, which changes as the file does. */
 function pictureOf(vault: Vault, file: TFile | undefined): string {
@@ -156,14 +127,19 @@ function firstLineFits(list: HTMLElement): boolean {
   return head.clientWidth >= needed;
 }
 
+/** The card of `path` in `list`, or undefined if the list does not show it. */
+function cardOf(list: HTMLElement, path: string): Element | undefined {
+  return Array.from(list.querySelectorAll("[data-inkline-path]")).find(
+    (card) => card.getAttribute("data-inkline-path") === path,
+  );
+}
+
 /**
  * Where the card of `path` is, from the top of the list's view, in pixels, or
  * undefined if the list does not show it.
  */
 function cardTop(list: HTMLElement, path: string): number | undefined {
-  const card = Array.from(list.querySelectorAll("[data-inkline-path]")).find(
-    (found) => found.getAttribute("data-inkline-path") === path,
-  );
+  const card = cardOf(list, path);
   if (card === undefined) return undefined;
   return card.getBoundingClientRect().top - list.getBoundingClientRect().top;
 }
@@ -189,52 +165,9 @@ function noteLabel(path: string): string {
   return path.toLowerCase().endsWith(".md") ? path.slice(0, -3) : path;
 }
 
-/** How many ids {@link newId} has given, so that each is new to its window. */
-let ids = 0;
-
-/** An id for an element of the library, which no other element has. */
-function newId(what: string): string {
-  ids += 1;
-  return `inkline-library-${what}-${String(ids)}`;
-}
-
-/**
- * Names `element`, for a screen reader, with `text` in a hidden element of
- * `parent` that it points to. Obsidian shows an element's `aria-label` as a
- * tooltip wherever the pointer rests over it, even over empty space, which a
- * list or a form is mostly made of, and it shows nothing for this.
- */
-function nameFor(
-  element: HTMLElement,
-  parent: HTMLElement,
-  text: string,
-): HTMLElement {
-  const name = parent.createSpan({
-    text,
-    attr: { id: newId("name"), hidden: "" },
-  });
-  element.setAttribute("aria-labelledby", name.id);
-  return name;
-}
-
 /** The folder a file is in, as the library names it: "" for the top folder. */
 function folderOf(file: TFile): string {
   return file.parent === null || file.parent.isRoot() ? "" : file.parent.path;
-}
-
-/** The card being edited in Details. */
-interface EditPanel {
-  readonly file: TFile;
-  /** The row, whose buttons head the form. */
-  readonly row: HTMLElement;
-  /** Closes the row as Cancel does. */
-  readonly leave: () => void;
-  /** Reads the file again, after the vault says it changed or went. */
-  readonly reread: () => void;
-  /** Follows a new name the file was given, after the vault says so. */
-  readonly renamed: () => void;
-  /** Lets go of what the row took while it was edited. */
-  readonly release: () => void;
 }
 
 /** The symbol library, in a sidebar. */
@@ -622,9 +555,7 @@ export class SymbolLibraryView extends ItemView {
       // button from under the focus too. It is back unless the list got shorter.
       this.#focusRow(list, shown.length);
     } else if (focusPath !== undefined && focusPath !== null) {
-      const row = Array.from(list.querySelectorAll("[data-inkline-path]")).find(
-        (found) => found.getAttribute("data-inkline-path") === focusPath,
-      );
+      const row = cardOf(list, focusPath);
       let target =
         focusRole === "note"
           ? Array.from(row?.querySelectorAll("[data-inkline-note]") ?? []).find(
@@ -825,7 +756,7 @@ export class SymbolLibraryView extends ItemView {
         return;
       }
       if (this.#panel?.row === row) this.#panel.leave();
-      else this.#quickEdit(row, file);
+      else this.#openDetails(row, file);
     });
     this.#renderValues(row, entry);
     if (entry.notes.length === 0) {
@@ -989,31 +920,19 @@ export class SymbolLibraryView extends ItemView {
     if (this.#folderField !== undefined) this.#folderField.disabled = false;
     this.#shown = "";
     this.#render(file.path);
-    const current = Array.from(
-      this.#list?.querySelectorAll("[data-inkline-path]") ?? [],
-    ).find((found) => found.getAttribute("data-inkline-path") === file.path);
-    const button = current?.querySelector(`[data-inkline-role="${role}"]`);
+    const list = this.#list;
+    const card = list === undefined ? undefined : cardOf(list, file.path);
+    const button = card?.querySelector(`[data-inkline-role="${role}"]`);
     if (button?.instanceOf(HTMLElement) === true) {
       button.focus({ preventScroll: true });
     } else this.#searchField?.focus();
   }
 
   /**
-   * Details: a symbol's name, readings, and translations, on its card under
-   * its first line, without opening the editor. This shows the fields, checks
-   * what Save can refuse before anything is written, and gives the library's
-   * own write and rename to {@link QuickSave}, which runs them in turn;
-   * quick-edit.ts says what the row and notices say of how it went. The
-   * rename is of the file as {@link checkRename} checked it, from where it was
-   * then, so that one renamed elsewhere while the readings are written is
-   * refused rather than renamed again. This works on a file the editor will
-   * not open, as it does not read the record, and the name can change on one
-   * whose text cannot be read. The fields follow the file if it changes
-   * meanwhile, as by sync, and the name a rename elsewhere, except where
-   * something was typed, which stays, with a note of what saving would replace
-   * in the fields. The row's buttons follow a rename elsewhere too.
+   * Opens Details on `row`, the card of `file`, unless a card's is open
+   * already, which takes the focus instead.
    */
-  #quickEdit(row: HTMLElement, file: TFile): void {
+  #openDetails(row: HTMLElement, file: TFile): void {
     if (this.#editing !== undefined) {
       this.#editing.focus();
       return;
@@ -1028,346 +947,27 @@ export class SymbolLibraryView extends ItemView {
       'button[data-inkline-role="edit"]',
     );
     if (own === null) return;
-    // The file's name now, which a rename elsewhere can have changed since the
-    // row was drawn.
-    const name = symbolStem(file.name) ?? file.basename;
-    this.#title(row, name, folderOf(file));
-    // The row's buttons stay, and head the form, which takes the place of what
-    // shows under them. Its picture and name there say which symbol it is for.
-    for (const under of row.querySelectorAll(
-      ":scope > .inkline-library-values, :scope > .inkline-library-notes",
-    )) {
-      under.remove();
-    }
-    row
-      .querySelector('[data-inkline-role="uses"]')
-      ?.setAttribute("aria-expanded", "false");
-    own.setAttribute("aria-expanded", "true");
-    const form = row.createEl("form", { cls: "inkline-library-edit-form" });
-    const heading = nameFor(form, form, `Details of ${name}`);
-    const label = form.createEl("label", { cls: "inkline-text-field" });
-    label.createSpan({ text: "Name" });
-    const input = label.createEl("input", {
-      type: "text",
-      value: name,
-      attr: { spellcheck: "false", autocomplete: "off" },
-    });
-    /** The file's name as the field was last given it, to tell what was typed. */
-    let given = name;
-    let saving = false;
-    /** Whether the fields hold what the file says, and so can be typed in. */
-    let readable = false;
-    /** The save under way, which can be left once a step of it waits. */
-    let running: { save: QuickSave; names: () => Names } | undefined;
-    /** Why the last read of the file failed, until one does not. */
-    let readFailure: string | undefined;
-    /** What the last save, or a name refused before it, said. */
-    let saveLines: readonly string[] = [];
-    /** The lines the row shows now. */
-    let shown: readonly string[] = [];
-    /** Counts reads, so that only the latest is taken. */
-    let reads = 0;
-    /**
-     * Whether the vault reported a change to the file while a save ran, which
-     * the row does not read the file for until the save ends.
-     */
-    let missed = false;
-    const fields = new TextFields(
-      form,
-      noText,
-      () => {
-        if (!saving) say([]);
+    const details: DetailsForm = new DetailsForm(row, own, file, {
+      files: this.#symbolFiles,
+      texts: this.#texts,
+      title: (name) => {
+        this.#title(row, name, folderOf(file));
       },
-      { fit: true },
-    );
-    fields.enabled = false;
-    const error = form.createDiv({
-      cls: "inkline-library-edit-error",
-      attr: { role: "alert" },
-    });
-    /**
-     * Shows the row's lines, as {@link rowLines} has them. The lines are an
-     * alert, which a screen reader reads each time they are drawn, so a read of
-     * the file draws them only if they change; what the person asked for, a
-     * save or a name refused, draws them `always`.
-     */
-    const showLines = (always = false): void => {
-      const lines = rowLines(readFailure, saveLines);
-      const same =
-        lines.length === shown.length &&
-        lines.every((line, at) => line === shown[at]);
-      if (same && !always) return;
-      shown = lines;
-      error.empty();
-      for (const line of lines) error.createDiv({ text: line });
-    };
-    /**
-     * Says `lines` of a save, or of a name refused before one, again if they
-     * are what the row said already, as the person asked; no lines clears them.
-     */
-    const say = (lines: readonly string[]): void => {
-      saveLines = lines;
-      showLines(lines.length > 0);
-    };
-    const wait = form.createDiv({
-      cls: "inkline-save-wait",
-      attr: { role: "alert" },
-    });
-    const buttons = form.createDiv({ cls: "inkline-library-edit-buttons" });
-    const save = buttons.createEl("button", {
-      text: "Save",
-      attr: { type: "submit" },
-    });
-    const cancel = buttons.createEl("button", {
-      text: "Cancel",
-      attr: { type: "button" },
-    });
-    save.disabled = true;
-    /**
-     * Lets Cancel, and the row's own Details, which closes the row as Cancel
-     * does, be used, or not while a save cannot yet be left.
-     */
-    const cancellable = (can: boolean): void => {
-      cancel.disabled = !can;
-      own.disabled = !can;
-    };
-    this.#startEditing(input, own);
-    /** Whether the row is still being edited, in a library still open. */
-    const open = (): boolean => this.#editing === input;
-    const finish = (): void => {
-      this.#stopEditing(input, file, "edit");
-    };
-    /**
-     * Closes the row, once a save under way may be left: that stops what it
-     * can, and the save goes no further. A notice says what was done.
-     */
-    const leave = (): void => {
-      if (running !== undefined) {
-        const left = running.save.leave();
-        if (left === undefined) return;
-        const notice = leftNotice(left, running.names());
-        if (notice !== undefined) markNotice(new Notice(notice));
-      }
-      finish();
-    };
-    /**
-     * Reads the file again, for the fields to take what it says, or to say why
-     * they cannot. `failed` hears if this read, still the latest, could not.
-     */
-    const reread = (failed?: () => void): void => {
-      if (saving) {
-        missed = true;
-        return;
-      }
-      const read = ++reads;
-      void this.#symbolFiles.writes.readText(file).then(
-        (now) => {
-          if (!open() || read !== reads || saving) return;
-          fields.take(now);
-          readable = true;
-          fields.enabled = true;
-          save.disabled = false;
-          // That settles what reading the file found, and nothing a save said.
-          readFailure = undefined;
-          showLines();
-        },
-        (failure: unknown) => {
-          if (!open() || read !== reads || saving) return;
-          // What was typed stays, to copy, and the name can still change,
-          // unless the file has gone.
-          readable = false;
-          fields.enabled = false;
-          save.disabled = this.app.vault.getFileByPath(file.path) !== file;
-          readFailure = reasonOf(failure, "The ink could not be read.");
-          showLines();
-          failed?.();
-        },
-      );
-    };
-    const renamed = (): void => {
-      if (saving) return;
-      const now = symbolStem(file.name) ?? file.basename;
-      const field = followName({ typed: input.value, given }, now);
-      if (field.typed !== input.value) input.value = field.typed;
-      given = field.given;
-      heading.setText(`Details of ${now}`);
-      // The row's buttons above, which name it too.
-      this.#title(row, now, folderOf(file));
-      row.setAttribute("data-inkline-path", file.path);
-    };
-    // Obsidian takes Mod+Enter before the fields see it.
-    const keys = new Scope(this.app.scope);
-    keys.register(["Mod"], "Enter", () => {
-      if (!form.contains(form.doc.activeElement)) return true;
-      form.requestSubmit();
-      return false;
-    });
-    this.app.keymap.pushScope(keys);
-    this.#panel = {
-      file,
-      row,
-      leave,
-      reread,
-      renamed,
-      release: () => {
-        this.app.keymap.popScope(keys);
-        own.setAttribute("aria-expanded", "false");
+      isOpen: () => this.#editing === details.nameField,
+      close: () => {
+        this.#stopEditing(details.nameField, file, "edit");
       },
-    };
-    cancel.addEventListener("click", leave);
-    // In the fields, and on the row's Details just above them, which closes
-    // the row too.
-    const escape = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || event.isComposing) return;
-      event.preventDefault();
-      event.stopPropagation();
-      leave();
-    };
-    form.addEventListener("keydown", escape);
-    own.addEventListener("keydown", escape);
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      // A form closed during a press stays until the list is drawn again, and
-      // saves nothing meanwhile.
-      if (!open()) return;
-      if (saving || save.disabled || fields.problem() !== undefined) return;
-      const typed = input.value;
-      const was = given;
-      const changes = fields.changes();
-      const sent = fields.typed();
-      let checked: Renaming<TFile> | undefined;
-      try {
-        // Before anything is written, so that a refused name leaves the file
-        // as it was. Only a name typed renames.
-        checked =
-          typed === was
-            ? undefined
-            : checkRename(this.#symbolFiles, file, typed);
-      } catch (failure) {
-        say([reasonOf(failure, "The ink could not be renamed.")]);
-        input.focus();
-        return;
-      }
-      const renaming = checked;
-      const writing = Object.keys(changes).length > 0;
-      if (!writing && renaming === undefined) {
-        finish();
-        return;
-      }
-      // Disabled, Save would drop the focus, and with it Esc and any copying
-      // from the fields, should this save have to wait. The fields hold what
-      // the first step writes.
-      if (form.doc.activeElement === save) {
-        if (writing) fields.focus();
-        else input.focus();
-      }
-      saving = true;
-      // A read begun before could come back after the save, with what the
-      // file said before the change the save may find. Once the save ends,
-      // the fields take what its write found, or read the file again.
-      reads++;
-      missed = false;
-      save.disabled = true;
-      cancellable(false);
-      input.readOnly = true;
-      fields.enabled = false;
-      say([]);
-      const steps: Steps = {
-        ...(writing
-          ? {
-              write: (told: SaveWait): Work => {
-                const work = this.#symbolFiles.writes.writeText(
-                  file,
-                  changes,
-                  fields.given,
-                );
-                return {
-                  done: watchSave(
-                    work.done.then(() => this.#texts.refresh(file)),
-                    told,
-                    this.#symbolFiles.stalledAfter(),
-                  ),
-                  stop: work.stop,
-                };
-              },
-            }
-          : {}),
-        ...(renaming === undefined
-          ? {}
-          : {
-              rename: (told: SaveWait): Work =>
-                renameChecked(this.#symbolFiles, renaming, {
-                  told,
-                  asked: () => modalOpen(form),
-                }),
-            }),
-      };
-      const quick = new QuickSave(steps, (step) => {
-        if (!open()) return;
-        wait.setText(step === undefined ? "" : waitLine(step, quick.written));
-        cancellable(step !== undefined);
-      });
-      const names = (): Names => ({
-        was,
-        typed,
-        now: symbolStem(file.name) ?? file.basename,
-      });
-      running = { save: quick, names };
-      void quick.run().then((outcome) => {
-        running = undefined;
-        const report = reportSave(outcome, names(), open());
-        if (report.notice !== undefined) markNotice(new Notice(report.notice));
-        if (report.closes) {
-          finish();
-          return;
-        }
-        if (!open()) return;
-        saving = false;
-        save.disabled = false;
-        cancellable(true);
-        input.readOnly = false;
-        // A write refused for a change on disk read the file whole, and newer
-        // than any read the save set aside, which settles that it can be read.
-        if (report.moved !== undefined) {
-          readable = true;
-          readFailure = undefined;
-        }
-        fields.enabled = readable;
-        if (outcome.written) fields.saved(changes, sent);
-        if (report.moved !== undefined) fields.take(report.moved);
-        say(report.lines);
-        // What the vault reported during the save, a rename elsewhere or a
-        // file gone, is taken in now. A write refused for a change on disk
-        // read the file itself, and the fields have taken what it found, so
-        // the file is read again only if the vault reported a change while
-        // the save ran, which can have come after the write's read: the file
-        // cut short or deleted again, or other text.
-        renamed();
-        if (report.focus === "fields" && readable) fields.focus();
-        else input.focus();
-        if (report.moved === undefined || missed) {
-          // A read that closes the fields takes the focus out of them, to the
-          // name, which can still change; the fields are read-only now.
-          reread(() => {
-            const active = form.doc.activeElement;
-            const inFields =
-              active?.instanceOf(HTMLTextAreaElement) === true &&
-              form.contains(active);
-            if (inFields) input.focus();
-          });
-        }
-      });
     });
-    reread();
+    this.#startEditing(details.nameField, own);
+    this.#panel = details;
+    details.start();
     // The card stays where it is, and the form opens below its first line.
     // Only a name field out of the list's view moves the list, as far as it
     // takes to show it, as what is typed must show.
-    input.focus({ preventScroll: true });
-    input.select();
     const view = this.#list.getBoundingClientRect();
-    const field = input.getBoundingClientRect();
+    const field = details.nameField.getBoundingClientRect();
     if (field.top < view.top || field.bottom > view.bottom) {
-      input.scrollIntoView({ block: "nearest" });
+      details.nameField.scrollIntoView({ block: "nearest" });
     }
   }
 

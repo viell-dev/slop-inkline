@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   followName,
   leftNotice,
-  QuickSave,
+  DetailsSave,
   reasonOf,
   reportSave,
   rowLines,
@@ -11,7 +11,7 @@ import {
   type Outcome,
   type Step,
   type Work,
-} from "../../../src/library/quick-edit.ts";
+} from "../../../src/library/details-save.ts";
 import { PngError } from "../../../src/format/png.ts";
 import {
   RenameDisturbed,
@@ -78,11 +78,11 @@ function outcome(parts: Partial<Outcome> = {}): Outcome {
   };
 }
 
-describe("QuickSave", () => {
+describe("DetailsSave", () => {
   it("writes, then renames once the write has ended", async () => {
     const write = new Hand();
     const rename = new Hand();
-    const save = new QuickSave(
+    const save = new DetailsSave(
       { write: write.start, rename: rename.start },
       () => undefined,
     );
@@ -100,7 +100,7 @@ describe("QuickSave", () => {
 
   it("runs only the steps asked for", async () => {
     const rename = new Hand();
-    const save = new QuickSave({ rename: rename.start }, () => undefined);
+    const save = new DetailsSave({ rename: rename.start }, () => undefined);
     const running = save.run();
     await settle();
     rename.finish();
@@ -111,7 +111,7 @@ describe("QuickSave", () => {
     const write = new Hand();
     const rename = new Hand();
     const failure = new Error("the disk is full");
-    const running = new QuickSave(
+    const running = new DetailsSave(
       { write: write.start, rename: rename.start },
       () => undefined,
     ).run();
@@ -130,7 +130,7 @@ describe("QuickSave", () => {
     const write = new Hand();
     const rename = new Hand();
     const failure = new Error("the disk is read-only");
-    const running = new QuickSave(
+    const running = new DetailsSave(
       { write: write.start, rename: rename.start },
       () => undefined,
     ).run();
@@ -147,7 +147,7 @@ describe("QuickSave", () => {
     const write = new Hand();
     const rename = new Hand();
     const told: (Step | undefined)[] = [];
-    const save = new QuickSave(
+    const save = new DetailsSave(
       { write: write.start, rename: rename.start },
       (step) => told.push(step),
     );
@@ -171,7 +171,7 @@ describe("QuickSave", () => {
   it("stops a write left while it waits, and renames nothing", async () => {
     const write = new Hand();
     const rename = new Hand();
-    const save = new QuickSave(
+    const save = new DetailsSave(
       { write: write.start, rename: rename.start },
       () => undefined,
     );
@@ -194,7 +194,7 @@ describe("QuickSave", () => {
   it("starts no rename after a write left that still finishes", async () => {
     const write = new Hand();
     const rename = new Hand();
-    const save = new QuickSave(
+    const save = new DetailsSave(
       { write: write.start, rename: rename.start },
       () => undefined,
     );
@@ -213,7 +213,7 @@ describe("QuickSave", () => {
   it("says the write was done when the rename after it is left", async () => {
     const write = new Hand();
     const rename = new Hand();
-    const save = new QuickSave(
+    const save = new DetailsSave(
       { write: write.start, rename: rename.start },
       () => undefined,
     );

@@ -169,6 +169,14 @@ modules that take a narrow interface rather than Obsidian itself have unit tests
 in `test/unit/notes/`, with fake vaults that drive their steps in order, and the
 rest is tested end to end.
 
+The symbol library lives in `src/library/`. `view.ts` holds `SymbolLibraryView`,
+the sidebar's list of cards and its filters, and `catalog.ts` decides what they
+list. `details.ts` holds `DetailsForm`, the form that Details opens on a card:
+its fields, and reading, saving, and renaming its ink. The view opens one at a
+time, and puts the focus back on the card as it closes. `details-save.ts` runs
+the form's saves and says how they went, apart from Obsidian, so that unit tests
+in `test/unit/library/` drive it.
+
 ## Checks
 
 ```sh
