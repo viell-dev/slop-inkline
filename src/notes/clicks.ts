@@ -4,7 +4,7 @@
 // keys that would open Obsidian's image viewer on a symbol, which Inkline
 // keeps shut: a symbol is read at the size of the text around it. Also which
 // symbol a command opens, by the embed at the cursor. editSymbol in
-// editor/symbols.ts opens them, and menus.ts holds the items in their menus.
+// editor/opening.ts opens them, and menus.ts holds the items in their menus.
 
 import { Keymap, Menu, Platform, type App, type TFile } from "obsidian";
 import type { EditorMode } from "../settings.ts";

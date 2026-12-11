@@ -141,16 +141,15 @@ of the editor, such as the drawing session, the drafts, or the guides, and says
 what in its opening comment. Code that needs neither Obsidian nor a canvas has
 unit tests in `test/unit/editor/`, and the rest is tested end to end.
 
-`symbols.ts` is the editor's host: it opens the editor on a new symbol, an
-existing one, or a recovered draft, such as one chosen from the list in
-`draft-list.ts`, and makes its saves out of the work in two directories:
-`src/vault/` holds the work on symbol files, such as writing, naming, and
-searching them, and `src/notes/` the work on notes: the links and embeds that
-show symbols, the lists to insert one from, and the clicks and menus that open
-them. `src/notes/` builds on `src/vault/`, and the editor and the library on
-both; neither imports what builds on it, which ESLint checks: `main.ts`, which
-holds the plugin itself and registers what Obsidian runs, gives them what they
-need of it as callbacks.
+`opening.ts` opens the editor on a new symbol, an existing one, or a recovered
+draft, such as one chosen from the list in `draft-list.ts`, and makes its saves
+out of the work in two directories: `src/vault/` holds the work on symbol files,
+such as writing, naming, and searching them, and `src/notes/` the work on notes:
+the links and embeds that show symbols, the lists to insert one from, and the
+clicks and menus that open them. `src/notes/` builds on `src/vault/`, and the
+editor and the library on both; neither imports what builds on it, which ESLint
+checks: `main.ts`, which holds the plugin itself and registers what Obsidian
+runs, gives them what they need of it as callbacks.
 
 In `src/vault/`, saving and renaming a symbol are split by what they touch.
 `vault.ts` holds `SymbolVault`, the part of Obsidian's vault that the work on

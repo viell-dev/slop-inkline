@@ -36,7 +36,7 @@ import {
   readEditor,
   type EditorHost,
   type OpenEditor,
-} from "./editor/symbols.ts";
+} from "./editor/opening.ts";
 import { stalledAfter } from "./vault/file-writes.ts";
 import { symbolFiles, type SymbolFiles } from "./notes/symbol-files.ts";
 import { sweepStaged } from "./vault/symbol-writes.ts";
