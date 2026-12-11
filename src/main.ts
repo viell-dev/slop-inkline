@@ -25,6 +25,7 @@ import { InkClicks, symbolAt, symbolAtAddress } from "./notes/clicks.ts";
 import { layoutListsRibbonButton, OpenInkMark } from "./notes/explorer.ts";
 import { InkMenus } from "./notes/menus.ts";
 import { SymbolSuggest, type SymbolTexts } from "./notes/suggest.ts";
+import { recoverDrafts } from "./editor/draft-list.ts";
 import {
   createSymbol,
   editSymbol,
@@ -33,7 +34,6 @@ import {
   insertSymbol,
   newInkEditor,
   readEditor,
-  recoverDrafts,
   type EditorHost,
   type OpenEditor,
 } from "./editor/symbols.ts";

@@ -1,57 +1,32 @@
 // Opening the editor on symbols: a new one at a note's cursor, a new one that
 // no note inserts, one already in the vault, one started from another, and a
-// kept draft, from the list of drafts or a symbol that does not open, with what
-// each one's save does to the vault and the note. Writing a symbol's file is in
-// src/notes/symbol-writes.ts, renaming it in renames.ts there, where a new one
-// goes in symbol-paths.ts and symbol-folders.ts, and putting its embed in a
-// note in note-insertion.ts; this module puts them together, as the editor's
-// saves.
+// kept draft, from draft-list.ts's list or a symbol that does not open, with
+// what each one's save does to the vault and the note. Writing a symbol's file
+// is in src/notes/symbol-writes.ts, renaming it in renames.ts there, where a
+// new one goes in symbol-paths.ts and symbol-folders.ts, and putting its embed
+// in a note in note-insertion.ts; this module puts them together, as the
+// editor's saves.
 
 import {
   ConfirmationModal,
-  FuzzySuggestModal,
   MarkdownView,
   Notice,
-  SuggestModal,
   TFile,
-  prepareSimpleSearch,
   type App,
-  type FuzzyMatch,
 } from "obsidian";
 import { drawingOf, fingerprintOf, isInkPath } from "../format/ink-file.ts";
-import { imageHeight, toBase64 } from "../format/record.ts";
 import { readFileText, type SymbolText } from "../format/text.ts";
-import {
-  decodePng,
-  drawableBase,
-  openInk,
-  openPicture,
-  saveInk,
-  type EditableInk,
-} from "../ink/canvas.ts";
+import { openInk, openPicture, type EditableInk } from "../ink/canvas.ts";
 import { emptyDocument } from "../ink/document.ts";
-import {
-  sameTarget,
-  type CreatedFile,
-  type Draft,
-  type DraftStore,
-  type DraftTarget,
-} from "./drafts.ts";
+import type { CreatedFile, Draft, DraftStore, DraftTarget } from "./drafts.ts";
 import {
   createdFile,
   folderOf,
   folderText,
-  listDrafts,
-  listedDetail,
-  listedName,
-  listedSearchTexts,
-  listedPlace,
   recoveredName,
   recoveredTarget,
   recoveryQuestion,
   type AsNewSymbol,
-  type FileState,
-  type Listed,
 } from "./recovery.ts";
 import type {
   EditorOptions,
@@ -63,7 +38,6 @@ import { InkEditorModal } from "./modal.ts";
 import { newCenter } from "./view.ts";
 import type { InsertionPoint } from "../notes/insertion.ts";
 import { embedFor } from "../notes/embeds.ts";
-import { showFolderLine } from "../notes/folder-line.ts";
 import {
   CutShort,
   PathTaken,
@@ -79,14 +53,8 @@ import {
   takenReason,
 } from "../notes/symbol-writes.ts";
 import { parentPath, present, stillAlive, toBuffer } from "../notes/vault.ts";
-import {
-  shownGuides,
-  symbolScaleRange,
-  type EditorMode,
-  type Settings,
-} from "../settings.ts";
+import { shownGuides, type EditorMode, type Settings } from "../settings.ts";
 import { sameInkName, symbolStem, type NameChoice } from "../notes/names.ts";
-import { spansWithin } from "../notes/search.ts";
 import { makeFolder, newSymbolPath } from "../notes/symbol-folders.ts";
 import {
   chosen,
@@ -96,10 +64,8 @@ import {
   symbolPathIn,
 } from "../notes/symbol-paths.ts";
 import {
-  matchSymbols,
-  renderSymbol,
+  SymbolChoice,
   SymbolSearch,
-  type SymbolMatch,
   type SymbolTexts,
 } from "../notes/suggest.ts";
 import { isBlank } from "../notes/text-fields.ts";
@@ -423,6 +389,29 @@ function startingTools(settings: Settings): EditorTools {
 }
 
 /**
+ * The options that every editor takes from the settings: the tools it starts
+ * with, unless it goes on with another editor's, `tools`; what its brushes and
+ * buttons keep while it is open; and the guides and the grid, which follow the
+ * settings as they change.
+ */
+function startingOptions(
+  host: EditorHost,
+  tools?: EditorTools,
+): Pick<
+  EditorOptions,
+  "tools" | "guideLines" | "gridCells" | "sharedBrushSize" | "buttonLabels"
+> {
+  const settings = host.settings();
+  return {
+    tools: tools ?? startingTools(settings),
+    guideLines: () => shownGuides(host.settings()),
+    gridCells: () => host.settings().gridCells,
+    sharedBrushSize: settings.sharedBrushSize,
+    buttonLabels: settings.buttonLabels,
+  };
+}
+
+/**
  * Opens the editor for a new symbol whose embed goes to `target`, as
  * {@link insertSymbol} describes, starting with `tools` when it follows
  * another, and with `offered` in its name field when it was offered under it.
@@ -459,11 +448,7 @@ function newSymbol(
     ...(offered === undefined ? {} : { startingName: offered }),
     document: emptyDocument,
     center: newCenter,
-    tools: tools ?? startingTools(host.settings()),
-    guideLines: () => shownGuides(host.settings()),
-    gridCells: () => host.settings().gridCells,
-    sharedBrushSize: host.settings().sharedBrushSize,
-    buttonLabels: host.settings().buttonLabels,
+    ...startingOptions(host, tools),
     // A new symbol starts with no text, even after Next, as what someone takes
     // one symbol to be says nothing of the next.
     next: (chosen) => {
@@ -736,7 +721,7 @@ function sayOpening(name: string): () => void {
  * Says `text` if what it is about goes on for long, as nothing else shows it:
  * Obsidian keeps answering meanwhile. Returns what ends that.
  */
-function sayWhileSlow(text: string): () => void {
+export function sayWhileSlow(text: string): () => void {
   let notice: Notice | undefined;
   const timer = window.setTimeout(() => {
     notice = markNotice(new Notice(text, 0));
@@ -750,110 +735,6 @@ function sayWhileSlow(text: string): () => void {
 /** How many modals are open, the top one holding the keyboard. */
 function modalCount(): number {
   return activeDocument.querySelectorAll(".modal-container").length;
-}
-
-/**
- * Asks which of the vault's symbols to start from, by its path, or by what one
- * says about itself, and then by pieces of its name and what it says, as the
- * other lists find symbols.
- */
-class SymbolChoice extends FuzzySuggestModal<TFile> {
-  readonly #symbols: readonly TFile[];
-  readonly #texts: SymbolTexts;
-  readonly #chosen: (file: TFile | undefined) => void;
-  /**
-   * The symbols that the list now showing found by a value, or by pieces,
-   * with what they were found by.
-   */
-  #found = new Map<TFile, SymbolMatch>();
-  #done = false;
-
-  constructor(
-    app: App,
-    symbols: readonly TFile[],
-    texts: SymbolTexts,
-    chosen: (file: TFile | undefined) => void,
-  ) {
-    super(app);
-    this.#symbols = symbols;
-    this.#texts = texts;
-    this.#chosen = chosen;
-    this.setPlaceholder("Start from which ink?");
-    // Plain Tab chooses the highlighted row, as Enter does; Shift+Tab stays
-    // unchanged (#657).
-    this.scope.register([], "Tab", (evt) => {
-      this.selectActiveSuggestion(evt);
-      return false;
-    });
-  }
-
-  override getSuggestions(query: string): FuzzyMatch<TFile>[] {
-    const byPath = super.getSuggestions(query);
-    const listed = new Set(byPath.map(({ item }) => item));
-    // Matches by pieces come last, for those the path did not match.
-    const found = matchSymbols(this.app, this.#texts, query, "").filter(
-      (match) =>
-        match.pieces === undefined
-          ? match.found !== undefined
-          : !listed.has(match.file),
-    );
-    this.#found = new Map(found.map((match) => [match.file, match]));
-    const unlisted = ({ file, score }: SymbolMatch): FuzzyMatch<TFile> => ({
-      item: file,
-      match: { score, matches: [] },
-    });
-    return [
-      ...[
-        ...byPath,
-        ...found
-          .filter(
-            ({ file, pieces }) => pieces === undefined && !listed.has(file),
-          )
-          .map(unlisted),
-      ].sort((a, b) => b.match.score - a.match.score),
-      ...found.filter(({ pieces }) => pieces !== undefined).map(unlisted),
-    ];
-  }
-
-  override getItems(): TFile[] {
-    return [...this.#symbols];
-  }
-
-  override getItemText(file: TFile): string {
-    return file.path;
-  }
-
-  override renderSuggestion(
-    { item: file, match }: FuzzyMatch<TFile>,
-    el: HTMLElement,
-  ): void {
-    const found = this.#found.get(file);
-    // A match of the path shows the letters in the name, which ends it.
-    const name = symbolStem(file.name) ?? file.basename;
-    renderSymbol(this.app, file, el, {
-      ...(found?.found === undefined ? {} : { found: found.found }),
-      nameSpans:
-        found?.pieces === undefined
-          ? spansWithin(
-              match.matches,
-              file.path.length - file.name.length,
-              name.length,
-            )
-          : (found.nameSpans ?? []),
-    });
-  }
-
-  override onChooseItem(file: TFile): void {
-    this.#done = true;
-    this.#chosen(file);
-  }
-
-  override onClose(): void {
-    // A choice closes the modal before it is reported, so wait for it.
-    void Promise.resolve().then(() => {
-      if (!this.#done) this.#chosen(undefined);
-    });
-  }
 }
 
 /**
@@ -999,7 +880,10 @@ type SymbolReading =
  * saved it, or why it does not open, which the list of drafts goes by too, so
  * that a draft is listed exactly when its file would not open.
  */
-async function readForEditing(app: App, file: TFile): Promise<SymbolReading> {
+export async function readForEditing(
+  app: App,
+  file: TFile,
+): Promise<SymbolReading> {
   let opened;
   let fingerprint;
   let drawing;
@@ -1169,11 +1053,7 @@ export async function readEditor(
   let symbol = file;
   return {
     title: "Ink",
-    tools: startingTools(host.settings()),
-    guideLines: () => shownGuides(host.settings()),
-    gridCells: () => host.settings().gridCells,
-    sharedBrushSize: host.settings().sharedBrushSize,
-    buttonLabels: host.settings().buttonLabels,
+    ...startingOptions(host),
     name: symbolStem(file.name) ?? file.basename,
     document: opened.document,
     ...(opened.base === undefined ? {} : { base: opened.base }),
@@ -1209,7 +1089,7 @@ export async function readEditor(
  * that no editor or other question takes it. Not now keeps it for another
  * time. The question closes as Inkline unloads, and does nothing after that.
  */
-function askRecovery(host: EditorHost, found: AsNewSymbol): void {
+export function askRecovery(host: EditorHost, found: AsNewSymbol): void {
   const { app, drafts, unloaded } = host;
   const { id, savedAt } = found.draft;
   drafts.hold(id);
@@ -1338,7 +1218,6 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
       target,
       note: path,
       folder,
-      tools: startingTools(host.settings()),
       drafts: { recover: name === undefined ? draft : { ...draft, name } },
     }),
   ).open();
@@ -1407,7 +1286,7 @@ export function newInkEditor(
     target: { kind: "new", note: place.note },
     note: place.note,
     folder: place.folder,
-    tools: tools ?? startingTools(host.settings()),
+    ...(tools === undefined ? {} : { tools }),
     copyFrom: true,
     // A tab that goes on with its own draft takes that one or none, as other
     // new inks started in the same place have drafts of the same target; a
@@ -1444,7 +1323,8 @@ interface Standalone {
    * ink of `note` goes.
    */
   readonly folder: string | undefined;
-  readonly tools: EditorTools;
+  /** The tools to start with, as {@link startingOptions} takes them. */
+  readonly tools?: EditorTools;
   /** Whether the editor offers Copy from, as a new ink's does. */
   readonly copyFrom?: boolean;
   readonly drafts: {
@@ -1494,11 +1374,7 @@ function standaloneOptions(host: EditorHost, spec: Standalone): EditorOptions {
     },
     document: emptyDocument,
     center: newCenter,
-    tools: spec.tools,
-    guideLines: () => shownGuides(host.settings()),
-    gridCells: () => host.settings().gridCells,
-    sharedBrushSize: host.settings().sharedBrushSize,
-    buttonLabels: host.settings().buttonLabels,
+    ...startingOptions(host, spec.tools),
     drafts: {
       store: host.drafts,
       // Once made, the symbol is its file, which follows renames.
@@ -1618,233 +1494,4 @@ function standaloneOptions(host: EditorHost, spec: Standalone): EditorOptions {
       return true;
     },
   };
-}
-
-/**
- * What the file at `path` is, for a draft kept for it: as its editor opens it,
- * saved by a newer version of Inkline, or why it would not open in its editor.
- */
-async function fileStateAt(app: App, path: string): Promise<FileState> {
-  const file = app.vault.getFileByPath(path);
-  if (file === null) return { kind: "gone" };
-  const reading = await readForEditing(app, file);
-  switch (reading.kind) {
-    case "read":
-      return {
-        kind: "opens",
-        document: reading.opened.document,
-        // As the editor's name field starts, which a draft's name is judged by.
-        name: symbolStem(file.name) ?? file.basename,
-      };
-    case "newer":
-      return { kind: "newer" };
-    case "failed":
-    case "damaged":
-      return { kind: "unreadable", reason: reading.reason };
-  }
-}
-
-/**
- * The most pixels a picture in the list of drafts has down: three times its
- * height in a row at the largest Ink size in 16-pixel text, 1.5 × 16 pixels
- * times that size, as styles.css sizes every list's pictures, for screens of up
- * to three device pixels to each, capped at a symbol's own height (192 pixels).
- * Across, it has at most four times that, so that each one stays a few
- * kilobytes, however large the drawing or its base layer: a drawing wider than
- * four times its height shows a little softer there at the largest sizes.
- */
-const previewHeight = Math.min(
-  imageHeight,
-  (3 * 1.5 * 16 * symbolScaleRange.max) / 100,
-);
-const previewSize = { width: 4 * previewHeight, height: previewHeight };
-
-/**
- * A small picture of what opening `draft` as a new symbol brings back, drawn
- * as its first save would draw it, then shrunk to {@link previewSize}, as a
- * data URL; undefined for a draft with nothing to draw, or one that cannot be
- * drawn.
- */
-async function previewOf(draft: Draft): Promise<string | undefined> {
-  const layer = draft.base.kind === "kept" ? draft.base.layer : undefined;
-  if (draft.strokes.length === 0 && layer === undefined) return undefined;
-  try {
-    const { bytes } = await saveInk(
-      layer === undefined
-        ? { strokes: draft.strokes }
-        : { strokes: draft.strokes, base: layer },
-      layer === undefined ? undefined : await drawableBase(layer),
-    );
-    const image = await decodePng(bytes);
-    try {
-      const scale = Math.min(
-        1,
-        previewSize.width / image.width,
-        previewSize.height / image.height,
-      );
-      const canvas = new OffscreenCanvas(
-        Math.max(1, Math.round(image.width * scale)),
-        Math.max(1, Math.round(image.height * scale)),
-      );
-      const context = canvas.getContext("2d");
-      if (context === null) return undefined;
-      context.imageSmoothingQuality = "high";
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const picture = await canvas.convertToBlob({ type: "image/png" });
-      return `data:image/png;base64,${toBase64(new Uint8Array(await picture.arrayBuffer()))}`;
-    } finally {
-      image.close();
-    }
-  } catch {
-    return undefined;
-  }
-}
-
-/** A draft in the list of drafts, with its picture. */
-interface DraftRow {
-  readonly listed: Listed;
-  readonly preview: string | undefined;
-}
-
-/**
- * The drafts that no open editor holds, as {@link listDrafts} finds them, to
- * choose one by the path it was kept for, or for a new symbol's draft, its
- * note's or its first save's. With none, it says so, and stays until it is
- * closed. It closes as `unloaded` aborts, when Inkline unloads, as
- * {@link SymbolSearch} does, and a choice that still reaches it then does
- * nothing.
- */
-class DraftList extends SuggestModal<DraftRow> {
-  readonly #rows: readonly DraftRow[];
-  readonly #unloaded: AbortSignal;
-  readonly #chosen: (listed: Listed) => void;
-  readonly #unload = (): void => {
-    this.close();
-  };
-
-  constructor(
-    app: App,
-    rows: readonly DraftRow[],
-    unloaded: AbortSignal,
-    chosen: (listed: Listed) => void,
-  ) {
-    super(app);
-    this.#rows = rows;
-    this.#unloaded = unloaded;
-    this.#chosen = chosen;
-    this.setPlaceholder("Recover which draft?");
-    this.emptyStateText =
-      rows.length === 0
-        ? "There are no unsaved drawings to recover."
-        : "No unsaved drawing matches that name or path.";
-  }
-
-  override onOpen(): Promise<void> | void {
-    this.#unloaded.addEventListener("abort", this.#unload, { once: true });
-    return super.onOpen();
-  }
-
-  override onClose(): void {
-    this.#unloaded.removeEventListener("abort", this.#unload);
-    super.onClose();
-  }
-
-  override getSuggestions(query: string): DraftRow[] {
-    const search = prepareSimpleSearch(query);
-    return this.#rows.filter(({ listed }) =>
-      listedSearchTexts(listed).some((text) => search(text) !== null),
-    );
-  }
-
-  override renderSuggestion(
-    { listed, preview }: DraftRow,
-    el: HTMLElement,
-  ): void {
-    el.addClass("inkline-suggestion");
-    if (preview !== undefined) {
-      // Beside its path, the picture says nothing more to a screen reader.
-      el.createEl("img", {
-        cls: "inkline-suggestion-picture",
-        attr: { src: preview, alt: "", "aria-hidden": "true" },
-      });
-    }
-    // A draft with no picture leaves the picture's column empty, and its text
-    // in the column beside it, as styles.css places it.
-    const text = el.createDiv({ cls: "inkline-suggestion-text" });
-    text.createDiv({
-      cls: "inkline-suggestion-name",
-      text: listedName(listed),
-    });
-    const place = listedPlace(listed);
-    if ("folder" in place) {
-      showFolderLine(text, place.folder, "inkline-suggestion-folder");
-    } else {
-      text.createDiv({ cls: "inkline-suggestion-place", text: place.sentence });
-    }
-    text.createDiv({
-      cls: "inkline-suggestion-detail",
-      text: listedDetail(
-        listed,
-        new Date(listed.draft.savedAt).toLocaleString(),
-      ),
-    });
-  }
-
-  override onChooseSuggestion({ listed }: DraftRow): void {
-    if (!this.#unloaded.aborted) this.#chosen(listed);
-  }
-}
-
-/**
- * Lists every draft that no open editor holds, newest first, as
- * {@link listDrafts} finds them, or says in the list that there is none.
- * Choosing a symbol's draft whose file opens opens that symbol, whose editor
- * offers that draft, as {@link editSymbol} does; choosing any other asks
- * whether to open it as a new symbol, as {@link askRecovery} does. Reading the
- * drafts drops expired ones, as any list of them does, and leaves the drafts
- * of later layouts as they are. Each file a draft is for is read in full, as
- * opening it would, to tell whether it opens, and each picture drawn, before
- * the list shows.
- */
-export async function recoverDrafts(host: EditorHost): Promise<void> {
-  const { app, drafts, unloaded } = host;
-  // Read as a call: Inkline can unload while this waits.
-  const ended = (): boolean => unloaded.aborted;
-  if (ended()) return;
-  const rows: DraftRow[] = [];
-  const stopSaying = sayWhileSlow("Looking for drafts…");
-  try {
-    const found = await listDrafts(
-      drafts.unheld(),
-      (path) => fileStateAt(app, path),
-      (path) => app.vault.getFileByPath(path) === null,
-    );
-    for (const listed of found) {
-      rows.push({ listed, preview: await previewOf(listed.draft) });
-    }
-  } finally {
-    stopSaying();
-  }
-  if (ended()) return;
-  new DraftList(app, rows, unloaded, (listed) => {
-    const { draft, path } = listed;
-    // An editor or a question may have taken it meanwhile, or a rename moved
-    // it to the file's new path.
-    const now = drafts.unheld().find(({ id }) => id === draft.id);
-    if (now === undefined || !sameTarget(now.target, draft.target)) {
-      markNotice(new Notice("That draft is no longer waiting."));
-      return;
-    }
-    if (listed.opens === "new") {
-      askRecovery(host, listed);
-      return;
-    }
-    const file = app.vault.getFileByPath(path);
-    if (file === null) {
-      // Deleted since it was listed, so that only a new symbol can take it.
-      askRecovery(host, { draft, path, unopened: { kind: "gone" } });
-      return;
-    }
-    void editSymbol(host, file, { first: draft.id });
-  }).open();
 }

@@ -1,12 +1,13 @@
-// Inserting a symbol you already have: a suggestion that opens as you type a
-// trigger and a few letters of its name, reading, or translation, and a
-// searchable list for a command. Both list the vault's symbols with their
-// pictures, as search.ts ranks them, and insert a plain embed. The trigger's
-// list also offers, last, to draw a new ink under the name typed, when no ink
-// has it.
+// The lists of the vault's symbols, with their pictures. Two insert the one
+// chosen, as a plain embed: a suggestion that opens as you type a trigger and a
+// few letters of its name, reading, or translation, and a searchable list for a
+// command, both as search.ts ranks them. The trigger's list also offers, last,
+// to draw a new ink under the name typed, when no ink has it. The third is Copy
+// from's, which chooses the symbol that a new one starts from.
 
 import {
   EditorSuggest,
+  FuzzySuggestModal,
   MarkdownView,
   Notice,
   prepareFuzzySearch,
@@ -18,6 +19,7 @@ import {
   type EditorPosition,
   type EditorSuggestContext,
   type EditorSuggestTriggerInfo,
+  type FuzzyMatch,
   type TFile,
 } from "obsidian";
 import { isInkPath } from "../format/ink-file.ts";
@@ -32,6 +34,7 @@ import {
   preparePieces,
   rankSymbols,
   searchableName,
+  spansWithin,
   textQuery,
   textSpans,
   triggerQuery,
@@ -82,7 +85,7 @@ const lowestScore = -1e9;
  * A symbol that matched, the value that did where its name did not, and
  * which letters of its name did.
  */
-export interface SymbolMatch extends Candidate {
+interface SymbolMatch extends Candidate {
   readonly file: TFile;
   readonly found?: FoundText;
   /** The letters of its name that matched, as parts of it. */
@@ -105,7 +108,7 @@ function nameOf(file: TFile): string {
  * those come the symbols that match by pieces of what was typed, in any
  * order, as `matchPieces` finds them, when it has no space.
  */
-export function matchSymbols(
+function matchSymbols(
   app: App,
   texts: SymbolTexts,
   query: string,
@@ -215,7 +218,7 @@ function showMatched(
  * value it was found by, so that a match with another name is no mystery,
  * each on one line, with the letters that matched in bold.
  */
-export function renderSymbol(
+function renderSymbol(
   app: App,
   file: TFile,
   el: HTMLElement,
@@ -588,5 +591,109 @@ export class SymbolSearch extends SuggestModal<SymbolMatch> {
   override onChooseSuggestion({ file }: SymbolMatch): void {
     if (this.#unloaded.aborted || !stillThere(this.app, file)) return;
     this.#chosen(embedFor(this.app, file, this.#notePath));
+  }
+}
+
+/**
+ * Asks which of the vault's symbols to start from, by its path, or by what one
+ * says about itself, and then by pieces of its name and what it says, as the
+ * other lists find symbols.
+ */
+export class SymbolChoice extends FuzzySuggestModal<TFile> {
+  readonly #symbols: readonly TFile[];
+  readonly #texts: SymbolTexts;
+  readonly #chosen: (file: TFile | undefined) => void;
+  /**
+   * The symbols that the list now showing found by a value, or by pieces,
+   * with what they were found by.
+   */
+  #found = new Map<TFile, SymbolMatch>();
+  #done = false;
+
+  constructor(
+    app: App,
+    symbols: readonly TFile[],
+    texts: SymbolTexts,
+    chosen: (file: TFile | undefined) => void,
+  ) {
+    super(app);
+    this.#symbols = symbols;
+    this.#texts = texts;
+    this.#chosen = chosen;
+    this.setPlaceholder("Start from which ink?");
+    // Plain Tab chooses the highlighted row, as Enter does; Shift+Tab stays
+    // unchanged (#657).
+    this.scope.register([], "Tab", (evt) => {
+      this.selectActiveSuggestion(evt);
+      return false;
+    });
+  }
+
+  override getSuggestions(query: string): FuzzyMatch<TFile>[] {
+    const byPath = super.getSuggestions(query);
+    const listed = new Set(byPath.map(({ item }) => item));
+    // Matches by pieces come last, for those the path did not match.
+    const found = matchSymbols(this.app, this.#texts, query, "").filter(
+      (match) =>
+        match.pieces === undefined
+          ? match.found !== undefined
+          : !listed.has(match.file),
+    );
+    this.#found = new Map(found.map((match) => [match.file, match]));
+    const unlisted = ({ file, score }: SymbolMatch): FuzzyMatch<TFile> => ({
+      item: file,
+      match: { score, matches: [] },
+    });
+    return [
+      ...[
+        ...byPath,
+        ...found
+          .filter(
+            ({ file, pieces }) => pieces === undefined && !listed.has(file),
+          )
+          .map(unlisted),
+      ].sort((a, b) => b.match.score - a.match.score),
+      ...found.filter(({ pieces }) => pieces !== undefined).map(unlisted),
+    ];
+  }
+
+  override getItems(): TFile[] {
+    return [...this.#symbols];
+  }
+
+  override getItemText(file: TFile): string {
+    return file.path;
+  }
+
+  override renderSuggestion(
+    { item: file, match }: FuzzyMatch<TFile>,
+    el: HTMLElement,
+  ): void {
+    const found = this.#found.get(file);
+    // A match of the path shows the letters in the name, which ends it.
+    const name = symbolStem(file.name) ?? file.basename;
+    renderSymbol(this.app, file, el, {
+      ...(found?.found === undefined ? {} : { found: found.found }),
+      nameSpans:
+        found?.pieces === undefined
+          ? spansWithin(
+              match.matches,
+              file.path.length - file.name.length,
+              name.length,
+            )
+          : (found.nameSpans ?? []),
+    });
+  }
+
+  override onChooseItem(file: TFile): void {
+    this.#done = true;
+    this.#chosen(file);
+  }
+
+  override onClose(): void {
+    // A choice closes the modal before it is reported, so wait for it.
+    void Promise.resolve().then(() => {
+      if (!this.#done) this.#chosen(undefined);
+    });
   }
 }
