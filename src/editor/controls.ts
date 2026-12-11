@@ -234,7 +234,7 @@ export class EditorControls {
     });
     // The brush size, as a width in drawing pixels: typed in its field,
     // chosen from the list of the scale's widths beside it, or on a slider
-    // along the scale, which all set it, as the keys 1 to 4 do.
+    // along the scale, which all set it, as the keys that step along it do.
     const size = settings.createDiv({ cls: "inkline-size" });
     const sizeName = `Brush size in drawing pixels (${String(brushWidths[0])}–${String(brushWidths.at(-1))})`;
     size.createEl("label", {

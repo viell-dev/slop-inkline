@@ -31,10 +31,10 @@ import {
   type DiskLine,
   type SaveWait,
 } from "./file-writes.ts";
+import { lastPart, parentPath } from "./names.ts";
 import type { TextChanges } from "./text-fields.ts";
 import {
   namesIn,
-  parentPath,
   present,
   stillAlive,
   stillSymbol,
@@ -65,9 +65,7 @@ const replacedAsWritten =
  * the chain while a save reads its file therefore runs before the save's write,
  * and only once it runs does the vault drop a file deleted or add one created.
  */
-export function diskLine(vault: {
-  readonly adapter: object;
-}): DiskLine | undefined {
+function diskLine(vault: { readonly adapter: object }): DiskLine | undefined {
   const { adapter } = vault;
   const last = (): unknown => Reflect.get(adapter, "promise");
   if (!(last() instanceof Promise)) return undefined;
@@ -208,7 +206,7 @@ export async function sweepStaged(
   const { adapter } = vault;
   const listed = await adapter.list(folder).catch(() => undefined);
   for (const file of listed?.files ?? []) {
-    const name = file.slice(file.lastIndexOf("/") + 1);
+    const name = lastPart(file);
     if (!name.startsWith(stagedPrefix)) continue;
     const written = await adapter.stat(file).catch(() => null);
     if (written !== null && Date.now() - written.mtime >= sweepAfter) {
@@ -287,7 +285,7 @@ export interface SymbolWork {
   readonly stop: () => boolean;
 }
 
-/** A symbol's file as an editor reads it again, as its `SymbolFile` says. */
+/** A symbol's file as an editor reads it again, as its `EditedFile` says. */
 export interface SymbolFileReading {
   readonly path: string;
   read(): Promise<Uint8Array | undefined>;

@@ -27,7 +27,7 @@ export const scaleLimits = { min: 1 / 64, max: 64 } as const;
  * it, keeping its proportions, which still leaves more detail than the
  * surface shows.
  */
-export const maxPictureSide = 4096;
+const maxPictureSide = 4096;
 
 function limited(scale: number): number {
   return Math.min(scaleLimits.max, Math.max(scaleLimits.min, scale));

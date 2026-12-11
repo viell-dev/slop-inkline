@@ -21,7 +21,6 @@ import { emptyDocument } from "../ink/document.ts";
 import type { CreatedFile, Draft, DraftStore, DraftTarget } from "./drafts.ts";
 import {
   createdFile,
-  folderOf,
   folderText,
   recoveredName,
   recoveredTarget,
@@ -52,9 +51,16 @@ import {
   NotListed,
   takenReason,
 } from "../notes/symbol-writes.ts";
-import { parentPath, present, stillAlive, toBuffer } from "../notes/vault.ts";
+import { present, stillAlive, toBuffer } from "../notes/vault.ts";
 import { shownGuides, type EditorMode, type Settings } from "../settings.ts";
-import { sameInkName, symbolStem, type NameChoice } from "../notes/names.ts";
+import {
+  inkName,
+  lastPart,
+  parentPath,
+  sameInkName,
+  symbolStem,
+  type NameChoice,
+} from "../notes/names.ts";
 import { makeFolder, newSymbolPath } from "../notes/symbol-folders.ts";
 import {
   chosen,
@@ -205,7 +211,7 @@ async function makeNewSymbol(
     } catch (error) {
       if (error instanceof CutShort) {
         claimed(path, await fingerprintOf(error.held));
-        const at = path.slice(path.lastIndexOf("/") + 1);
+        const at = lastPart(path);
         throw new Error(
           cutShortReason(error.message, at, error.held, new Uint8Array(buffer)),
         );
@@ -244,7 +250,7 @@ async function waitForOwnPart(app: App, claim: Claim): Promise<void> {
   ) {
     return;
   }
-  const name = path.slice(path.lastIndexOf("/") + 1);
+  const name = lastPart(path);
   throw new Error(
     `${name} holds what was written before it stopped, which Obsidian has not listed yet; save again in a moment`,
   );
@@ -796,7 +802,7 @@ async function copySymbol(
     return undefined;
   }
   return {
-    name: symbolStem(file.name) ?? file.basename,
+    name: inkName(file),
     ink: opened,
     hasText: !isBlank(text),
   };
@@ -823,7 +829,7 @@ export async function editSymbol(
     mode = host.settings().editorMode,
   }: { readonly first?: string; readonly mode?: EditorMode } = {},
 ): Promise<void> {
-  // A symbol's menu can stay open after Inkline unloads, with Edit symbol in it.
+  // A symbol's menu can stay open after Inkline unloads, with Edit ink in it.
   if (host.unloaded.aborted || opening?.file === file) return;
   const open = host.revealEditor(file.path);
   if (open !== undefined) {
@@ -1054,7 +1060,7 @@ export async function readEditor(
   return {
     title: "Ink",
     ...startingOptions(host),
-    name: symbolStem(file.name) ?? file.basename,
+    name: inkName(file),
     document: opened.document,
     ...(opened.base === undefined ? {} : { base: opened.base }),
     carried: opened.carried,
@@ -1204,10 +1210,10 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
    */
   const folder =
     target.kind === "file"
-      ? folderOf(path)
+      ? parentPath(path)
       : created === undefined
         ? undefined
-        : folderOf(created.path);
+        : parentPath(created.path);
   const name = recoveredName(
     found,
     (stem) => folder !== undefined && nameTaken(host, folder, stem),
@@ -1303,7 +1309,7 @@ export function newInkEditor(
         told = true;
         markNotice(
           new Notice(
-            `Saved ${file.name} in ${folderText(folderOf(file.path))}.`,
+            `Saved ${file.name} in ${folderText(parentPath(file.path))}.`,
           ),
         );
       }
@@ -1367,7 +1373,7 @@ function standaloneOptions(host: EditorHost, spec: Standalone): EditorOptions {
     unnamed: () => {
       if (claim === undefined) return undefined;
       const path = claim.file?.path ?? claim.path;
-      const kept = symbolStem(path.slice(path.lastIndexOf("/") + 1));
+      const kept = symbolStem(lastPart(path));
       return kept === undefined
         ? undefined
         : `to keep the name ${kept} if its file is unchanged`;

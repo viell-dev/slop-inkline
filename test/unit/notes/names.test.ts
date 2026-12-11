@@ -6,12 +6,30 @@ import {
   chooseRename,
   embedFromLink,
   encodePath,
+  inkName,
+  inkNameAt,
+  lastPart,
   linkedNames,
   linkFinds,
   nextNumberName,
   offeredName,
+  parentPath,
   symbolStem,
 } from "../../../src/notes/names.ts";
+
+describe("lastPart", () => {
+  it("gives what follows a path's last slash, or all of it", () => {
+    expect(lastPart("Runes/Old/tower.ink.png")).toBe("tower.ink.png");
+    expect(lastPart("tower.ink.png")).toBe("tower.ink.png");
+  });
+});
+
+describe("parentPath", () => {
+  it("gives a path's folder, or the vault's top", () => {
+    expect(parentPath("Runes/Old/tower.ink.png")).toBe("Runes/Old");
+    expect(parentPath("tower.ink.png")).toBe("");
+  });
+});
 
 describe("symbolStem", () => {
   it("removes the ending in any case", () => {
@@ -19,6 +37,22 @@ describe("symbolStem", () => {
     expect(symbolStem("Water.INK.PNG")).toBe("Water");
     expect(symbolStem("photo.png")).toBeUndefined();
     expect(symbolStem("a.inK.png")).toBeUndefined();
+  });
+});
+
+describe("inkName", () => {
+  it("gives an ink's name, or another file's without its extension", () => {
+    expect(inkName({ name: "a.b.ink.png", basename: "a.b.ink" })).toBe("a.b");
+    expect(inkName({ name: "a.INK.PNG", basename: "a.INK" })).toBe("a");
+    expect(inkName({ name: "photo.png", basename: "photo" })).toBe("photo");
+  });
+});
+
+describe("inkNameAt", () => {
+  it("gives the name of the ink at a path, or another file's whole name", () => {
+    expect(inkNameAt("Runes/Old/tower.ink.png")).toBe("tower");
+    expect(inkNameAt("tower.INK.PNG")).toBe("tower");
+    expect(inkNameAt("Runes/photo.png")).toBe("photo.png");
   });
 });
 

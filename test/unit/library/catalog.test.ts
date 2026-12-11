@@ -4,12 +4,12 @@ import {
   filterCatalog,
   foldersOf,
   shownText,
-  type SymbolFile,
+  type CatalogFile,
 } from "../../../src/library/catalog.ts";
 import { searchableText } from "../../../src/notes/search.ts";
 
 /** A symbol file at `path`, named and foldered as its path says. */
-function file(path: string): SymbolFile {
+function file(path: string): CatalogFile {
   const slash = path.lastIndexOf("/");
   return {
     path,

@@ -3,7 +3,7 @@
 // the notes that use it, filtered by name, by what it says about itself, and
 // by folder, with the filters pinned above the cards. A click on a symbol's
 // picture inserts it at the cursor of the most recently active note; its menu
-// is the one Obsidian shows for a link to it, with Edit symbol among its
+// is the one Obsidian shows for a link to it, with Edit ink among its
 // items. Details changes its name, readings, and translations in its card.
 // catalog.ts decides what it lists, and details.ts is the form of Details.
 
@@ -26,7 +26,7 @@ import { embedFor } from "../notes/embeds.ts";
 import { showLinkMenu } from "../notes/menus.ts";
 import { closeCell, writeAt } from "../notes/insertion.ts";
 import { insertionAt } from "../notes/links.ts";
-import { symbolStem } from "../notes/names.ts";
+import { inkName, parentPath } from "../notes/names.ts";
 import { editingCell } from "../notes/note-insertion.ts";
 import type { SymbolTexts } from "../notes/suggest.ts";
 import type { SymbolFiles } from "../notes/symbol-files.ts";
@@ -86,7 +86,7 @@ function folderLabel(folder: string): string {
   return folder === "" ? topFolderLabel : folder;
 }
 
-/** The Symbol size that `element`'s window shows symbols at, as a scale. */
+/** The Ink size that `element`'s window shows symbols at, as a scale. */
 function symbolScale(element: HTMLElement): number {
   const scale = Number.parseFloat(
     element.win.getComputedStyle(element).getPropertyValue("--inkline-scale"),
@@ -165,11 +165,6 @@ function noteLabel(path: string): string {
   return path.toLowerCase().endsWith(".md") ? path.slice(0, -3) : path;
 }
 
-/** The folder a file is in, as the library names it: "" for the top folder. */
-function folderOf(file: TFile): string {
-  return file.parent === null || file.parent.isRoot() ? "" : file.parent.path;
-}
-
 /** The symbol library, in a sidebar. */
 export class SymbolLibraryView extends ItemView {
   readonly #texts: SymbolTexts;
@@ -212,7 +207,7 @@ export class SymbolLibraryView extends ItemView {
   #folders: readonly string[] = [];
   #list: HTMLElement | undefined;
   /**
-   * Follows the sizes of the cards' symbols, which Symbol size sets, and the
+   * Follows the sizes of the cards' symbols, which Ink size sets, and the
    * list's width, to lay the cards out for them, from the window the list is
    * in, as another window's reports only as that one draws (#498).
    */
@@ -408,8 +403,8 @@ export class SymbolLibraryView extends ItemView {
         const text = this.#texts.textOf(file);
         return {
           path: file.path,
-          name: symbolStem(file.name) ?? file.basename,
-          folder: folderOf(file),
+          name: inkName(file),
+          folder: parentPath(file.path),
           ...(text === undefined ? {} : { text }),
         };
       }),
@@ -593,7 +588,7 @@ export class SymbolLibraryView extends ItemView {
 
   /**
    * Observes the list, whose width the cards take, and the cards it shows
-   * now, and no others: each symbol's button, which Symbol size sizes. A
+   * now, and no others: each symbol's button, which Ink size sizes. A
    * card's first line can keep its size as its symbol grows, beside buttons
    * taller than it.
    */
@@ -623,7 +618,7 @@ export class SymbolLibraryView extends ItemView {
   }
 
   /**
-   * Lays the cards out for the Symbol size and the list's width, every one
+   * Lays the cards out for the Ink size and the list's width, every one
    * alike: in two columns from `twoColumnsFrom`, and below it with Uses and
    * Details in a row of their own where the first line has too little room.
    * A list with no width, as in a sidebar's tab not shown yet, leaves Uses and
@@ -951,7 +946,7 @@ export class SymbolLibraryView extends ItemView {
       files: this.#symbolFiles,
       texts: this.#texts,
       title: (name) => {
-        this.#title(row, name, folderOf(file));
+        this.#title(row, name, parentPath(file.path));
       },
       isOpen: () => this.#editing === details.nameField,
       close: () => {
@@ -977,7 +972,7 @@ export class SymbolLibraryView extends ItemView {
    * symbol clicked follows it. The library keeps the focus.
    */
   #insert(file: TFile): void {
-    const name = symbolStem(file.name) ?? file.basename;
+    const name = inkName(file);
     if (this.app.vault.getFileByPath(file.path) !== file) {
       markNotice(new Notice(`${name} was deleted, so it was not inserted.`));
       return;

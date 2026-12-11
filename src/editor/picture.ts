@@ -23,6 +23,7 @@ import {
   type Region,
 } from "../ink/pixels.ts";
 import type { DrawableBase } from "../ink/render.ts";
+import { message } from "../notices.ts";
 import { pictureHints } from "./buttons.ts";
 import {
   decodePicture,
@@ -827,7 +828,7 @@ export class PictureTracing {
       try {
         made = await baseFromInk(ink, place.scale);
       } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = message(error);
         this.#host.say(`No ink made: ${reason}`);
         return;
       }

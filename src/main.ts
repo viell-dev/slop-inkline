@@ -556,7 +556,7 @@ export default class InklinePlugin extends Plugin {
    * button, goes first, above Obsidian's own. So a button the layout has no
    * place for waits for the layout, after which it goes last, under
    * Obsidian's own; `listed` says whether the layout has one, or undefined
-   * if that cannot be told, when the button keeps to the layout, as before.
+   * if that cannot be told, when the button does not wait.
    * Once Obsidian has read the layout, as when Inkline is turned on later, the
    * button goes where Obsidian puts it: in its place again, or last.
    */

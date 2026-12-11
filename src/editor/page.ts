@@ -20,7 +20,7 @@ import {
 import { InkEditor, type EditorOptions, type EditorTools } from "./editor.ts";
 import type { DraftStore } from "./drafts.ts";
 import type { EditorRequest, NewInkPlace, NewInkRequest } from "./symbols.ts";
-import { symbolStem } from "../notes/names.ts";
+import { inkNameAt } from "../notes/names.ts";
 import { markNotice } from "../notices.ts";
 
 /** The page's view type, as Obsidian registers and restores it. */
@@ -94,12 +94,6 @@ function pageState(state: unknown): PageState {
   };
 }
 
-/** The name of the ink at `path`, as the tab's title shows it. */
-function inkName(path: string): string {
-  const name = path.slice(path.lastIndexOf("/") + 1);
-  return symbolStem(name) ?? name;
-}
-
 /** Whether a modal is open in `element`'s window, which has the keys then. */
 function modalOver(element: HTMLElement): boolean {
   return element.doc.querySelector(".modal-container") !== null;
@@ -148,8 +142,8 @@ function sayGone(path: string, drafts: DraftStore, expected: boolean): void {
   markNotice(
     new Notice(
       kept
-        ? `${inkName(path)} is no longer in the vault, so its editor closed. Its unsaved changes are kept as a draft. To get them back, run Inkline: Recover drafts from the command palette.`
-        : `${inkName(path)} is no longer in the vault, so its editor closed.`,
+        ? `${inkNameAt(path)} is no longer in the vault, so its editor closed. Its unsaved changes are kept as a draft. To get them back, run Inkline: Recover drafts from the command palette.`
+        : `${inkNameAt(path)} is no longer in the vault, so its editor closed.`,
     ),
   );
 }
@@ -251,7 +245,7 @@ export class InkEditorPage extends ItemView {
 
   override getDisplayText(): string {
     const { path } = this;
-    if (path !== undefined) return inkName(path);
+    if (path !== undefined) return inkNameAt(path);
     return this.#place === undefined ? "Ink" : "New ink";
   }
 

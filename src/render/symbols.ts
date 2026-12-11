@@ -43,7 +43,7 @@ const textSelector = `.markdown-rendered, .cm-content, .${textClass}`;
  * image is a block inside an inline embed, which is what lines up with the
  * text, so the embed takes the drop there.
  */
-export const embedClass = "inkline-symbol-embed";
+const embedClass = "inkline-symbol-embed";
 
 /**
  * The custom properties a tagged image gets: its mask; its width over its
@@ -140,7 +140,7 @@ function sized(image: HTMLImageElement): boolean {
  * an image that missed a refresh of its symbol, as one out of every watched
  * document then, takes that refresh's address as it is tagged again.
  */
-export function tagImage(
+function tagImage(
   image: HTMLImageElement,
   vault: string,
   addresses?: RefreshedAddresses,
@@ -228,7 +228,7 @@ function isNode(target: EventTarget | null): target is Node {
 }
 
 /** Removes what {@link tagImage} added. */
-export function untagImage(image: HTMLImageElement): void {
+function untagImage(image: HTMLImageElement): void {
   if (!image.hasClass(symbolClass)) return;
   uncopy(image);
   image.removeClass(symbolClass);
