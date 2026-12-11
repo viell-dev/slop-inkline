@@ -389,6 +389,29 @@ function startingTools(settings: Settings): EditorTools {
 }
 
 /**
+ * The options that every editor takes from the settings: the tools it starts
+ * with, unless it goes on with another editor's, `tools`; what its brushes and
+ * buttons keep while it is open; and the guides and the grid, which follow the
+ * settings as they change.
+ */
+function startingOptions(
+  host: EditorHost,
+  tools?: EditorTools,
+): Pick<
+  EditorOptions,
+  "tools" | "guideLines" | "gridCells" | "sharedBrushSize" | "buttonLabels"
+> {
+  const settings = host.settings();
+  return {
+    tools: tools ?? startingTools(settings),
+    guideLines: () => shownGuides(host.settings()),
+    gridCells: () => host.settings().gridCells,
+    sharedBrushSize: settings.sharedBrushSize,
+    buttonLabels: settings.buttonLabels,
+  };
+}
+
+/**
  * Opens the editor for a new symbol whose embed goes to `target`, as
  * {@link insertSymbol} describes, starting with `tools` when it follows
  * another, and with `offered` in its name field when it was offered under it.
@@ -425,11 +448,7 @@ function newSymbol(
     ...(offered === undefined ? {} : { startingName: offered }),
     document: emptyDocument,
     center: newCenter,
-    tools: tools ?? startingTools(host.settings()),
-    guideLines: () => shownGuides(host.settings()),
-    gridCells: () => host.settings().gridCells,
-    sharedBrushSize: host.settings().sharedBrushSize,
-    buttonLabels: host.settings().buttonLabels,
+    ...startingOptions(host, tools),
     // A new symbol starts with no text, even after Next, as what someone takes
     // one symbol to be says nothing of the next.
     next: (chosen) => {
@@ -1034,11 +1053,7 @@ export async function readEditor(
   let symbol = file;
   return {
     title: "Ink",
-    tools: startingTools(host.settings()),
-    guideLines: () => shownGuides(host.settings()),
-    gridCells: () => host.settings().gridCells,
-    sharedBrushSize: host.settings().sharedBrushSize,
-    buttonLabels: host.settings().buttonLabels,
+    ...startingOptions(host),
     name: symbolStem(file.name) ?? file.basename,
     document: opened.document,
     ...(opened.base === undefined ? {} : { base: opened.base }),
@@ -1203,7 +1218,6 @@ function recoverDraft(host: EditorHost, found: AsNewSymbol): void {
       target,
       note: path,
       folder,
-      tools: startingTools(host.settings()),
       drafts: { recover: name === undefined ? draft : { ...draft, name } },
     }),
   ).open();
@@ -1272,7 +1286,7 @@ export function newInkEditor(
     target: { kind: "new", note: place.note },
     note: place.note,
     folder: place.folder,
-    tools: tools ?? startingTools(host.settings()),
+    ...(tools === undefined ? {} : { tools }),
     copyFrom: true,
     // A tab that goes on with its own draft takes that one or none, as other
     // new inks started in the same place have drafts of the same target; a
@@ -1309,7 +1323,8 @@ interface Standalone {
    * ink of `note` goes.
    */
   readonly folder: string | undefined;
-  readonly tools: EditorTools;
+  /** The tools to start with, as {@link startingOptions} takes them. */
+  readonly tools?: EditorTools;
   /** Whether the editor offers Copy from, as a new ink's does. */
   readonly copyFrom?: boolean;
   readonly drafts: {
@@ -1359,11 +1374,7 @@ function standaloneOptions(host: EditorHost, spec: Standalone): EditorOptions {
     },
     document: emptyDocument,
     center: newCenter,
-    tools: spec.tools,
-    guideLines: () => shownGuides(host.settings()),
-    gridCells: () => host.settings().gridCells,
-    sharedBrushSize: host.settings().sharedBrushSize,
-    buttonLabels: host.settings().buttonLabels,
+    ...startingOptions(host, spec.tools),
     drafts: {
       store: host.drafts,
       // Once made, the symbol is its file, which follows renames.
