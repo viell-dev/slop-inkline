@@ -4,6 +4,7 @@
 
 import { TFile, TFolder, type App, type TAbstractFile } from "obsidian";
 import { inkExtension } from "../format/ink-file.ts";
+import { message } from "../notices.ts";
 import { parentPath, type NameChoice } from "./names.ts";
 import { symbolPathIn, type SymbolPlaces } from "./symbol-paths.ts";
 
@@ -44,7 +45,7 @@ export async function makeFolder(app: App, folder: string): Promise<string> {
     } catch (error) {
       // Another save can have made it meanwhile.
       if (app.vault.getFolderByPath(path) === null) {
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = message(error);
         throw new Error(`the ink folder ${path} could not be made: ${reason}`);
       }
     }

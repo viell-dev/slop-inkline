@@ -25,6 +25,7 @@ import type { DrawableBase } from "../ink/render.ts";
 import { savingWaits, type RenameWait } from "../notes/file-writes.ts";
 import { chooseRename, lastPart, symbolStem } from "../notes/names.ts";
 import { textFields, type TextFields } from "../notes/text-fields.ts";
+import { message } from "../notices.ts";
 import {
   fileReturnWait,
   FileWatch,
@@ -1572,7 +1573,7 @@ export class Keeping {
           again = error.again;
           return false;
         }
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = message(error);
         this.#host.say(`Not saved: ${reason}`);
         if (!(error instanceof Unsaved)) {
           this.#host.notice(`Could not save the ink: ${reason}`);

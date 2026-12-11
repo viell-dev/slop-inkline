@@ -7,6 +7,7 @@
 
 import { PngError, readChunks } from "../format/png.ts";
 import { readText, writeText, type SymbolText } from "../format/text.ts";
+import { message } from "../notices.ts";
 import { textFields, type TextChanges } from "./text-fields.ts";
 
 /**
@@ -158,7 +159,7 @@ export class CutShort extends Error {
   readonly held: Uint8Array;
 
   constructor(reason: unknown, held: Uint8Array) {
-    super(reason instanceof Error ? reason.message : String(reason));
+    super(message(reason));
     this.held = held;
   }
 }
