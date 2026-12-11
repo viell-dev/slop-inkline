@@ -64,7 +64,7 @@ center dot change color to stay visible and are left out of the stored ink.
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Guides**    | Shows or hides the selected font lines and the dashed side guides for the saved image.                                                         |
 | **Grid**      | Shows or hides dots aligned to the baseline and the selected font lines.                                                                       |
-| **Snap**      | Places points on the nearest dot. Hiding the grid pauses it. New editors start with it off.                                                    |
+| **Snap**      | Places points on the nearest dot. Hiding the grid pauses snapping. New editors start with Snap off.                                            |
 | **Flat ends** | Cuts qualifying snapped ends flush with a horizontal grid row. Available with **Draw**, **Erase**, or **Path**, with **Grid** and **Snap** on. |
 
 **Snap** places the start and end of a freehand stroke, the ends of straight
@@ -91,7 +91,7 @@ endpoints. **Move** leaves the grid in place while you drag the ink.
 | Control  | What it does                                                                                             |
 | -------- | -------------------------------------------------------------------------------------------------------- |
 | **Zoom** | Magnifies the editor view by up to twice. It leaves the saved strokes and the size in notes as they are. |
-| **Fit**  | Centers the drawing, at the size it shows.                                                               |
+| **Fit**  | Centers the drawing at the current zoom.                                                                 |
 
 The drawing area is 288 CSS pixels tall, or 576 with **Zoom**. In a window or
 pane too short for that, it shrinks to 192 at least, or 384 with **Zoom**, and
@@ -122,18 +122,18 @@ saved image unless you move it back into view.
 The base layer holds the
 [converted picture ink](./trace.md#turn-the-picture-into-ink).
 
-| Control                               | What it does                                                                                              |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Choose picture…**                   | Opens the system file picker. You can also paste or drop an image on the drawing area.                    |
-| **Move picture**                      | Lets you drag the picture or scale it with the wheel. Choosing another tool turns it off.                 |
-| **Up**, **Down**, **Left**, **Right** | Nudge the picture in **Move picture** mode. They use the same grid rule as **Move**.                      |
-| **Scale up**, **Scale down**          | Scale around the picture's center with **Trace** selected. Each step is about 5%.                         |
-| **Remove picture**                    | Removes the reference. Pasting another picture replaces it.                                               |
-| **Make ink**                          | Previews the visible part of the picture as ink. Saving with the preview open applies it.                 |
-| **Threshold**                         | Sets which pixels become ink. Adjust while watching the preview.                                          |
-| **Light ink**                         | Picks light marks from a darker or transparent background.                                                |
-| **Apply**                             | Replaces the base layer with the previewed ink while keeping strokes. **Undo** brings back the old layer. |
-| **Cancel**                            | Closes the preview and leaves the drawing as it was.                                                      |
+| Control                               | What it does                                                                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Choose picture…**                   | Opens the system file picker. You can also paste or drop an image on the drawing area.                                       |
+| **Move picture**                      | Lets you drag the picture or scale it with the wheel. Choosing another tool turns it off.                                    |
+| **Up**, **Down**, **Left**, **Right** | Nudge the picture in **Move picture** mode. They use the same grid rule as **Move**.                                         |
+| **Scale up**, **Scale down**          | Scale around the picture's center with **Trace** selected. Each step is about 5%.                                            |
+| **Remove picture**                    | Removes the reference. Pasting another picture replaces it.                                                                  |
+| **Make ink**                          | Previews the picture's marks within the visible width and the saved image's height. Saving with the preview open applies it. |
+| **Threshold**                         | Sets which pixels become ink. Adjust while watching the preview.                                                             |
+| **Light ink**                         | Picks light marks from a darker or transparent background.                                                                   |
+| **Apply**                             | Replaces the base layer with the previewed ink while keeping strokes. **Undo** brings back the old layer.                    |
+| **Cancel**                            | Closes the preview and leaves the drawing as it was.                                                                         |
 
 The picture starts at its own pixel size or shrinks to fit. Inkline can align an
 ink's own PNG with its stored strokes when it can read the original file data.

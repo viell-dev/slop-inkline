@@ -9,7 +9,7 @@ Inkline tags an image when its address is a file in the vault whose name ends in
 `.ink.png`, and it lies inside text: an element with the class
 `markdown-rendered`, as Reading view, embedded notes, hover previews, and canvas
 cards have; the editor's `.cm-content`; or an element with the class
-`inkline-text`. Any other image of a symbol file, as in the file's own tab or a
+`inkline-text`. Any other image of an ink file, as in the file's own tab or a
 canvas's image node, stays a picture at its own size. Images from outside the
 vault, and other images, are left as they are.
 
@@ -27,14 +27,14 @@ watched at once. It watches only frames whose window Obsidian has prepared, as
 it does for a card's editor: a frame that a note embeds, and frames from another
 origin, stay out of its reach.
 
-When a symbol file changes, Inkline refreshes its tagged images in every watched
+When an ink file changes, Inkline refreshes its tagged images in every watched
 document. The image source and mask use a fresh resource URL, including a cache
 key so that consecutive saves with the same file timestamp still reload. Note
 text and explicit image sizes stay unchanged.
 
 Inkline also remembers, for each image element it has tagged, how many times its
-symbol file had been refreshed when it last saw the image. An element that was
-out of every watched document as a refresh ran, as when Obsidian takes part of
+ink file had been refreshed when it last saw the image. An element that was out
+of every watched document as a refresh ran, as when Obsidian takes part of
 Reading view out and puts the same images back, or moves a card's editor into
 its frame, takes the latest refresh's address as it comes back, if it still has
 the address it had then. One whose address changed meanwhile, as Obsidian gives
@@ -42,16 +42,16 @@ once the file changes again, keeps it. An image element that Obsidian makes anew
 is new to Inkline, and keeps the address it comes with: if that is an address
 from before the refresh, as when Obsidian draws an embed again from an address
 it kept, it shows what the page holds for that address until the note is shown
-again. A symbol file deleted, made, or moved starts afresh, so that an element
-of the file before keeps its own address and an element of the new one never
-gets the old one's.
+again. An ink file deleted, made, or moved starts afresh, so that an element of
+the file before keeps its own address and an element of the new one never gets
+the old one's.
 
 ## What a tagged image gets
 
 - The class `inkline-symbol`.
 - The custom property `--inkline-mask`, a CSS `url()` of the image's own
   address, which masks its background, so that its ink shows in the text's
-  colour.
+  color.
 - Once the image has loaded, the custom property `--inkline-ratio`, its own
   width over its height, from which its mask is sized.
 - For an image with a size of its own, as `![[x.ink.png|24]]` gives, the custom
@@ -77,15 +77,15 @@ gets the old one's.
 - The attribute `aria-label` with a name, which screen readers read as the
   image's name and Obsidian shows as a tooltip, above the image, once the
   pointer is on it: the text the embed's author wrote for the image, as a wiki
-  link's alias or a Markdown link's alt text, or else the symbol's name, its
-  file's name without `.ink.png`. A size, as `|24` gives, or the link as
-  written, which Obsidian puts there of itself, is no such text. With it,
-  `data-inkline-name` holding the same, and `data-tooltip-position="top"` unless
-  the image had a position, with `data-inkline-placed`, so that untagging
-  removes only what Inkline gave. An image with `aria-hidden="true"`, as a
-  picture beside its name in a list, or with an `aria-label` of its own keeps it
-  as it is. In a canvas card that is not being edited, Obsidian keeps the
-  pointer off the card's content, so only screen readers get the name there.
+  link's alias or a Markdown link's alt text, or else the ink's name, its file's
+  name without `.ink.png`. A size, as `|24` gives, or the link as written, which
+  Obsidian puts there of itself, is no such text. With it, `data-inkline-name`
+  holding the same, and `data-tooltip-position="top"` unless the image had a
+  position, with `data-inkline-placed`, so that untagging removes only what
+  Inkline gave. An image with `aria-hidden="true"`, as a picture beside its name
+  in a list, or with an `aria-label` of its own keeps it as it is. In a canvas
+  card that is not being edited, Obsidian keeps the pointer off the card's
+  content, so only screen readers get the name there.
 
 Each watched document's root has `--inkline-scale`, the Ink size as a factor, 1
 by default. Symbols without an explicit size use it for their height and drop;
@@ -163,7 +163,7 @@ the difference: about 3.6 pixels with a 700-pixel line, and 7.5 in a hover
 preview, for a symbol 4,000 × 192 at `|1000`.
 
 With **Text color** on, Inkline's styles paint the ink with
-`background-color: currentColor`. To colour symbols differently from the text
+`background-color: currentColor`. To color symbols differently from the text
 around them, set `color` on `img.inkline-symbol`. With **Text color** off, the
 mask and background are removed and the image's own pixels show in the same
 layout.
@@ -171,12 +171,12 @@ layout.
 ## Symbols in a PDF
 
 With **Text color** on, a symbol in Obsidian's PDF export window prints from a
-copy of its own pixels in the colour its text prints in, rather than through its
+copy of its own pixels in the color its text prints in, rather than through its
 mask. Chromium writes a CSS mask into a PDF as a fill drawn twice, the first
 time through a soft mask that adds nothing, and PDF viewers that anti-alias the
 two draws apart can leave a faint line, a pixel wide, along the symbol's box at
 some zoom levels ([#255](https://github.com/viell-dev/slop-inkline/issues/255)).
-A symbol in its stored colour is an image with its own alpha, drawn once, and
+A symbol in its stored color is an image with its own alpha, drawn once, and
 shows none; the copy prints the same way.
 
 - In the export window, Inkline's Markdown post-processor returns a promise for
@@ -186,18 +186,18 @@ shows none; the copy prints the same way.
   shows its copy or keeps its mask, or once no copy has got any further for 10
   seconds: an export that keeps the main window busy can take longer than that,
   and a read that never ends holds the export no longer.
-- The copy is made from the symbol's file, read from the vault, at the file's
-  own size, in the image's computed `color` as it prints: Inkline reads it with
-  the page's media queries for print in force and those for the screen out of
-  it, for a moment, as the page is not printing yet. So a note's text, which
+- The copy is made from the ink file, read from the vault, at the file's own
+  size, in the image's computed `color` as it prints: Inkline reads it with the
+  page's media queries for print in force and those for the screen out of it,
+  for a moment, as the page is not printing yet. So a note's text, which
   Obsidian's print styles give `color: initial`, prints black where the screen
-  shows the theme's text colour, and links and callout titles keep their own.
+  shows the theme's text color, and links and callout titles keep their own.
   Media features, such as a width, are read as the export window has them.
-  Meanwhile each symbol, and each element it takes its colour from, has an
-  inline `transition-property: none !important`, taken away again after, so that
-  a transition on `color` does not answer with the screen's colour, which the
-  print would not show. Before that, Inkline waits for the window's stylesheet
-  links to load, as Obsidian copies them into it while it renders the note.
+  Meanwhile each symbol, and each element it takes its color from, has an inline
+  `transition-property: none !important`, taken away again after, so that a
+  transition on `color` does not answer with the screen's color, which the print
+  would not show. Before that, Inkline waits for the window's stylesheet links
+  to load, as Obsidian copies them into it while it renders the note.
 - The image's `src` becomes the copy's `blob:` address. Its mask goes on
   painting it until the copy has loaded, and only then does it get the class
   `inkline-print-copy`, which shows its pixels as turning **Text color** off

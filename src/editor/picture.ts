@@ -403,7 +403,7 @@ export class PictureTracing {
           ),
     });
     this.#host.say(
-      "Tracing over the picture. Move picture (M), then drag it or use the arrow keys; the wheel or + and − scale it",
+      "Tracing over the picture. Turn on Move picture (M) to drag it or use the arrow keys. Use the wheel or + and − to resize it.",
     );
   }
 
@@ -810,12 +810,16 @@ export class PictureTracing {
         1,
       );
       if (part === undefined) {
-        this.#host.say("No ink made: no part of the picture is on the surface");
+        this.#host.say(
+          "No ink made. Use Move picture to bring the marks into view.",
+        );
         return;
       }
       const ink = traceRegion(part, place, threshold, light, edge);
       if (ink === undefined) {
-        this.#host.say("No ink at this threshold: try another");
+        this.#host.say(
+          "No ink at this threshold. Adjust Threshold or try Light ink.",
+        );
         return;
       }
       let made: MadeInk;

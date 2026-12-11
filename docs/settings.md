@@ -30,12 +30,12 @@ A hidden folder name or a path occupied by a file is refused.
 
 | Setting        | Default | What it changes                                                              |
 | -------------- | ------- | ---------------------------------------------------------------------------- |
-| **Ink size**   | 100%    | Height relative to the usual line height, from 50% to 400%, in steps of 5%.  |
+| **Ink size**   | 100%    | Sets the displayed height, from 50% to 400%, in steps of 5%.                 |
 | **Text color** | On      | Uses the surrounding text color. Turn it off to show the stored gray pixels. |
 
 Both apply immediately to open notes. **Ink size** also sets the size in the
 editor's preview and lists of inks. At 100% the ink is 1.5 times the text size.
-An explicit size such as `![[tower.ink.png|24]]` is kept.
+An explicit size such as `![[tower.ink.png|24]]` still applies.
 
 ## Editor
 

@@ -249,9 +249,7 @@ describe("The editor", function () {
       // Black on white: the middle of the values between, and dark ink.
       expect(await thresholdSlider().getValue()).toBe("128");
       expect(await pressed("light")).toBe("false");
-      expect(await pictureHint()).toBe(
-        "Making ink of the picture: set the threshold, then Apply.",
-      );
+      expect(await pictureHint()).toBe("Adjust Threshold, then select Apply.");
       // The preview shows the square as ink, before anything is made.
       await browser.waitUntil(inkInMiddle);
       await saveScreenshot("editor-making-ink");
@@ -435,7 +433,9 @@ describe("The editor", function () {
       // No ink at this threshold: the save stops, and the editor stays.
       await setThreshold(100);
       await browser.keys(["Control", "Enter"]);
-      await waitForStatus("No ink at this threshold: try another");
+      await waitForStatus(
+        "No ink at this threshold. Adjust Threshold or try Light ink.",
+      );
       expect(await editorOpen()).toBe(true);
       expect(await symbolFiles()).toEqual([]);
       await setThreshold(200);
@@ -517,7 +517,7 @@ describe("The editor", function () {
       expect(await thresholdSlider().getValue()).toBe("272");
     });
 
-    it("says when no part of the picture is on the surface, and fits to the ink", async function () {
+    it("explains how to bring the picture into view, and fits to the ink", async function () {
       await insert();
       await pasteMarked(...squareOn("white", "black"));
       // Off the surface to the right: 5 em, in grid cells, which the arrow
@@ -531,7 +531,9 @@ describe("The editor", function () {
       await browser.keys("g");
       await browser.keys(["i"]);
       await browser.$('[data-inkline-button="apply"]').click();
-      await waitForStatus("no part of the picture is on the surface");
+      await waitForStatus(
+        "No ink made. Use Move picture to bring the marks into view.",
+      );
       expect(await makingInk()).toBe(true);
       // The row stays open, and the focus stays in it, on Apply.
       await browser.waitUntil(async () =>

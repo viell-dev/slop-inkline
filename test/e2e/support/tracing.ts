@@ -136,8 +136,7 @@ export async function pictureHint(): Promise<string> {
 }
 
 /** What the editor says, and the hint, while Make ink is open. */
-export const making =
-  "Making ink of the picture: set the threshold, then Apply.";
+export const making = "Adjust Threshold, then select Apply.";
 
 /** Whether Make ink's row, with its threshold, shows. */
 export async function inkShown(): Promise<boolean> {

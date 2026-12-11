@@ -453,7 +453,9 @@ describe("The symbol library", function () {
     await showLibrary();
     await waitForNames(["gate"]);
     await libraryRowNamed("gate").$(".inkline-library-insert").click();
-    await waitForNotice("Open a note in editing view to insert an ink there.");
+    await waitForNotice(
+      "Click in a note in Live Preview or source mode, then choose the ink again.",
+    );
     expect(
       await browser.executeObsidian(async ({ app }) => {
         const file = app.vault.getFileByPath("Welcome.md");

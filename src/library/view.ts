@@ -1389,7 +1389,9 @@ export class SymbolLibraryView extends ItemView {
       view.getMode() !== "source"
     ) {
       markNotice(
-        new Notice("Open a note in editing view to insert an ink there."),
+        new Notice(
+          "Click in a note in Live Preview or source mode, then choose the ink again.",
+        ),
       );
       return;
     }

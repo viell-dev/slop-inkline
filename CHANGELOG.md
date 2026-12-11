@@ -16,6 +16,13 @@ even one a public release; earlier pre-releases carry a suffix such as
   the window has room for it
   ([#713](https://github.com/viell-dev/slop-inkline/issues/713)).
 
+### Fixed
+
+- Corrected editor Help, tooltips, and settings descriptions, clarified how to
+  recover from tracing and insertion errors, and checked the user guide against
+  the 1.4.0 interface
+  ([#715](https://github.com/viell-dev/slop-inkline/issues/715)).
+
 ## 1.3.6 - 2026-12-10
 
 This is the seventh alpha of 1.4.0, the next public release. The drawing area is
