@@ -1,4 +1,339 @@
-/* Inkline's styles. Released with main.js and manifest.json. */
+/*
+ * Inkline's styles. Released with main.js and manifest.json.
+ *
+ * In order:
+ *
+ * 1. Inks in notes, which people's CSS snippets build on
+ * 2. Parts that the editor, the lists, and the library share
+ * 3. The editor, with its Help
+ * 4. The lists of inks and drafts
+ * 5. The library
+ * 6. Notices
+ *
+ * An ink's picture in a list or the library has the class of an ink in a note
+ * too. The rules for it there are as specific as those for notes, and win by
+ * coming after them.
+ */
+
+/* ========================================================================
+ * 1. Inks in notes
+ * ======================================================================== */
+
+/*
+ * A symbol in a note, as a character: as tall as the line box, 1.5 em, with
+ * its baseline, 0.375 em above its bottom, on the text's, and its ink in the
+ * text colour, painted through a mask of its own pixels, which are moved out
+ * of sight. An explicit size, as ![[x.ink.png|24]] gives, is kept, and the
+ * observer works out its drop.
+ */
+img.inkline-symbol {
+  background-color: currentColor;
+  mask-image: var(--inkline-mask);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  object-position: -99999px 0;
+  vertical-align: var(--inkline-drop, calc(-0.375em * var(--inkline-scale, 1)));
+}
+
+/*
+ * A symbol can't break across lines as a long word does, so one wider than
+ * its space, as one near the widest a file can be is in a hover preview, a
+ * table cell, or a narrow pane, shrinks evenly to fit it (#241). Its box
+ * takes the space's width and keeps the line's height, and its ink is drawn
+ * in that box whole and smaller: three quarters of the way down the height
+ * left over, as its baseline is three quarters of the way down it, so that
+ * the baseline stays on the text's. Overflowing would cut it off at a
+ * preview's or a page's edge, and shrinking only its width, as Obsidian's
+ * own max-width did, squeezed it.
+ *
+ * The mask is as wide as the box, or as the symbol at the line's height if
+ * the box is wider, and as tall as that width gives (#261). Chromium works
+ * out a percentage of the box from its exact width, but `contain` from its
+ * width and height rounded to whole pixels, and then rounds the size again,
+ * so that where a box lay decided where its ink did: in 16-pixel text, a box
+ * 10.5 pixels wide drawn 10 wide drew its ink 0.75 pixels higher than one
+ * drawn 11 wide. Until the renderer has the symbol's width over its height,
+ * the box's width alone sizes the mask.
+ */
+img.inkline-symbol:not([width], [height]) {
+  width: auto;
+  max-width: 100%;
+  height: calc(1.5em * var(--inkline-scale, 1));
+  object-fit: contain;
+  mask-size: min(
+      100%,
+      calc(1.5em * var(--inkline-scale, 1) * var(--inkline-ratio, 100))
+    )
+    auto;
+  mask-position: 0 75%;
+}
+
+/*
+ * An explicit size of only a width, as ![[x.ink.png|1000]] gives, can be
+ * wider than the symbol's space, and Obsidian then shrinks the symbol evenly
+ * to fit, its height following (#245). Its drop is worked out for the height
+ * it asks for, so the bottom margin takes back a quarter of the height that
+ * shrinking took away, and the symbol's baseline stays on the text's. The
+ * margin's percentage is of the same width as the image's max-width: 100%,
+ * the space's, so that this holds wherever the symbol is laid out, a PDF
+ * page included, which the page lays out again at its own width. Obsidian
+ * gives an image that max-width already; it is declared here too, as the
+ * margin is right only with it. In Live Preview the embed, which takes the
+ * drop, takes the margin too; see below.
+ *
+ * Here and in the Live Preview rules below, :has() reads a structure that
+ * Obsidian builds and changes after Inkline marks the embed: whether the
+ * editor wraps the image, and whether the link gives a width alone.
+ * Obsidian's review advises against :has() for the cost of restyling, which
+ * no profile of a note has shown here. Marking these cases from the plugin
+ * instead would have to follow every such change, and place symbols on the
+ * baseline by a script's timing. Revisit if a profile of a long note shows
+ * these rules' restyling (#311).
+ */
+img.inkline-symbol[width]:not([height]) {
+  max-width: 100%;
+}
+
+img.inkline-symbol[width]:not([height]):not(.image-wrapper > img),
+.cm-content
+  .image-embed.inkline-symbol-embed:has(
+    > .image-wrapper > img[width]:not([height])
+  ) {
+  margin-bottom: calc(
+    max(0px, var(--inkline-width) - 100%) / var(--inkline-ratio) / 4
+  );
+}
+
+/*
+ * Stored colour shows the PNG's own pixels, retaining the same layout. So
+ * does a symbol in the text colour in a PDF, from a copy of its pixels in the
+ * colour its text prints in, which the renderer gives it once the copy has
+ * loaded: Chromium writes a mask into a PDF in a way that viewers can draw
+ * with a faint line along the box (#255).
+ */
+.inkline-stored-color img.inkline-symbol,
+img.inkline-symbol.inkline-print-copy {
+  background-color: transparent;
+  mask-image: none;
+  object-position: 50% 50%;
+}
+
+.inkline-stored-color img.inkline-symbol:not([width], [height]),
+img.inkline-symbol.inkline-print-copy:not([width], [height]) {
+  object-position: 0 75%;
+}
+
+/*
+ * In the editor, Obsidian lines image embeds up with the bottom of the line:
+ * a symbol's stands on the baseline instead. Where the embed is the editor's
+ * own widget, its image is a block inside it, so the embed takes the drop,
+ * and the image keeps its own width rather than the embed's. In callouts,
+ * tables, and embedded notes, the editor shows rendered text, whose image is
+ * inline and drops itself.
+ */
+.cm-content .image-embed.inkline-symbol-embed {
+  vertical-align: baseline;
+}
+
+.cm-content .image-embed.inkline-symbol-embed:has(> .image-wrapper) {
+  vertical-align: var(--inkline-drop, calc(-0.375em * var(--inkline-scale, 1)));
+}
+
+.cm-content
+  .image-embed
+  .image-wrapper
+  img.inkline-symbol:not([width], [height]) {
+  width: auto;
+}
+
+/*
+ * Obsidian's embed there is an inline flex box, which lines up by its
+ * image's bottom whatever its margin. With an explicit size of only a width,
+ * whether it fits or not, it is an inline block that clips what overflows
+ * it, which lines up by its bottom margin edge instead, so that the margin
+ * above lessens the drop as it does for an image in rendered text; where the
+ * size fits, the margin is none, and the embed sits as before. An inline
+ * block that shows what overflows takes its baseline from what is in it,
+ * the image's bottom again. Its wrapper, an inline flex box in Obsidian's
+ * styles, is a block-level flex box, so that the embed is as tall as the
+ * image and nothing in it overflows to be clipped; a plain block there, in a
+ * probe, put the image twice as far below the baseline.
+ */
+.cm-content
+  .image-embed.inkline-symbol-embed:has(
+    > .image-wrapper > img[width]:not([height])
+  ) {
+  display: inline-block;
+  overflow: hidden;
+}
+
+.cm-content
+  .image-embed.inkline-symbol-embed:has(
+    > .image-wrapper > img[width]:not([height])
+  )
+  > .image-wrapper {
+  display: flex;
+}
+
+/*
+ * Live Preview's resize handle is larger than a symbol at text size, and
+ * would take the pointer over all of it: a symbol is sized by the text, or
+ * by its link (#37). Its buttons, which Obsidian shows on an image 80 pixels
+ * or wider, would cover a wide symbol the same way.
+ */
+.cm-content .image-embed.inkline-symbol-embed .image-resize-corner,
+.cm-content .image-embed.inkline-symbol-embed .embed-actions {
+  display: none;
+}
+
+/* ========================================================================
+ * 2. Parts that the editor, the lists, and the library share
+ * ======================================================================== */
+
+/*
+ * Inkline's own words are English, which a right-to-left interface would lay
+ * out from the right, moving the full stop or ellipsis at the end of a
+ * sentence to its start (#256). In Inkline's screens, each text runs in the
+ * direction of what it holds, as a field's lines do, and stays on the right,
+ * where the mirrored layout puts it: running left to right, it would
+ * otherwise start at the left. The settings tab, which Obsidian lays out
+ * from Inkline's definitions, already keeps its English in order.
+ */
+.mod-rtl
+  :is(.inkline-editor, .inkline-help, .inkline-library)
+  :is(p, li, h2, div, span, label, strong) {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+
+.inkline-text-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12em, 1fr));
+  gap: var(--size-4-2);
+}
+
+.inkline-text-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-1);
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+/* Each line takes its own direction, as a field can hold two scripts. */
+.inkline-text-field textarea {
+  width: 100%;
+  resize: vertical;
+  unicode-bidi: plaintext;
+}
+
+.inkline-text-field textarea[aria-invalid="true"] {
+  border-color: var(--text-error);
+}
+
+/*
+ * Fields that grow and shrink with their text, as Details' do: from two
+ * lines to eight, with Obsidian's padding and border, scrolling past that. A
+ * field dragged to a height of its own keeps it. Where the browser lacks
+ * field-sizing, text-fields.ts sizes them by script, to the same heights.
+ */
+.inkline-text-fit textarea {
+  min-height: calc(2lh + 2 * var(--size-4-1) + 2 * var(--input-border-width));
+  max-height: calc(8lh + 2 * var(--size-4-1) + 2 * var(--input-border-width));
+  field-sizing: content;
+}
+
+/* How the script measures a field's text: as short as it goes, unscrolled. */
+.inkline-text-fit textarea.inkline-text-measure {
+  height: 0;
+  overflow-y: hidden;
+}
+
+.inkline-text-hint {
+  margin-top: var(--size-4-1);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.inkline-text-error {
+  color: var(--text-error);
+  overflow-wrap: anywhere;
+}
+
+.inkline-text-error:empty {
+  display: none;
+}
+
+.inkline-text-note {
+  user-select: text;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+}
+
+.inkline-text-note:empty {
+  display: none;
+}
+
+/*
+ * A symbol's readings or translations, on one line. The row or the field for
+ * them has the whole of a list that this shortens.
+ */
+.inkline-values {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inkline-value-found {
+  color: var(--text-normal);
+  font-weight: var(--font-semibold);
+}
+
+/*
+ * A folder line, in the lists and the library's cards, shows the path
+ * folder-line.ts fits to it, which screen readers skip, as its alternative
+ * text is empty. They read the whole path instead, which takes no height, so
+ * that it never shows, and still asks the list for its whole width: a list
+ * sized to its text, as the insert trigger's is, then grows for a long folder
+ * as for a long name, rather than for what fitted it before. The vault's top
+ * folder is fainter, and in italics, so that it does not read as a folder of
+ * that name.
+ */
+.inkline-folder-line::before {
+  display: block;
+  content: attr(data-inkline-shown) / "";
+}
+
+.inkline-folder-line .inkline-folder-full {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.inkline-folder-line.inkline-folder-top {
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+/* A save waiting for Obsidian, in the library's fields and the editor. */
+.inkline-save-wait {
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+}
+
+.inkline-save-wait:empty {
+  display: none;
+}
+
+/* ========================================================================
+ * 3. The editor, with its Help
+ * ======================================================================== */
 
 /*
  * The scroll bar the modal or the page shows when the editor is taller than
@@ -156,82 +491,6 @@
 
 .inkline-text-strip {
   margin-bottom: var(--size-4-3);
-}
-
-.inkline-text-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12em, 1fr));
-  gap: var(--size-4-2);
-}
-
-.inkline-text-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-4-1);
-  min-width: 0;
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
-}
-
-/* Each line takes its own direction, as a field can hold two scripts. */
-.inkline-text-field textarea {
-  width: 100%;
-  resize: vertical;
-  unicode-bidi: plaintext;
-}
-
-.inkline-text-field textarea[aria-invalid="true"] {
-  border-color: var(--text-error);
-}
-
-/*
- * Fields that grow and shrink with their text, as Details' do: from two
- * lines to eight, with Obsidian's padding and border, scrolling past that. A
- * field dragged to a height of its own keeps it. Where the browser lacks
- * field-sizing, text-fields.ts sizes them by script, to the same heights.
- */
-.inkline-text-fit textarea {
-  min-height: calc(2lh + 2 * var(--size-4-1) + 2 * var(--input-border-width));
-  max-height: calc(8lh + 2 * var(--size-4-1) + 2 * var(--input-border-width));
-  field-sizing: content;
-}
-
-/* How the script measures a field's text: as short as it goes, unscrolled. */
-.inkline-text-fit textarea.inkline-text-measure {
-  height: 0;
-  overflow-y: hidden;
-}
-
-.inkline-text-hint {
-  margin-top: var(--size-4-1);
-  color: var(--text-muted);
-  font-size: var(--font-ui-smaller);
-}
-
-.inkline-text-error {
-  color: var(--text-error);
-  overflow-wrap: anywhere;
-}
-
-.inkline-text-error:empty {
-  display: none;
-}
-
-/*
- * A symbol's readings or translations, on one line. The row or the field for
- * them has the whole of a list that this shortens.
- */
-.inkline-values {
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: var(--font-ui-smaller);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.inkline-value-found {
-  color: var(--text-normal);
-  font-weight: var(--font-semibold);
 }
 
 /*
@@ -572,7 +831,7 @@
 
 /*
  * The symbol in that line, as tall as in a note and standing on the baseline
- * as there, at the Symbol size setting, as img.inkline-symbol below is
+ * as there, at the Symbol size setting, as img.inkline-symbol above is
  * (#534). At 200% it makes the line two lines tall, as it does a note's,
  * which the drawing area makes room for while zoomed. view.ts gives it the
  * image's width at that height; one wider than the line shrinks evenly to
@@ -607,170 +866,26 @@
 }
 
 /*
- * A symbol in a note, as a character: as tall as the line box, 1.5 em, with
- * its baseline, 0.375 em above its bottom, on the text's, and its ink in the
- * text colour, painted through a mask of its own pixels, which are moved out
- * of sight. An explicit size, as ![[x.ink.png|24]] gives, is kept, and the
- * observer works out its drop.
+ * The settings row above the drawing area, and the lines below it, keep
+ * their height while the pointer is pressed on it, as surface.ts sets it, so
+ * that a message that grows or empties there does not move the drawing under
+ * the pointer in the editor, which Obsidian keeps in the middle of the window
+ * (#427). After the rules above, which it overrides.
  */
-img.inkline-symbol {
-  background-color: currentColor;
-  mask-image: var(--inkline-mask);
-  mask-size: 100% 100%;
-  mask-repeat: no-repeat;
-  object-position: -99999px 0;
-  vertical-align: var(--inkline-drop, calc(-0.375em * var(--inkline-scale, 1)));
-}
-
-/*
- * A symbol can't break across lines as a long word does, so one wider than
- * its space, as one near the widest a file can be is in a hover preview, a
- * table cell, or a narrow pane, shrinks evenly to fit it (#241). Its box
- * takes the space's width and keeps the line's height, and its ink is drawn
- * in that box whole and smaller: three quarters of the way down the height
- * left over, as its baseline is three quarters of the way down it, so that
- * the baseline stays on the text's. Overflowing would cut it off at a
- * preview's or a page's edge, and shrinking only its width, as Obsidian's
- * own max-width did, squeezed it.
- *
- * The mask is as wide as the box, or as the symbol at the line's height if
- * the box is wider, and as tall as that width gives (#261). Chromium works
- * out a percentage of the box from its exact width, but `contain` from its
- * width and height rounded to whole pixels, and then rounds the size again,
- * so that where a box lay decided where its ink did: in 16-pixel text, a box
- * 10.5 pixels wide drawn 10 wide drew its ink 0.75 pixels higher than one
- * drawn 11 wide. Until the renderer has the symbol's width over its height,
- * the box's width alone sizes the mask.
- */
-img.inkline-symbol:not([width], [height]) {
-  width: auto;
-  max-width: 100%;
-  height: calc(1.5em * var(--inkline-scale, 1));
-  object-fit: contain;
-  mask-size: min(
-      100%,
-      calc(1.5em * var(--inkline-scale, 1) * var(--inkline-ratio, 100))
-    )
-    auto;
-  mask-position: 0 75%;
-}
-
-/*
- * An explicit size of only a width, as ![[x.ink.png|1000]] gives, can be
- * wider than the symbol's space, and Obsidian then shrinks the symbol evenly
- * to fit, its height following (#245). Its drop is worked out for the height
- * it asks for, so the bottom margin takes back a quarter of the height that
- * shrinking took away, and the symbol's baseline stays on the text's. The
- * margin's percentage is of the same width as the image's max-width: 100%,
- * the space's, so that this holds wherever the symbol is laid out, a PDF
- * page included, which the page lays out again at its own width. Obsidian
- * gives an image that max-width already; it is declared here too, as the
- * margin is right only with it. In Live Preview the embed, which takes the
- * drop, takes the margin too; see below.
- *
- * Here and in the Live Preview rules below, :has() reads a structure that
- * Obsidian builds and changes after Inkline marks the embed: whether the
- * editor wraps the image, and whether the link gives a width alone.
- * Obsidian's review advises against :has() for the cost of restyling, which
- * no profile of a note has shown here. Marking these cases from the plugin
- * instead would have to follow every such change, and place symbols on the
- * baseline by a script's timing. Revisit if a profile of a long note shows
- * these rules' restyling (#311).
- */
-img.inkline-symbol[width]:not([height]) {
-  max-width: 100%;
-}
-
-img.inkline-symbol[width]:not([height]):not(.image-wrapper > img),
-.cm-content
-  .image-embed.inkline-symbol-embed:has(
-    > .image-wrapper > img[width]:not([height])
-  ) {
-  margin-bottom: calc(
-    max(0px, var(--inkline-width) - 100%) / var(--inkline-ratio) / 4
-  );
-}
-
-/*
- * Stored colour shows the PNG's own pixels, retaining the same layout. So
- * does a symbol in the text colour in a PDF, from a copy of its pixels in the
- * colour its text prints in, which the renderer gives it once the copy has
- * loaded: Chromium writes a mask into a PDF in a way that viewers can draw
- * with a faint line along the box (#255).
- */
-.inkline-stored-color img.inkline-symbol,
-img.inkline-symbol.inkline-print-copy {
-  background-color: transparent;
-  mask-image: none;
-  object-position: 50% 50%;
-}
-
-.inkline-stored-color img.inkline-symbol:not([width], [height]),
-img.inkline-symbol.inkline-print-copy:not([width], [height]) {
-  object-position: 0 75%;
-}
-
-/*
- * In the editor, Obsidian lines image embeds up with the bottom of the line:
- * a symbol's stands on the baseline instead. Where the embed is the editor's
- * own widget, its image is a block inside it, so the embed takes the drop,
- * and the image keeps its own width rather than the embed's. In callouts,
- * tables, and embedded notes, the editor shows rendered text, whose image is
- * inline and drops itself.
- */
-.cm-content .image-embed.inkline-symbol-embed {
-  vertical-align: baseline;
-}
-
-.cm-content .image-embed.inkline-symbol-embed:has(> .image-wrapper) {
-  vertical-align: var(--inkline-drop, calc(-0.375em * var(--inkline-scale, 1)));
-}
-
-.cm-content
-  .image-embed
-  .image-wrapper
-  img.inkline-symbol:not([width], [height]) {
-  width: auto;
-}
-
-/*
- * Obsidian's embed there is an inline flex box, which lines up by its
- * image's bottom whatever its margin. With an explicit size of only a width,
- * whether it fits or not, it is an inline block that clips what overflows
- * it, which lines up by its bottom margin edge instead, so that the margin
- * above lessens the drop as it does for an image in rendered text; where the
- * size fits, the margin is none, and the embed sits as before. An inline
- * block that shows what overflows takes its baseline from what is in it,
- * the image's bottom again. Its wrapper, an inline flex box in Obsidian's
- * styles, is a block-level flex box, so that the embed is as tall as the
- * image and nothing in it overflows to be clipped; a plain block there, in a
- * probe, put the image twice as far below the baseline.
- */
-.cm-content
-  .image-embed.inkline-symbol-embed:has(
-    > .image-wrapper > img[width]:not([height])
-  ) {
-  display: inline-block;
+.inkline-editor .inkline-held {
+  /* The height surface.ts takes is the border box's, whatever a theme pads. */
+  box-sizing: border-box;
+  height: var(--inkline-held-height);
+  min-height: 0;
   overflow: hidden;
 }
 
-.cm-content
-  .image-embed.inkline-symbol-embed:has(
-    > .image-wrapper > img[width]:not([height])
-  )
-  > .image-wrapper {
-  display: flex;
-}
-
 /*
- * Live Preview's resize handle is larger than a symbol at text size, and
- * would take the pointer over all of it: a symbol is sized by the text, or
- * by its link (#37). Its buttons, which Obsidian shows on an image 80 pixels
- * or wider, would cover a wide symbol the same way.
+ * The save's message keeps its place if it empties during a press, rather
+ * than go, and takes none it did not have.
  */
-.cm-content .image-embed.inkline-symbol-embed .image-resize-corner,
-.cm-content .image-embed.inkline-symbol-embed .embed-actions {
-  display: none;
+.inkline-editor .inkline-save-wait.inkline-held {
+  display: block;
 }
 
 .inkline-help h2 {
@@ -799,33 +914,9 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   unicode-bidi: isolate;
 }
 
-/*
- * Inkline's own words are English, which a right-to-left interface would lay
- * out from the right, moving the full stop or ellipsis at the end of a
- * sentence to its start (#256). In Inkline's screens, each text runs in the
- * direction of what it holds, as a field's lines do, and stays on the right,
- * where the mirrored layout puts it: running left to right, it would
- * otherwise start at the left. The settings tab, which Obsidian lays out
- * from Inkline's definitions, already keeps its English in order.
- */
-.mod-rtl
-  :is(.inkline-editor, .inkline-help, .inkline-library)
-  :is(p, li, h2, div, span, label, strong) {
-  unicode-bidi: plaintext;
-  text-align: right;
-}
-
-/*
- * A notice is Obsidian's, in an element that every plugin's notices share,
- * and a right-to-left interface lays it out from the right too (#267). The
- * message of each of Inkline's runs left to right, as it is an English
- * sentence even where a symbol's name in another script starts it, and stays
- * on the right, as the others do.
- */
-.mod-rtl .notice-message.inkline-notice {
-  direction: ltr;
-  text-align: right;
-}
+/* ========================================================================
+ * 4. The lists of inks and drafts
+ * ======================================================================== */
 
 /*
  * The lists that insert a symbol, the insert trigger's and Insert existing
@@ -967,37 +1058,14 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   text-align: right;
 }
 
-/*
- * A folder line, in the lists and the library's cards, shows the path
- * folder-line.ts fits to it, which screen readers skip, as its alternative
- * text is empty. They read the whole path instead, which takes no height, so
- * that it never shows, and still asks the list for its whole width: a list
- * sized to its text, as the insert trigger's is, then grows for a long folder
- * as for a long name, rather than for what fitted it before. The vault's top
- * folder is fainter, and in italics, so that it does not read as a folder of
- * that name.
- */
-.inkline-folder-line::before {
-  display: block;
-  content: attr(data-inkline-shown) / "";
-}
-
-.inkline-folder-line .inkline-folder-full {
-  display: block;
-  height: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.inkline-folder-line.inkline-folder-top {
-  color: var(--text-faint);
-  font-style: italic;
-}
-
 /* The list of drafts' sentence wraps, and a path in it breaks if it must. */
 .inkline-suggestion-detail {
   overflow-wrap: anywhere;
 }
+
+/* ========================================================================
+ * 5. The library
+ * ======================================================================== */
 
 /*
  * The symbol library (#582): the filters, pinned at the top of the sidebar,
@@ -1191,7 +1259,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   text-align: right;
 }
 
-/* The top folder's own style is the lists' folder line's, above. */
+/* The top folder's own style is the folder line's, above. */
 .inkline-library-folder-name {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
@@ -1375,51 +1443,6 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.inkline-text-note {
-  user-select: text;
-  color: var(--text-muted);
-  font-size: var(--font-ui-smaller);
-  overflow-wrap: anywhere;
-}
-
-.inkline-text-note:empty {
-  display: none;
-}
-
-/* A save waiting for Obsidian, in the library's fields and the editor. */
-.inkline-save-wait {
-  color: var(--text-normal);
-  font-size: var(--font-ui-small);
-  overflow-wrap: anywhere;
-}
-
-.inkline-save-wait:empty {
-  display: none;
-}
-
-/*
- * The settings row above the drawing area, and the lines below it, keep
- * their height while the pointer is pressed on it, as surface.ts sets it, so
- * that a message that grows or empties there does not move the drawing under
- * the pointer in the editor, which Obsidian keeps in the middle of the window
- * (#427). After the rules above, which it overrides.
- */
-.inkline-editor .inkline-held {
-  /* The height surface.ts takes is the border box's, whatever a theme pads. */
-  box-sizing: border-box;
-  height: var(--inkline-held-height);
-  min-height: 0;
-  overflow: hidden;
-}
-
-/*
- * The save's message keeps its place if it empties during a press, rather
- * than go, and takes none it did not have.
- */
-.inkline-editor .inkline-save-wait.inkline-held {
-  display: block;
-}
-
 .inkline-library-edit-buttons {
   display: flex;
   gap: var(--size-4-1);
@@ -1432,4 +1455,20 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 
 .inkline-library-edit-error:empty {
   display: none;
+}
+
+/* ========================================================================
+ * 6. Notices
+ * ======================================================================== */
+
+/*
+ * A notice is Obsidian's, in an element that every plugin's notices share,
+ * and a right-to-left interface lays it out from the right too, as it does
+ * Inkline's screens (#267). The message of each of Inkline's runs left to
+ * right, as it is an English sentence even where a symbol's name in another
+ * script starts it, and stays on the right, as the others do.
+ */
+.mod-rtl .notice-message.inkline-notice {
+  direction: ltr;
+  text-align: right;
 }
