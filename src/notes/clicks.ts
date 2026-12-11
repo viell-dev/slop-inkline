@@ -9,6 +9,7 @@
 import { Keymap, Menu, Platform, type App, type TFile } from "obsidian";
 import type { EditorMode } from "../settings.ts";
 import { isInkPath } from "../format/ink-file.ts";
+import { fileAddress } from "../render/layout.ts";
 import { symbolClass } from "../render/symbols.ts";
 import { insideCodeBlock } from "./code.ts";
 import { selectInExplorer } from "./explorer.ts";
@@ -37,24 +38,19 @@ export function symbolAt(
   return file !== null && isInkPath(file.path) ? file : undefined;
 }
 
-/** An address without the query or fragment Obsidian adds to it. */
-function withoutQuery(url: string): string {
-  return url.split(/[?#]/, 1)[0] ?? "";
-}
-
 /**
  * The symbol file at `src`, an image's address, which Obsidian gives as the
  * file's resource path; undefined for any other address.
  */
 export function symbolAtAddress(app: App, src: string): TFile | undefined {
-  const address = withoutQuery(src);
+  const address = fileAddress(src);
   if (address === "") return undefined;
   return app.vault
     .getFiles()
     .find(
       (file) =>
         isInkPath(file.path) &&
-        withoutQuery(app.vault.getResourcePath(file)) === address,
+        fileAddress(app.vault.getResourcePath(file)) === address,
     );
 }
 
