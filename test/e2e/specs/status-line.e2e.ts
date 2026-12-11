@@ -13,18 +13,20 @@ import {
   clickTop,
   createSymbol,
   draw,
-  fillStorage,
-  freeStorage,
-  hold,
-  letGo,
   recordOf,
   settledSurface,
   startOver,
   storedDrafts,
-  waitForHeld,
   waitForStatus,
   waitForTop,
 } from "../support/editor.ts";
+import {
+  fillStorage,
+  freeStorage,
+  hold,
+  letGo,
+  waitForHeld,
+} from "../support/faults.ts";
 import { dragInWindow, inWindow, tops, watchTops } from "../support/pointer.ts";
 import { openFullEditor } from "../support/room.ts";
 import {

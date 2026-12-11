@@ -13,24 +13,26 @@ import {
   zigzag,
 } from "../support/editing.ts";
 import {
-  countNoteReads,
   draw,
   editorOpen,
-  hold,
-  holdIndex,
-  letGo,
-  noteReads,
   noteText,
-  renamePastHold,
-  undoStubs,
-  waitForHeld,
-  waitForIndexWait,
   waitForNotice,
   startOver,
   symbolFiles,
   topButton,
   waitForStatus,
 } from "../support/editor.ts";
+import {
+  countNoteReads,
+  hold,
+  holdIndex,
+  letGo,
+  noteReads,
+  renamePastHold,
+  undoStubs,
+  waitForHeld,
+  waitForIndexWait,
+} from "../support/faults.ts";
 import {
   bytesOfFile,
   noteOnDisk,

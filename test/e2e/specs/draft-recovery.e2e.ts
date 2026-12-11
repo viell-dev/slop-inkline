@@ -16,13 +16,8 @@ import {
 import {
   clickTop,
   createSymbol,
-  delayVault,
   draw,
   editorOpen,
-  hold,
-  holdDecoding,
-  letDecodingGo,
-  letGo,
   openAtMarker,
   recordOf,
   startOver,
@@ -30,10 +25,7 @@ import {
   symbolFiles,
   topButton,
   topText,
-  undoStubs,
   waitForEditor,
-  waitForHeld,
-  waitForHeldDecoding,
   waitForNotice,
   waitForStatus,
 } from "../support/editor.ts";
@@ -42,7 +34,18 @@ import {
   showWelcomeInstead,
   unlockNotes,
 } from "../support/failed-insertion.ts";
-import { cutCopyAt, waitForListed } from "../support/disk-faults.ts";
+import {
+  cutCopyAt,
+  delayVault,
+  hold,
+  holdDecoding,
+  letDecodingGo,
+  letGo,
+  undoStubs,
+  waitForHeld,
+  waitForHeldDecoding,
+  waitForListed,
+} from "../support/faults.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
 import {

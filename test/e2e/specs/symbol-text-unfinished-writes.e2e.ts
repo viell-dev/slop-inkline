@@ -10,19 +10,21 @@ import { editFile } from "../support/editing.ts";
 import {
   clickTop,
   createSymbol,
-  delayVault,
   draw,
-  fillStorage,
-  freeStorage,
-  hold,
-  letGo,
   recordOf,
-  restoreVault,
   startOver,
   symbolFiles,
   waitForNotice,
   waitForStatus,
 } from "../support/editor.ts";
+import {
+  delayVault,
+  fillStorage,
+  freeStorage,
+  hold,
+  letGo,
+  restoreVault,
+} from "../support/faults.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import {
   setStalledAfter,

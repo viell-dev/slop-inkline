@@ -5,17 +5,19 @@ import { loadModules } from "../support/browser.ts";
 import {
   createSymbol,
   editorOpen,
-  hold,
-  holdIndex,
-  letGo,
   noteText,
   openAtMarker,
   startOver,
   symbolFiles,
-  waitForHeld,
-  waitForIndexWait,
   waitForNotice,
 } from "../support/editor.ts";
+import {
+  hold,
+  holdIndex,
+  letGo,
+  waitForHeld,
+  waitForIndexWait,
+} from "../support/faults.ts";
 import { waitForNote } from "../support/insertion.ts";
 import { showLibrary } from "../support/library.ts";
 import { choose, menuItems } from "../support/menus.ts";

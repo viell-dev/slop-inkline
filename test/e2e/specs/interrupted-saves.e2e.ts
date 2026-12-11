@@ -12,15 +12,10 @@ import {
 import {
   draw,
   followSave,
-  hold,
-  holdAfter,
-  letGo,
   noteText,
   recordOf,
   storedDrafts,
-  undoStubs,
   waitForEditor,
-  waitForHeld,
   waitForSaveEnd,
   startOver,
   symbolFiles,
@@ -32,6 +27,13 @@ import {
   interruptInsertion,
   showWelcomeInstead,
 } from "../support/failed-insertion.ts";
+import {
+  hold,
+  holdAfter,
+  letGo,
+  undoStubs,
+  waitForHeld,
+} from "../support/faults.ts";
 import { createSquare, noteOnDisk } from "../support/vault-files.ts";
 
 describe("The editor", function () {

@@ -4,22 +4,24 @@ import { insert, save, waitClosed, zigzag } from "../support/editing.ts";
 import {
   addUnsaved,
   clickTop,
-  delayVault,
   draw,
-  failSaves,
   markEditor,
   noteText,
   startOver,
   symbolFiles,
   topButton,
   waitForEditor,
-  waitForFailedSaves,
   waitForNext,
   waitForNotice,
   waitForPanes,
   waitForStatus,
   waitForTop,
 } from "../support/editor.ts";
+import {
+  delayVault,
+  failSaves,
+  waitForFailedSaves,
+} from "../support/faults.ts";
 import {
   closeTabs,
   marked,

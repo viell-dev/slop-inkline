@@ -22,7 +22,6 @@ import {
   recordOf,
   settledSurface,
   storedDrafts,
-  undoStubs,
   waitForEditor,
   waitForNext,
   startOver,
@@ -30,6 +29,7 @@ import {
   symbolFiles,
   waitForStatus,
 } from "../support/editor.ts";
+import { undoStubs } from "../support/faults.ts";
 import {
   type Box,
   boxOf,

@@ -7,13 +7,12 @@ import { loadModules } from "../support/browser.ts";
 import { editFile } from "../support/editing.ts";
 import {
   createSymbol,
-  delayVault,
   noteText,
   openAtMarker,
-  restoreVault,
   startOver,
   waitForStatus,
 } from "../support/editor.ts";
+import { delayVault, restoreVault } from "../support/faults.ts";
 import { type } from "../support/insertion.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import {

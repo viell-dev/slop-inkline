@@ -13,12 +13,6 @@ import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
 import {
-  cutCopyAt,
-  holdWatch,
-  releaseWatch,
-  waitForListed,
-} from "../support/disk-faults.ts";
-import {
   editFile,
   insert,
   nameSymbol,
@@ -35,6 +29,12 @@ import {
   waitForStatus,
   waitForTop,
 } from "../support/editor.ts";
+import {
+  cutCopyAt,
+  holdWatch,
+  releaseWatch,
+  waitForListed,
+} from "../support/faults.ts";
 import { showLibrary } from "../support/library.ts";
 
 /** What the symbol at `path` says as its reading, from the file itself. */

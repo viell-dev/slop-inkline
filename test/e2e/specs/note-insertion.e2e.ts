@@ -15,7 +15,6 @@ import {
   editorOpen,
   noteText,
   openAtMarker,
-  undoStubs,
   waitForEditor,
   waitForNotice,
   startOver,
@@ -27,6 +26,7 @@ import {
   interruptInsertion,
   showWelcomeInstead,
 } from "../support/failed-insertion.ts";
+import { undoStubs } from "../support/faults.ts";
 import {
   setStalledAfter,
   shortStall,

@@ -16,15 +16,9 @@ import {
   addUnsaved,
   draw,
   editorOpen,
-  failSaves,
-  hold,
-  letGo,
   noteText,
   openAtMarker,
-  undoStubs,
   waitForEditor,
-  waitForFailedSaves,
-  waitForHeld,
   waitForNotice,
   waitForPanes,
   startOver,
@@ -33,6 +27,14 @@ import {
   topButton,
   waitForStatus,
 } from "../support/editor.ts";
+import {
+  failSaves,
+  hold,
+  letGo,
+  undoStubs,
+  waitForFailedSaves,
+  waitForHeld,
+} from "../support/faults.ts";
 import {
   setStalledAfter,
   shortStall,

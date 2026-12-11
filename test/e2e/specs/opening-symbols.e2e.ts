@@ -17,7 +17,6 @@ import {
   editorOpen,
   recordOf,
   storedDrafts,
-  undoStubs,
   startOver,
   symbolFiles,
   clickTop,
@@ -25,6 +24,7 @@ import {
   topText,
   waitForStatus,
 } from "../support/editor.ts";
+import { undoStubs } from "../support/faults.ts";
 import { bytesOfFile, createSquare } from "../support/vault-files.ts";
 
 describe("The editor", function () {

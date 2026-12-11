@@ -3,19 +3,17 @@ import { obsidianPage } from "wdio-obsidian-service";
 import { stalledAfter } from "../../../src/notes/file-writes.ts";
 import { loadModules } from "../support/browser.ts";
 import { inklineOn } from "../support/editing.ts";
+import { createSymbol, openAtMarker, startOver } from "../support/editor.ts";
 import {
-  createSymbol,
   delayVault,
   hold,
   holdDecoding,
   letGo,
-  openAtMarker,
-  startOver,
   undoStubs,
   waitForDelayed,
   waitForHeld,
   waitForHeldDecoding,
-} from "../support/editor.ts";
+} from "../support/faults.ts";
 import { setStalledAfter, shortStall } from "../support/stalls.ts";
 import {
   holdNextRead,

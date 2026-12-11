@@ -14,26 +14,13 @@ import {
   zigzag,
 } from "../support/editing.ts";
 import {
-  delayVault,
   draw,
   editorOpen,
   followSave,
-  fillStorage,
-  freeStorage,
-  hold,
-  holdAfter,
-  holdDecoding,
-  letDecodingGo,
-  letGo,
   noteText,
   recordOf,
-  restoreDecoding,
   storedDrafts,
-  undoStubs,
-  waitForDecoded,
   waitForEditor,
-  waitForHeld,
-  waitForHeldDecoding,
   waitForNotice,
   waitForSaveEnd,
   startOver,
@@ -44,6 +31,21 @@ import {
   waitForStatus,
   waitForTop,
 } from "../support/editor.ts";
+import {
+  delayVault,
+  fillStorage,
+  freeStorage,
+  hold,
+  holdAfter,
+  holdDecoding,
+  letDecodingGo,
+  letGo,
+  restoreDecoding,
+  undoStubs,
+  waitForDecoded,
+  waitForHeld,
+  waitForHeldDecoding,
+} from "../support/faults.ts";
 import { createSquare } from "../support/vault-files.ts";
 
 /**

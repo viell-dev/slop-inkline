@@ -12,10 +12,8 @@ import {
 } from "../support/editing.ts";
 import {
   draw,
-  restoreVault,
   settledSurface,
   storedDrafts,
-  undoStubs,
   startOver,
   symbolFiles,
   clickTop,
@@ -28,6 +26,7 @@ import {
   interruptInsertion,
   unlockNotes,
 } from "../support/failed-insertion.ts";
+import { restoreVault, undoStubs } from "../support/faults.ts";
 import { changeElsewhere } from "../support/vault-files.ts";
 
 /** Two readings, as the data of the `iTXt` chunk that holds them. */

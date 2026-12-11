@@ -14,17 +14,14 @@ import {
 import {
   draw,
   editorOpen,
-  holdAfter,
-  letGo,
   recordOf,
   storedDrafts,
-  undoStubs,
-  waitForHeld,
   waitForNotice,
   startOver,
   symbolFiles,
   waitForStatus,
 } from "../support/editor.ts";
+import { holdAfter, letGo, undoStubs, waitForHeld } from "../support/faults.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { createSquare, writeSymbol } from "../support/vault-files.ts";
 

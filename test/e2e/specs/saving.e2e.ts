@@ -19,18 +19,15 @@ import {
   draw,
   drawAndHold,
   editorOpen,
-  hold,
-  letGo,
   noteText,
   recordOf,
-  undoStubs,
-  waitForHeld,
   startOver,
   symbolFiles,
   clickTop,
   topButton,
   waitForStatus,
 } from "../support/editor.ts";
+import { hold, letGo, undoStubs, waitForHeld } from "../support/faults.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { createSquare } from "../support/vault-files.ts";
 

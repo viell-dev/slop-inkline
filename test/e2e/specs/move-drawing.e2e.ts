@@ -12,8 +12,6 @@ import {
   drawAndHold,
   drawShifted,
   editorGrid,
-  hold,
-  letGo,
   openAtMarker,
   recordOf,
   settledSurface,
@@ -29,6 +27,7 @@ import {
   turnOnGrid,
   waitClosed,
 } from "../support/editing.ts";
+import { hold, letGo } from "../support/faults.ts";
 import { settledDots } from "../support/grid.ts";
 import { openFullEditor } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";

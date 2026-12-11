@@ -7,9 +7,9 @@ import {
   drawAndHold,
   guideRows,
   settledSurface,
-  undoStubs,
   startOver,
 } from "../support/editor.ts";
+import { undoStubs } from "../support/faults.ts";
 
 describe("The editor", function () {
   before(async function () {

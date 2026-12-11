@@ -20,7 +20,6 @@ import {
   recordOf,
   settledSurface,
   storedDrafts,
-  undoStubs,
   waitForNext,
   startOver,
   surface,
@@ -28,6 +27,7 @@ import {
   clickTop,
   waitForStatus,
 } from "../support/editor.ts";
+import { undoStubs } from "../support/faults.ts";
 import { click } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { scrollBar } from "../support/scroll-bar.ts";

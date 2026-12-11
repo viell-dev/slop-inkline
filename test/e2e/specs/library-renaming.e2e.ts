@@ -4,21 +4,23 @@ import {
   addUnsaved,
   clickTop,
   createSymbol,
+  startOver,
+  symbolFiles,
+  waitForNotice,
+  waitForPanes,
+  waitForTop,
+} from "../support/editor.ts";
+import {
   delayVault,
   failSaves,
   hold,
   holdIndex,
   letGo,
   restoreVault,
-  startOver,
-  symbolFiles,
   waitForFailedSaves,
   waitForHeld,
   waitForIndexWait,
-  waitForNotice,
-  waitForPanes,
-  waitForTop,
-} from "../support/editor.ts";
+} from "../support/faults.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import {
   setStalledAfter,

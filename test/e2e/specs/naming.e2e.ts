@@ -20,12 +20,12 @@ import {
   openAtMarker,
   recordOf,
   storedDrafts,
-  undoStubs,
   waitForEditor,
   waitForNotice,
   startOver,
   symbolFiles,
 } from "../support/editor.ts";
+import { undoStubs } from "../support/faults.ts";
 import { noteOnDisk } from "../support/vault-files.ts";
 
 describe("The editor", function () {

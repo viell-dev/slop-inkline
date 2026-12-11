@@ -23,10 +23,10 @@ import {
   settledSurface,
   startOver,
   storedDrafts,
-  undoStubs,
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
+import { undoStubs } from "../support/faults.ts";
 import { dotsShown, settledDots, type DotsShown } from "../support/grid.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 

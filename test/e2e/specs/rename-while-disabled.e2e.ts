@@ -15,11 +15,7 @@ import {
 import {
   draw,
   followSave,
-  hold,
-  letGo,
   recordOf,
-  undoStubs,
-  waitForHeld,
   waitForSaveEnd,
   startOver,
   symbolFiles,
@@ -29,6 +25,7 @@ import {
   waitForStatus,
   waitForTop,
 } from "../support/editor.ts";
+import { hold, letGo, undoStubs, waitForHeld } from "../support/faults.ts";
 import {
   changeElsewhere,
   createSquare,

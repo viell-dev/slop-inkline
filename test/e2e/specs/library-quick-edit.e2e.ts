@@ -8,17 +8,19 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import {
-  countNoteReads,
   createSymbol,
+  startOver,
+  symbolFiles,
+  waitForNotice,
+} from "../support/editor.ts";
+import {
+  countNoteReads,
   hold,
   letGo,
   noteReads,
   renamePastHold,
-  startOver,
-  symbolFiles,
   waitForHeld,
-  waitForNotice,
-} from "../support/editor.ts";
+} from "../support/faults.ts";
 import { pointAt, warmUpPointer } from "../support/hover.ts";
 import { setSidebarWidth } from "../support/library.ts";
 import { menuItems } from "../support/menus.ts";

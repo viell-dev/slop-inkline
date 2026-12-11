@@ -7,14 +7,13 @@ import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import { editFile } from "../support/editing.ts";
 import {
-  delayVault,
   draw,
   recordOf,
-  restoreVault,
   startOver,
   symbolFiles,
   waitForStatus,
 } from "../support/editor.ts";
+import { delayVault, restoreVault } from "../support/faults.ts";
 import {
   fieldsInSecondLibrary,
   formError,

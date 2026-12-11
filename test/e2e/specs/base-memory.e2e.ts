@@ -9,13 +9,12 @@ import { loadModules } from "../support/browser.ts";
 import { insert } from "../support/editing.ts";
 import {
   draw,
-  fillStorage,
-  freeStorage,
   startOver,
   surface,
   waitForStatus,
   writeNoise,
 } from "../support/editor.ts";
+import { fillStorage, freeStorage } from "../support/faults.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { framesDrawn } from "../support/waits.ts";
 

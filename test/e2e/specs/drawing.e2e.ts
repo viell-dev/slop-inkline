@@ -26,7 +26,6 @@ import {
   savedAlpha,
   settledSurface,
   storedDrafts,
-  undoStubs,
   waitForEditor,
   startOver,
   surface,
@@ -34,6 +33,7 @@ import {
   waitForStatus,
 } from "../support/editor.ts";
 import { areaShown } from "../support/drawing-area.ts";
+import { undoStubs } from "../support/faults.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 
 /**

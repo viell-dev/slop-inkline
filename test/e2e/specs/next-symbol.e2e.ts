@@ -17,12 +17,8 @@ import {
 import {
   draw,
   editorOpen,
-  holdAfter,
-  letGo,
   markEditor,
   noteText,
-  undoStubs,
-  waitForHeld,
   waitForNext,
   startOver,
   symbolFiles,
@@ -34,6 +30,7 @@ import {
   showWelcomeInstead,
   unlockNotes,
 } from "../support/failed-insertion.ts";
+import { holdAfter, letGo, undoStubs, waitForHeld } from "../support/faults.ts";
 import { noteOnDisk } from "../support/vault-files.ts";
 
 describe("The editor", function () {
