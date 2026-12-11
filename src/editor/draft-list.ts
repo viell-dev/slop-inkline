@@ -22,6 +22,7 @@ import {
   sayWhileSlow,
   type EditorHost,
 } from "./opening.ts";
+import { markSymbolRow } from "../notes/suggest.ts";
 import { showFolderLine } from "../vault/folder-line.ts";
 import { inkName } from "../vault/names.ts";
 import { markNotice } from "../notices.ts";
@@ -167,7 +168,7 @@ class DraftList extends SuggestModal<DraftRow> {
     { listed, preview }: DraftRow,
     el: HTMLElement,
   ): void {
-    el.addClass("inkline-suggestion");
+    markSymbolRow(el);
     if (preview !== undefined) {
       // Beside its path, the picture says nothing more to a screen reader.
       el.createEl("img", {
