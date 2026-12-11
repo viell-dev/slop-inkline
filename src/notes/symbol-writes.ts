@@ -287,7 +287,7 @@ export interface SymbolWork {
   readonly stop: () => boolean;
 }
 
-/** A symbol's file as an editor reads it again, as its `SymbolFile` says. */
+/** A symbol's file as an editor reads it again, as its `EditedFile` says. */
 export interface SymbolFileReading {
   readonly path: string;
   read(): Promise<Uint8Array | undefined>;

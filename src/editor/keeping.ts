@@ -61,7 +61,7 @@ export function usedText(name: string, { links, notes }: SymbolUses): string {
 }
 
 /** The symbol's file, as the editor reads it again to see if it changed. */
-export interface SymbolFile {
+export interface EditedFile {
   /** Where it is, following renames, or where it was once deleted. */
   readonly path: string;
   /** What it holds now, or undefined when no file is there. */
@@ -133,7 +133,7 @@ export interface KeepingOptions {
    * the vault says it changed and before each save, so that a change made
    * elsewhere is never written over unasked.
    */
-  readonly file?: () => SymbolFile | undefined;
+  readonly file?: () => EditedFile | undefined;
   /** A fingerprint of the file as opened, for an existing symbol. */
   readonly fingerprint?: string;
   /** The same of all but its text, as `drawingOf` gives it. */

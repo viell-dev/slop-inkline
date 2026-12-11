@@ -19,12 +19,12 @@ import {
 import {
   DecodedBases,
   Keeping,
+  type EditedFile,
   type InkCodec,
   type KeepingHost,
   type KeepingOptions,
   type KeepingText,
   type Question,
-  type SymbolFile,
   type SymbolUses,
 } from "../../../src/editor/keeping.ts";
 import { recoveredTarget } from "../../../src/editor/recovery.ts";
@@ -109,7 +109,7 @@ function gate(): { readonly wait: Promise<void>; readonly open: () => void } {
 }
 
 /** The symbol's file on disk, whose next read can be held back. */
-class SymbolOnDisk implements SymbolFile {
+class SymbolOnDisk implements EditedFile {
   readonly path = path;
   bytes: Uint8Array | undefined;
   reads = 0;

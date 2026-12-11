@@ -75,7 +75,7 @@ import { TextToggle } from "./text-toggle.ts";
 import type { InkView } from "./view.ts";
 import { markNotice } from "../notices.ts";
 
-export type { SymbolFile, SymbolUses } from "./keeping.ts";
+export type { SymbolUses } from "./keeping.ts";
 
 /** A symbol opened to start another from, and the name it goes by. */
 export interface SymbolCopy {
