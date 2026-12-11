@@ -9,7 +9,7 @@ Inkline tags an image when its address is a file in the vault whose name ends in
 `.ink.png`, and it lies inside text: an element with the class
 `markdown-rendered`, as Reading view, embedded notes, hover previews, and canvas
 cards have; the editor's `.cm-content`; or an element with the class
-`inkline-text`. Any other image of a ink file, as in the file's own tab or a
+`inkline-text`. Any other image of an ink file, as in the file's own tab or a
 canvas's image node, stays a picture at its own size. Images from outside the
 vault, and other images, are left as they are.
 
@@ -27,7 +27,7 @@ watched at once. It watches only frames whose window Obsidian has prepared, as
 it does for a card's editor: a frame that a note embeds, and frames from another
 origin, stay out of its reach.
 
-When a ink file changes, Inkline refreshes its tagged images in every watched
+When an ink file changes, Inkline refreshes its tagged images in every watched
 document. The image source and mask use a fresh resource URL, including a cache
 key so that consecutive saves with the same file timestamp still reload. Note
 text and explicit image sizes stay unchanged.
@@ -42,7 +42,7 @@ once the file changes again, keeps it. An image element that Obsidian makes anew
 is new to Inkline, and keeps the address it comes with: if that is an address
 from before the refresh, as when Obsidian draws an embed again from an address
 it kept, it shows what the page holds for that address until the note is shown
-again. A ink file deleted, made, or moved starts afresh, so that an element of
+again. An ink file deleted, made, or moved starts afresh, so that an element of
 the file before keeps its own address and an element of the new one never gets
 the old one's.
 

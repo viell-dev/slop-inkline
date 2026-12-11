@@ -1,9 +1,9 @@
 # Without Inkline
 
 An ink is an ordinary PNG file. Obsidian still shows it in your notes when
-Inkline is turned off or uninstalled. Other Markdown apps, and sites such as
-GitHub, can show the picture too, from a link they read, as
-[In other apps](#in-other-apps) describes.
+Inkline is turned off or uninstalled, as a note holds only ordinary embeds.
+Other Markdown apps, and sites such as GitHub, can show the picture too, from a
+link they read, as [In other apps](#in-other-apps) describes.
 
 ## What you see
 
