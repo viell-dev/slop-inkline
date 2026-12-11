@@ -163,8 +163,8 @@ export function inkStatus(
 }
 
 /**
- * Runs in the page: opens the note, made if it is missing, and the editor
- * for a new symbol at its end, or for the saved symbol `name` again.
+ * Runs in the page: opens the note, made if it is missing, and the quick
+ * editor for a new ink at its end, or for the saved ink `name` again.
  */
 export async function openSymbolEditor({
   notePath,
@@ -193,7 +193,9 @@ export async function openSymbolEditor({
     if (embed < 0)
       throw new Error(`Could not find the saved embed for ${name}`);
     editor.setCursor(editor.offsetToPos(embed));
-    if (!app.commands.executeCommandById("inkline:edit-symbol-at-cursor"))
+    if (
+      !app.commands.executeCommandById("inkline:edit-symbol-at-cursor-in-modal")
+    )
       throw new Error(`Could not edit ${name}`);
     return;
   }
@@ -203,17 +205,18 @@ export async function openSymbolEditor({
   app.commands.executeCommandById("inkline:insert-symbol");
 }
 
-/** Runs in the page: puts the focus in the editor's name field. */
+/** Runs in the page: puts the focus in the quick editor's name field. */
 export function focusName(): void {
-  const field = document.querySelector(".modal input[type=text]");
+  const field = document.querySelector(".modal .inkline-name");
   if (!(field instanceof HTMLInputElement))
     throw new Error("The editor has no name field");
   field.focus();
 }
 
 /**
- * Runs in the page: the middle of an enabled, visible button of the editor,
- * found by its Inkline ID or else by its text.
+ * Runs in the page: the middle of an enabled, visible button of the quick
+ * editor, or of a question it asks, found by its Inkline ID or else by its
+ * text.
  */
 export function findButton({
   id,

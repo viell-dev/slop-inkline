@@ -652,9 +652,16 @@ describe("HandRun", () => {
 
   it("lets a shape that may not become ink be dropped or left as it is", async () => {
     const placed = { surface: false, path: true };
-    // Esc drops it, as Clear does with the drawing, Undo takes its last step
-    // back, and Tab moves the focus.
-    for (const key of ["Escape", "Delete", "Mod+Z", "Tab", "Shift+Tab"]) {
+    // Esc drops it, as Clear does with the drawing, Undo and Delete take its
+    // last step back, and Tab moves the focus.
+    for (const key of [
+      "Escape",
+      "Mod+Delete",
+      "Delete",
+      "Mod+Z",
+      "Tab",
+      "Shift+Tab",
+    ]) {
       const { run } = drawing(undefined, placed);
       await expect(run.perform([{ key }])).resolves.toBeUndefined();
     }
@@ -694,8 +701,8 @@ describe("HandRun", () => {
     const undo = { ...without, button: "undo", surfaceFocused: false };
     for (const [drop, back, from] of [
       ["Escape", "Mod+Z", without],
-      ["Delete", "Ctrl+Z", without],
-      ["Backspace", "Enter", undo],
+      ["Mod+Delete", "Ctrl+Z", without],
+      ["Mod+Backspace", "Enter", undo],
     ] as const) {
       let read = 0;
       const states = [placed, without, from, placed, placed];

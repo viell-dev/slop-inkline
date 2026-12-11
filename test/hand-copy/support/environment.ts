@@ -59,10 +59,11 @@ export function pageRecord(): PageRecord {
   const keys = [
     "trigger",
     "symbolFolder",
-    "brushWidth",
-    "brushSize",
-    "gridCells",
+    "editorMode",
     "buttonLabels",
+    "brushWidth",
+    "sharedBrushSize",
+    "gridCells",
     "guides",
     "ascenderGuide",
     "capHeightGuide",
@@ -90,8 +91,6 @@ export function pageRecord(): PageRecord {
   const compiledFamily = text
     ? style.fontFamily
     : style.getPropertyValue("--font-text").trim();
-  const brushWidth = plugin.settingTab.getControlValue("brushWidth");
-  const brushSize = plugin.settingTab.getControlValue("brushSize");
   return {
     dir: `${window.app.vault.adapter.getBasePath()}/${plugin.manifest.dir}`,
     plugin: { version: plugin.manifest.version },
@@ -110,21 +109,9 @@ export function pageRecord(): PageRecord {
       configuredFont: fontSetting("--font-text-override"),
       themeFont: fontSetting("--font-text-theme"),
     },
-    settings: {
-      ...Object.fromEntries(
-        keys.map((key) => [key, plugin.settingTab.getControlValue(key)]),
-      ),
-      // From the numbered scale on, the setting gives the width in drawing
-      // pixels; before it, the size's index, as text or as a number.
-      brushSizeName:
-        typeof brushWidth === "string" || typeof brushWidth === "number"
-          ? String(brushWidth)
-          : typeof brushSize === "string" || typeof brushSize === "number"
-            ? ["S", "M", "L", "XL"].find(
-                (_, at) => String(at) === String(brushSize),
-              )
-            : undefined,
-    },
+    settings: Object.fromEntries(
+      keys.map((key) => [key, plugin.settingTab.getControlValue(key)]),
+    ),
     selector,
   };
 }
