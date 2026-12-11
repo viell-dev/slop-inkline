@@ -3,7 +3,7 @@
 // geometry runs in the page, with the other functions here that it calls
 // beside it, which unit tests call in Node.js.
 
-import type { Page, PageFunction } from "./cdp.ts";
+import { frontEditor, type Page, type PageFunction } from "./cdp.ts";
 import { fontGuides, type FontGuides } from "./pixels.ts";
 
 /** The font's guides in the 192 px drawing, from its top. */
@@ -17,23 +17,18 @@ export interface Rectangle {
   height: number;
 }
 
-/** A brush's diameter in drawing pixels and in window CSS pixels. */
-export interface Brush {
-  drawing: number;
-  screen: number;
-}
+/**
+ * The widths that the editor's Size goes through, in drawing pixels: those
+ * of src/editor/brushes.ts, which a session does not hold.
+ */
+export const brushWidths: readonly number[] = [
+  6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 24,
+];
 
-/** The brushes S, M, L, and XL, at the drawing's scale on the screen. */
-export function brushSizes(scale: number): Record<string, Brush> {
-  return Object.fromEntries(
-    ["S", "M", "L", "XL"].map((size, at) => {
-      const drawing = 6 * (at + 1);
-      return [size, { drawing, screen: drawing * scale }];
-    }),
-  );
-}
+/** The sizes of text that the geometry gives an ink's sizes in a note at. */
+const noteTexts: readonly number[] = [16, 12];
 
-/** A symbol's sizes in a note with text of a size. */
+/** An ink's sizes in a note with text of a size. */
 export interface NoteSize {
   textSize: number;
   imageHeight: number;
@@ -41,59 +36,66 @@ export interface NoteSize {
   letter: number;
   /** The ink's height when it spans ascender to descender. */
   line: number;
-  /** Each brush's diameter in the note. */
-  brushes: Record<string, number>;
 }
 
-/**
- * A symbol's sizes in notes with 16 px and 12 px text, at the vault's
- * Symbol size: at 100%, the 192 px picture is 1.5 times the text size tall.
- */
-export function noteSizes(
-  guides: DrawingGuides,
-  symbolScale: number,
-  brushes: Record<string, Brush>,
-): NoteSize[] {
-  return [16, 12].map((textSize) => {
-    const imageHeight = (textSize * 1.5 * symbolScale) / 100;
-    const factor = imageHeight / 192;
-    return {
-      textSize,
-      imageHeight,
-      letter: (guides.baseline - guides.cap) * factor,
-      line: (guides.descender - guides.ascender) * factor,
-      brushes: Object.fromEntries(
-        Object.entries(brushes).map(([size, { drawing }]) => [
-          size,
-          drawing * factor,
-        ]),
-      ),
-    };
-  });
+/** How tall the 192 px picture shows in a note, at the vault's Ink size. */
+export function imageHeight(textSize: number, inkSize: number): number {
+  // At 100%, it is 1.5 times as tall as the text's size.
+  return (textSize * 1.5 * inkSize) / 100;
 }
 
-/**
- * A brush's width as a share of the ink's height at each drawn size, to
- * hold against the weight that measure.ts gives for an example.
- */
-export function brushWeights(
+/** An ink's sizes in a note with text of `textSize`, at the Ink size. */
+export function noteSize(
   guides: DrawingGuides,
-  brushes: Record<string, Brush>,
-): Record<string, Record<string, number>> {
-  return Object.fromEntries(
-    Object.entries({
-      letter: guides.baseline - guides.cap,
-      line: guides.descender - guides.ascender,
-    }).map(([kind, span]) => [
-      kind,
-      Object.fromEntries(
-        Object.entries(brushes).map(([size, { drawing }]) => [
-          size,
-          drawing / span,
-        ]),
-      ),
-    ]),
-  );
+  inkSize: number,
+  textSize: number,
+): NoteSize {
+  const height = imageHeight(textSize, inkSize);
+  const factor = height / 192;
+  return {
+    textSize,
+    imageHeight: height,
+    letter: (guides.baseline - guides.cap) * factor,
+    line: (guides.descender - guides.ascender) * factor,
+  };
+}
+
+/** How wide a brush is, by the width that the editor's Size gives it. */
+export interface Brush {
+  /** Its width in drawing pixels. */
+  width: number;
+  /** Its width in the drawing area, in window CSS pixels. */
+  screen: number;
+  /**
+   * Its width as a share of the ink's height, at each size drawn, to hold
+   * against the weight that measure.ts gives for an example.
+   */
+  letter: number;
+  line: number;
+  /** Its width in a note, in CSS pixels, by the size of the note's text. */
+  inNote: Record<string, number>;
+}
+
+/** A brush's widths, at the drawing's scale on the screen. */
+export function brushOf(
+  width: number,
+  guides: DrawingGuides,
+  scale: number,
+  inkSize: number,
+  texts: readonly number[],
+): Brush {
+  return {
+    width,
+    screen: width * scale,
+    letter: width / (guides.baseline - guides.cap),
+    line: width / (guides.descender - guides.ascender),
+    inNote: Object.fromEntries(
+      texts.map((text) => [
+        String(text),
+        (width * imageHeight(text, inkSize)) / 192,
+      ]),
+    ),
+  };
 }
 
 /**
@@ -143,22 +145,33 @@ export interface Geometry {
   scale: number;
   zoom: boolean;
   moving: boolean;
+  /** The tool chosen, by its button's id. */
   tool: string | null;
-  shape: string;
-  brush: string | null;
+  /** The toggles of the shape tool chosen. */
+  fill: boolean;
+  erasing: boolean;
+  /** The width in the Size field, or null for a tool with no brush. */
+  brush: number | null;
   flatEnds: boolean | null;
-  brushes: Record<string, Brush>;
-  brushWeights: Record<string, Record<string, number>>;
+  brushes: Brush[];
+  /** Inkline's Ink size, in percent. */
   symbolScale: number;
   noteSizes: NoteSize[];
   grid: { on: boolean; size: unknown; rows: number[]; columns: number[] };
   centres: { letter: Centres | null; line: Centres | null };
-  controls: { name: Control; buttons: Control[] };
+  /** The size is the Size field, which a tool with no brush does without. */
+  controls: { name: Control; size: Control | null; buttons: Control[] };
 }
 
-/** Runs in the page: the open editor's geometry, or null if none is open. */
-function geometry(): Geometry | null {
-  const editor = document.querySelector(".inkline-editor");
+/** Runs in the page: the geometry of the editor in front, or null if none. */
+function geometry({
+  widths,
+  texts,
+}: {
+  widths: readonly number[];
+  texts: readonly number[];
+}): Geometry | null {
+  const editor = frontEditor();
   const canvas = editor?.querySelector(".inkline-surface");
   if (
     !(canvas instanceof HTMLCanvasElement) ||
@@ -270,48 +283,16 @@ function geometry(): Geometry | null {
       );
     }
   }
-  // A release with a tool column chooses the size in its settings row: as a
-  // width in drawing pixels in its size field, from the numbered scale on, or
-  // by name in its list before that. An earlier one has a button for each
-  // size, and the pen and the eraser beside the shapes.
-  const column = buttons.some(
-    (button) => button.dataset.inklineButton === "draw",
-  );
   const sizeField = editor.querySelector<HTMLInputElement>(
     ".inkline-size .inkline-size-field",
   );
-  const sizeList = editor.querySelector<HTMLSelectElement>(
-    ".inkline-size select:not([aria-hidden])",
-  );
-  const sizes = ["S", "M", "L", "XL"];
-  const brush = column
-    ? sizeField !== null && sizeField.getClientRects().length > 0
-      ? sizeField.value
-      : sizeList !== null && sizeList.getClientRects().length > 0
-        ? (sizeList.selectedOptions[0]?.text ?? null)
-        : null
-    : (sizes.find((_, at) => pressed(`size-${String(at)}`)) ?? null);
-  const shape = ["ellipse", "polygon", "path"].find(pressed);
-  const tool = column
-    ? pressed("draw")
-      ? "pen"
-      : pressed("erase")
-        ? "eraser"
-        : shape === undefined
-          ? null
-          : pressed("erasing")
-            ? "eraser"
-            : "pen"
-    : (["pen", "eraser"].find(pressed) ?? null);
-  const brushes = brushSizes(scale);
+  const size =
+    sizeField !== null && sizeField.getClientRects().length > 0
+      ? sizeField
+      : null;
+  const brush = size === null ? null : Number(size.value);
   const symbolScale = Number(inkline.settingTab.getControlValue("symbolScale"));
-  // A size by name, or a width on the numbered scale.
-  const diameter =
-    brush === null
-      ? 0
-      : (brushes[brush]?.screen ??
-        (Number.isFinite(Number(brush)) ? Number(brush) * scale : 0));
-  const radius = diameter / 2;
+  const radius = ((brush ?? 0) * scale) / 2;
   const centres = (top: string, bottom: string): Centres | null => {
     const above = guides[top];
     const below = guides[bottom];
@@ -331,15 +312,20 @@ function geometry(): Geometry | null {
     preview: rectangle(preview),
     scale,
     zoom: pressed("zoom"),
-    moving: pressed(column ? "move-picture" : "move"),
-    tool,
-    shape: shape ?? "freehand",
+    moving: pressed("move-picture"),
+    tool:
+      ["move", "draw", "erase", "ellipse", "polygon", "path", "trace"].find(
+        pressed,
+      ) ?? null,
+    fill: pressed("fill"),
+    erasing: pressed("erasing"),
     brush,
     flatEnds: flatEnds && !flatEnds.disabled ? pressed("flat-ends") : null,
-    brushes,
-    brushWeights: brushWeights(drawingGuides, brushes),
+    brushes: widths.map((width) =>
+      brushOf(width, drawingGuides, scale, symbolScale, texts),
+    ),
     symbolScale,
-    noteSizes: noteSizes(drawingGuides, symbolScale, brushes),
+    noteSizes: texts.map((text) => noteSize(drawingGuides, symbolScale, text)),
     grid,
     centres: {
       letter: centres("cap", "baseline"),
@@ -347,6 +333,7 @@ function geometry(): Geometry | null {
     },
     controls: {
       name: control(name),
+      size: size === null ? null : control(size),
       buttons: buttons
         .filter((button) => button.getBoundingClientRect().width > 0)
         .map(control),
@@ -356,20 +343,21 @@ function geometry(): Geometry | null {
 
 /** The functions that geometry calls, defined beside it in the page. */
 const geometryHelpers: readonly PageFunction[] = [
+  frontEditor,
   fontGuides,
-  brushSizes,
-  noteSizes,
-  brushWeights,
+  imageHeight,
+  noteSize,
+  brushOf,
   markCentres,
 ];
 
-/** Reads the open editor's geometry, or null if none is open. */
+/** Reads the geometry of the editor in front, or null if none is open. */
 export function editorGeometry(page: Page): Promise<Geometry | null> {
-  return page.evaluate<undefined, readonly PageFunction[], Geometry | null>(
-    geometry,
-    undefined,
-    geometryHelpers,
-  );
+  return page.evaluate<
+    Parameters<typeof geometry>[0],
+    readonly PageFunction[],
+    Geometry | null
+  >(geometry, { widths: brushWidths, texts: noteTexts }, geometryHelpers);
 }
 
 /** The geometry as the table that geometry.ts --table prints. */
@@ -377,6 +365,18 @@ export function geometryTable(g: Geometry): string {
   const n = (value: number | null | undefined) =>
     value === null || value === undefined ? "–" : value.toFixed(2);
   const list = (values: readonly number[]) => values.map(n).join(", ");
+  const texts = g.noteSizes.map(({ textSize }) => String(textSize));
+  const row = (cells: readonly string[]) =>
+    cells
+      .map((cell, at) => cell.padStart(brushColumns[at]?.length ?? 8))
+      .join("  ");
+  const brushColumns = [
+    "Brush",
+    "on screen",
+    "of letter",
+    "of line",
+    ...texts.map((text) => `in ${text} px text`),
+  ];
   const rect = ({ x, y, width, height }: Rectangle) =>
     `(${n(x)}, ${n(y)}) ${n(width)} × ${n(height)}`;
   return [
@@ -387,28 +387,15 @@ export function geometryTable(g: Geometry): string {
       .join(", ")}`,
     `Image edge x   ${list(g.imageEdges) || "not visible"}`,
     `Zoom           ${g.zoom ? "on" : "off"}, scale ${n(g.scale)}`,
-    `Tool           ${String(g.tool)}, ${g.shape}, brush ${String(g.brush)}`,
-    `Brush diameter ${Object.entries(g.brushes)
-      .map(
-        ([size, { drawing, screen }]) =>
-          `${size} ${n(screen)} CSS px / ${String(drawing)} drawing px`,
-      )
-      .join(", ")}`,
-    `Brush weight   ${Object.entries(g.brushWeights)
-      .map(
-        ([kind, weights]) =>
-          `${kind} ${Object.entries(weights)
-            .map(([size, weight]) => `${size} ${weight.toFixed(3)}`)
-            .join(", ")}`,
-      )
-      .join("; ")} of the ink's height`,
+    `Tool           ${[
+      g.tool ?? "none",
+      ...(g.fill ? ["filled"] : []),
+      ...(g.erasing ? ["erasing"] : []),
+      g.brush === null ? "no brush" : `brush ${String(g.brush)}`,
+    ].join(", ")}`,
     ...g.noteSizes.map(
-      ({ textSize, imageHeight, letter, line, brushes }) =>
-        `In note at ${String(textSize)} px (${String(g.symbolScale)}%): image ${n(imageHeight)} px tall, letter ink ${n(letter)} px, line ink ${n(line)} px; brushes ${Object.entries(
-          brushes,
-        )
-          .map(([size, diameter]) => `${size} ${n(diameter)}`)
-          .join(", ")} px`,
+      ({ textSize, imageHeight, letter, line }) =>
+        `In note at ${String(textSize)} px (${String(g.symbolScale)}%): image ${n(imageHeight)} px tall, letter ink ${n(letter)} px, line ink ${n(line)} px`,
     ),
     `Flat ends      ${g.flatEnds === null ? "not available with this tool" : g.flatEnds ? "on" : "off"}`,
     ...(g.grid.on
@@ -417,14 +404,26 @@ export function geometryTable(g: Geometry): string {
           `Grid y         ${list(g.grid.rows)}`,
           `Grid x         ${list(g.grid.columns)}`,
         ]
-      : ["Grid           off (G shows it, or Shift+G before 1.4.0)"]),
+      : ["Grid           off (G shows it)"]),
     ...Object.entries(g.centres).map(
       ([kind, centre]) =>
         `Centres ${kind.padEnd(6)} ${centre ? list([centre.top, centre.bottom]) : "unavailable"}`,
     ),
-    ...[g.controls.name, ...g.controls.buttons].map(
-      ({ name, at }) => `(${list(at)})  ${shortName(name)}`,
+    row(brushColumns),
+    ...g.brushes.map(({ width, screen, letter, line, inNote }) =>
+      row([
+        String(width),
+        n(screen),
+        letter.toFixed(3),
+        line.toFixed(3),
+        ...texts.map((text) => n(inNote[text])),
+      ]),
     ),
+    ...[
+      g.controls.name,
+      ...(g.controls.size === null ? [] : [g.controls.size]),
+      ...g.controls.buttons,
+    ].map(({ name, at }) => `(${list(at)})  ${shortName(name)}`),
   ].join("\n");
 }
 

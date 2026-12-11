@@ -1,18 +1,19 @@
-// Makes symbols of prepared pictures through the editor, as a person who
-// has the picture would: opens the editor for a new symbol in a note, types
-// the name, pastes the picture, presses Make ink, Apply, and Save. This is
-// Inkline's faithful conversion of each picture, which a reading test can
-// set beside the source and beside a hand's copy: a hand that widens a gap
-// can keep what a faithful conversion loses. Runs in a hand session.
+// Makes inks of prepared pictures through the editor, as a person who has
+// the picture would: opens the quick editor for a new ink in a note, types
+// the name, pastes the picture, presses Trace, Make ink, Apply, and Save.
+// This is Inkline's faithful conversion of each picture, which a reading
+// test can set beside the source and beside a hand's copy: a hand that
+// widens a gap can keep what a faithful conversion loses. Runs in a hand
+// session.
 //
-// Each <name>.png in the directory becomes the symbol <name>, embedded in
-// the note, which is made if it is missing. With --shots, an enlarged copy
-// of the saved symbol is kept for each, to check the ink.
+// Each <name>.png in the directory becomes the ink <name>, embedded in the
+// note, which is made if it is missing. With --shots, an enlarged copy of
+// the saved ink is kept for each, to check it.
 //
 // Setting up goes through the page: making and opening the note, putting
-// the cursor at its end, running the Insert symbol command, and putting the
-// picture on the system clipboard. The symbol itself is made only through
-// keys and clicks in the editor.
+// the cursor at its end, running the Create and insert ink command, and
+// putting the picture on the system clipboard. The ink itself is made only
+// through keys and clicks in the editor.
 
 import {
   appendFile,
@@ -93,7 +94,7 @@ async function convert(
   name: string,
   alreadySaved = false,
 ): Promise<SavedSymbol | undefined> {
-  // Set up the note and cursor for the app's Insert or Edit symbol command.
+  // Set up the note and cursor for the command that creates or edits ink.
   await page.evaluate(openSymbolEditor, {
     notePath: note,
     name,
@@ -117,14 +118,11 @@ async function convert(
     "the pasted picture",
   );
   await pause(300);
-  // A release with a tool column has Make ink in Trace's row.
-  if ((await button("ink")) === null) {
-    const trace = await button("trace");
-    if (trace !== null) {
-      await hand.click(trace);
-      await pause(200);
-    }
-  }
+  // Make ink is in Trace's row.
+  const trace = await button("trace");
+  if (trace === null) throw new Error(`${name}: Trace button is missing`);
+  await hand.click(trace);
+  await pause(200);
   const makeInk = await button("ink");
   if (makeInk === null) throw new Error(`${name}: Make ink button is missing`);
   await hand.click(makeInk);
