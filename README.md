@@ -1,11 +1,11 @@
 # Inkline
 
-Write symbols you can't type in your Obsidian notes. Draw or trace a symbol
+Write symbols that no font has in your Obsidian notes. Draw or trace a symbol
 once, then reuse it in any note. It sits in the line like a letter, matching the
 surrounding text's size and color by default.
 
-![A note beside the ink library.](docs/screenshots/reading-dark.png)<br> _The
-note uses the symbols from an AI-generated scene from an invented game._
+![A player's notes on an invented game, with symbols in a heading and sentences, beside the library of inks.](docs/screenshots/reading-dark.png)<br>
+_The game is invented, and its picture is an AI-generated illustration._
 
 ## Install
 
@@ -43,6 +43,9 @@ orange line to place the symbol where letters sit.
 
 To insert either saved ink, type `;;` and the first few letters of its name,
 such as `;;tow`. Choose it from the list with Enter, Tab, or a click.
+
+[Your first symbol](https://viell-dev.github.io/slop-inkline/start) in the guide
+goes on from there.
 
 ## What it is for
 

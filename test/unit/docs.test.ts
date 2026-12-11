@@ -283,14 +283,8 @@ describe("the documentation", () => {
       ),
     );
     expect(named.length).toBeGreaterThan(10);
-    for (const { file, name } of named) {
-      // The README keeps its published wording until the 1.4.0 release PR.
-      const current =
-        file === "README.md" && name === "Insert symbol"
-          ? "Create and insert ink"
-          : name;
-      expect(names, `${file}: ${name}`).toContain(current);
-    }
+    for (const { file, name } of named)
+      expect(names, `${file}: ${name}`).toContain(name);
   });
 
   it("gives each of the editor's buttons the keys its tooltip shows", () => {
