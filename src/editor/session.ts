@@ -554,7 +554,7 @@ export type Shape = "free" | "ellipse" | "polygon" | "path";
  * document pixels: as an ellipse's are, close enough that the smoothing of
  * {@link Stroke}s without a kind keeps to the curve.
  */
-export const curveSpacing = maxGap / 2;
+const curveSpacing = maxGap / 2;
 
 /**
  * How near a release must be to a polygon's first or last corner, in

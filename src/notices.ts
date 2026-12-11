@@ -7,7 +7,7 @@
 import type { Notice } from "obsidian";
 
 /** The class the message of each of Inkline's notices gets. */
-export const noticeClass = "inkline-notice";
+const noticeClass = "inkline-notice";
 
 /**
  * Marks `notice` as Inkline's, and gives it back, as in

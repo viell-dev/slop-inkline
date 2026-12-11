@@ -170,7 +170,7 @@ const heldHandleMark = 4.5;
  * little beyond a point's square, whose corners are 5.7 pixels from its
  * middle.
  */
-export const markReach = 6;
+const markReach = 6;
 
 /** A document and its decoded base layer, as last drawn or measured. */
 interface Drawn {

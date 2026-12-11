@@ -22,7 +22,7 @@ import type { RgbaPixels } from "../ink/pixels.ts";
  * The class an image gets while it shows its print copy, which styles.css
  * styles.
  */
-export const printCopyClass = "inkline-print-copy";
+const printCopyClass = "inkline-print-copy";
 
 /**
  * How long a post-processor's promise goes on waiting once no copy, and no
@@ -316,7 +316,7 @@ function holdTransitions(images: readonly HTMLImageElement[]): () => void {
  * text colour. Transitions are held off meanwhile, as
  * {@link holdTransitions} says.
  */
-export function printColours(
+function printColours(
   doc: Document,
   images: readonly HTMLImageElement[],
 ): Map<HTMLImageElement, string> {

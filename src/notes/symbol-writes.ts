@@ -65,9 +65,7 @@ const replacedAsWritten =
  * the chain while a save reads its file therefore runs before the save's write,
  * and only once it runs does the vault drop a file deleted or add one created.
  */
-export function diskLine(vault: {
-  readonly adapter: object;
-}): DiskLine | undefined {
+function diskLine(vault: { readonly adapter: object }): DiskLine | undefined {
   const { adapter } = vault;
   const last = (): unknown => Reflect.get(adapter, "promise");
   if (!(last() instanceof Promise)) return undefined;

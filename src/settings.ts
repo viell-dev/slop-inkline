@@ -21,11 +21,11 @@ import { chooseFolder } from "./notes/names.ts";
  * The editors an ink opens in: the full editor in a tab of its own, or the
  * quick editor over the note.
  */
-export const editorModes = ["tab", "modal"] as const;
+const editorModes = ["tab", "modal"] as const;
 export type EditorMode = (typeof editorModes)[number];
 
 /** Whether `value` names one of the {@link editorModes}. */
-export function isEditorMode(value: unknown): value is EditorMode {
+function isEditorMode(value: unknown): value is EditorMode {
   return editorModes.some((mode) => mode === value);
 }
 

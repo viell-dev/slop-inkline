@@ -398,7 +398,7 @@ export async function changeFile<File>(
  * nothing can be read. An empty file counts, as nothing tells it apart from a
  * write that stopped before its first byte.
  */
-export async function leftBy(
+async function leftBy(
   read: () => Promise<Uint8Array>,
   bytes: Uint8Array,
 ): Promise<Uint8Array | undefined> {

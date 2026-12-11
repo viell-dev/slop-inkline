@@ -186,7 +186,7 @@ function isOffer(row: TriggerRow): row is NewInkOffer {
 }
 
 /** The first symbols of {@link matchSymbols}, as many as a list shows. */
-export function findSymbols(
+function findSymbols(
   app: App,
   texts: SymbolTexts,
   query: string,
