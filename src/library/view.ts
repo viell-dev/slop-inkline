@@ -24,7 +24,7 @@ import {
 } from "obsidian";
 import { isInkPath } from "../format/ink-file.ts";
 import { embedFor } from "../notes/embeds.ts";
-import { showLinkMenu } from "../notes/entries.ts";
+import { showLinkMenu } from "../notes/menus.ts";
 import { watchSave, type SaveWait } from "../notes/file-writes.ts";
 import { closeCell, writeAt } from "../notes/insertion.ts";
 import { insertionAt } from "../notes/links.ts";
