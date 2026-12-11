@@ -21,10 +21,18 @@
 //   is hidden. Obsidian reads it after the plugins have loaded, and puts a
 //   button it does not list first.
 
-import { normalizePath, Platform, type App, type TFile } from "obsidian";
+import {
+  normalizePath,
+  Platform,
+  type App,
+  type Component,
+  type TFile,
+  type View,
+  type WorkspaceLeaf,
+} from "obsidian";
 
 /** The type of the file explorer's view. */
-export const explorerViewType = "file-explorer";
+const explorerViewType = "file-explorer";
 
 /** The parts of a file explorer view that Inkline uses. */
 interface Explorer {
@@ -102,7 +110,7 @@ export function selectInExplorer(
  * on `file-open`, without telling anyone else. An explorer that lacks what
  * this needs marks nothing.
  */
-export function markOpenInExplorers(app: App, file: TFile | null): void {
+function markOpenInExplorers(app: App, file: TFile | null): void {
   for (const explorer of explorers(app)) explorer.markOpen(file);
 }
 
@@ -131,5 +139,94 @@ export async function layoutListsRibbonButton(
     return Object.hasOwn(buttons, id);
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * Has the file explorer mark the ink of a full editor whose tab is the
+ * active one as the open file, as it marks the file of a note's or a
+ * picture's tab, and the file Obsidian holds open again once another tab
+ * becomes the active one. Obsidian marks the file it names in `file-open`,
+ * which it names for a tab that shows a file, but not for the full editor's,
+ * which only shows one. Inkline has the explorer mark the ink without
+ * naming it, as Obsidian's API has nothing for that, and other listeners
+ * would take it for the file Obsidian holds open, which it is not. A side
+ * panel changes nothing, as with Obsidian's tabs, nor does the explorer
+ * itself, which can also be a tab or a window of its own.
+ */
+export class OpenInkMark {
+  readonly #app: App;
+  /** The path of the ink in a full editor, if `view` is one and has one. */
+  readonly #inkPath: (view: View) => string | undefined;
+  /** Aborted as this load of the plugin ends. */
+  readonly #unloaded: AbortSignal;
+  /**
+   * The ink whose full editor the file explorer marks as open, which
+   * Inkline had it mark, until the explorer marks another file.
+   */
+  #inkMarked: TFile | null = null;
+
+  constructor(
+    app: App,
+    inkPath: (view: View) => string | undefined,
+    unloaded: AbortSignal,
+  ) {
+    this.#app = app;
+    this.#inkPath = inkPath;
+    this.#unloaded = unloaded;
+  }
+
+  /** Follows the active tab, for as long as `owner` is loaded. */
+  follow(owner: Component): void {
+    const { workspace } = this.#app;
+    // The explorer marks what Obsidian names over Inkline's mark.
+    owner.registerEvent(
+      workspace.on("file-open", () => {
+        this.#inkMarked = null;
+      }),
+    );
+    owner.registerEvent(
+      workspace.on("active-leaf-change", (leaf) => {
+        // After Obsidian names a file, which it does right after this.
+        queueMicrotask(() => {
+          if (leaf !== null && !this.#unloaded.aborted) {
+            this.#markOpenFile(leaf);
+          }
+        });
+      }),
+    );
+  }
+
+  /** Has the file explorer mark the file open in `leaf`, the active one. */
+  #markOpenFile(leaf: WorkspaceLeaf): void {
+    const { workspace } = this.#app;
+    const root = leaf.getRoot();
+    if (root === workspace.leftSplit || root === workspace.rightSplit) return;
+    const { view } = leaf;
+    if (view.getViewType() === explorerViewType) return;
+    // A new ink not saved yet has no file to mark.
+    const path = this.#inkPath(view);
+    const ink = path === undefined ? null : this.#app.vault.getFileByPath(path);
+    if (ink !== null) {
+      this.#inkMarked = ink;
+      // Again if it is marked, for an explorer opened since.
+      markOpenInExplorers(this.#app, ink);
+      return;
+    }
+    if (this.#inkMarked === null) return;
+    this.#inkMarked = null;
+    markOpenInExplorers(this.#app, workspace.getActiveFile());
+  }
+
+  /** Whether `file` is the ink the file explorer marks as open. */
+  marks(file: TFile): boolean {
+    return file === this.#inkMarked;
+  }
+
+  /** Has the file explorer stop marking an ink, as its full editor closes. */
+  clear(): void {
+    if (this.#inkMarked !== null) {
+      markOpenInExplorers(this.#app, this.#app.workspace.getActiveFile());
+    }
   }
 }

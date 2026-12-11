@@ -22,7 +22,7 @@ import {
   type Scope,
 } from "obsidian";
 import { thresholdRange } from "../ink/pixels.ts";
-import { MenuChoice } from "../notes/entries.ts";
+import { MenuChoice } from "../notes/menus.ts";
 import { brushWidths, nearestBrushWidth, typedBrushWidth } from "./brushes.ts";
 import {
   buttonFace,

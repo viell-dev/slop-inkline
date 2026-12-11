@@ -14,11 +14,12 @@
 
 /*
  * The modal is as wide as a drawing area of --inkline-drawing-width needs, or
- * as Obsidian lets a dialog be in a smaller window (#700). Without that limit
- * the dialog spanned a very wide screen for one small symbol, away from the
- * note's text; an ink wider than it scrolls, and the full editor has the whole
- * window. Only the tool column's buttons and the drawing area count: what is
- * above them wraps within their width, whatever it says.
+ * as Obsidian lets a dialog be in a smaller window (#700). Zoom makes it wider
+ * by the scale that surface.ts sets, so that it shows as much of the drawing
+ * (#713). Without a limit the dialog spanned a very wide screen for one small
+ * symbol, away from the note's text; an ink wider than it scrolls, and the full
+ * editor has the whole window. Only the tool column's buttons and the drawing
+ * area count: what is above them wraps within their width, whatever it says.
  *
  * Its padding at the scroll bar's end gives the place back, so that the
  * editor's margin there is the same as at its other sides (#641): editor.ts
@@ -30,7 +31,7 @@
     0px,
     var(--size-4-4) - var(--inkline-scrollbar-gutter, 0px)
   );
-  --inkline-drawing-width: 768px;
+  --inkline-drawing-width: calc(768px * var(--inkline-zoom-scale, 1));
   width: max-content;
   max-width: var(--dialog-max-width);
   padding-inline-end: var(--inkline-padding-end);
