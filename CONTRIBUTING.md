@@ -72,9 +72,9 @@ For any other request, two questions decide it, and it needs a yes to both:
   and using it again as easily. A request fits when it makes one of those easier
   or safer. It supports desktop Obsidian with a mouse or trackpad. The
   [stable release goal](RELEASING.md#the-stable-release-goal), which the owner
-  agreed, says what the first stable release covers. Until that release, adding
-  to it is the owner's decision. Adding what it puts out of scope stays the
-  owner's decision after that release too.
+  agreed, says what the first stable release covers. Growing Inkline beyond its
+  core, or adding what that goal puts out of scope, is the owner's decision, as
+  [What Inkline is](SCOPE.md#scope) explains.
 - **Is the benefit worth what it adds?** That means the code, tests,
   documentation, and support it needs for as long as the project is maintained,
   and the risk it brings to saving and drawing, where mistakes cost people their
@@ -204,9 +204,9 @@ documentation site's build. A lint warning fails `check` as an error does, so
 that a rule an update of the plugin adds as advice is seen before it merges:
 follow it, or turn it off in `eslint.config.mjs` with the reason beside it.
 `npm run format` applies Prettier. GitHub Actions runs `check` on Linux and
-Windows, and a dependency audit on Linux. The
-[plugin's guide](https://github.com/obsidianmd/eslint-plugin/blob/0.5.1/docs/configuration.md#community-plugin-scanner-configuration)
-describes what the directory's scan runs.
+Windows, and a dependency audit on Linux. See
+[The community directory](RELEASING.md#the-community-directory) for the separate
+Directory checks workflow and Obsidian's review.
 
 ## Tests
 
@@ -232,6 +232,7 @@ over the same text.
 End-to-end tests live in `test/e2e/` and run the built plugin in real Obsidian
 through WebdriverIO and
 [wdio-obsidian-service](https://github.com/jesse-r-s-hines/wdio-obsidian-service).
+
 Build first, then run them in one of two ways:
 
 - `npm run test:e2e:docker` on any system with Docker, Windows included. It
@@ -340,9 +341,9 @@ earlier version, it keeps the pixels, the note, and the preferences: the symbol
 opens as a picture to draw over, and the draft is dropped, as
 [the install guide](https://viell-dev.github.io/slop-inkline/install#update)
 says. So checking that strokes and a draft survive needs two published releases
-from `0.9.2` on, as the pair above is: `1.0.2` and the pre-release `1.1.0`
-passed it on 2026-11-22, with BRAT's **latest** moving past the public release
-to the pre-release, and `0.9.5` and `1.0.0` on 2026-11-16.
+from `0.9.2` on, as the pair above is. See
+[#152](https://github.com/viell-dev/slop-inkline/issues/152) for the check that
+BRAT's **latest** follows pre-releases.
 
 Before any request, the check refuses a missing version, a latest one before
 `0.9.2`, and a start that is not earlier than the latest. Before BRAT's
@@ -505,11 +506,19 @@ change to one that needs it, run a session as the recipe describes.
 
 ## Documentation
 
+Use
+[the agreed vocabulary](https://github.com/viell-dev/slop-inkline/issues/587) in
+text people read. An **ink** is the saved `.ink.png` with its drawing, readings,
+and translations. A **symbol** is the character it depicts. Use **ink** also for
+the marks in the editor. Write in American English and use Obsidian's terms,
+such as **folder**.
+
 The user guide and the reference are a [VitePress](https://vitepress.dev/) site
 in `docs/`, which the Pages workflow deploys to GitHub Pages with a guide for
-each version, as [docs/versions.md](docs/versions.md) describes: the latest
-public release's at the site's root, built from its release series branch, such
-as `release/1.2`, and `main`'s under `/next/`. `npm run docs:dev` serves this
+each public release series and one development guide, as
+[docs/versions.md](docs/versions.md) describes. The latest public release's
+series branch supplies the site root. Earlier series use their own paths, such
+as `/1.0/`, and `main` supplies `/next/`. `npm run docs:dev` serves this
 checkout's guide with live reload, and `npm run docs:build`, part of `check`,
 builds it and fails on a link to a page that does not exist.
 `test/unit/docs.test.ts` checks that the site lists every command and every
@@ -591,8 +600,9 @@ marked read, author and pull request review read for meaning.
   the listing's long description, read.
 - **What Inkline reads, writes, or sends:** [SECURITY.md](SECURITY.md), the
   listing's long description, and the guide's drawing and recovery pages, read.
-- **What a symbol file holds, or how it draws:** the file format and Without
-  Inkline pages, and the pinned fixtures, as [AGENTS.md](AGENTS.md#code) says.
+- **What an ink file holds, or how its drawing renders:** the file format and
+  Without Inkline pages, and the pinned fixtures, as [AGENTS.md](AGENTS.md#code)
+  says.
 - **How a symbol shows in a note or in another app:** the rendering and Without
   Inkline pages; their example embeds, checked.
 - **Installing, updating, or a release:** the install page, the README's

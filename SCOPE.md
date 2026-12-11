@@ -10,19 +10,19 @@ this document is what to fix.
 ## What it is
 
 Inkline is a plugin for Obsidian, the note-taking app, for writing symbols that
-no font has into notes. A person draws a symbol once, in a small editor sized to
-a line of text, and Inkline saves it in the vault as a PNG image and embeds it
-in the note with an ordinary image link. The symbol then shows in the line like
-a character, by default at the size and colour of the text around it. To write
-it again, the person types the insert trigger, a few characters set in Inkline's
-settings (`;;` unless changed), then a few letters of the symbol's name, and
-picks it from the list that opens.
+no font has into notes. A person draws or traces a symbol and saves it in the
+vault as an **ink**, an ordinary PNG image with an `.ink.png` extension. They
+can draw and insert an ink while writing in the quick editor, or prepare inks
+ahead of time in the full editor, which opens in a tab by default. In either
+case, when the ink is inserted, the note embeds it with an ordinary image link.
+The symbol shows in the line like a character, by default at the size and color
+of the text around it. To write it again, the person types the insert trigger, a
+few characters set in Inkline's settings (`;;` unless changed), then part of the
+ink's name, a reading, or a translation, and picks it from the list.
 
 It runs in desktop Obsidian, and symbols are drawn with a mouse or a trackpad.
 AI agents build, test, document, and maintain it, and no person reviews the
-code. The owner decides what it is for and what its releases cover. Its first
-stable release, `1.0.0`, was published on 2026-11-16, at the owner's decision,
-as [Releases](AGENTS.md#releases) says.
+code. The owner decides what it is for and what its releases cover.
 
 ## What it is for
 
@@ -53,8 +53,8 @@ People come to a script they cannot type from two directions:
 
 The two are essentially the same work. Both write the script among ordinary
 text, both write the same symbols many times, and both change what they record
-about a symbol over time, one as they learn more and the other as the design
-changes. The difference is whose symbols are drawn.
+in an ink over time, one as they learn more and the other as the design changes.
+The difference is whose symbols are drawn.
 
 The owner plays such games and intended Inkline primarily for that work, and
 counts its use for making a script up as good. Wherever Inkline is described,
@@ -71,10 +71,11 @@ serves the two needs, whoever asks for it.
 ## Two needs
 
 1. **Notate.** Writing a symbol that cannot be typed into a note should be as
-   easy as writing a letter. It happens where the person is writing, and the
-   result reads as part of the text, not as a picture set into a paragraph.
+   easy as writing a letter. The person can draw it where they are writing, or
+   draw the ink ahead of time and insert it there. Either way, the result reads
+   as part of the text, not as a picture set into a paragraph.
 2. **Reuse.** Writing a symbol already drawn should be as easy again, in any
-   note, without drawing it a second time or looking for its file. Each symbol
+   note, without drawing it a second time or looking for its file. The same ink
    is one file, however many notes use it, so a change to it shows everywhere.
 
 Reuse matters as much as notation. A symbol is drawn once and written many
@@ -88,20 +89,24 @@ has to be drawn.
 
 Both needs rest on two commitments Inkline already keeps:
 
-- **Keeping drawings safe.** Unsaved work is kept as a draft, and the editor
-  asks before it closes with changes that are not saved.
-- **Keeping notes readable without Inkline.** Each symbol is an ordinary PNG
-  file with an ordinary embed, so a note still shows it with Inkline turned off
-  or removed, and other apps can show the picture from a standard Markdown link.
+- **Keeping drawings safe.** Unsaved work is kept as a draft. The quick editor
+  asks before it closes with unsaved changes. Closing a full editor tab keeps
+  the draft without asking.
+- **Keeping notes readable without Inkline.** Each ink is an ordinary PNG file
+  with an ordinary embed, so a note still shows it with Inkline turned off or
+  removed, and other apps can show the picture from a standard Markdown link.
 
-## What a symbol records
+<a name="what-a-symbol-records"></a>
 
-A symbol has a name, which is its file's name and what notes link to. It can
-also record readings, how it is read aloud, and translations, what it means,
-filled in from the editor or the library. The lists that insert a symbol find it
-by its name, a reading, or a translation. Editing the readings and translations
-changes no note, and renaming a symbol updates the links to it as Obsidian's
-settings say. Today, what Inkline records is about one symbol at a time.
+## What an ink records
+
+An ink has a name, which is its file's name and what notes link to. It can also
+record readings, how the symbol is read aloud, and translations, what it means,
+filled in from the editor or the library. The lists that insert an ink find it
+by pieces of its name, readings, and translations in any order. Editing the
+readings and translations changes no note, and renaming an ink updates its links
+as Obsidian's settings say. Several inks can show the same symbol. Today, what
+Inkline records is about one symbol at a time.
 
 ## Scope
 
@@ -111,10 +116,10 @@ trackpad. The first stable release, `1.0.0`, delivers it. Its exact feature list
 is the [stable release goal](RELEASING.md#the-stable-release-goal) the owner
 agreed, and only the owner changes it.
 
-The owner has confirmed that this target stands. In the owner's judgement,
+The owner has confirmed that this target stands. In the owner's judgment,
 today's features are enough even for a script written right to left in words of
 several symbols, as long as it is not mixed much with the person's own language
-in one line. That is a judgement about the target, not a claim that Inkline
+in one line. That is a judgment about the target, not a claim that Inkline
 supports writing directions.
 
 **Later releases.** The agreed scope after `1.0.0` stays the core above. The
@@ -159,13 +164,11 @@ Ask three questions, in order. A yes to one is not a yes to the next.
    [Scope](#scope) says. Pen input waits as well.
 2. **Does it serve the purpose?** It does when it makes notating or reusing a
    symbol easier or safer, in either direction.
-3. **Is it in the agreed scope, and worth its cost?** Until `1.0.0`, the agreed
-   scope is the feature list of the stable release goal, and adding to that list
-   is the owner's decision. After it, the agreed scope is as Later releases
-   under [Scope](#scope) sets out. Within it, the maintainers accept, narrow, or
-   decline a request that serves the purpose and is not held, by its cost: the
-   code, tests, documentation, and support it needs for as long as the project
-   is maintained, and the risk it brings to people's drawings.
+3. **Is it in the agreed scope, and worth its cost?** The agreed scope is as
+   Later releases under [Scope](#scope) sets out. Within it, the maintainers
+   accept, narrow, or decline a request that serves the purpose and is not held,
+   by its cost: the code, tests, documentation, and support it needs for as long
+   as the project is maintained, and the risk it brings to people's drawings.
    [Request a feature](CONTRIBUTING.md#request-a-feature) says how a request is
    recorded and closed.
 
@@ -201,7 +204,7 @@ rules keep the purpose and scope where the owner put them.
 - **Say what it is for, not only how it works.** "Draws small inline images"
   says how it works, and leaves out reuse and the people it is for.
 - **Keep both directions in view.** Wording that fits only one direction, such
-  as calling everything recorded about a symbol a guess, leaves the other out.
+  as calling everything recorded in an ink a guess, leaves the other out.
 
 ## Vision
 

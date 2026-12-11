@@ -41,7 +41,7 @@ screenshots use synthetic vaults and drawings only.
   on a Node.js import. Tools under `scripts/` and `test/` run in Node.js.
 - Scripts are TypeScript that Node.js runs directly, so they use only erasable
   syntax and import files with their `.ts` extension.
-- `src/format/` reads and writes symbol files, and `src/ink/` draws them;
+- `src/format/` reads and writes ink files, and `src/ink/` draws them;
   [docs/file-format.md](docs/file-format.md) specifies both. A change to what
   files hold or how strokes are drawn updates that document in the same pull
   request. The pinned files in `test/fixtures/format` and
@@ -52,30 +52,23 @@ screenshots use synthetic vaults and drawings only.
   disagree. `test/unit/format/limits.test.ts` writes out each of the format's
   limits as a number, at the limit and just past it, as a test that names a
   constant moves with it.
-  - Until the first stable release, a change may still alter the format, and
-    files written by earlier pre-releases need not keep opening. Such a change
-    updates the pinned files it affects, their lines in that list, and any limit
-    it moves in that test in the same pull request, and says in the changelog
-    which files stop opening or look different. It is still reviewed as below.
-    The format's document stays at revision 1, and a change to its normative
-    text updates the date under its title.
-  - From `1.0.0`, the first stable release, the pinned files are never changed:
-    users' files must keep opening and looking the same, so a new case gets a
-    new pinned file, and a change to how a record draws is a new format version,
-    as [the format's versions](docs/file-format.md#versions) say. A change to
-    that document's normative text makes a new revision, with its number and
-    date under the title.
-  - From `1.0.0`, `pinned.sha256` only grows: a new pinned file adds a line, and
-    no line ever changes or goes. A wrong hash means the change that caused it
-    is wrong, so fix that change, and never update the list to make the test
-    pass, even when a new browser makes the pinned files look like the easy
-    thing to regenerate: they are the only record of how symbols looked. CI
-    enforces this on every pull request: `npm run check:pinned` fails when a
-    line the list had in a release from `1.0.0` on, by its immutable tag, is
-    missing or different now. Such a failure means the change is wrong, as a
-    wrong hash does: never update the list, the tags, or the check to pass it.
-    The limits in `limits.test.ts` are as fixed: a number there changes only
-    with a new format version, which keeps the old one's.
+  - Never change a pinned file: users' files must keep opening and looking the
+    same, so a new case gets a new pinned file, and a change to how a record
+    draws is a new format version, as
+    [the format's versions](docs/file-format.md#versions) say. A change to that
+    document's normative text makes a new revision, with its number and date
+    under the title.
+  - `pinned.sha256` only grows: a new pinned file adds a line, and no line ever
+    changes or goes. A wrong hash means the change that caused it is wrong, so
+    fix that change, and never update the list to make the test pass, even when
+    a new browser makes the pinned files look like the easy thing to regenerate:
+    they are the only record of how the inks looked. CI enforces this on every
+    pull request: `npm run check:pinned` fails when a line the list had in a
+    release from `1.0.0` on, by its immutable tag, is missing or different now.
+    Such a failure means the change is wrong, as a wrong hash does: never update
+    the list, the tags, or the check to pass it. The limits in `limits.test.ts`
+    are as fixed: a number there changes only with a new format version, which
+    keeps the old one's.
   - `src/ink/freehand.ts` is part of the format, adapted from perfect-freehand
     so that no package update can change it. Keep it and the steps in the
     format's document saying the same thing.
@@ -84,7 +77,7 @@ screenshots use synthetic vaults and drawings only.
   that kept it, through an update and through going back to an earlier version,
   as with BRAT or an older ZIP, so no version deletes or rewrites one it cannot
   read. From `1.0.1`, a version keeps a draft whose `version` is higher than its
-  own as it is, never offers it, says so when its symbol opens, and keeps every
+  own as it is, never offers it, says so when its ink opens, and keeps every
   base layer whose key, in the form below, is in one of its strings or property
   names, until 30 days after its `savedAt`, or for good if that cannot be read;
   `1.0.0` and earlier delete such drafts.
@@ -104,8 +97,8 @@ screenshots use synthetic vaults and drawings only.
     any other form is not kept for a later draft: `1.0.1` drops it once no draft
     of layout 2 names it. Or it keeps its drafts, its base layers, and both
     their indexes under keys of its own, which earlier versions never read: they
-    then keep all of it, but cannot say when a symbol opens that a draft of it
-    is kept. A layout that mixes the two, as with drafts under new keys and base
+    then keep all of it, but cannot say when an ink opens that a draft of it is
+    kept. A layout that mixes the two, as with drafts under new keys and base
     layers in `inkline-draft-bases`, loses those base layers in `1.0.1`.
   - The guarantee needs one writer at a time between reading an index and
     writing it back. Obsidian opens a vault in one window, whose popouts share
@@ -220,8 +213,8 @@ so it compares them only when run with such a token, as
   releases depend on them:
   - a release pull request, which reviews everything since the previous release,
     as [RELEASING.md](RELEASING.md#prepare-the-release-pull-request) describes;
-  - a change to what symbol files hold, how they are read, or how strokes are
-    drawn (`src/format/`, `src/ink/`, and the pinned fixtures);
+  - a change to what ink files hold, how they are read, or how strokes are drawn
+    (`src/format/`, `src/ink/`, and the pinned fixtures);
   - a change to how saving, drafts, renames, or insertion can lose a stroke,
     damage a file, or change text it was not asked to change;
   - a change to the release steps, to a workflow that can write to the
@@ -276,7 +269,7 @@ owner's other agent-maintained projects.
 - Agents own functional verification. A person must also try the first stable
   release and substantial interface or workflow changes before stable
   publication, as [RELEASING.md](RELEASING.md#human-release-testing) describes.
-  Automated evidence and agent review cannot replace that usability judgement.
+  Automated evidence and agent review cannot replace that usability judgment.
 - Before ending a thread with a human request, verify its live assignee and
   labels and link it with the pending action and release impact. Keep the issue
   open after candidate publication or preparation merges; close it only after
@@ -307,20 +300,17 @@ for each one. The owner's explicit stable-publication hold in
 authorization for each stable release, as the release guide explains. For
 [`1.4.0`](RELEASING.md#the-goal-for-140), ask in a `Needs: Owner` issue once the
 release is otherwise ready and verified, and get approval before merging the
-stable release PR. The owner decided in
-[#141](https://github.com/viell-dev/slop-inkline/issues/141) that `1.0.0` is
-also the first release in Obsidian's community directory. Submitting it there is
-the owner's own step, with their sign-in, once it is published on GitHub, as
-#141 lists. Changing what Inkline is for or where it is distributed needs the
-owner's decision. `manifest.json` on `main` is what Obsidian offers, so a
-pre-release's version stays out of it; see
+stable release PR. Submitting or updating the community listing is the owner's
+own step, with their sign-in. Changing what Inkline is for or where it is
+distributed needs the owner's decision. `manifest.json` on `main` is what
+Obsidian offers, so a pre-release's version stays out of it; see
 [RELEASING.md](RELEASING.md#where-a-version-is-recorded).
 
 ## The prototype branch
 
 `prototype` holds the history of the earlier prototype, frozen by a ruleset.
-Read it for reference, for example with `git show prototype:src/main.ts`, but
-never merge it or base work on it. Its drawings are not test fixtures. Once
+Read it for reference, for example with `git show origin/prototype:src/main.ts`,
+but never merge it or base work on it. Its drawings are not test fixtures. Once
 nothing needs it, delete the branch and its ruleset in the pull request that
 makes it unneeded.
 
@@ -329,9 +319,9 @@ makes it unneeded.
 `pen-input` preserves pen-device support: pen pressure, a pen's eraser end, palm
 rejection, and the Pen pressure setting. The owner's scope decision is in
 [#101](https://github.com/viell-dev/slop-inkline/issues/101). Read it for
-reference, as with `git show pen-input:src/editor/pointer.ts`. Do not delete it,
-merge it, or base work on it without the owner's decision. Symbol files hold no
-pressure: bringing pen input back would be a new format version.
+reference, as with `git show origin/pen-input:src/editor/pointer.ts`. Do not
+delete it, merge it, or base work on it without the owner's decision. Ink files
+hold no pressure: bringing pen input back would be a new format version.
 
 ## Instruction files
 
