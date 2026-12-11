@@ -1238,7 +1238,7 @@ describe("the hand and the table", () => {
     editorClosed: false,
   };
 
-  it("keep sight, count every stroke and shape, and call no saved drawing blind", async () => {
+  it("agree on what each label has seen and drawn, and that no saved drawing was blind", async () => {
     let counted = 0;
     let allowed = 0;
     /** How each label stood in the table when it was saved. */
@@ -1289,5 +1289,7 @@ describe("the hand and the table", () => {
     ]);
     // The sessions do save drawings with strokes in them.
     expect(saved.drawn).toBeGreaterThan(200);
-  });
+    // It takes 7 seconds alone, and took 29 in the whole suite on a machine
+    // busy with other agents' work, where a part of it had taken over 30.
+  }, 120_000);
 });
