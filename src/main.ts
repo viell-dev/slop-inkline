@@ -27,10 +27,7 @@ import { libraryViewType, SymbolLibraryView } from "./library/view.ts";
 import {
   doubleClickEditor,
   explorerFileClicked,
-  inkMenuSection,
-  MenuChoice,
   MissedDoubleClick,
-  showSymbolMenu,
   symbolAt,
   symbolAtAddress,
   symbolDoubleClicked,
@@ -40,13 +37,14 @@ import {
   symbolOfImage,
   symbolViewerClicked,
   symbolViewerKey,
-} from "./notes/entries.ts";
+} from "./notes/clicks.ts";
 import {
   explorerViewType,
   layoutListsRibbonButton,
   markOpenInExplorers,
   selectInExplorer,
 } from "./notes/explorer.ts";
+import { inkMenuSection, MenuChoice, showSymbolMenu } from "./notes/menus.ts";
 import { SymbolSuggest, type SymbolTexts } from "./notes/suggest.ts";
 import {
   createSymbol,

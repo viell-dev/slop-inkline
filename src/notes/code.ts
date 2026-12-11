@@ -2,7 +2,7 @@
 // there a trigger is the note's own text and lists nothing, and an embed shows
 // nothing. So does a place in a comment, math, or an HTML tag, where Obsidian
 // shows nothing. Plain functions, so that unit tests can check them;
-// suggest.ts and entries.ts use them. They read a note's lines as its editor
+// suggest.ts and clicks.ts use them. They read a note's lines as its editor
 // has them now, as the metadata cache, which follows saves, may not have them
 // yet.
 //
