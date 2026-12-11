@@ -9,6 +9,116 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.4.0 - 2026-12-11
+
+Draw inks ahead of time in a full editor tab beside your notes, or draw and
+insert as you write in the quick editor. In both editors, you draw a **symbol**
+and save it as an **ink**, the `.ink.png` file you can reuse in any note.
+
+**To update,** use **Settings → Community plugins** in Obsidian. To update by
+hand, save any open drawing and turn Inkline off. Extract `inkline-1.4.0.zip`
+from this release's assets outside your vault. Copy only `main.js`,
+`manifest.json`, and `styles.css` from its `inkline/` folder into your vault's
+existing Inkline plugin folder, keeping `data.json`. Turn Inkline back on. See
+[Update in the install guide][update-1-4].
+
+**Your inks, drafts, saved settings, and custom command hotkeys carry over.**
+The file format and draft storage stay compatible with 1.2.0. Saved brush sizes
+S, M, L, and XL become 6, 12, 18, and 24. If you've never saved your settings,
+the editor starts with an 11-pixel brush and **Icons only** buttons.
+
+**To go back to 1.2.0,** save and close full editor tabs before switching.
+**Recover drafts** in 1.2.0 can open a draft started without a note as a new
+ink. 1.2.0 uses the old brush size and falls back to 100% if **Ink size** is
+above 200%. If you change a setting in 1.2.0, it saves those values and drops
+the newer settings, including the numbered brush width.
+
+### Added
+
+- **Create new ink**, the ribbon pencil, and a folder's **New ink** open the
+  full editor by default. You can keep several tabs open. **Save** keeps the tab
+  open and saves the ink for later insertion. Closing a tab keeps unsaved work
+  as a draft. Tabs still open when you quit Obsidian return at startup.
+  **Default editor mode** chooses which editor these actions and **Edit ink**
+  open. Commands that name an editor open that one
+  ([#559](https://github.com/viell-dev/slop-inkline/issues/559),
+  [#585](https://github.com/viell-dev/slop-inkline/issues/585),
+  [#586](https://github.com/viell-dev/slop-inkline/issues/586)).
+- The insert trigger offers to draw a new ink when you type a valid single-word
+  name that no ink has. It opens the quick editor with the name filled in and
+  inserts the ink on the first save
+  ([#543](https://github.com/viell-dev/slop-inkline/issues/543)).
+- **Move** drags or nudges the whole drawing. With **Grid** and **Snap** on,
+  **Move** and **Move picture** step by grid cells. Otherwise they step by
+  drawing pixels ([#590](https://github.com/viell-dev/slop-inkline/issues/590),
+  [#642](https://github.com/viell-dev/slop-inkline/issues/642),
+  [#658](https://github.com/viell-dev/slop-inkline/issues/658)).
+
+### Changed
+
+- **Insert symbol** is now **Create and insert ink** and still opens the quick
+  editor to insert on the first save. **Insert existing symbol**, **Edit
+  symbol**, and **Show symbol library** are now **Insert existing ink**, **Edit
+  ink**, and **Show ink library**
+  ([#586](https://github.com/viell-dev/slop-inkline/issues/586),
+  [#587](https://github.com/viell-dev/slop-inkline/issues/587)).
+- Double-click an ink in a note for the quick editor. Hold Ctrl (Cmd on macOS)
+  and double-click for the full editor. In the file explorer, a click opens the
+  full editor and Ctrl/Cmd+click still opens the picture. **Edit ink** comes
+  first in an ink's menu. If the ink is already open for editing, its editor
+  comes forward ([#559](https://github.com/viell-dev/slop-inkline/issues/559),
+  [#589](https://github.com/viell-dev/slop-inkline/issues/589),
+  [#676](https://github.com/viell-dev/slop-inkline/issues/676)).
+- **Draw** is now D, **Path** P, **Polygon** L, **Copy from** C, and **Trace**
+  T. Use G for **Grid**, Shift+G for **Guides**, F for **Flat ends**, and
+  Shift+F for **Fit**. Minus and plus or the brackets step through brush widths.
+  Ctrl/Cmd+Delete or Ctrl/Cmd+Backspace clears the drawing. **Help** lists the
+  shortcuts for your keyboard
+  ([#554](https://github.com/viell-dev/slop-inkline/issues/554),
+  [#673](https://github.com/viell-dev/slop-inkline/issues/673)).
+- Tools sit beside the drawing area, with controls for the selected tool above
+  it. Each shape has its own **Toggle erase** and **Toggle fill**. **Snap** (S)
+  places points on the visible grid. Hold Shift to draw a straight line or a
+  circle. Wide drawings scroll with **Zoom** on or off
+  ([#552](https://github.com/viell-dev/slop-inkline/issues/552),
+  [#553](https://github.com/viell-dev/slop-inkline/issues/553),
+  [#704](https://github.com/viell-dev/slop-inkline/issues/704)).
+- The **Inks** library has cards and pinned filters. **Details** takes the place
+  of **Quick edit**. Lists line up their previews in one column. Insert and copy
+  lists can match pieces of names, readings, and translations in any order.
+  Press Tab or Enter to choose an ink
+  ([#582](https://github.com/viell-dev/slop-inkline/issues/582),
+  [#583](https://github.com/viell-dev/slop-inkline/issues/583),
+  [#644](https://github.com/viell-dev/slop-inkline/issues/644),
+  [#657](https://github.com/viell-dev/slop-inkline/issues/657)).
+- Settings are grouped by task. **Symbol folder** and **Symbol size** are now
+  **Ink folder** and **Ink size**. **Ink size** goes up to 400%. **Shared brush
+  size** is on by default, so Draw, Erase, and shapes use one width
+  ([#574](https://github.com/viell-dev/slop-inkline/issues/574),
+  [#588](https://github.com/viell-dev/slop-inkline/issues/588),
+  [#555](https://github.com/viell-dev/slop-inkline/issues/555),
+  [#605](https://github.com/viell-dev/slop-inkline/issues/605)).
+
+### Fixed
+
+- The cursor returns after a newly inserted ink so you can keep typing. Inks
+  inserted from the library into a table cell survive a quick click into another
+  cell. New paths and strokes drawn with Shift have cleaner corners. Ink follows
+  the pointer more closely when Obsidian is zoomed
+  ([#561](https://github.com/viell-dev/slop-inkline/issues/561),
+  [#616](https://github.com/viell-dev/slop-inkline/issues/616),
+  [#643](https://github.com/viell-dev/slop-inkline/issues/643),
+  [#647](https://github.com/viell-dev/slop-inkline/issues/647),
+  [#602](https://github.com/viell-dev/slop-inkline/issues/602)).
+
+See [What's new in 1.4][guide-1-4] for the guide to these changes. The 1.3.0
+through 1.3.7 sections of the [changelog][changes-1-3] give the full pre-release
+history.
+
+[update-1-4]: https://viell-dev.github.io/slop-inkline/install#update
+[guide-1-4]: https://viell-dev.github.io/slop-inkline/whats-new-1.4
+[changes-1-3]: https://github.com/viell-dev/slop-inkline/blob/main/CHANGELOG.md
+
 ## 1.3.7 - 2026-12-11
 
 This is the release candidate of 1.4.0, the next public release: unless

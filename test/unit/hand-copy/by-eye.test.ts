@@ -62,23 +62,27 @@ vi.mock("node:timers/promises", () => ({
 
 type Shape = "ellipse" | "polygon" | "path";
 
+/** The model's tools: the one chosen draws. */
+type Tool = "draw" | Shape;
+
 /** The model's buttons, each at a place to click, in the order Tab goes. */
 const buttons = {
-  ellipse: [10, 200],
-  polygon: [30, 200],
-  path: [50, 200],
-  finish: [70, 200],
-  undo: [90, 200],
-  redo: [110, 200],
-  clear: [130, 200],
-  save: [150, 200],
-  next: [170, 200],
+  draw: [10, 200],
+  ellipse: [30, 200],
+  polygon: [50, 200],
+  path: [70, 200],
+  finish: [90, 200],
+  undo: [110, 200],
+  redo: [130, 200],
+  clear: [150, 200],
+  save: [170, 200],
+  next: [190, 200],
 } satisfies Record<string, Point>;
 type Button = keyof typeof buttons;
 const isButton = (name: string): name is Button => Object.hasOwn(buttons, name);
 
 /** The window's close button, which is none of Inkline's. */
-const closeButton: Point = [190, 200];
+const closeButton: Point = [210, 200];
 
 /** In the note, with no editor open: the button that opens a kept draft. */
 const recover: Point = [210, 300];
@@ -179,12 +183,12 @@ class Editor {
   #earlier: Stroke[][] = [];
   #later: Stroke[][] = [];
   #ids = 0;
-  #shape: Shape | undefined;
+  #tool: Tool = "draw";
   #placed: Placed | null = null;
   /**
    * The shape that Esc or Clear dropped, which Undo brings back, with the
    * drawing if Clear took that as well, until something else is drawn or
-   * another shape tool chosen.
+   * another tool chosen.
    */
   #dropped: { placed: Placed; cleared: boolean } | null = null;
   #asking = false;
@@ -312,7 +316,7 @@ class Editor {
           : undefined;
     return {
       id: `d${String(this.draft)}`,
-      shape: this.#shape,
+      shape: this.#tool === "draw" ? undefined : this.#tool,
       count: strokes.length,
       drawing: JSON.stringify(strokes),
       polygon: last ? [...last] : null,
@@ -356,7 +360,7 @@ class Editor {
     }
   }
 
-  /** Opens on an empty drawing, with the shape tool that was chosen last. */
+  /** Opens on an empty drawing, with the tool that was chosen last. */
   #start() {
     this.open = true;
     this.draft++;
@@ -453,6 +457,11 @@ class Editor {
     this.#strokes = earlier;
   }
 
+  /** Delete takes back a step of a shape being placed, as Undo does. */
+  #takeBack() {
+    if (this.#placed !== null) this.#undo();
+  }
+
   /**
    * Undo takes back the last corner of a polygon being placed, and the
    * polygon with its only one; or a path's last step, its ending or a point;
@@ -506,19 +515,20 @@ class Editor {
       this.#dropped = { placed: copyOf(placed), cleared: true };
   }
 
-  /** A shape tool, or with the one chosen, drawing as the pointer goes. */
-  #switchShape(shape: Shape) {
+  /** Chooses a tool, which makes a shape being placed ink. */
+  #choose(tool: Tool) {
+    if (tool === this.#tool) return;
     this.#end();
-    this.#shape = this.#shape === shape ? undefined : shape;
+    this.#tool = tool;
     this.#dropped = null;
   }
 
   #draw(from: Point, to: Point) {
     const placed = this.#placed;
-    if (this.#shape === undefined) this.#ink(null);
-    else if (this.#shape === "ellipse") {
+    if (this.#tool === "draw") this.#ink(null);
+    else if (this.#tool === "ellipse") {
       if (!same(from, to)) this.#ink(null);
-    } else if (this.#shape === "path") {
+    } else if (this.#tool === "path") {
       // A press beside a path that waits to be made ink does nothing.
       if (placed !== null && !Array.isArray(placed)) {
         if (!placed.ended) placed.points++;
@@ -553,7 +563,7 @@ class Editor {
       this.#end();
       // The button is off now, and gives the drawing the focus back.
       this.#focus = "surface";
-    } else this.#switchShape(button);
+    } else this.#choose(button);
   }
 
   #release(from: Point, to: Point, clicks: number) {
@@ -618,9 +628,10 @@ class Editor {
       else if (code === "KeyZ" && shift) this.#redo();
       else if (code === "KeyZ") this.#undo();
       else if (code === "KeyY") this.#redo();
+      else if (code === "Delete" || code === "Backspace") this.#clear();
       else if (code === "Space" && isButton(this.#focus))
         this.#push(this.#focus);
-    } else if (code === "Delete" || code === "Backspace") this.#clear();
+    } else if (code === "Delete" || code === "Backspace") this.#takeBack();
     else if (code === "Escape") {
       // It drops a shape that is being placed, and else asks to close.
       if (this.#placed !== null) this.#drop();
@@ -636,9 +647,10 @@ class Editor {
           placed.ended = true;
         else this.#end();
       }
-    } else if (code === "KeyO") this.#switchShape("ellipse");
-    else if (code === "KeyY") this.#switchShape("polygon");
-    else if (code === "KeyA") this.#switchShape("path");
+    } else if (code === "KeyD") this.#choose("draw");
+    else if (code === "KeyO") this.#choose("ellipse");
+    else if (code === "KeyL") this.#choose("polygon");
+    else if (code === "KeyP") this.#choose("path");
   }
 }
 
@@ -649,10 +661,16 @@ const pick = <T>(random: () => number, from: readonly T[]): T => {
   return found;
 };
 
-/** Keys that make no ink: Esc, Clear's, Undo's, and Tab. */
-const sparing = ["Escape", "Delete", "Backspace", "Ctrl+Z", "Tab"].map(
-  (key) => ({ key }),
-);
+/** Keys that make no ink: Esc, Clear's, those that take back, and Tab. */
+const sparing = [
+  "Escape",
+  "Mod+Delete",
+  "Mod+Backspace",
+  "Delete",
+  "Backspace",
+  "Ctrl+Z",
+  "Tab",
+].map((key) => ({ key }));
 
 /** The window of the settings, which holds no drawing. */
 const settings = "Settings";
@@ -697,8 +715,9 @@ function anyAction(random: () => number): unknown {
       key: pick(random, [
         "O",
         "O",
-        "Y",
-        "A",
+        "L",
+        "P",
+        "D",
         "Enter",
         "Enter",
         "Shift+Enter",
@@ -709,6 +728,8 @@ function anyAction(random: () => number): unknown {
         "Escape",
         "Delete",
         "Backspace",
+        "Mod+Delete",
+        "Mod+Backspace",
         "Mod+Enter",
         "Mod+Shift+Enter",
         "Shift+Mod+Enter",
@@ -717,7 +738,6 @@ function anyAction(random: () => number): unknown {
         "Ctrl+Z",
         "Mod+Shift+Z",
         "Mod+Y",
-        "P",
       ]),
     })),
     () => ({ label: pick(random, ["a", "b", "c", null]) }),
@@ -773,7 +793,7 @@ function anyStep(random: () => number, open: boolean): Step {
         [
           pick(random, [
             { key: "Enter" },
-            { key: "Y" },
+            { key: "L" },
             { click: buttons.polygon },
             { click: point() },
           ]),
@@ -803,7 +823,7 @@ function anyStep(random: () => number, open: boolean): Step {
       { click: buttons.save },
       { click: buttons.next },
     ]);
-  // A shape tool, which a second press of its button turns off again.
+  // A shape tool, which may be chosen already.
   const tool = () => ({
     click: pick(random, [buttons.ellipse, buttons.polygon, buttons.path]),
   });
@@ -826,7 +846,8 @@ function anyStep(random: () => number, open: boolean): Step {
     () => [{ key: "O" }, look],
     () => [label(), { key: "O" }, look],
     () => [...draws(), look],
-    () => [...draws(), look],
+    () => [{ key: "D" }, ...draws(), look],
+    () => [{ key: "D" }, ...draws(), look, save()],
     () => [...draws(), look, save()],
     () => [tool(), ...draws(), { key: "Enter" }, look],
     () => [tool(), ...draws(), { click: buttons.finish }, look, save()],
@@ -840,7 +861,9 @@ function anyStep(random: () => number, open: boolean): Step {
     () => [
       tool(),
       ...draws(),
-      { key: pick(random, ["Escape", "Delete", "Backspace"]) },
+      {
+        key: pick(random, ["Escape", "Mod+Delete", "Mod+Backspace", "Delete"]),
+      },
       ...(random() < 0.5 ? [label()] : []),
       ...(random() < 0.5 ? [{ key: "Ctrl+Z" }] : pushed("undo")),
       random() < 0.5 ? { key: "Enter" } : { click: buttons.finish },
@@ -894,12 +917,13 @@ function anyStep(random: () => number, open: boolean): Step {
       pick(random, [{ click: answers.Discard }, { key: "Tab" }]),
       { key: "Enter" },
     ],
-    // A polygon whose corners Undo takes back one by one, then a save.
+    // A polygon whose corners Undo or Delete takes back one by one, then a
+    // save.
     () => [
       { click: buttons.polygon },
       { click: point() },
-      { key: "Ctrl+Z" },
-      { key: "Ctrl+Z" },
+      { key: pick(random, ["Ctrl+Z", "Delete"]) },
+      { key: pick(random, ["Ctrl+Z", "Backspace"]) },
       save(),
     ],
     // A picture that shows none of the drawing, or one of another window,

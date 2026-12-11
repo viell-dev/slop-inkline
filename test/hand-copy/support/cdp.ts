@@ -354,17 +354,31 @@ declare global {
   }
 }
 
+/**
+ * Runs in the page: the element of the editor in front, or null if none is.
+ * That is the quick editor over the note, or else the full editor, if its tab
+ * is the active one: those in other tabs stay in the page too.
+ */
+export function frontEditor(): Element | null {
+  return (
+    Array.from(document.querySelectorAll(".modal.inkline-editor")).at(-1) ??
+    document.querySelector(".workspace-leaf.mod-active .inkline-editor")
+  );
+}
+
 /** Runs in the page: the screen in front, if it is the one asked for. */
 function currentScreen(target: ScreenName): Screen | null {
   const modal = Array.from(document.querySelectorAll(".modal-container")).at(
     -1,
   );
   if (target === "editor") {
-    const surface = modal?.querySelector(".inkline-editor .inkline-surface");
+    const editor = frontEditor();
+    const surface = editor?.querySelector(".inkline-surface");
     if (
       !(surface instanceof HTMLCanvasElement) ||
       !surface.width ||
-      !modal?.querySelector(".inkline-name")
+      !editor?.querySelector(".inkline-name") ||
+      (modal && !modal.contains(editor))
     )
       return null;
     const { x, y, width, height } = surface.getBoundingClientRect();
@@ -403,7 +417,11 @@ export async function waitForScreen(
   let previous: string | undefined;
   let since = performance.now();
   while (performance.now() < until) {
-    const found = await page.evaluate(currentScreen, target);
+    const found = await page.evaluate<
+      ScreenName,
+      readonly PageFunction[],
+      Screen | null
+    >(currentScreen, target, [frontEditor]);
     const signature = JSON.stringify(found);
     if (!found || signature !== previous) since = performance.now();
     else if (performance.now() - since >= 120) return found;

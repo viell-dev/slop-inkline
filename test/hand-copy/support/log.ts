@@ -2,6 +2,7 @@
 // it drew, which costs.ts counts to say what a symbol cost.
 
 import type { Action, Point } from "./actions.ts";
+import { frontEditor } from "./cdp.ts";
 import { isRecord } from "./json.ts";
 
 /**
@@ -13,6 +14,8 @@ export interface EditorState {
   id?: string | undefined;
   /** The shape tool chosen, if any. */
   shape?: string | undefined;
+  /** Whether Move is chosen, whose drag moves the drawing and adds no ink. */
+  moving?: boolean | undefined;
   /** How many strokes the draft holds. */
   count: number;
   /**
@@ -112,20 +115,19 @@ export function missedDrawing(
 }
 
 /**
- * Runs in the page: the editor's state, with what is under `at`. Null when
- * no editor is open.
+ * Runs in the page, with `frontEditor` defined beside it: the state of the
+ * editor in front, with what is under `at`. Null when none is.
  */
 export function editorGestureState(at: Point | undefined): EditorState | null {
-  const editor = document.querySelector(".inkline-editor");
+  const editor = frontEditor();
   if (!editor) return null;
   const button = (id: string) =>
     editor.querySelector<HTMLButtonElement>(
       `button[data-inkline-button="${id}"]`,
     );
   const hit = at && document.elementFromPoint(...at);
-  const shape = ["ellipse", "polygon", "path"].find(
-    (id) => button(id)?.getAttribute("aria-pressed") === "true",
-  );
+  const pressed = (id: string) =>
+    button(id)?.getAttribute("aria-pressed") === "true";
   const toggle = editor.querySelector(".inkline-text-toggle");
   const id = toggle
     ?.getAttribute("aria-controls")
@@ -161,7 +163,8 @@ export function editorGestureState(at: Point | undefined): EditorState | null {
   ];
   return {
     id,
-    shape,
+    shape: ["ellipse", "polygon", "path"].find(pressed),
+    moving: pressed("move"),
     count: Array.isArray(strokes) ? strokes.length : 0,
     drawing: hash.toString(16),
     polygon:
@@ -211,8 +214,9 @@ export function chordOf(combo: string): string {
 
 /**
  * The keys of the editor's commands that the rule of copying by eye has to
- * know, by the ids of their buttons. Mod+S saves and leaves the editor open,
- * and Esc drops a shape that is being placed; neither has a button.
+ * know, by the ids of their buttons. Three of them have no button: Mod+S
+ * saves and leaves the editor open, Delete takes back the last point of a
+ * shape that is being placed, and Esc drops the shape.
  */
 const keyCommands: Partial<Record<string, string>> = {
   "Mod+Enter": "save",
@@ -223,11 +227,8 @@ const keyCommands: Partial<Record<string, string>> = {
   "Mod+Y": "redo",
   "Mod+Delete": "clear",
   "Mod+Backspace": "clear",
-  // Clear's keys in releases before 1.4.0. From 1.4.0, they take back a
-  // point of a shape being placed instead, which this map does not tell
-  // apart from Clear.
-  Delete: "clear",
-  Backspace: "clear",
+  Delete: "take-back",
+  Backspace: "take-back",
   Escape: "drop",
 };
 
@@ -293,6 +294,9 @@ export function finishedShape(
 ): { finished: boolean } & Placed {
   const command = commandOf(action, before);
   const undo = command === "undo";
+  // Undo takes back the last point of a shape that is being placed, as
+  // Delete does.
+  const takesBack = undo || command === "take-back";
   // Esc drops a shape that is being placed, and Clear drops it with the
   // drawing.
   const drops = command === "clear" || command === "drop";
@@ -302,8 +306,8 @@ export function finishedShape(
   const left = after === null || after.id !== before.id;
   const openPolygon = polygon === before.id && before.polygon !== null;
   // The draft holds an open polygon as a stroke, so one that is gone leaves
-  // the draft a stroke fewer: Esc or Clear dropped it, or Undo took back its
-  // only corner.
+  // the draft a stroke fewer: Esc or Clear dropped it, or Undo or Delete took
+  // back its only corner.
   const gone = openPolygon && (left || after.count < before.count);
   const dropsPolygon = drops && gone;
   // Undo brings a dropped polygon back as a stroke more, open as it was.
@@ -315,11 +319,12 @@ export function finishedShape(
     after.count > before.count &&
     after.polygon !== null;
   // The editor forgets what it dropped once the drawing or the shape changes.
-  // A save that leaves it open changes neither, though the draft goes.
+  // A save that leaves it open, as the full editor's Save does, changes
+  // neither, though the draft goes.
   const keeps =
     !left &&
     after.shape === before.shape &&
-    (after.drawing === before.drawing || command === "save-only");
+    (after.drawing === before.drawing || saves);
   const points = after?.polygon ?? [];
   const polygonPoint =
     before.surface && before.shape === "polygon" && points.length > 0;
@@ -337,14 +342,14 @@ export function finishedShape(
   // tool.
   const commitsPolygon =
     openPolygon &&
-    !undo &&
+    !takesBack &&
     !drops &&
     (saves || command === "end" || (!left && after.shape !== "polygon"));
   const polygonFinished = closesPolygon || endsPolygon || commitsPolygon;
   // A path is ink once it is no longer being placed, unless it was taken
   // back or dropped.
   const pathFinished =
-    before.path && !undo && !drops && (left ? saves : !after.path);
+    before.path && !takesBack && !drops && (left ? saves : !after.path);
   return {
     finished:
       polygonFinished ||
@@ -379,8 +384,9 @@ export interface Gesture extends Placed {
  * shape tool chosen draws a stroke, and a press there a dot, so each counts
  * as a stroke when it changed the strokes. The eraser's is a stroke too,
  * which the editor adds wherever it goes, over ink or bare ground. A press
- * or a drag that could not draw, as with Move on, changes nothing and does
- * not count, and neither does one where no editor is open. The editor has
+ * or a drag that could not draw, as with Trace chosen, changes nothing and
+ * does not count, and neither does one that moves the drawing with Move, or
+ * one where no editor is open. The editor has
  * closed when it is gone or holds another drawing: its close button and Esc
  * ask first about a drawing with changes, which leaves it open.
  */
@@ -394,6 +400,7 @@ export function observeGesture(
   const drew =
     ("click" in action || "stroke" in action) &&
     !before.shape &&
+    before.moving !== true &&
     before.surface &&
     after !== null &&
     after.drawing !== before.drawing;

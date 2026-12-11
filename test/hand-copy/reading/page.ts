@@ -17,7 +17,7 @@
 //
 // `condition` sets, from a JSON object, any of: fontSize (Obsidian's text
 // size, in CSS pixels), theme ("light" or "dark"), symbolScale (Inkline's
-// Symbol size, in percent), textColor (Inkline's Text colour, true or
+// Ink size, in percent), textColor (Inkline's Text color, true or
 // false), and embedSize or embedHeight (explicit dimensions in the note).
 //
 // `shoot` sets the device pixel ratio for as long as it takes, waits for the

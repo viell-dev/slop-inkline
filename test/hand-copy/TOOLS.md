@@ -1,8 +1,10 @@
 # Hand-copy test tools
 
 These tools run Inkline in a disposable Obsidian vault. They send pointer and
-key input, prepare example pictures, and measure symbols in notes. They require
-Node.js 24 and Docker. The tools use Node's built-ins.
+key input, prepare example pictures, and measure inks in notes. They require
+Node.js 24 and Docker. The tools use Node's built-ins. They work with Inkline
+1.4.0 and its release candidates: for an older release, use the tools at its
+tag.
 
 Each tool is a TypeScript file that Node.js runs as it is. A command reads its
 arguments, its files, and the connection to Obsidian. The logic it uses is in
@@ -55,15 +57,14 @@ node test/hand-copy/session.ts start <name> --out <dir> --examples <dir>
   ID, the loaded Inkline version and SHA-256 of every file in its vault plugin
   directory, Obsidian and Electron versions, window size in CSS pixels and pixel
   ratio, theme, text size, computed font family, rendered fonts, and Inkline's
-  settings. `brushSizeName` gives the displayed size: the `brushWidth` in
-  drawing pixels from the numbered scale on, or S, M, L, or XL for the
-  `brushSize` index before it. It samples the active note or a probe in the same
-  font style when the note has no available font sample. It warns on standard
-  error and in `warnings` if another window is open or the main window is
-  smaller than its normal full-screen size, and names the other window by its
-  title. It reads the note that is open, so run it while nothing else is
-  changing the view, and not at the same time as `page.ts edit`.
-- `geometry <name> [--table]` reads the open Inkline editor. See
+  settings under the names it stores them by: `symbolScale` is Ink size in
+  percent, and `brushWidth` is Brush size in drawing pixels. It samples the
+  active note or a probe in the same font style when the note has no available
+  font sample. It warns on standard error and in `warnings` if another window is
+  open or the main window is smaller than its normal full-screen size, and names
+  the other window by its title. It reads the note that is open, so run it while
+  nothing else is changing the view, and not at the same time as `page.ts edit`.
+- `geometry <name> [--table]` reads the Inkline editor in front. See
   [geometry.ts](#geometryts).
 - `stop <name> [--unfinished]` removes the container and its temporary vault.
   The mounted output remains on the host. On success it prints `stopped <name>`.
@@ -112,9 +113,9 @@ The modules the commands import. Importing one runs nothing.
 - `hand.ts` has `Hand` for input, `capture` for PNG data, `shot` to write a PNG,
   and `HandRun`, which carries out a list of actions. `actions.ts` checks the
   actions. `log.ts` writes the hand's log and counts it.
-- `pixels.ts` measures the ink of pictures and saved symbols. `random.ts` has
-  the seeded generator and the sampling of a line's slots. `json.ts` has the
-  first checks of what a tool reads from a file, an argument, or the page.
+- `pixels.ts` measures the ink of pictures and saved inks. `random.ts` has the
+  seeded generator and the sampling of a line's slots. `json.ts` has the first
+  checks of what a tool reads from a file, an argument, or the page.
 - Each other module holds the logic of the command it is named after.
 
 ## hand.ts
@@ -166,7 +167,8 @@ the fields each action takes.
   to press again.
 - `{"type": "some text"}` enters text one character at a time.
 - `{"wait": 300}` waits in milliseconds.
-- `{"waitFor": "editor"}` waits for the editor to open and settle.
+- `{"waitFor": "editor"}` waits for an editor to open and settle: the quick
+  editor over a note, or the full editor in the tab in front.
   `{"waitFor": "note"}` waits for a note in front with no modal or prompt.
   Optional `"timeout"` sets the limit in milliseconds (default 5000). The result
   identifies the screen that appeared. For a note it gives the `path` and the
@@ -183,15 +185,15 @@ the fields each action takes.
   `{"window": "main"}` or `null` goes back to the main window, where every
   command starts. Coordinates, shots, and page evaluation are the chosen
   window's. The result gives its width and height in window CSS pixels. In
-  Inkline settings, click the **Brush size** control, use the arrow keys to
-  select a size, and press Enter. Chromium's native select menu consumes its own
-  pointer events outside the page, so hand clicks on its options do not reach
-  them. Escape can dismiss the menu or return focus to the Settings sidebar
-  while leaving the window open. To close Settings reliably, click the title
-  bar's close button in that window. When the target closes, the hand reports
-  `{"window":"main","width":1594,"height":976,"closed":"Settings"}` and sends
-  any following actions to the main window. Any other window is chosen the same
-  way, by the start of its title as a warning gives it after
+  Inkline's settings, click the **Brush size** control, use the arrow keys to
+  select a width, and press Enter. Chromium's native select menu consumes its
+  own pointer events outside the page, so hand clicks on its options do not
+  reach them. Escape can dismiss the menu or return focus to the Settings
+  sidebar while leaving the window open. To close Settings reliably, click the
+  title bar's close button in that window. When the target closes, the hand
+  reports `{"window":"main","width":1594,"height":976,"closed":"Settings"}` and
+  sends any following actions to the main window. Any other window is chosen the
+  same way, by the start of its title as a warning gives it after
   `Another Obsidian window is open:`. One that a stray click opened, such as
   Help, closes with its title bar's close button in a command that begins with
   `{"window": "<the start of its title>"}`.
@@ -213,7 +215,7 @@ segment with the actions, counts, and elapsed time to `HAND_LOG` (default
 carries the same `run` id, and runs differ in it.
 
 The hand copies by eye, by the rule that `costs.ts` reports as `blind`. In the
-main window, with the editor open, it refuses:
+main window, with an editor in front, it refuses:
 
 - a press or a drag on the drawing while no look under the current label has
   been seen;
@@ -228,11 +230,11 @@ main window, with the editor open, it refuses:
   with no look after it;
 - any other click or key while a polygon or a path is being placed, when a press
   on the drawing would be refused: Enter, Finish path, or another tool would
-  make the shape ink. Esc, Clear and its keys, Undo, Tab, and anything sent
-  while a question of the editor's is open are let through, since none of them
-  makes the shape ink, and the refusal ends with `Esc drops it.` The presses
-  that placed a shape were let through, so this stops only one that Undo brought
-  back after Esc dropped it;
+  make the shape ink. Esc, Clear and its keys, Undo, Delete, Tab, and anything
+  sent while a question of the editor's is open are let through, since none of
+  them makes the shape ink, and the refusal ends with `Esc drops it.` The
+  presses that placed a shape were let through, so this stops only one that Undo
+  brought back after Esc dropped it;
 - a change of label while the label's drawing is open and has had no look since
   its last stroke or shape, or while a polygon or a path is being placed. This
   one holds in whichever window the hand is, since the drawing waits in the main
@@ -240,15 +242,15 @@ main window, with the editor open, it refuses:
 
 The hand asks the rule before each press of a click, of the editor as it reads
 it then, since a press can change what the next one reaches: the second press on
-a symbol in a note opens its editor, and a press on an answer of a question
-leaves the drawing under the pointer. What the earlier presses drew counts for
-the ones to come, and room is kept for no press beyond the next, since a press
-need not draw: one that places a corner of a polygon makes no shape, and the two
-that end a polygon on its last corner make one. So a click can stop between two
-of its presses, where the next would be refused: a double click with the pen,
-after two strokes since the last look, draws the third as a dot and stops. The
-presses before the one refused stand, the log keeps the click with the `count`
-that was sent, and the refusal after it there ends with
+an ink in a note opens its editor, and a press on an answer of a question leaves
+the drawing under the pointer. What the earlier presses drew counts for the ones
+to come, and room is kept for no press beyond the next, since a press need not
+draw: one that places a corner of a polygon makes no shape, and the two that end
+a polygon on its last corner make one. So a click can stop between two of its
+presses, where the next would be refused: a double click with Draw, after two
+strokes since the last look, draws the third as a dot and stops. The presses
+before the one refused stand, the log keeps the click with the `count` that was
+sent, and the refusal after it there ends with
 `The click stopped after <n> of its <m> presses.`
 
 A look, for the rule, is a `look` or a `shot` whose picture shows the drawing:
@@ -289,7 +291,7 @@ keys of Save and of Next too: one that a question of the editor's took for the
 button with its focus saved nothing and closed nothing, and the drawing still
 waits for its look.
 
-Save and close, and Save and next, write the file first, and only then close the
+The quick editor's Save, and Next, write the file first, and only then close the
 editor or put the next drawing in it. The editor's Save button is off while a
 save runs, and by that the hand waits for a running save to end: before each
 press or key that it sends to the main window, and after it. So what a key's
@@ -369,16 +371,16 @@ hand's is refused, with its number.
 `strokes` counts each drag, and each press of a click, on the drawing with no
 shape tool chosen that changed the drawing: a stroke, a clicked dot, or the
 eraser's stroke or tap, which the editor adds whether or not ink lay under it. A
-drag that draws nothing, as with **Move** on or where no editor is open, is not
+drag that draws nothing, or that moves the drawing with **Move**, is not
 counted. A double click that drew two dots counts two. `shapes` counts finished
 polygons, ellipses, and paths. A filled shape counts once, and its intermediate
-placement clicks count only as clicks. A polygon that Esc, Delete, Backspace, or
-Clear dropped while it was being placed is not counted, and counts once made ink
-after Undo brought it back, also when Mod+S saved the drawing in between; Esc
-that only answered the editor's question about closing leaves it being placed. A
-polygon whose only corner Undo took back is gone, and a shape that was still
-being placed when its editor closed without saving is not counted either.
-`gestures` is strokes plus shapes.
+placement clicks count only as clicks. A polygon that Esc or Clear dropped while
+it was being placed is not counted, and counts once made ink after Undo brought
+it back, also when Mod+S saved the drawing in between; Esc that only answered
+the editor's question about closing leaves it being placed. A polygon whose only
+corner Undo or Delete took back is gone, and a shape that was still being placed
+when its editor closed without saving is not counted either. `gestures` is
+strokes plus shapes.
 
 A look for these counts is a completed `look` or `shot` action in the hand log
 whose picture showed the drawing, as the hand logged it with `shows`. The
@@ -422,13 +424,13 @@ hand's input drew and saved, so it says nothing of what `eval` did to a drawing.
 `setupClicks` and `setupKeys` count the clicks and key actions before the first
 stroke or finished shape that set something up: every key, and every click that
 is not on the drawing, such as one on a toolbar button. `setupTyped` counts the
-characters typed in that time, such as a command's name and the symbol's. The
-clicks that place a polygon's corners or a path's points are on the drawing and
-are not setup. Opening the editor and leaving the name field are keys, so an
-attempt in an editor opened afresh has two more setup keys than one that follows
-Next. For a label with no gesture they count every such click and key action.
-Logs made by an older hand do not mark clicks on the drawing, and count them as
-setup. The existing click and key columns give totals.
+characters typed in that time, such as the insert trigger and the ink's name.
+The clicks that place a polygon's corners or a path's points are on the drawing
+and are not setup. Choosing from the trigger's list takes two keys; after Next,
+the name takes a click on its field and the key that leaves it. For a label with
+no gesture they count every such click and key action. Logs made by an older
+hand do not mark clicks on the drawing, and count them as setup. The existing
+click and key columns give totals.
 
 ## geometry.ts
 
@@ -436,29 +438,38 @@ setup. The existing click and key columns give totals.
 node test/hand-copy/session.ts geometry demo --table
 ```
 
-Reads the editor without moving the hand. It prints JSON by default and exits
-with an error if the editor is closed. Coordinates are window CSS pixels. The
-JSON includes the main window size and `warnings`, also printed to standard
-error. The table shows each brush's diameter and the letter-sized and line-sized
-ink heights at 16 px and 12 px text and the vault's current Symbol size. At
-100%, the 192 px picture is 1.5 times the text size tall. `Brush weight` gives
-each brush's width as a share of the ink's height when the ink is letter-sized
-and when it is line-sized (`brushWeights` in JSON). It is the same measure as
-the `weight` that `measure.ts` prints for an example, so the brush whose number
-is nearest the example's draws lines of about the example's thickness. The
-result gives the drawing and preview rectangles, font guide rows, visible
-saved-image edges, drawing scale, Zoom, tool, brush diameters, Grid size and
-visible grid points, and the editor controls by accessible name. The dashed edge
-lines may be hidden or outside the view. Grid and edge positions come from the
-surface's pixels, so ink over those marks can hide them. With the grid off, the
-table gives the Shift+G shortcut. With it on, the table lists detectable rows
-and columns. Flat ends shows on, off, or unavailable for the current tool. In
-JSON, the corresponding `flatEnds` values are `true`, `false`, and `null`.
+Reads the editor in front without moving the hand. It prints JSON by default and
+exits with an error if none is open. Coordinates are window CSS pixels. The JSON
+includes the main window size and `warnings`, also printed to standard error.
 
-The `centres.letter` and `centres.line` rows are half the current brush's
-diameter inside the guide span. To make a vertical letter-height stroke with
-round ends, draw from the first `letter` y to the second at the same x. Measure
-the saved result to check its actual extent.
+The result gives the drawing and preview rectangles, font guide rows, visible
+saved-image edges, drawing scale, Zoom, the tool chosen and the width of its
+brush, Grid size and visible grid points, and the editor's controls by
+accessible name. The dashed edge lines may be hidden or outside the view. Grid
+and edge positions come from the surface's pixels, so ink over those marks can
+hide them. With the grid off, the table says that G shows it. With it on, the
+table lists detectable rows and columns.
+
+- `In note` gives how tall letter-sized and line-sized ink shows in 16 px and 12
+  px text, at the vault's Ink size. At 100%, the 192 px picture is 1.5 times the
+  text size tall.
+- `Tool` is the tool chosen, with `filled` or `erasing` for a shape whose Toggle
+  fill or Toggle erase is on. In JSON these are `tool`, the name of its button,
+  `fill`, and `erasing`. `brush` is the width in the Size field, or null for a
+  tool with no brush.
+- `Flat ends` is on, off, or unavailable for the current tool: `true`, `false`,
+  and `null` for `flatEnds` in JSON.
+- `Centres letter` and `Centres line` (`centres`) are the rows half the current
+  brush's width inside the guide span. To make a vertical letter-height stroke
+  with round ends, draw from the first `letter` y to the second at the same x.
+  Measure the saved result to check its actual extent.
+- The rows under `Brush` (`brushes`) give each width that Size goes through, in
+  drawing pixels, with how wide it is in the drawing area (`screen`), as a share
+  of the ink's height when the ink is letter-sized and when it is line-sized
+  (`letter` and `line`), and in a note with 16 px and 12 px text (`inNote`). The
+  shares are the same measure as the `weight` that `measure.ts` prints for an
+  example, so the brush whose number is nearest the example's draws lines of
+  about the example's thickness.
 
 ## examples.ts
 
@@ -658,10 +669,11 @@ fields are:
   height from its top. Use measured cap and baseline fractions for `letter`, and
   ascender and descender fractions for `line`. The prepared files are named
   `A1-letter.png` and `A1-line.png` for example. `pictureHeight` defaults to 600
-  px. A prepared picture is as wide as its ink needs, up to three times its
-  height, which is the widest picture the editor shows whole at that height. A
-  symbol whose ink is wider at the size asked is refused, with its name and the
-  widest shape that fits. The ink's height is never reduced to make it fit.
+  px. A prepared picture is as wide as its ink needs, up to 2.65 times its
+  height, which is the widest picture the quick editor shows whole at that
+  height. A symbol whose ink is wider at the size asked is refused, with its
+  name and the widest shape that fits. The ink's height is never reduced to make
+  it fit.
 - For a single size, the original `line` box field also works, with optional
   `suffix` for the picture names.
 - `sets` is an array. Each set has an uppercase one-letter `name`, a `folder`
@@ -708,15 +720,15 @@ node test/hand-copy/session.ts run demo node reading/ink.ts \
   /out/prep/pictures --note Symbols.md --shots /out/ink-shots
 ```
 
-Reads a folder of PNGs. For each file it pastes the picture, clicks Make ink and
-Apply, and saves through the editor. Each symbol is named after its picture's
-basename and embedded in the vault note. `--note` selects the vault note
-(default `Symbols.md`). `--only A1-letter,B2-line` selects names without the PNG
-extension. Space-separated names also work, including in PowerShell.
-`--shots <dir>` keeps each saved PNG enlarged 3× by pixel repetition. Drawn and
-converted symbols both store grey ink with the shape in the alpha channel. The
-shots and exported files show that grey. By default a note paints the symbol in
-its text colour.
+Reads a folder of PNGs. For each file it opens the quick editor, pastes the
+picture, clicks Trace, Make ink, and Apply, and saves. Each ink is named after
+its picture's basename and embedded in the vault note. `--note` selects the
+vault note (default `Symbols.md`). `--only A1-letter,B2-line` selects names
+without the PNG extension. Space-separated names also work, including in
+PowerShell. `--shots <dir>` keeps each saved PNG enlarged 3× by pixel
+repetition. Drawn and converted inks are both stored gray, with the shape in the
+alpha channel. The shots and exported files show that gray. By default a note
+paints the ink in its text's color.
 
 The per-item report in `/out/ink-report.jsonl` records the ink coverage within
 its bounding box and centre of mass relative to that box for the prepared
@@ -817,7 +829,7 @@ Use `session.ts run <name> node reading/page.ts <command> ...`.
   at its end on an empty line, and prints a click point in window CSS pixels.
   The default is `Welcome.md`.
 - `condition '<json>'` sets any of `fontSize` (CSS pixels), `theme` (`light` or
-  `dark`), `symbolScale` (percent, such as 100, 150, or 200), and `textColor`
+  `dark`), `symbolScale` (percent, such as 100, 200, or 400), and `textColor`
   (Boolean). It prints settings before and after the change. Use
   `condition --reset` to restore the values from the first `note` or `condition`
   call, including unsized embeds. `embedSize` rewrites the current test note's
@@ -827,10 +839,10 @@ Use `session.ts run <name> node reading/page.ts <command> ...`.
   width-by-height pair stretches the picture. Use `embedHeight` instead to give
   every embed the same height in CSS pixels, using its own width times that
   height divided by 192 and rounded. Set it to null or reset for plain embeds.
-  Use `symbolScale` for the global Symbol size setting. The [note guide][notes]
-  says Inkline honours explicit embed sizes and keeps baseline alignment.
-  Obsidian shrinks an embed proportionally if it is too wide for the space. An
-  explicit size can exceed the 200% Symbol size limit.
+  Use `symbolScale` for the Ink size setting, which takes 50 to 400. The [note
+  guide][notes] says Inkline honors explicit embed sizes and keeps baseline
+  alignment. Obsidian shrinks an embed proportionally if it is too wide for the
+  space. An explicit size can exceed the 400% limit of Ink size.
 - `shoot <out prefix> [--dpr 2] [--enlarge 3] [--pad 12]` writes `<prefix>.png`
   at native size, `<prefix>-x<n>.png` if enlargement is above 1, and
   `<prefix>.json` with settings and per-slot measurements. It clears hover

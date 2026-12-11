@@ -90,7 +90,7 @@ install ZIP as well, run `node scripts/package.ts dist test-results/package`.
 
 ## Public releases and pre-releases {#the-community-directory}
 
-Public releases have an even minor version, such as `1.2.0`. Pre-releases have
+Public releases have an even minor version, such as `1.4.0`. Pre-releases have
 an odd one, such as `1.3.0`, and are for trying changes before the next public
 release. Before 0.9.0, pre-releases used a suffix such as `0.3.0-alpha.8`. 1.0.0
 was the first stable release.
@@ -100,10 +100,8 @@ you first installed Inkline. GitHub keeps every release's ZIP and loose files,
 including pre-releases.
 
 Obsidian offers the newest public release only when it is higher than the
-version installed: someone on a 0.9 or 1.1 pre-release, or on an earlier public
-release, is offered it. Someone on a later pre-release, such as `1.3.0` while
-`1.2.0` is the newest public release, stays on it until a public release is
-higher, such as `1.4.0`.
+version installed. For example, it offers `1.4.0` to someone on `1.2.0` or a 1.3
+pre-release.
 
 ## Update
 
@@ -170,7 +168,7 @@ show that it works, not that it is safe to use, and BRAT does not check
 that release as a pre-release: BRAT has no setting to leave pre-releases out. So
 once the next pre-release is published, **latest** moves to it, and to every
 pre-release after it. To stay on public releases, choose a public version, such
-as `1.0.0`, and change it yourself when the next one comes out.
+as `1.4.0`, and change it yourself when the next one comes out.
 
 With **latest**, BRAT checks about a minute after Obsidian starts, unless you
 turn off **Auto-update plugins at startup**, and when you run **BRAT: Plugins:

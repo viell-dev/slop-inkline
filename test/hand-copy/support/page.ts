@@ -854,7 +854,7 @@ export async function setCondition(
   const symbolScale = tab.getControlValue("symbolScale");
   const textColor = tab.getControlValue("textColor");
   if (typeof symbolScale !== "number" || typeof textColor !== "boolean")
-    throw new Error("Inkline's Symbol size or Text colour has no value");
+    throw new Error("Inkline's Ink size or Text color has no value");
   return {
     fontSize: window.app.getBaseFontSize(),
     theme: document.body.classList.contains("theme-dark") ? "dark" : "light",

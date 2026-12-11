@@ -16,7 +16,13 @@ import {
   type Pointer,
   type ShotAction,
 } from "./actions.ts";
-import { Page, waitForScreen, type PageCalls } from "./cdp.ts";
+import {
+  frontEditor,
+  Page,
+  waitForScreen,
+  type PageCalls,
+  type PageFunction,
+} from "./cdp.ts";
 import { isRecord } from "./json.ts";
 import {
   chordOf,
@@ -742,7 +748,11 @@ export type EditorReader = (
 ) => Promise<EditorState | null>;
 
 const readEditor: EditorReader = (page, at) =>
-  page.evaluate(editorGestureState, at);
+  page.evaluate<Point | undefined, readonly PageFunction[], EditorState | null>(
+    editorGestureState,
+    at,
+    [frontEditor],
+  );
 
 /** How often the hand reads the editor again while a save runs, in ms. */
 const savePoll = 50;
@@ -752,9 +762,9 @@ export type WindowOpener = (title?: string) => Promise<RunPage>;
 
 /**
  * Whether the input can only leave a shape that is being placed as it is, or
- * take from it: Esc drops it, Clear drops it with the drawing, Undo takes
- * back its last corner or step, Tab moves the focus, and a question of the
- * editor's takes every key and press for itself, and saves by its Save or
+ * take from it: Esc drops it, Clear drops it with the drawing, Undo and Delete
+ * take back its last corner or step, Tab moves the focus, and a question of
+ * the editor's takes every key and press for itself, and saves by its Save or
  * Replace alone.
  */
 function sparesShape(
@@ -766,6 +776,7 @@ function sparesShape(
     command === "drop" ||
     command === "clear" ||
     command === "undo" ||
+    command === "take-back" ||
     editor.asking === true ||
     editor.answer !== undefined ||
     ("key" in action && /(?:^|\+)Tab$/.test(chordOf(action.key)))

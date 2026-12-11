@@ -536,30 +536,29 @@ describe("placePicture", () => {
     );
   });
 
-  it("widens the picture past 2.8 heights to keep a wide symbol whole", () => {
-    // 1710 px of ink with its margin wants 1830 px: the old cap of 2.8
-    // heights, 1680 px, cut 15 px off each side.
-    const placement = placePicture({ width: 570, height: 100 }, box, 600, "A1");
+  it("gives a wide symbol less margin, to keep the picture as wide as the editor takes", () => {
+    // 1500 px of ink with its whole margin would want 1620 px.
+    const placement = placePicture({ width: 500, height: 100 }, box, 600, "A1");
     expect(placement).toEqual({
-      width: 1800,
+      width: 1590,
       height: 600,
       x: 45,
       y: 150,
-      inkWidth: 1710,
+      inkWidth: 1500,
       inkHeight: 300,
     });
   });
 
   it("fits the widest ink the editor takes exactly", () => {
-    const placement = placePicture({ width: 6, height: 1 }, box, 600, "A1");
-    expect(placement).toMatchObject({ width: 1800, x: 0, inkWidth: 1800 });
+    const placement = placePicture({ width: 53, height: 10 }, box, 600, "A1");
+    expect(placement).toMatchObject({ width: 1590, x: 0, inkWidth: 1590 });
   });
 
   it("refuses ink wider than the editor takes, and names the symbol", () => {
     expect(() =>
-      placePicture({ width: 601, height: 100 }, box, 600, "B2-letter"),
+      placePicture({ width: 531, height: 100 }, box, 600, "B2-letter"),
     ).toThrow(
-      "B2-letter is too wide for the editor: at the height asked its ink is 1803 px wide, and a picture 600 px tall can be at most 1800 px wide. The widest ink that fits is 6.00 times as wide as it is tall.",
+      "B2-letter is too wide for the editor: at the height asked its ink is 1593 px wide, and a picture 600 px tall can be at most 1590 px wide. The widest ink that fits is 5.30 times as wide as it is tall.",
     );
   });
 });

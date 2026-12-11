@@ -593,11 +593,11 @@ export interface PicturePlacement {
  * How many times as wide as it is tall a pasted picture can be for the
  * editor to fit its height to the drawing's. `placePicture` in
  * src/editor/picture-placement.ts scales a picture down until it fits both the
- * line box, 1.5 em tall, and what the surface shows across, which in the quick
- * editor of these tests' window is at least 4.5 em; a wider one would be
- * scaled by its width, and its ink would miss the guides.
+ * drawing's height and what the drawing area shows across, which in the quick
+ * editor of these tests' window is 766 CSS pixels for a height of 288; a wider
+ * one would be scaled by its width, and its ink would miss the guides.
  */
-export const widestPicture = 3;
+export const widestPicture = 2.65;
 
 /**
  * The picture for ink of `ink` size: `height` pixels tall, with the ink

@@ -120,7 +120,7 @@ describe("countCosts", () => {
     const [row] = countCosts([
       record(0, "a", [
         { key: "Mod+P" },
-        { type: "Inkline: Insert symbol" },
+        { type: "Inkline: Create and insert ink" },
         { key: "Enter" },
         { click: [300, 10] },
         { click: [500, 500], onDrawing: true, strokes: 0, shapes: 0 },
@@ -132,7 +132,7 @@ describe("countCosts", () => {
     expect(row).toMatchObject({
       setupClicks: 1,
       setupKeys: 2,
-      setupTyped: 22,
+      setupTyped: 30,
       clicks: 4,
       shapes: 1,
     });

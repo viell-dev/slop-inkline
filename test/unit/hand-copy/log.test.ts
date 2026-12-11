@@ -44,15 +44,17 @@ describe("commandOf", () => {
   const key = (name: string, fields: Partial<EditorState> = {}) =>
     commandOf({ key: name }, { ...off, ...fields });
 
-  it("knows the keys that save, undo, clear, and drop", () => {
+  it("knows the keys that save, undo, clear, take back, and drop", () => {
     expect(key("Mod+Enter")).toBe("save");
     expect(key("Shift+Ctrl+Enter")).toBe("next");
     expect(key("Mod+S")).toBe("save-only");
     expect(key("Ctrl+z")).toBe("undo");
     expect(key("Mod+Shift+Z")).toBe("redo");
     expect(key("Mod+Y")).toBe("redo");
-    expect(key("Delete")).toBe("clear");
-    expect(key("Backspace")).toBe("clear");
+    for (const name of ["Mod+Delete", "Mod+Backspace"])
+      expect(key(name)).toBe("clear");
+    for (const name of ["Delete", "Backspace"])
+      expect(key(name)).toBe("take-back");
     expect(key("Escape")).toBe("drop");
     expect(key("P")).toBeUndefined();
   });
@@ -229,7 +231,7 @@ describe("observeGesture", () => {
     expect(observeGesture(click, before, before, undefined).strokes).toBe(0);
   });
 
-  it("counts a drag that drew, with the pen or the eraser, and not one that drew nothing", () => {
+  it("counts a drag that drew or erased, and not one that added no ink", () => {
     const drag: Action = {
       stroke: [
         [10, 10],
@@ -239,8 +241,17 @@ describe("observeGesture", () => {
     const before = state({ count: 1, drawing: "one stroke" });
     const after = state({ count: 2, drawing: "two strokes" });
     expect(observeGesture(drag, before, after, undefined).strokes).toBe(1);
-    // With Move on, the drag pans and the drawing stays as it was.
+    // With Trace chosen, the drag leaves the drawing as it was.
     expect(observeGesture(drag, before, before, undefined).strokes).toBe(0);
+    // With Move chosen, it changes where the same strokes are.
+    expect(
+      observeGesture(
+        drag,
+        { ...before, moving: true },
+        { ...before, moving: true, drawing: "one stroke, moved" },
+        undefined,
+      ).strokes,
+    ).toBe(0);
     // Begun off the drawing.
     expect(
       observeGesture(drag, state({ surface: false }), after, undefined).strokes,
@@ -327,7 +338,7 @@ describe("finishedShape", () => {
       shape: "polygon",
       polygon: square,
       surface: false,
-      button: "pen",
+      button: "draw",
     });
     expect(
       finishedShape(click, before, state({ polygon: square }), "d1").finished,
@@ -363,10 +374,12 @@ describe("finishedShape", () => {
       );
     }
     expect(finished(click, { ...unfocused, answer: "Save" })).toEqual(inked);
-    // Mod+S leaves the editor open, with no draft of what it saved.
-    expect(
-      finishedShape({ key: "Mod+S" }, open, state({ shape: "polygon" }), "d1"),
-    ).toEqual(inked);
+    // Mod+S leaves the editor open, with no draft of what it saved, and so
+    // does the full editor's Save.
+    for (const key of ["Mod+S", "Mod+Enter"])
+      expect(
+        finishedShape({ key }, open, state({ shape: "polygon" }), "d1"),
+      ).toEqual(inked);
   });
 
   it("finishes no polygon that went with an editor closed unsaved", () => {
@@ -380,13 +393,20 @@ describe("finishedShape", () => {
   it("does not finish a polygon undone or dropped", () => {
     const before = state({ shape: "polygon", polygon: square, surface: false });
     const after = state({ polygon: square });
-    for (const key of ["Mod+Z", "Escape", "Delete", "Backspace"])
+    for (const key of [
+      "Mod+Z",
+      "Escape",
+      "Delete",
+      "Backspace",
+      "Mod+Delete",
+      "Mod+Backspace",
+    ])
       expect(finishedShape({ key }, before, after, "d1")).toMatchObject({
         finished: false,
       });
   });
 
-  it("knows a polygon gone whose only corner Undo took back", () => {
+  it("knows a polygon gone whose only corner Undo or Delete took back", () => {
     // The stroke before it is a polygon of ink, which is last in the draft.
     const before = state({
       shape: "polygon",
@@ -403,19 +423,21 @@ describe("finishedShape", () => {
       surface: false,
     });
     const gone = { finished: false, polygon: undefined, dropped: undefined };
-    expect(finishedShape({ key: "Mod+Z" }, before, after, "d1")).toEqual(gone);
+    for (const key of ["Mod+Z", "Delete", "Backspace"])
+      expect(finishedShape({ key }, before, after, "d1")).toEqual(gone);
     expect(
       finishedShape(click, { ...before, button: "undo" }, after, "d1"),
     ).toEqual(gone);
     // With a corner left, the draft holds as many strokes, and it stays open.
-    expect(
-      finishedShape(
-        { key: "Mod+Z" },
-        { ...before, polygon: [10, 10, 50, 10] },
-        before,
-        "d1",
-      ),
-    ).toEqual({ finished: false, polygon: "d1", dropped: undefined });
+    for (const key of ["Mod+Z", "Delete", "Backspace"])
+      expect(
+        finishedShape(
+          { key },
+          { ...before, polygon: [10, 10, 50, 10] },
+          before,
+          "d1",
+        ),
+      ).toEqual({ finished: false, polygon: "d1", dropped: undefined });
   });
 
   describe("an open polygon that is dropped", () => {
@@ -435,8 +457,7 @@ describe("finishedShape", () => {
 
     it("is open no more once Esc or Clear took it from the draft", () => {
       const dropped = { finished: false, polygon: undefined, dropped: "d1" };
-      // Delete and Backspace are Clear's keys.
-      for (const key of ["Escape", "Delete", "Backspace"])
+      for (const key of ["Escape", "Mod+Delete", "Mod+Backspace"])
         expect(finishedShape({ key }, open, without, "d1")).toEqual(dropped);
       const cleared = state({ shape: "polygon", surface: false });
       expect(
@@ -483,6 +504,7 @@ describe("finishedShape", () => {
       // A save that leaves the editor open, after which the draft is gone.
       const saved = { ...without, count: 0, drawing: "none" };
       expect(kept(saved, { key: "Mod+S" })).toBe("d1");
+      expect(kept(saved, { key: "Mod+Enter" })).toBe("d1");
       expect(kept(saved, { key: "P" })).toBe(undefined);
       // Something else drawn, another tool, another drawing, no editor.
       expect(kept({ ...without, count: 2, drawing: "two strokes" })).toBe(
@@ -555,10 +577,11 @@ describe("finishedShape", () => {
     expect(finished(click, { ...placed, button: "next" })).toBe(true);
     const discard = { ...placed, asking: true, answer: "Discard" };
     expect(finished(click, discard)).toBe(false);
-    // Clear's other key drops it, as Delete does.
-    expect(
-      finishedShape({ key: "Backspace" }, placed, state(), undefined).finished,
-    ).toBe(false);
+    // Clear drops it, and Delete takes back its only point.
+    for (const key of ["Mod+Backspace", "Delete"])
+      expect(finishedShape({ key }, placed, state(), undefined).finished).toBe(
+        false,
+      );
   });
 });
 
