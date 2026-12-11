@@ -51,13 +51,67 @@ export async function setSymbolScale(percent: number): Promise<void> {
   await setSetting("symbolScale", percent);
 }
 
-/** Obsidian's setting for where new attachments go, as its config holds it. */
+/**
+ * Sets Obsidian's setting `key` to `value`. `absent` is what it is where
+ * `app.json` does not have it.
+ *
+ * Obsidian saves its settings to `app.json` a second after a change. Half a
+ * second after it hears of a write to that file, its own included, it reads
+ * the file back, unless the file is older than the time it noted as its last
+ * save finished. A save that finishes more than that half second after the
+ * write, as on a loaded machine, is read back, and so is one whose file time,
+ * which Obsidian rounds to the millisecond, comes out later than the time it
+ * noted. Either takes back a change made since the save began. This waits
+ * until the setting holds both in Obsidian and in the file, setting it again
+ * if it was taken back, so that a test starts with the setting it asked for
+ * (#386).
+ */
+export async function setObsidianSetting(
+  key: string,
+  value: string | boolean,
+  absent: string | boolean,
+): Promise<void> {
+  await browser.waitUntil(
+    async () =>
+      browser.executeObsidian(
+        async ({ app }, setting, chosen, otherwise) => {
+          const vault: object = app.vault;
+          const configurable = (
+            candidate: object,
+          ): candidate is {
+            getConfig(key: string): unknown;
+            setConfig(key: string, value: unknown): void;
+          } =>
+            "getConfig" in candidate &&
+            typeof candidate.getConfig === "function" &&
+            "setConfig" in candidate &&
+            typeof candidate.setConfig === "function";
+          if (!configurable(vault)) throw new Error("no vault settings");
+          if (vault.getConfig(setting) !== chosen) {
+            vault.setConfig(setting, chosen);
+            return false;
+          }
+          const file = `${app.vault.configDir}/app.json`;
+          const saved: unknown = (await app.vault.adapter.exists(file))
+            ? JSON.parse(await app.vault.adapter.read(file))
+            : {};
+          const stored: unknown =
+            typeof saved === "object" && saved !== null
+              ? Reflect.get(saved, setting)
+              : undefined;
+          return (stored ?? otherwise) === chosen;
+        },
+        key,
+        value,
+        absent,
+      ),
+    { timeoutMsg: `Obsidian kept ${key} from being ${String(value)}` },
+  );
+}
+
+/** Sets Obsidian's setting for where new attachments go. */
 export async function setAttachmentFolder(value: string): Promise<void> {
-  await browser.executeObsidian(({ app }, chosen) => {
-    const set: unknown = Reflect.get(app.vault, "setConfig");
-    if (typeof set !== "function") throw new Error("no vault config");
-    Reflect.apply(set, app.vault, ["attachmentFolderPath", chosen]);
-  }, value);
+  await setObsidianSetting("attachmentFolderPath", value, "/");
 }
 
 /** Obsidian's setting for where new attachments go, as it is now. */
