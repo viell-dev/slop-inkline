@@ -494,7 +494,7 @@ describe("What Inkline started, once it unloads", function () {
   });
 
   // A library save of readings still waiting as Inkline unloads is
-  // library-quick-edit.e2e.ts's "says in a notice what was not done once
+  // library-details.e2e.ts's "says in a notice what was not done once
   // Inkline is turned off during the write": the same hold of the save's read
   // of the symbol, the same notice, which names the rename asked for too, and
   // the readings left as they were.

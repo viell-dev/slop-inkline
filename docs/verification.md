@@ -355,7 +355,7 @@ must keep released files readable and looking the same, as
   the middle; in a wide window it shows as much of the drawing across as the
   usual view. The full editor has no such limit, and **Zoom** leaves its width
   as it is
-  ([fit-height.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/fit-height.e2e.ts),
+  ([drawing-area-size.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drawing-area-size.e2e.ts),
   with the rule itself in
   [ink-view.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/ink-view.test.ts),
   [#700](https://github.com/viell-dev/slop-inkline/issues/700),
@@ -955,7 +955,7 @@ must keep released files readable and looking the same, as
   leaves no tagged symbols, display settings, menus, or commands behind, and the
   next load has them all
   ([plugin.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/plugin.e2e.ts),
-  [library-quick-edit.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-quick-edit.e2e.ts)
+  [library-details.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-details.e2e.ts)
   for the change of readings, and
   [rename-races.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/rename-races.e2e.ts),
   [renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/renaming.e2e.ts),
@@ -1278,7 +1278,7 @@ must keep released files readable and looking the same, as
   the card's buttons follow a rename made elsewhere, into another folder. Its
   symbol shows the file's menu, and its fields do not. What each outcome writes,
   renames, and says is also unit-tested
-  ([library-quick-edit.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-quick-edit.e2e.ts),
+  ([library-details.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-details.e2e.ts),
   [library-renaming.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/library-renaming.e2e.ts)
   for a name alone,
   [symbol-text-library.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-text-library.e2e.ts)
