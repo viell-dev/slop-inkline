@@ -30,13 +30,13 @@ import {
   type GuideName,
   type Span,
 } from "./guides.ts";
+import { InkView, measureFont, missesDrawing } from "./ink-view.ts";
 import { dragsPicture, type PictureTracing } from "./picture.ts";
 import { PointerGate } from "./pointer.ts";
 import { wheelFactor } from "./reference.ts";
 import { EditorScrollBar } from "./scroll.ts";
 import type { DrawingSession, InputPoint } from "./session.ts";
 import type { StatusLine } from "./status.ts";
-import { InkView, measureFont, missesDrawing } from "./view.ts";
 
 /** What the drawing area reads of the picture to trace over, and moves of it. */
 export type SurfacePicture = Pick<

@@ -34,7 +34,7 @@ import type {
   SymbolUses,
 } from "./editor.ts";
 import { InkEditorModal } from "./modal.ts";
-import { newCenter } from "./view.ts";
+import { newCenter } from "./ink-view.ts";
 import type { InsertionPoint } from "../notes/insertion.ts";
 import { embedFor } from "../notes/embeds.ts";
 import {

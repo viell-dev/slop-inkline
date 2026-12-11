@@ -76,7 +76,7 @@ import {
   type ShapeSettings,
 } from "./tools.ts";
 import { TextToggle } from "./text-toggle.ts";
-import type { InkView } from "./view.ts";
+import type { InkView } from "./ink-view.ts";
 import { markNotice } from "../notices.ts";
 
 export type { SymbolUses } from "./keeping.ts";

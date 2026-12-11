@@ -6,7 +6,7 @@
 // alignment at these sizes is in pointer-alignment.e2e.ts.
 
 import { browser, expect } from "@wdio/globals";
-import { roomiest, zoomScales } from "../../../src/editor/view.ts";
+import { roomiest, zoomScales } from "../../../src/editor/ink-view.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
 import { areaShown, expectScale, tap } from "../support/drawing-area.ts";
@@ -420,7 +420,7 @@ describe("The drawing area's size", function () {
       for (const ratio of [1, 1.25, 1.5, 2]) {
         for (const excess of [0, 30.7, 70.4, 150, 1000]) {
           const canvas = createEl("canvas");
-          const view = new window.inklineTest.view.InkView(canvas);
+          const view = new window.inklineTest.inkView.InkView(canvas);
           view.resize(1200, ratio, () => excess);
           const usual = { columns: canvas.width, rows: canvas.height };
           view.magnified = true;

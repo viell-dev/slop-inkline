@@ -716,7 +716,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   display: block;
   /* The content box, as many whole device pixels across and down as the
      bitmap, which the browser then paints without moving or stretching it,
-     and the border and padding that the border box adds to it; view.ts sets
+     and the border and padding that the border box adds to it; ink-view.ts sets
      them all. Until then, it is as tall as a symbol's image. */
   width: calc(
     var(--inkline-surface-content-width, 100%) +
@@ -833,7 +833,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
  * The symbol in that line, as tall as in a note and standing on the baseline
  * as there, at the Symbol size setting, as img.inkline-symbol above is
  * (#534). At 200% it makes the line two lines tall, as it does a note's,
- * which the drawing area makes room for while zoomed. view.ts gives it the
+ * which the drawing area makes room for while zoomed. ink-view.ts gives it the
  * image's width at that height; one wider than the line shrinks evenly to
  * fit it, with its baseline kept, as in a note (#241).
  */

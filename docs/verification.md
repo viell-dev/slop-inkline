@@ -357,7 +357,7 @@ must keep released files readable and looking the same, as
   as it is
   ([fit-height.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/fit-height.e2e.ts),
   with the rule itself in
-  [view.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/view.test.ts),
+  [ink-view.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/ink-view.test.ts),
   [#700](https://github.com/viell-dev/slop-inkline/issues/700),
   [#706](https://github.com/viell-dev/slop-inkline/issues/706),
   [#713](https://github.com/viell-dev/slop-inkline/issues/713)).
@@ -436,7 +436,7 @@ must keep released files readable and looking the same, as
   edge of the view from inside leaves the view where it is, a sixteenth of a
   pixel past it moves the view, and so does a drawing as wide as the view, while
   one a sixteenth of a pixel wider does not
-  ([view.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/view.test.ts),
+  ([ink-view.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/ink-view.test.ts),
   [#541](https://github.com/viell-dev/slop-inkline/issues/541)).
 - **Make ink** of a synthetic H, enlarged from about 1.2 to 11.5 times, leaves
   at most two partly covered document pixels at each edge of the saved symbol,
