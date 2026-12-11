@@ -70,6 +70,7 @@ export default class InklinePlugin extends Plugin {
     },
     (src) => this.#readSymbol(src),
   );
+  /** Puts Edit ink and New ink in menus. */
   readonly #menus = new InkMenus(this.app, {
     editorMode: () => this.#settings.editorMode,
     edit: (file, mode) => {
@@ -79,6 +80,7 @@ export default class InklinePlugin extends Plugin {
       void this.createInk({ folder });
     },
   });
+  /** Answers clicks on symbols, and on inks in the file explorer. */
   readonly #clicks = new InkClicks(this.app, this.#menus, {
     edit: (file, mode) => {
       void this.editSymbol(file, mode);
@@ -127,7 +129,7 @@ export default class InklinePlugin extends Plugin {
   #settings: Settings = defaultSettings;
   /** Settings writes finish in order, even when controls change quickly. */
   #savingSettings: Promise<void> = Promise.resolve();
-  /** The file explorer's mark of the ink that the active full editor holds. */
+  /** Has the file explorer mark the ink open in the active full editor. */
   readonly #openInk = new OpenInkMark(
     this.app,
     (view) => (view instanceof InkEditorPage ? view.path : undefined),

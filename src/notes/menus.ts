@@ -1,6 +1,7 @@
-// Where an ink's items go in a menu: first, with a divider under them. Also
-// the menu Obsidian shows for a link to an ink, and what keeps a menu that
-// has been chosen from off the keyboard.
+// Inkline's items in menus: those that open an ink, in the menus of its file
+// and its image, first and with a divider under them, and New ink, in a
+// folder's. Also the menu Obsidian shows for a link to an ink, and what keeps
+// a menu that has been chosen from off the keyboard.
 
 import {
   Component,
@@ -34,7 +35,7 @@ import type { EditorMode } from "../settings.ts";
  * adds none of its items, while a callout's menu puts its named sections first
  * whatever came before (#694).
  */
-export function inkMenuSection(source?: string): string {
+function inkMenuSection(source?: string): string {
   return source === "more-options" ? "close" : "title";
 }
 
@@ -111,17 +112,6 @@ export function showLinkMenu(
     app.workspace.trigger("file-menu", menu, file, "link-context-menu", leaf);
   }
   menu.showAtMouseEvent(event);
-}
-
-/** Shows {@link showLinkMenu} for the symbol `image`, from the leaf it is in. */
-export function showSymbolMenu(
-  app: App,
-  file: TFile,
-  image: HTMLImageElement,
-  event: MouseEvent,
-  first: (menu: Menu) => void,
-): void {
-  showLinkMenu(app, file, leafOf(app, image), event, first);
 }
 
 /** What the items {@link InkMenus} adds do, and the setting they go by. */
@@ -214,13 +204,16 @@ export class InkMenus {
     );
   }
 
-  /** {@link showSymbolMenu} for `file`, with its items first. */
+  /**
+   * Shows {@link showLinkMenu} for `file`, the symbol that `image` shows, from
+   * the leaf the image is in, with Edit ink's items first.
+   */
   showSymbolMenu(
     file: TFile,
     image: HTMLImageElement,
     event: MouseEvent,
   ): void {
-    showSymbolMenu(this.#app, file, image, event, (menu) => {
+    showLinkMenu(this.#app, file, leafOf(this.#app, image), event, (menu) => {
       this.addEditItems(menu, file);
     });
   }

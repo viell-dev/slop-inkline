@@ -32,7 +32,7 @@ import {
 } from "obsidian";
 
 /** The type of the file explorer's view. */
-export const explorerViewType = "file-explorer";
+const explorerViewType = "file-explorer";
 
 /** The parts of a file explorer view that Inkline uses. */
 interface Explorer {
@@ -110,7 +110,7 @@ export function selectInExplorer(
  * on `file-open`, without telling anyone else. An explorer that lacks what
  * this needs marks nothing.
  */
-export function markOpenInExplorers(app: App, file: TFile | null): void {
+function markOpenInExplorers(app: App, file: TFile | null): void {
   for (const explorer of explorers(app)) explorer.markOpen(file);
 }
 

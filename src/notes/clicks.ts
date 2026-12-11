@@ -1,9 +1,10 @@
-// Where a symbol in a note can be opened for editing from: the embed at the
-// cursor, for a command, a symbol's image, for a right-click or a
-// double-click, wherever it is, and an ink in the file explorer, for a click.
-// editSymbol in editor/symbols.ts opens it. Also the clicks and keys that
-// would open Obsidian's image viewer on a symbol, which Inkline keeps shut: a
-// symbol is read at the size of the text around it.
+// The clicks and keys that Inkline answers, in Obsidian's windows and the
+// frames in them: a right-click or a double-click on a symbol's image,
+// wherever it is, a click on an ink in the file explorer, and the clicks and
+// keys that would open Obsidian's image viewer on a symbol, which Inkline
+// keeps shut: a symbol is read at the size of the text around it. Also which
+// symbol a command opens, by the embed at the cursor. editSymbol in
+// editor/symbols.ts opens them, and menus.ts holds the items in their menus.
 
 import { Keymap, Menu, Platform, type App, type TFile } from "obsidian";
 import type { EditorMode } from "../settings.ts";
@@ -58,10 +59,7 @@ export function symbolAtAddress(app: App, src: string): TFile | undefined {
 }
 
 /** The symbol file an image shows, by its address; undefined for any other. */
-export function symbolOfImage(
-  app: App,
-  image: HTMLImageElement,
-): TFile | undefined {
+function symbolOfImage(app: App, image: HTMLImageElement): TFile | undefined {
   return symbolAtAddress(app, image.src || image.currentSrc);
 }
 
@@ -96,9 +94,7 @@ function symbolInEditor(event: MouseEvent): HTMLImageElement | undefined {
  * The symbol right-clicked in a rendered note, as in Reading view, an
  * embedded note, or a focused canvas card, if any.
  */
-export function symbolInRenderedNote(
-  event: MouseEvent,
-): HTMLImageElement | undefined {
+function symbolInRenderedNote(event: MouseEvent): HTMLImageElement | undefined {
   const image = asSymbol(event.targetNode);
   if (image === undefined) return undefined;
   return noteAround(image)?.hasClass("markdown-preview-view") === true
@@ -136,7 +132,7 @@ function symbolUnderCardSheet(event: MouseEvent): HTMLImageElement | undefined {
  * The symbol right-clicked where Obsidian may build a menu of its own, if
  * any: in an editor, and under a canvas card's sheet.
  */
-export function symbolInBlock(event: MouseEvent): HTMLImageElement | undefined {
+function symbolInBlock(event: MouseEvent): HTMLImageElement | undefined {
   return symbolInEditor(event) ?? symbolUnderCardSheet(event);
 }
 
@@ -173,7 +169,7 @@ function modClick(event: MouseEvent): boolean {
  * keys with a click keep what Obsidian does with them, as extending a
  * selection.
  */
-export function doubleClickEditor(event: MouseEvent): EditorMode | undefined {
+function doubleClickEditor(event: MouseEvent): EditorMode | undefined {
   if (plainClick(event)) return "modal";
   return modClick(event) ? "tab" : undefined;
 }
@@ -183,9 +179,7 @@ export function doubleClickEditor(event: MouseEvent): EditorMode | undefined {
  * with Mod alone, lands on, if any: as the first of Ctrl/Cmd+double-click, or
  * the second, before the editor answers it.
  */
-export function symbolModPressed(
-  event: MouseEvent,
-): HTMLImageElement | undefined {
+function symbolModPressed(event: MouseEvent): HTMLImageElement | undefined {
   return modClick(event) ? symbolInEditor(event) : undefined;
 }
 
@@ -196,9 +190,7 @@ export function symbolModPressed(
  * keeps over a card that is not focused. One whose first click took the symbol
  * from under the second is {@link MissedDoubleClick}'s.
  */
-export function symbolDoubleClicked(
-  event: MouseEvent,
-): HTMLImageElement | undefined {
+function symbolDoubleClicked(event: MouseEvent): HTMLImageElement | undefined {
   if (event.detail < 2 || doubleClickEditor(event) === undefined) {
     return undefined;
   }
@@ -222,7 +214,7 @@ const sameSpot = 5;
  * The browser says which press is a double-click's second, by the system's
  * time and distance, so a later or farther press is a first one here too.
  */
-export class MissedDoubleClick {
+class MissedDoubleClick {
   readonly #app: App;
   /** The last first press, if on a symbol that no second has landed on. */
   #first: { file: TFile; x: number; y: number } | undefined;
@@ -284,9 +276,7 @@ function selectedInEditor(image: HTMLImageElement): boolean {
  * else it does with such a click waits on that, as selecting text with Shift
  * or following a link the picture is in.
  */
-export function symbolViewerClicked(
-  event: MouseEvent,
-): HTMLImageElement | undefined {
+function symbolViewerClicked(event: MouseEvent): HTMLImageElement | undefined {
   const image = asSymbol(event.targetNode);
   if (image === undefined) return undefined;
   const note = noteAround(image);
@@ -302,9 +292,7 @@ export function symbolViewerClicked(
  * editor is the one the key goes to, whose text is its target: a table's
  * cells in Live Preview have editors of their own, inside the note's.
  */
-export function symbolViewerKey(
-  event: KeyboardEvent,
-): HTMLImageElement | undefined {
+function symbolViewerKey(event: KeyboardEvent): HTMLImageElement | undefined {
   if (
     event.key !== " " ||
     event.isComposing ||
@@ -336,7 +324,7 @@ export function symbolViewerKey(
  * a key held, or of another button, and the keys that open a file there, keep
  * what Obsidian does, and so open an ink as a picture.
  */
-export function explorerFileClicked(event: MouseEvent): string | undefined {
+function explorerFileClicked(event: MouseEvent): string | undefined {
   if (!plainClick(event)) return undefined;
   const target = event.targetNode;
   const element =
@@ -399,6 +387,24 @@ export class InkClicks {
     const stop = new AbortController();
     this.#answering.set(doc, stop);
     const { signal } = stop;
+    // In this order, which decides which listener answers an event first.
+    this.#answerRightClicks(doc, signal);
+    this.#keepViewerShut(doc, signal);
+    this.#answerDoubleClicks(doc, signal);
+    this.#answerExplorerClicks(doc, signal);
+    this.#followFrames(doc, signal);
+    // Both, as Chromium is phasing `unload` out, and a frame left in the map
+    // stays in memory until the plugin unloads.
+    const forget = (): void => {
+      stop.abort();
+      this.#answering.delete(doc);
+    };
+    view.addEventListener("pagehide", forget, { once: true, signal });
+    view.addEventListener("unload", forget, { once: true, signal });
+  }
+
+  /** Offers Edit ink in the menu of a right-click on a symbol. */
+  #answerRightClicks(doc: Document, signal: AbortSignal): void {
     // A rendered note opens Obsidian's image viewer on a right-click unless
     // its default is prevented by then, so Inkline answers a symbol's
     // right-click there before the note sees it. Preventing it also stops a
@@ -434,6 +440,10 @@ export class InkClicks {
       },
       { signal },
     );
+  }
+
+  /** Keeps Obsidian's image viewer shut for symbols. */
+  #keepViewerShut(doc: Document, signal: AbortSignal): void {
     // Obsidian's image viewer stays shut for a symbol, which is read at the
     // size of the text around it, and so a double-click's second click
     // reaches the symbol. Obsidian opens the viewer for a click whose default
@@ -471,6 +481,10 @@ export class InkClicks {
       },
       { capture: true, signal },
     );
+  }
+
+  /** Opens the symbol a double-click is on. */
+  #answerDoubleClicks(doc: Document, signal: AbortSignal): void {
     // A click with Mod alone on a symbol in an editor can be the first of
     // Ctrl/Cmd+double-click, which opens the full editor. Left to Obsidian,
     // it selects the picture, as a plain click does, moving the cursor and
@@ -534,6 +548,10 @@ export class InkClicks {
       },
       { capture: true, signal },
     );
+  }
+
+  /** Opens the ink a click in the file explorer is on. */
+  #answerExplorerClicks(doc: Document, signal: AbortSignal): void {
     // A click on an ink in the file explorer opens it in the full editor, as
     // a click on a note opens the note, and selects it as a note's does. The
     // explorer would go on to open it as a picture, and leaves a click whose
@@ -558,6 +576,10 @@ export class InkClicks {
       },
       { capture: true, signal },
     );
+  }
+
+  /** Has the document in a frame answered in too. */
+  #followFrames(doc: Document, signal: AbortSignal): void {
     // A canvas card's own editor is a document in a frame, which no workspace
     // event names. The renderer watches it as the frame appears, and calls
     // this for it; the frame also takes the focus as it opens.
@@ -570,14 +592,6 @@ export class InkClicks {
       },
       { signal },
     );
-    // Both, as Chromium is phasing `unload` out, and a frame left in the map
-    // stays in memory until the plugin unloads.
-    const forget = (): void => {
-      stop.abort();
-      this.#answering.delete(doc);
-    };
-    view.addEventListener("pagehide", forget, { once: true, signal });
-    view.addEventListener("unload", forget, { once: true, signal });
   }
 
   /** Stops answering in every document. */
