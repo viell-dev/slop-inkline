@@ -19,10 +19,8 @@ import {
   type BrushCursor,
 } from "./cursor.ts";
 import { keepsArrows } from "./focus.ts";
+import { defaultGridCells, finerGrid, fontGrid } from "./grid.ts";
 import {
-  defaultGridCells,
-  finerGrid,
-  fontGrid,
   fontGuides,
   joinSpans,
   type FontMetrics,
@@ -34,8 +32,9 @@ import { InkView, measureFont, missesDrawing } from "./ink-view.ts";
 import { dragsPicture, type PictureTracing } from "./picture.ts";
 import { wheelFactor } from "./picture-placement.ts";
 import { PointerGate } from "./pointer.ts";
+import type { InputPoint } from "./pointer.ts";
 import { EditorScrollBar } from "./scroll.ts";
-import type { DrawingSession, InputPoint } from "./session.ts";
+import type { DrawingSession } from "./session.ts";
 import type { StatusLine } from "./status.ts";
 
 /** What the drawing area reads of the picture to trace over, and moves of it. */

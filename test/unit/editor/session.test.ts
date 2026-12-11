@@ -5,18 +5,21 @@ import {
   legacyBrushWidths,
 } from "../../../src/editor/brushes.ts";
 import {
-  DrawingSession,
-  dragOffset,
-  ellipsePoints,
-  gridCuts,
-  maxGap,
   gridOriginOf,
   plainGrid,
   snapToGrid,
+  finerGrid,
+  fontGrid,
+  type Grid,
+} from "../../../src/editor/grid.ts";
+import type { InputPoint } from "../../../src/editor/pointer.ts";
+import {
+  DrawingSession,
+  dragOffset,
+  ellipsePoints,
+  maxGap,
   splitStroke,
-  type InputPoint,
 } from "../../../src/editor/session.ts";
-import { finerGrid, fontGrid, type Grid } from "../../../src/editor/guides.ts";
 import { sweptStroke } from "../../../src/editor/sweep.ts";
 import type { BaseLayer, Stroke } from "../../../src/format/record.ts";
 import {
@@ -2015,95 +2018,6 @@ describe("DrawingSession as Snap changes with the pointer still", () => {
     expect(shown(session)).toEqual(before);
     session.snap = false;
     expect(shown(session)).toEqual(before);
-  });
-});
-
-describe("gridCuts", () => {
-  it("measures the last end along the pointer's path, if it got anywhere", () => {
-    // Steep up to where the pointer was let go, then a jump sideways.
-    const points = [0, 0, 0, 160, 96, 160];
-    const end = { start: false, end: true };
-    expect(gridCuts(points, 64, end, { end: [0, 0, 0, 160] })).toEqual({
-      end: "down",
-    });
-    // By default, along the stroke, whose jump runs along the row.
-    expect(gridCuts(points, 64, end)).toBeUndefined();
-    // A path that never left its start has only the jump to go by.
-    expect(gridCuts([0, 0, 16, 96], 64, end, { end: [0, 0, 0, 0] })).toEqual({
-      end: "down",
-    });
-  });
-
-  it("leaves an end the pointer ran along the row uncut, however its points run", () => {
-    // A way that says "not cut" is an answer: the points don't get a say.
-    const both = { start: true, end: true };
-    expect(
-      gridCuts([0, 0, 16, 96], 64, both, {
-        start: [0, 0, 160, 16],
-        end: [0, 0, 160, 16],
-      }),
-    ).toBeUndefined();
-  });
-
-  const reach = 32;
-  const both = { start: true, end: true };
-
-  it("cuts a steep end across its row, away from the stroke", () => {
-    expect(gridCuts([0, 0, 16, 160], reach, both)).toEqual({
-      start: "up",
-      end: "down",
-    });
-    expect(gridCuts([16, 160, 0, 0], reach, both)).toEqual({
-      start: "down",
-      end: "up",
-    });
-    // At 45°, as steep as it is wide, the row still crosses it.
-    expect(gridCuts([0, 0, 64, 64], reach, both)).toEqual({
-      start: "up",
-      end: "down",
-    });
-  });
-
-  it("never cuts along a column: an end running along its row keeps its round end", () => {
-    expect(gridCuts([0, 0, 160, 16], reach, both)).toBeUndefined();
-    expect(gridCuts([160, 16, 0, 0], reach, both)).toBeUndefined();
-    // Level, as along the baseline, either way.
-    expect(gridCuts([0, 2304, 640, 2304], reach, both)).toBeUndefined();
-    expect(gridCuts([640, 2304, 0, 2304], reach, both)).toBeUndefined();
-    // Just short of 45°, and the same stroke's other end if it is steep.
-    expect(gridCuts([0, 0, 65, 64], reach, both)).toBeUndefined();
-    expect(gridCuts([0, 0, 0, 160, 160, 170], reach, both)).toEqual({
-      start: "up",
-    });
-    expect(gridCuts([160, 170, 0, 160, 0, 0], reach, both)).toEqual({
-      end: "up",
-    });
-  });
-
-  it("takes the way an end runs from the brush's reach back", () => {
-    // Straight down, then a step right shorter than the reach.
-    expect(gridCuts([0, 0, 0, 160, 16, 160], reach, both)).toEqual({
-      start: "up",
-      end: "down",
-    });
-  });
-
-  it("measures a short stroke that comes back from its farthest point", () => {
-    // Down and back up, shorter than the reach: both ends are at the top.
-    expect(gridCuts([0, 0, 0, 160, 16, 0], 192, both)).toEqual({
-      start: "up",
-      end: "up",
-    });
-  });
-
-  it("cuts only the ends named, and no end of a dot", () => {
-    expect(
-      gridCuts([0, 0, 0, 160], reach, { start: false, end: true }),
-    ).toEqual({ end: "down" });
-    expect(
-      gridCuts([0, 0, 0, 160], reach, { start: false, end: false }),
-    ).toBeUndefined();
-    expect(gridCuts([0, 0], reach, both)).toBeUndefined();
   });
 });
 

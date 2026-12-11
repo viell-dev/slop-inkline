@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { gridOriginOf } from "../../../src/editor/grid.ts";
 import type { Stroke } from "../../../src/format/record.ts";
 import {
   arcTolerance,
@@ -8,7 +9,6 @@ import {
   sweptStroke,
   type Point,
 } from "../../../src/editor/sweep.ts";
-import { gridOriginOf } from "../../../src/editor/session.ts";
 
 /** The nonzero winding number of a closed polygon about `point`. */
 function winding(polygon: readonly Point[], point: Point): number {

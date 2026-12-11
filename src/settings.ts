@@ -9,12 +9,8 @@ import {
   nearestBrushWidth,
 } from "./editor/brushes.ts";
 import { isButtonLabels, type ButtonLabels } from "./editor/control-table.ts";
-import {
-  defaultGridCells,
-  gridCellRange,
-  guideNames,
-  type GuideName,
-} from "./editor/guides.ts";
+import { defaultGridCells, gridCellRange } from "./editor/grid.ts";
+import { guideNames, type GuideName } from "./editor/guides.ts";
 import { chooseFolder } from "./vault/names.ts";
 
 /**

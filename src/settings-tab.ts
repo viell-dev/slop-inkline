@@ -8,7 +8,8 @@ import {
   type SettingDefinitionItem,
 } from "obsidian";
 import { buttonLabelNames } from "./editor/control-table.ts";
-import { gridCellRange, guideNames, type GuideName } from "./editor/guides.ts";
+import { gridCellRange } from "./editor/grid.ts";
+import { guideNames, type GuideName } from "./editor/guides.ts";
 import {
   brushWidthOptions,
   defaultSettings,

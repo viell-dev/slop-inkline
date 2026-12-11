@@ -13,6 +13,7 @@ export * as pixels from "../../../src/ink/pixels.ts";
 export * as outline from "../../../src/ink/outline.ts";
 export * as render from "../../../src/ink/render.ts";
 export * as drafts from "../../../src/editor/drafts.ts";
+export * as grid from "../../../src/editor/grid.ts";
 export * as guides from "../../../src/editor/guides.ts";
 export * as inkView from "../../../src/editor/ink-view.ts";
 export * as drawingArea from "../../../src/editor/drawing-area.ts";

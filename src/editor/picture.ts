@@ -37,7 +37,7 @@ import {
   wheelFactor,
   type Placement,
 } from "./picture-placement.ts";
-import type { InputPoint } from "./session.ts";
+import type { InputPoint } from "./pointer.ts";
 
 /** A picture to trace over, shown faintly under the drawing, never saved. */
 export interface TracedPicture {

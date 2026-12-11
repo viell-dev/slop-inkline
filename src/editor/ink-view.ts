@@ -12,12 +12,12 @@ import {
 import { lineBox } from "../ink/geometry.ts";
 import { measureAdded, measureInk, type InkMeasure } from "../ink/canvas.ts";
 import { drawInk, type DrawableBase } from "../ink/render.ts";
+import type { Grid } from "./grid.ts";
 import {
   cropSpan,
   guideColourProperty,
   joinSpans,
   type FontMetrics,
-  type Grid,
   type Guide,
   type Span,
 } from "./guides.ts";
