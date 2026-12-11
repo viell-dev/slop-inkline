@@ -365,7 +365,7 @@ export const controls: readonly Control[] = [
     group: "view",
     text: "Snap",
     description:
-      "with the grid on, put each point you place on the nearest dot: the ends of strokes, the corners of shapes, and the points and handles of paths; Move and Move picture, dragged or with their arrows, go by whole grid cells",
+      "place stroke ends, shape corners, and path points and handles on the nearest grid dot. Move and Move picture use whole grid cells",
     keys: [chord("s")],
     run: (editor) => {
       editor.toggleSnap();
@@ -377,7 +377,7 @@ export const controls: readonly Control[] = [
     group: "view",
     text: "Flat ends",
     description:
-      "with Snap on, ends of strokes drawn with Draw or Erase, and of paths, that Snap puts on a row, coming in at 45° or steeper, stop flush with it, rather than rounding past it",
+      "cut steep stroke ends flat against a grid row. Works with Grid and Snap on in Draw, Erase, and Path",
     keys: [chord("f")],
     run: (editor) => {
       editor.toggleFlatEnds();
@@ -389,7 +389,7 @@ export const controls: readonly Control[] = [
     group: "view",
     text: "Zoom",
     description:
-      "a taller view of the drawing, up to twice as large, with twice as many grid cells each way",
+      "magnify the drawing up to twice its usual scale and double the grid density",
     keys: [chord("z")],
     run: (editor) => {
       editor.toggleZoom();
@@ -400,8 +400,7 @@ export const controls: readonly Control[] = [
     row: "general",
     group: "view",
     text: "Fit",
-    description:
-      "center the drawing in the view; the scroll bar and the wheel move along it, and so do the left and right arrow keys with a tool other than Move while Move picture is off",
+    description: "center the drawing in the view",
     keys: [chord("f", "Shift")],
     run: (editor) => {
       editor.fit();
@@ -424,7 +423,7 @@ export const controls: readonly Control[] = [
     row: "general",
     group: "save",
     text: "Next",
-    description: "save this ink and start a new one",
+    description: "save and insert this ink, then start a new one",
     keys: [chord("Enter", "Mod", "Shift")],
     anywhere: true,
     needs: "next",
@@ -437,7 +436,7 @@ export const controls: readonly Control[] = [
     row: "tools",
     text: "Move",
     description:
-      "drag the whole drawing anywhere, or move it with Up, Down, Left, and Right or the arrow keys; with Snap on, it goes by whole grid cells",
+      "drag the whole drawing or move it with the arrow buttons or keys. With Snap on, move it by whole grid cells",
     keys: [chord("v")],
     run: (editor) => {
       editor.selectTool("move");
@@ -513,7 +512,7 @@ export const controls: readonly Control[] = [
     tools: ["move"],
     text: "Up",
     description:
-      "move the whole drawing up a pixel, or a grid cell's width with Snap on",
+      "move the drawing up one pixel or, with Snap on, one grid cell",
     keys: [chord(contextualKeys.moveUp)],
     keysApart: true,
     run: (editor) => {
@@ -526,7 +525,7 @@ export const controls: readonly Control[] = [
     tools: ["move"],
     text: "Down",
     description:
-      "move the whole drawing down a pixel, or a grid cell's width with Snap on",
+      "move the drawing down one pixel or, with Snap on, one grid cell",
     keys: [chord(contextualKeys.moveDown)],
     keysApart: true,
     run: (editor) => {
@@ -539,7 +538,7 @@ export const controls: readonly Control[] = [
     tools: ["move"],
     text: "Left",
     description:
-      "move the whole drawing left a pixel, or a grid cell's width with Snap on; a save crops the drawing across, so a move by whole pixels leaves the saved ink as it was",
+      "move the drawing left one pixel or, with Snap on, one grid cell",
     keys: [chord(contextualKeys.moveLeft)],
     keysApart: true,
     run: (editor) => {
@@ -552,7 +551,7 @@ export const controls: readonly Control[] = [
     tools: ["move"],
     text: "Right",
     description:
-      "move the whole drawing right a pixel, or a grid cell's width with Snap on; a save crops the drawing across, so a move by whole pixels leaves the saved ink as it was",
+      "move the drawing right one pixel or, with Snap on, one grid cell",
     keys: [chord(contextualKeys.moveRight)],
     keysApart: true,
     run: (editor) => {
@@ -672,7 +671,7 @@ export const controls: readonly Control[] = [
     row: "arrows",
     text: "Up",
     description:
-      "move the picture up a pixel, or a grid cell's width with Snap on",
+      "move the picture up one pixel or, with Snap on, one grid cell",
     keys: [chord(contextualKeys.moveUp)],
     keysApart: true,
     run: (editor) => {
@@ -684,7 +683,7 @@ export const controls: readonly Control[] = [
     row: "arrows",
     text: "Down",
     description:
-      "move the picture down a pixel, or a grid cell's width with Snap on",
+      "move the picture down one pixel or, with Snap on, one grid cell",
     keys: [chord(contextualKeys.moveDown)],
     keysApart: true,
     run: (editor) => {
@@ -696,7 +695,7 @@ export const controls: readonly Control[] = [
     row: "arrows",
     text: "Left",
     description:
-      "move the picture left a pixel, or a grid cell's width with Snap on",
+      "move the picture left one pixel or, with Snap on, one grid cell",
     keys: [chord(contextualKeys.moveLeft)],
     keysApart: true,
     run: (editor) => {
@@ -708,7 +707,7 @@ export const controls: readonly Control[] = [
     row: "arrows",
     text: "Right",
     description:
-      "move the picture right a pixel, or a grid cell's width with Snap on",
+      "move the picture right one pixel or, with Snap on, one grid cell",
     keys: [chord(contextualKeys.moveRight)],
     keysApart: true,
     run: (editor) => {
@@ -719,7 +718,7 @@ export const controls: readonly Control[] = [
     id: "light",
     row: "convert",
     text: "Light ink",
-    description: "the ink is lighter than the ground around it",
+    description: "pick out light marks on a darker or transparent background",
     keys: [],
     run: (editor) => {
       editor.toggleLight();
@@ -875,7 +874,7 @@ export function toolName(tool: EditorTool): string {
 export const pictureHints = {
   none: "Paste, drop, or choose a picture to trace over it.",
   tracing: "Tracing over a picture, which is not saved.",
-  making: "Making ink of the picture: set the threshold, then Apply.",
+  making: "Adjust Threshold, then select Apply.",
 } as const;
 
 /** What the hint says while Move is chosen. */
@@ -1178,7 +1177,7 @@ export const quickStart: {
             "move-right",
           ),
           description:
-            "Move the drawing a pixel, or a grid cell with Snap on. A save crops across, so a move left or right by whole pixels leaves the saved ink as it was.",
+            "Move the drawing one pixel or, with Snap on, one grid cell.",
         },
         {
           actions: helpActions("zoom"),
@@ -1229,12 +1228,14 @@ export const quickStart: {
       entries: [
         {
           actions: helpActions("save"),
-          description: "Name the ink, then save and close the editor.",
+          description:
+            "Save the ink. The quick editor closes, and the full editor stays open.",
         },
         { actions: helpActions("save-only") },
         {
           actions: helpActions("next"),
-          description: "When creating inks, save this one and start another.",
+          description:
+            "Save and insert the ink, then start another. Available when you create an ink to insert.",
         },
         {
           title: "Readings and translations",

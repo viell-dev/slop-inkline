@@ -141,7 +141,7 @@ export function settingDescriptions(defaults: Settings = defaultSettings): {
       "Type these characters in a note, then part of an ink's name, reading, or translation, to list inks to insert. Change them if you type these characters for something else.",
     symbolFolder:
       "The vault folder where new inks are saved, created with the first one. Leave this blank to save them where Obsidian puts new attachments.",
-    symbolScale: `How tall inks show in notes, the editor's preview, and the lists of inks. At 100%, an ink is as tall as a line of text, 1.5 times the font size. An embed with a size of its own keeps it. Default: ${String(defaults.symbolScale)}%`,
+    symbolScale: `Sets the height of inks in notes, the editor preview, and lists. At 100%, the height is 1.5 times the font size. An embed with an explicit size keeps that size. Default: ${String(defaults.symbolScale)}%`,
     textColor:
       "Symbols take the color of the text around them. Turn this off to show their stored gray pixels.",
     buttonLabels:
@@ -151,7 +151,7 @@ export function settingDescriptions(defaults: Settings = defaultSettings): {
       "Draw, Erase, and the shapes use one brush size, so changing it in one tool changes it in all. Turn this off to have each tool keep its own size.",
     gridCells: `How many grid cells fit in the height of a lowercase x in the note's font. More cells make a finer grid. Default: ${String(defaults.gridCells)}`,
     guides:
-      "A new editor shows the font's lines turned on below to draw on. G shows or hides them there.",
+      "A new editor shows the font lines selected below. Shift+G shows or hides the guides while drawing.",
   };
 }
 

@@ -1351,7 +1351,7 @@ export class Keeping {
     const asking = new Promise<boolean>((resolve) => {
       this.#host.ask({
         title: `Change ${name} everywhere?`,
-        content: `${usedText(name, uses)} Replace changes it in all of them. For a variant that leaves them as they are, start a new ink with Copy from instead.`,
+        content: `${usedText(name, uses)} Replace updates every use. To make a separate version, start a new ink with Copy from.`,
         answers: [
           {
             text: "Replace",

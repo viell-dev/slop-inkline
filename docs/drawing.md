@@ -24,14 +24,14 @@ the opposite corner.
 ### Polygons
 
 Choose **Polygon** and click each corner. Click the first corner again to close
-the shape. Press Enter to leave it open.
+the shape. To leave it open, click the last corner again or press Enter.
 
 ### Paths
 
 1. Choose **Path**. Click for a corner. Press and drag in the direction the
    curve should go for a smooth point.
-2. Click the first point to close the path, or press Enter to leave it open.
-   Drag points or their handles to adjust the curve.
+2. Click the first point to close the path. To leave it open, click the last
+   point again or press Enter. Drag points or their handles to adjust the curve.
 3. Select **Finish path** or press Enter again to turn the path into ink.
 
 ### Fill or erase with a shape
@@ -47,10 +47,10 @@ Check the preview before saving.
 
 ## Guides, view, and width
 
-**Guides** shows lines from the current font. **Zoom** enlarges the drawing.
-Scroll to move along a wide drawing, and choose **Fit** to bring the drawing
-back to the middle. Saving crops the image to the ink across its width and
-leaves a little space at each side. See
+**Guides** shows lines from the current font. **Zoom** enlarges the view. Scroll
+to move along a wide drawing, and choose **Fit** to bring the drawing back to
+the middle. Saving crops the image to the ink across its width and leaves a
+little space at each side. See
 [View and preview](./controls.md#view-and-preview) for the sizing rules.
 
 ## Start from a copy

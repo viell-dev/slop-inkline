@@ -23,15 +23,17 @@ folder. The filters stay at the top as the cards scroll.
 Search ignores letter case. The library matches a continuous part of a name,
 reading, or translation. Insert lists also match parts of a name in order.
 Without spaces, insert and copy lists can split a query into two or three
-pieces, each at least two characters, in any order in a name, reading, or
-translation. Consecutive digits stay together, such as `42` in `;;gate42`.
-Queries longer than 32 characters aren't split. A trigger query with spaces
-needs a continuous match in a name or value.
+pieces, each at least two characters. Pieces can match in any order and can be
+split between the ink's name and one reading or translation. Consecutive digits
+stay together, such as `42` in `;;gate42`. Queries longer than 32 characters
+aren't split. A trigger query with spaces needs a continuous match in a name or
+value.
 
-The insert list puts stronger matches first, then favors name matches, inks used
-more in the note, and recently changed inks. It shows up to 50. **Copy from**
-can also match a file path. Each row normally shows the ink at the same size as
-in a note.
+The insert list puts stronger matches first, with split matches after the
+others. Where matches score the same, it favors name matches, inks used more in
+the note, and recently changed inks. It shows up to 50. **Copy from** can also
+match a file path. Each row normally shows the ink at the same size as in a
+note.
 
 The trigger's last row offers to draw a new ink for a valid single-word name no
 ink already has. If there are other matches, use the arrow keys or click that

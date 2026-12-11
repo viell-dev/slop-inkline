@@ -220,7 +220,7 @@ describe("Saving a symbol used elsewhere", function () {
     await waitForStatus("Tracing over the picture");
     // Only the preview: no stroke is drawn.
     await browser.keys("i");
-    await waitForStatus("Making ink of the picture");
+    await waitForStatus("Adjust Threshold, then select Apply.");
     // The preview is what the editor draws in the frame that I asks for.
     await framesDrawn();
     await browser.keys([Key.Ctrl, "s"]);

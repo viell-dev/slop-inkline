@@ -13,7 +13,7 @@ This page follows the development version. See
 ## Draw as you write
 
 **Insert symbol** is now **Inkline: Create and insert ink**. The insert trigger
-also offers to draw a new name. See
+also offers to draw a new ink with the name you typed. See
 [Draw and insert as you write](./start.md#draw-it).
 
 ## Draw inks ahead of time
@@ -37,9 +37,8 @@ are covered in [More drawing tools](./drawing.md).
 The drawing area is 288 pixels tall, or 576 with **Zoom**, and smaller only in a
 short window or pane. A wide drawing scrolls instead of shrinking. The quick
 editor is only as wide as it needs to be, and the full editor uses its whole
-pane. **Make ink** converts the entire visible part of a reference picture,
-including marks visible in the extra width. See
-[Trace a symbol from a picture](./trace.md) and
+pane. **Make ink** can convert more of a reference picture across a wider
+drawing area. See [Trace a symbol from a picture](./trace.md) and
 [Editor controls](./controls.md#view-and-preview).
 
 ![Trace and Make ink controls above a preview of a gate symbol.](./screenshots/make-ink.png)<br>
@@ -61,8 +60,9 @@ in any order and accept Tab as well as Enter. See
 
 ## Find your settings
 
-Settings are grouped by task, **Ink size** reaches 400%, and new editors default
-to icon buttons and a shared brush width. See [Settings](./settings.md).
+Settings are grouped by task, **Ink size** reaches 400%, and new editors use
+**Icons only** and start with **Shared brush size** on. See
+[Settings](./settings.md).
 
 ## Updating
 

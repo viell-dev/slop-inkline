@@ -12,7 +12,7 @@ says how to run them.
 | `verify (ubuntu-latest)`  | `npm run check`: ESLint with Obsidian's directory rules, Prettier, types, the unit tests, the build, and this site's build; and `npm run check:pinned`, that the pinned fixtures' list still holds every line it had in each release from `1.0.0`                                                                                                                    | GitHub Actions, Linux; required                                                               |
 | `verify (windows-latest)` | `npm run check`, the same as on Linux                                                                                                                                                                                                                                                                                                                                | GitHub Actions, Windows; required                                                             |
 | `e2e`                     | The end-to-end suite in real Obsidian: 1.13.4, the manifest's minimum, on the oldest installer that runs it, and the latest public release. Four jobs, `e2e (1/4)` to `e2e (4/4)`, run a quarter of it each, side by side, each on both versions; `e2e` passes only when all four passed and their records show every spec file run once and passed on both versions | GitHub Actions, Linux, under Xvfb; required                                                   |
-| `directory checks`        | Obsidian's own action, with the rules its community directory scans for: the manifest, README, licence, styles, a build, and the bundle                                                                                                                                                                                                                              | GitHub Actions, Linux; on every pull request, not required                                    |
+| `directory checks`        | Obsidian's own action, with the rules its community directory scans for: the manifest, README, license, styles, a build, and the bundle                                                                                                                                                                                                                              | GitHub Actions, Linux; on every pull request, not required                                    |
 | `e2e in Docker`           | The same suite in the image `npm run test:e2e:docker` builds                                                                                                                                                                                                                                                                                                         | Weekly and on request                                                                         |
 | Weekly CI                 | Every check above, so that a new Obsidian release is tested within a week                                                                                                                                                                                                                                                                                            | Mondays                                                                                       |
 | Settings                  | The live labels and rulesets against their files, and every issue's labels                                                                                                                                                                                                                                                                                           | Weekly and on request                                                                         |
@@ -22,7 +22,7 @@ says how to run them.
 The end-to-end tests assert on state, positions, and pixels read back from
 Obsidian, never by comparing screenshots with reference images. Where what
 Obsidian shows on the screen is itself the subject and the DOM, a canvas or a
-saved file cannot give it, as with a symbol's colour through a CSS mask or text
+saved file cannot give it, as with a symbol's color through a CSS mask or text
 drawn beside it, a test measures the pixels of a screenshot of the elements
 concerned, with stated tolerances. Screenshots are also kept as artifacts for
 review.
@@ -38,14 +38,14 @@ review.
   ([journey.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/journey.e2e.ts)).
   Like every drawing in the tests, its signs are synthetic.
 
-### Symbol files stay readable, and look the same
+### Ink file compatibility {#symbol-files-stay-readable-and-look-the-same}
 
-A symbol is a PNG with a version 1 record. Reopening and saving it in the same
+An ink is a PNG with a version 1 record. Reopening and saving it in the same
 version preserves its drawing. From the first stable release, later versions
 must keep released files readable and looking the same, as
 [Versions](./file-format.md#versions) explains.
 
-- Unit tests of the PNG codec, the record, and symbol files:
+- Unit tests of the PNG codec, the record, and ink files:
   [png.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/format/png.test.ts),
   [record.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/format/record.test.ts),
   and
@@ -54,9 +54,9 @@ must keep released files readable and looking the same, as
   later versions however large.
 - Pinned golden files in
   [test/fixtures/format](https://github.com/viell-dev/slop-inkline/tree/main/test/fixtures/format),
-  real saved symbols with one for each kind of stroke and one with text about
-  its symbol, read on every change, and redrawn in Obsidian's own renderer
-  against their stored pixels, within stated tolerances
+  saved inks with one for each kind of stroke and one with text about its
+  symbol, read on every change, and redrawn in Obsidian's own renderer against
+  their stored pixels, within stated tolerances
   ([format.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/format.e2e.ts)).
   From the first stable release, existing fixtures stay unchanged and new cases
   get new files.
@@ -128,12 +128,12 @@ must keep released files readable and looking the same, as
 
 - In Live Preview and Reading view, in light and dark themes, a symbol stands on
   the text's baseline, as tall as the line box, and its pixels take the text's
-  colour, measured from screenshots of the symbol in Obsidian
+  color, measured from screenshots of the symbol in Obsidian
   ([render.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/render.e2e.ts)).
 - The same holds in callouts, tables, embedded notes, hover previews, canvas
-  cards, and popout windows; symbol files on their own and images from outside
-  the vault stay pictures; and with Inkline disabled, symbols are plain images
-  (the same file).
+  cards, and popout windows; ink files on their own and images from outside the
+  vault stay pictures; and with Inkline disabled, symbols are plain images (the
+  same file).
 - Symbols saved as Inkline saves them, ending on the baseline, at 44 places
   across eleven lines of typed text, stand on the baseline of the letters beside
   them, measured in screenshots to a fraction of a pixel: within a quarter of a
@@ -142,29 +142,29 @@ must keep released files readable and looking the same, as
   20-pixel text, at 75%, and in 17-pixel text zoomed to 200%; and within 1.2
   pixels, and of each other within one, in 16-pixel text zoomed a step in and
   out, to 109.5% and 91.3%, and two steps in, to 120%; in Reading view and Live
-  Preview, in the text colour and its stored colour. In a box a snippet makes
+  Preview, in the text color and its stored color. In a box a snippet makes
   wider, the ink stays whole at the line's height, at the box's left
   ([baseline.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/baseline.e2e.ts)).
 - Native PDF export, through Obsidian's real command and PDF writer: the output
   is rasterized independently with Poppler, and its pixels prove the symbol's
-  size, baseline, text colour or stored grey, configured scale, and explicit
+  size, baseline, text color or stored gray, configured scale, and explicit
   sizes. Ordinary pictures stay pictures, and the temporary window's renderer
   settings are cleared on close. The test redirects the save dialog and
   suppresses the post-export viewer launch; the native PDF writer still runs
   ([pdf.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/pdf.e2e.ts)).
-- Symbols in the text colour print with no line along their boxes
+- Symbols in the text color print with no line along their boxes
   ([#255](https://github.com/viell-dev/slop-inkline/issues/255)). Sixteen
   symbols of a note, unsized and at eight sizes, in two headings, plain text,
   links, a callout's title, and a note it embeds, are measured in Poppler's
   raster of the PDF at 110 dots per inch, where the mask leaves lines: along
   every edge of every box, no line of pixels lies 3 or more of 255 from the
-  page's colour, and an export that keeps the masks finds such lines. That
+  page's color, and an export that keeps the masks finds such lines. That
   export's PDF holds two soft masks for each symbol, the copies' none. Each
   symbol's ink prints where the mask printed it, within half a pixel, as large,
-  and within 3 of 255 of its colour: black for the note's text, as Obsidian
-  prints it, where the screen shows the theme's text colour, and the colours of
+  and within 3 of 255 of its color: black for the note's text, as Obsidian
+  prints it, where the screen shows the theme's text color, and the colors of
   links and of the callout's title. So it does with a transition on every
-  element's `color`, which would otherwise give a copy the screen's colour. As
+  element's `color`, which would otherwise give a copy the screen's color. As
   Obsidian asks for the PDF, every symbol shows its copy, loaded, at its file's
   own size; once the window closes, each shows its own file again. In a note of
   128 symbols of eight files, every copy is ready as Obsidian asks for the PDF,
@@ -173,13 +173,13 @@ must keep released files readable and looking the same, as
   stops waiting once no copy has got further for ten seconds, one whose file
   cannot be read, one that is not a PNG, and one whose file says which way up it
   shows, which Chromium 150 applies and a copy would not. The first two print
-  their whole ink in the text's colour, measured in the page, as the copy's does
+  their whole ink in the text's color, measured in the page, as the copy's does
   (the same file).
 - A symbol 4,000 pixels wide at Ink size 200%, wider than its space, keeps the
   proportions it was drawn in, within 5%, its baseline on the text's, and its
-  colour, in Reading view, Live Preview, table cells in both, an embedded note,
-  and a hover preview, in the text colour in light and dark themes, and in its
-  stored colour in the light theme, as nothing Inkline does in the stored colour
+  color, in Reading view, Live Preview, table cells in both, an embedded note,
+  and a hover preview, in the text color in light and dark themes, and in its
+  stored color in the light theme, as nothing Inkline does in the stored color
   depends on the theme, measured from screenshots
   ([wide.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/wide.e2e.ts)),
   and in a native PDF, in a heading where it is wider than the page, measured in
@@ -246,10 +246,10 @@ must keep released files readable and looking the same, as
   ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts)).
   Which tool draws what, with which brush, is pinned in
   [tools.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/tools.test.ts).
-- Each font line is drawn in its own colour from the theme's CSS custom
-  property, in light and dark themes, read back from the drawing area's pixels;
-  turning a line off in the settings removes only that line, and Shift+G hides
-  and shows the rest
+- Each font line is drawn in its own color from the theme's CSS custom property,
+  in light and dark themes, read back from the drawing area's pixels; turning a
+  line off in the settings removes only that line, and Shift+G hides and shows
+  the rest
   ([guide-lines.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/guide-lines.e2e.ts)).
 - The status line empties for each key, button, stroke, or typed name with
   nothing to say, as for **Fit** after "Zoomed out", and for a threshold moved
@@ -297,17 +297,17 @@ must keep released files readable and looking the same, as
   ([preview-size.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/preview-size.e2e.ts),
   [#534](https://github.com/viell-dev/slop-inkline/issues/534)).
 - The brush replaces the native crosshair only while visible. Leaving,
-  cancelling, and Help restore the fallback cursor; the indicator never enters
+  canceling, and Help restore the fallback cursor; the indicator never enters
   saved strokes (the same file). These host checks do not establish subjective
   pointer comfort.
-- The fixed bitmap has a centre dot at every brush size, and retains its
+- The fixed bitmap has a center dot at every brush size, and retains its
   coverage across fractional positions at two editor widths and five zoom levels
   ([brush-cursor.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/brush-cursor.e2e.ts)).
   With a margin of a different width on each side of the drawing area, as a CSS
-  snippet can give it, its centre stays within half a device pixel of the
+  snippet can give it, its center stays within half a device pixel of the
   pointer at 100% and 125% page zoom (the same file,
   [#394](https://github.com/viell-dev/slop-inkline/issues/394)). Contrast checks
-  cover light, dark, grey, coloured and translucent backgrounds, ink edges,
+  cover light, dark, gray, colored and translucent backgrounds, ink edges,
   stationary theme redraws and readback failure recovery
   ([cursor-contrast.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/cursor-contrast.e2e.ts)).
   Three fixed rounds of 300 pointer updates at 200% zoom must have a median
@@ -323,13 +323,14 @@ must keep released files readable and looking the same, as
   [#359](https://github.com/viell-dev/slop-inkline/issues/359)). So it does with
   padding of a different width on each side of the drawing area, as a CSS
   snippet can give it, at 100% and, zoomed and fitted, at 125%; there the
-  brush's circle shows over the drawing, centred on the pointer to half a device
-  pixel and within 0.3 CSS pixels of the brush's width, and not over the padding
-  (the same file, [#378](https://github.com/viell-dev/slop-inkline/issues/378)).
-  So it does in both editors in a wide window, a narrow one, one that shrinks
-  the drawing area, and one the editor scrolls in, with **Zoom** off and on; in
-  the quick editor in the last two at 125%, 150%, and 200% page zoom; and in a
-  full editor in a split stacked over a note (the same file,
+  brush's circle shows over the drawing, centered on the pointer to half a
+  device pixel and within 0.3 CSS pixels of the brush's width, and not over the
+  padding (the same file,
+  [#378](https://github.com/viell-dev/slop-inkline/issues/378)). So it does in
+  both editors in a wide window, a narrow one, one that shrinks the drawing
+  area, and one the editor scrolls in, with **Zoom** off and on; in the quick
+  editor in the last two at 125%, 150%, and 200% page zoom; and in a full editor
+  in a split stacked over a note (the same file,
   [#674](https://github.com/viell-dev/slop-inkline/issues/674),
   [#687](https://github.com/viell-dev/slop-inkline/issues/687),
   [#706](https://github.com/viell-dev/slop-inkline/issues/706)).
@@ -415,7 +416,7 @@ must keep released files readable and looking the same, as
   popout window, the bar has its thumb after the popout's own frames, without
   the main window drawing
   ([#498](https://github.com/viell-dev/slop-inkline/issues/498)). Its thumb
-  takes the colour of Obsidian's own scroll bars in light and dark themes (the
+  takes the color of Obsidian's own scroll bars in light and dark themes (the
   same file, with its arithmetic in
   [scroll.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/scroll.test.ts),
   [#477](https://github.com/viell-dev/slop-inkline/issues/477)).
@@ -1177,7 +1178,7 @@ must keep released files readable and looking the same, as
 - In the insert trigger's list, Insert existing ink, Copy from, and the list of
   drafts, in both themes and at Ink size 50%, 100%, and 200%, the line before
   every row's text is at the same x, to within a pixel, and each picture is as
-  tall as a note's line, to half a pixel, and centred in a column at least as
+  tall as a note's line, to half a pixel, and centered in a column at least as
   wide as it is tall and as wide as the widest picture, with no symbol shrunk. A
   draft with no picture, and a symbol whose picture will not load, keep their
   text in the second column. At Ink size 400%, the insert trigger's list and
@@ -1186,22 +1187,22 @@ must keep released files readable and looking the same, as
   the rows change, each row's column is as wide as its own symbol. The name and
   the value found take one line each; a folder takes the longest of its
   shortened forms that fits, measured as laid out, as the list narrows; the top
-  folder shows _Top folder_ in italics and another colour; and a long name in
+  folder shows _Top folder_ in italics and another color; and a long name in
   Hebrew is cut off at its end
   ([symbol-list-rows.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/symbol-list-rows.e2e.ts)).
   The list of drafts' picture is as wide as the drawing at that height
   ([draft-recovery.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/draft-recovery.e2e.ts)).
 - With Obsidian's interface in Hebrew, which mirrors its layout, each of those
   lists puts a narrow symbol's picture right of its name, and in English left of
-  it, in the text colour and its stored colour. The insert trigger's list,
-  Insert existing ink, and Copy from centre the picture in its column, with the
-  line at the text's right in Hebrew and its left in English. The library's
-  cards put the symbol right of the name and the buttons left of it in Hebrew,
-  and the other way round in English, with the symbol in its button's middle in
-  both colours. In both, the editor's, its Help's, and the settings' English
-  keeps each sentence's words and its full stop or ellipsis in English order,
-  the preview's symbol stays between its words, and in Hebrew the editor's
-  layout is still mirrored and its text on the right
+  it, in the text color and its stored color. The insert trigger's list, Insert
+  existing ink, and Copy from center the picture in its column, with the line at
+  the text's right in Hebrew and its left in English. The library's cards put
+  the symbol right of the name and the buttons left of it in Hebrew, and the
+  other way round in English, with the symbol in its button's middle in both
+  colors. In both, the editor's, its Help's, and the settings' English keeps
+  each sentence's words and its full stop or ellipsis in English order, the
+  preview's symbol stays between its words, and in Hebrew the editor's layout is
+  still mirrored and its text on the right
   ([right-to-left.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/right-to-left.e2e.ts)).
   An editor button's tooltip, a symbol's name as its tooltip, and another
   plugin's tooltip keep their closing bracket at the end in Hebrew too. In
@@ -1216,7 +1217,7 @@ must keep released files readable and looking the same, as
   the name and folder take a line each, and Uses and Details stand one over the
   other beside them, or from 200% side by side under the folder, as the real
   setting switches them at 200%, keeps them through 400%, and switches back at
-  195%. So it is in the stored colour, and beside a picture that will not load.
+  195%. So it is in the stored color, and beside a picture that will not load.
   Below 200%, a sidebar too narrow for one line puts Uses and Details side by
   side in a row of their own under the name and folder. The filter and the
   folder menu then take a line each, and share one while the cards keep one
@@ -1309,7 +1310,7 @@ must keep released files readable and looking the same, as
 - Validated defaults and saved values, including invalid data
   ([settings.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/settings.test.ts)).
 - The real settings tab, Ink size up to 400% in a note, the lists, and the
-  library, immediate trigger changes, drawing defaults after reload, stored-grey
+  library, immediate trigger changes, drawing defaults after reload, stored-gray
   pixels and explicit sizes, new and existing popouts, ordered writes, write
   failures followed by recovery, and malformed settings
   ([settings.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/settings.e2e.ts)).
@@ -1340,7 +1341,7 @@ must keep released files readable and looking the same, as
 
 ### The keyboard reaches everything but drawing
 
-- Each control is labelled, its tooltip shows its key, toggles say whether they
+- Each control is labeled, its tooltip shows its key, toggles say whether they
   are on, a switch that does not apply is off and its key says why, and keys
   give way to a text field
   ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts)

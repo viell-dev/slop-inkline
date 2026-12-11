@@ -18,9 +18,10 @@ An ink that's already open comes forward with its drawing and Undo history.
 
 ## Change the drawing
 
-Open the ink, make your changes, then select **Save**. If the ink is used more
-than once, the first save asks **Change … everywhere?**. Choose **Replace** to
-update all uses or **Keep editing** to return to the editor without saving.
+Open the ink, change the drawing, then select **Save**. If the ink is used more
+than once, even in the same note, the first save of a drawing change in that
+editor asks **Change … everywhere?**. Choose **Replace** to update all uses or
+**Keep editing** to return to the editor without saving.
 
 ## Rename an ink or add what it means
 

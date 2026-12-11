@@ -1005,7 +1005,7 @@ describe("Path", function () {
         expect([how, await topText()]).toEqual([
           how,
           expect.stringContaining(
-            "saving will apply the path you are placing as it is",
+            "Saving applies the unfinished path as it is.",
           ),
         ]);
         await clickTop("Keep drawing");

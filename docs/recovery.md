@@ -22,9 +22,11 @@ problem it names, and save again.
 
 ## Closing with unsaved changes
 
-- Closing the quick editor normally asks **Save this ink?**. Choose **Save** to
-  save and close, **Discard** to drop the draft, or **Keep drawing** to go back.
-  A changed drawing used more than once shows **Replace** in the close prompt.
+- Closing the quick editor with unsaved changes asks **Save this ink?**. Choose
+  **Save** to save and close, **Discard** to drop the draft, or **Keep drawing**
+  to go back. If you haven't already approved replacing an ink used more than
+  once, a drawing change instead asks **Save the changes to …?** and offers
+  **Replace**.
 - Closing a full editor tab keeps unsaved changes as a draft without asking.
   Obsidian restores full editor tabs left open at shutdown. They also restore
   their own drafts, asking first if the drawing on disk changed.
@@ -71,7 +73,7 @@ still opens, use **Copy from** in a new ink to work from its picture. If a save
 stopped midway because the disk filled up, free space and retry from the open
 editor. If you already closed it, check **Inkline: Recover drafts**.
 
-## Drafts whose symbol is gone or does not open
+## Missing or unreadable inks {#drafts-whose-symbol-is-gone-or-does-not-open}
 
 If you try to open an unreadable ink that has a draft, Inkline can offer the
 draft. If the file is gone or no prompt appears, run **Inkline: Recover drafts**

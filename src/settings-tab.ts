@@ -161,7 +161,7 @@ export class InklineSettingTab extends PluginSettingTab {
         items: [
           {
             name: "Default editor mode",
-            desc: "Where an ink opens from its menu, the library, Edit ink, or Create new ink. Double-clicking an ink in a note, Create and insert ink, and drawing a new ink from the insert trigger always use the quick editor, which can put the ink in the note.",
+            desc: "Sets the editor used by Edit ink, Create new ink, the ribbon pencil, and a folder's New ink. Creating an ink to insert opens the quick editor. In a note, double-click opens the quick editor and Ctrl+double-click (Cmd on macOS) opens the full editor.",
             aliases: ["tab", "modal", "quick editor", "full editor"],
             control: {
               type: "dropdown",

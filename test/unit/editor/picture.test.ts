@@ -336,7 +336,7 @@ describe("PictureTracing", () => {
 
 /** What a pasted picture says it is doing, and how to go on. */
 const tracingText =
-  "Tracing over the picture. Move picture (M), then drag it or use the arrow keys; the wheel or + and − scale it";
+  "Tracing over the picture. Turn on Move picture (M) to drag it or use the arrow keys. Use the wheel or + and − to resize it.";
 
 /** A picture's file, which arrives when `arrive` is called. */
 function arriving(): { file: Promise<Blob>; arrive: () => void } {
