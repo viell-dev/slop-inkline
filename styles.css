@@ -938,7 +938,8 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
  *
  * Each row lays itself out in those two columns, its picture's as wide as its
  * own symbol. A row with no picture, as a draft's can be, keeps its text in
- * the second.
+ * the second. Obsidian's review warns of multi-column layout for the column-gap
+ * here, which is the grid's.
  */
 .inkline-suggestion,
 :is(.prompt-results, .suggestion):has(> .inkline-suggestion) {
@@ -1303,6 +1304,10 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
  * symbol and puts Uses and Details side by side in a row of their own under
  * both (#620). Where even 6em of name has no room beside the symbol, the name
  * and folder go under it, as beside a very wide symbol.
+ *
+ * Obsidian's review warns that Chrome supports display: contents only in part.
+ * The part is how it hides some elements, such as a button or a table's row,
+ * from a screen reader, and this one is a plain box with no role to lose.
  */
 .inkline-library-narrow .inkline-library-body {
   display: contents;

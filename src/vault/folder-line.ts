@@ -23,7 +23,10 @@ const topClass = "inkline-folder-top";
 /** The class of the whole path, read by screen readers. */
 const fullClass = "inkline-folder-full";
 
-/** A canvas for each window, to measure text in. */
+/**
+ * A canvas for each window, to measure text in. Obsidian's review advises
+ * making elements with its `createEl`, but this one is never put in a page.
+ */
 const measuring = new WeakMap<Document, CanvasRenderingContext2D | null>();
 
 /** How `line` measures text in its own font, or undefined if it cannot. */
