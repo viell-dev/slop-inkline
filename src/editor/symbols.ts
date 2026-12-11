@@ -1,11 +1,11 @@
 // Opening the editor on symbols: a new one at a note's cursor, a new one that
 // no note inserts, one already in the vault, one started from another, and a
-// kept draft, from the list of drafts or a symbol that does not open, with what
-// each one's save does to the vault and the note. Writing a symbol's file is in
-// src/notes/symbol-writes.ts, renaming it in renames.ts there, where a new one
-// goes in symbol-paths.ts and symbol-folders.ts, and putting its embed in a
-// note in note-insertion.ts; this module puts them together, as the editor's
-// saves.
+// kept draft, from draft-list.ts's list or a symbol that does not open, with
+// what each one's save does to the vault and the note. Writing a symbol's file
+// is in src/notes/symbol-writes.ts, renaming it in renames.ts there, where a
+// new one goes in symbol-paths.ts and symbol-folders.ts, and putting its embed
+// in a note in note-insertion.ts; this module puts them together, as the
+// editor's saves.
 
 import {
   ConfirmationModal,

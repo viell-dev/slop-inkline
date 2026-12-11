@@ -118,8 +118,8 @@ interface DraftRow {
  * choose one by the path it was kept for, or for a new symbol's draft, its
  * note's or its first save's. With none, it says so, and stays until it is
  * closed. It closes as `unloaded` aborts, when Inkline unloads, as
- * {@link SymbolSearch} does, and a choice that still reaches it then does
- * nothing.
+ * `SymbolSearch` in suggest.ts does, and a choice that still reaches it then
+ * does nothing.
  */
 class DraftList extends SuggestModal<DraftRow> {
   readonly #rows: readonly DraftRow[];

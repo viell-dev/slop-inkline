@@ -1,9 +1,9 @@
-// Inserting a symbol you already have: a suggestion that opens as you type a
-// trigger and a few letters of its name, reading, or translation, and a
-// searchable list for a command. Both list the vault's symbols with their
-// pictures, as search.ts ranks them, and insert a plain embed. The trigger's
-// list also offers, last, to draw a new ink under the name typed, when no ink
-// has it.
+// The lists of the vault's symbols, with their pictures. Two insert the one
+// chosen, as a plain embed: a suggestion that opens as you type a trigger and a
+// few letters of its name, reading, or translation, and a searchable list for a
+// command, both as search.ts ranks them. The trigger's list also offers, last,
+// to draw a new ink under the name typed, when no ink has it. The third is Copy
+// from's, which chooses the symbol that a new one starts from.
 
 import {
   EditorSuggest,
@@ -85,7 +85,7 @@ const lowestScore = -1e9;
  * A symbol that matched, the value that did where its name did not, and
  * which letters of its name did.
  */
-export interface SymbolMatch extends Candidate {
+interface SymbolMatch extends Candidate {
   readonly file: TFile;
   readonly found?: FoundText;
   /** The letters of its name that matched, as parts of it. */
@@ -108,7 +108,7 @@ function nameOf(file: TFile): string {
  * those come the symbols that match by pieces of what was typed, in any
  * order, as `matchPieces` finds them, when it has no space.
  */
-export function matchSymbols(
+function matchSymbols(
   app: App,
   texts: SymbolTexts,
   query: string,
@@ -218,7 +218,7 @@ function showMatched(
  * value it was found by, so that a match with another name is no mystery,
  * each on one line, with the letters that matched in bold.
  */
-export function renderSymbol(
+function renderSymbol(
   app: App,
   file: TFile,
   el: HTMLElement,
