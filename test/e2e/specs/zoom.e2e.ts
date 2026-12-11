@@ -27,6 +27,7 @@ import {
   watchTops,
   type Point,
 } from "../support/pointer.ts";
+import { restoreWindow, setWindowSize } from "../support/room.ts";
 import { scrollBar } from "../support/scroll-bar.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { framesDrawn } from "../support/waits.ts";
@@ -482,11 +483,16 @@ describe("Zoom", function () {
   });
   beforeEach(async function () {
     await startOver();
+    // A window that keeps the editor as wide with Zoom as without (#713), so
+    // that Zoom shows half as much of the drawing across.
+    await setWindowSize({ width: 900 });
   });
   afterEach(async function () {
     await setPageZoom(1);
+    await restoreWindow();
   });
-  it("shows the drawing taller with Z or the button, as far as the window allows", async function () {
+  it("shows the drawing larger with Z or the button, as far as the window allows", async function () {
+    await restoreWindow();
     await openEditor();
     const usual = await surfaceSize();
     expect(await zoomPressed()).toBe("false");
@@ -497,7 +503,7 @@ describe("Zoom", function () {
     );
     const zoomed = await surfaceSize();
     expect(await zoomPressed()).toBe("true");
-    expect(zoomed.width).toBe(usual.width);
+    expect(zoomed.width).toBeGreaterThan(usual.width * 1.3);
     const { scrolls, full } = await browser.execute(() => {
       const editor = document.querySelector(".inkline-editor");
       if (!(editor instanceof HTMLElement)) throw new Error("no editor");

@@ -97,8 +97,8 @@ The drawing area is 288 CSS pixels tall, or 576 with **Zoom**. In a window or
 pane too short for that, it shrinks to 192 at least, or 384 with **Zoom**, and
 the editor scrolls if that still doesn't fit. At 192, a drawing pixel shows as
 one CSS pixel. A wider editor shows more of the drawing. In the quick editor the
-drawing area is up to 768 CSS pixels wide, and the full editor uses its pane's
-full width.
+drawing area is up to 768 CSS pixels wide, or 1536 with **Zoom**, and the full
+editor uses its pane's full width.
 
 A new drawing starts in the middle, and a saved one opens on its middle. If you
 narrow the editor and the drawing would go out of view, it moves to the center.

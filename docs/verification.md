@@ -346,15 +346,20 @@ must keep released files readable and looking the same, as
   area is at its smallest. In a window 200 pixels tall, in a pane 220 pixels
   wide, and in a quick editor 280 pixels wide, the keyboard reaches every
   control and nothing covers one it has reached. The quick editor's drawing area
-  is 768 pixels wide in a wide window under each **Editor buttons** setting, and
-  a long name, readings and translations, Make ink's row, Help, and Zoom leave
-  the editor's width as it is; in a smaller window the editor is as wide as a
-  dialog may be; the full editor has no such limit
+  is 768 pixels wide in a wide window, or 1536 with **Zoom**, under each
+  **Editor buttons** setting, and a long name, readings and translations, Make
+  ink's row, and Help leave the editor's width as it is; in a smaller window the
+  editor is as wide as a dialog may be. **Zoom** changes the width and height at
+  once, with no frame drawn empty, and leaves the same point of the drawing in
+  the middle; in a wide window it shows as much of the drawing across as the
+  usual view. The full editor has no such limit, and **Zoom** leaves its width
+  as it is
   ([fit-height.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/fit-height.e2e.ts),
   with the rule itself in
   [view.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/view.test.ts),
   [#700](https://github.com/viell-dev/slop-inkline/issues/700),
-  [#706](https://github.com/viell-dev/slop-inkline/issues/706)).
+  [#706](https://github.com/viell-dev/slop-inkline/issues/706),
+  [#713](https://github.com/viell-dev/slop-inkline/issues/713)).
 - A drawing wider than the drawing area opens on its middle, in both editors,
   and the wheel, the arrow keys, and the scroll bar move along it. Near its end
   it is drawn on, erased, and moved, and a picture to trace is placed and moved,

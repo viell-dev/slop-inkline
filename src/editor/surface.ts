@@ -599,6 +599,12 @@ export class EditorSurface {
   resizeView(): void {
     const view = this.#view;
     const { canvas } = view;
+    // The quick editor's dialog is as wide as this allows (styles.css), so it
+    // comes before the room there is, and the drawing area's width and height
+    // change together (#713).
+    this.#options.host
+      .scroller()
+      .style.setProperty("--inkline-zoom-scale", String(view.zoomScale));
     const width = view.room();
     // A tab behind another one's has no room to size the surface by.
     if (width <= 0) return;

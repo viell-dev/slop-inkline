@@ -2,14 +2,14 @@
 // has room for, from its smallest to half as tall again, and an editor too
 // short for the smallest scrolls (#704, #706). Both views are as wide as the
 // editor, and the quick editor is as wide as a drawing area of 768 pixels
-// needs, or as a dialog may be (#700). Pointer alignment at these sizes is in
-// pointer-alignment.e2e.ts.
+// needs, twice that with Zoom, or as a dialog may be (#700, #713). Pointer
+// alignment at these sizes is in pointer-alignment.e2e.ts.
 
 import { browser, expect } from "@wdio/globals";
 import { roomiest, zoomScales } from "../../../src/editor/view.ts";
 import { lineBox } from "../../../src/ink/geometry.ts";
 import { loadModules } from "../support/browser.ts";
-import { expectScale } from "../support/drawing-area.ts";
+import { areaShown, expectScale, tap } from "../support/drawing-area.ts";
 import { setPageZoom } from "../support/cursor.ts";
 import { editFile, insert } from "../support/editing.ts";
 import {
@@ -42,8 +42,8 @@ import { framesDrawn } from "../support/waits.ts";
 
 const views = ["usual", "magnified"] as const;
 
-/** The widest the quick editor's drawing area gets, in CSS pixels. */
-const widest = 768;
+/** The widest the quick editor's drawing area gets in each view, in pixels. */
+const widest = { usual: 768, magnified: 1536 } as const;
 
 /**
  * Checks that the editor needs no scrolling and shows its whole drawing
@@ -127,8 +127,9 @@ async function openIn(
 }
 
 /**
- * Watches the only drawing area from now on, as each frame starts, which is
- * what the one before it showed.
+ * Watches the only drawing area from now on, as each frame is about to show
+ * it: a resize observer new in the frame reports once the frame's other
+ * callbacks have run, the editor's drawing and its own observer's among them.
  */
 async function watchFrames(): Promise<void> {
   await browser.execute(() => {
@@ -136,40 +137,53 @@ async function watchFrames(): Promise<void> {
     if (!(canvas instanceof HTMLCanvasElement)) throw new Error("no surface");
     const context = canvas.getContext("2d");
     if (context === null) throw new Error("no context");
-    const heights: number[] = [];
+    const sizes: string[] = [];
     let empty = 0;
     let watching = true;
     const look = (): void => {
-      if (!watching) return;
-      // Before the editor's own drawing in this frame.
-      requestAnimationFrame(look);
-      const height = Math.round(canvas.getBoundingClientRect().height);
-      if (heights.at(-1) !== height) heights.push(height);
+      const { width, height } = canvas.getBoundingClientRect();
+      const size = `${String(Math.round(width))}×${String(Math.round(height))}`;
+      if (sizes.at(-1) !== size) sizes.push(size);
       const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
       if (!data.some((value) => value > 0)) empty++;
     };
-    requestAnimationFrame(look);
+    const watch = (): void => {
+      if (!watching) return;
+      requestAnimationFrame(watch);
+      const observer = new ResizeObserver(() => {
+        observer.disconnect();
+        look();
+      });
+      observer.observe(canvas);
+    };
+    requestAnimationFrame(watch);
     Reflect.set(window, "inklineFrames", () => {
       watching = false;
-      return { empty, heights };
+      return { empty, sizes };
     });
   });
 }
 
 /**
  * How many of the frames since {@link watchFrames} showed nothing at all, not
- * a guide, and the drawing area's heights one after another.
+ * a guide, and the drawing area's sizes one after another, as {@link sizeOf}
+ * says them.
  */
-async function framesWatched(): Promise<{ empty: number; heights: number[] }> {
+async function framesWatched(): Promise<{ empty: number; sizes: string[] }> {
   return browser.execute(() => {
     const stop: unknown = Reflect.get(window, "inklineFrames");
     if (typeof stop !== "function") throw new Error("not watching");
     Reflect.deleteProperty(window, "inklineFrames");
     return Reflect.apply(stop, window, []) as {
       empty: number;
-      heights: number[];
+      sizes: string[];
     };
   });
+}
+
+/** The drawing area's size, to a whole pixel. */
+function sizeOf({ surface: { width, height } }: Room): string {
+  return `${String(Math.round(width))}×${String(Math.round(height))}`;
 }
 
 /**
@@ -280,9 +294,7 @@ describe("The drawing area's size", function () {
           // Each at its size from the first frame, and never empty.
           expect(await framesWatched()).toEqual({
             empty: 0,
-            heights: [usual, opened, usual].map(({ surface }) =>
-              Math.round(surface.height),
-            ),
+            sizes: [usual, opened, usual].map(sizeOf),
           });
         }
       });
@@ -436,61 +448,70 @@ describe("The drawing area's size", function () {
   });
 
   for (const labels of ["icons", "text", "both"] as const) {
-    it(`is at most ${String(widest)} pixels wide in the quick editor, with ${labels}`, async function () {
+    it(`is at most ${String(widest.usual)} pixels wide in the quick editor, or ${String(widest.magnified)} with Zoom, with ${labels}`, async function () {
       await setSetting("buttonLabels", labels);
       try {
         await setWindowSize({ width: 2400 });
         await insert();
-        const usual = await room();
-        await saveScreenshot(`quick-width-${labels}`);
-        expect(Math.abs(usual.room - widest)).toBeLessThan(0.02);
-        fits(usual);
-        // In the middle of the window, as ever.
-        const { left, right } = await browser.execute(() => {
-          const { left, right } = (
-            document.querySelector(".inkline-editor") ?? document.body
-          ).getBoundingClientRect();
-          return { left, right };
-        });
-        expect(Math.abs(left + right - 2400)).toBeLessThanOrEqual(1);
-        /** Checks that what is open now leaves both widths as they were. */
-        const unchanged = async (what: string): Promise<void> => {
-          const now = await room();
-          expect({ what, width: now.width, room: now.room }).toEqual({
-            what,
-            width: usual.width,
-            room: usual.room,
-          });
-        };
-        await browser
-          .$(".inkline-editor .inkline-name")
-          .setValue("a long name ".repeat(20));
-        await unchanged("a long name");
-        await browser.$(".inkline-text-toggle").click();
-        await browser.$(".inkline-text-strip").waitForDisplayed();
-        await fill("reading", "areadingwithoutaspace".repeat(20));
-        await unchanged("Readings and translations");
-        await browser.$(".inkline-text-toggle").click();
         await pastePicture("red");
         await waitForPicture((box) => box !== undefined);
-        await chooseTool("trace");
-        await browser.keys("m");
-        await unchanged("Move picture's arrows");
-        await browser.keys("i");
-        await browser.$(".inkline-editor .inkline-convert").waitForDisplayed();
-        await unchanged("Make ink's row");
-        await saveScreenshot(`quick-width-${labels}-rows`);
-        await browser.$('[data-inkline-button="cancel"]').click();
-        await browser.$('[data-inkline-button="help"]').click();
-        await browser.$(".inkline-help").waitForDisplayed();
-        await unchanged("Help");
-        await browser.keys("Escape");
-        await browser.keys("z");
-        await waitForStatus("Zoomed in");
-        await unchanged("Zoom");
+        for (const view of views) {
+          if (view === "magnified") {
+            await browser.keys("z");
+            await waitForStatus("Zoomed in");
+          }
+          const usual = await room();
+          await saveScreenshot(`quick-width-${labels}-${view}`);
+          expect(Math.abs(usual.room - widest[view])).toBeLessThan(0.02);
+          fits(usual);
+          // In the middle of the window, as ever.
+          const { left, right } = await browser.execute(() => {
+            const { left, right } = (
+              document.querySelector(".inkline-editor") ?? document.body
+            ).getBoundingClientRect();
+            return { left, right };
+          });
+          expect(Math.abs(left + right - 2400)).toBeLessThanOrEqual(1);
+          /** Checks that what is open now leaves both widths as they were. */
+          const unchanged = async (what: string): Promise<void> => {
+            const now = await room();
+            expect({ what, width: now.width, room: now.room }).toEqual({
+              what,
+              width: usual.width,
+              room: usual.room,
+            });
+          };
+          await browser
+            .$(".inkline-editor .inkline-name")
+            .setValue("a long name ".repeat(20));
+          await unchanged("a long name");
+          await browser.$(".inkline-text-toggle").click();
+          await browser.$(".inkline-text-strip").waitForDisplayed();
+          await fill("reading", "areadingwithoutaspace".repeat(20));
+          await unchanged("Readings and translations");
+          await browser.$(".inkline-text-toggle").click();
+          await chooseTool("trace");
+          await browser.keys("m");
+          await unchanged("Move picture's arrows");
+          await browser.keys("i");
+          await browser
+            .$(".inkline-editor .inkline-convert")
+            .waitForDisplayed();
+          await unchanged("Make ink's row");
+          await saveScreenshot(`quick-width-${labels}-${view}-rows`);
+          await browser.$('[data-inkline-button="cancel"]').click();
+          await browser.$('[data-inkline-button="help"]').click();
+          await browser.$(".inkline-help").waitForDisplayed();
+          await unchanged("Help");
+          await browser.keys("Escape");
+          await browser.keys("m");
+        }
         // In a window with less room, as wide as a dialog may be.
         await setWindowSize({ width: 800 });
         await framesDrawn();
+        expect(Math.abs((await room()).width - 0.8 * 800)).toBeLessThan(1);
+        await browser.keys("z");
+        await waitForStatus("Zoomed out");
         expect(Math.abs((await room()).width - 0.8 * 800)).toBeLessThan(1);
       } finally {
         await setSetting("buttonLabels", "icons");
@@ -498,10 +519,82 @@ describe("The drawing area's size", function () {
     });
   }
 
+  // The quick editor's whole size changes at once, so that the drawing never
+  // jumps from side to side, in a window with room for that and in one that
+  // limits it. In the full editor, only the height does.
+  for (const { editor, width } of [
+    { editor: "quick", width: 2400 },
+    { editor: "quick", width: 1440 },
+    { editor: "quick", width: 800 },
+    { editor: "full", width: 2400 },
+  ] as const) {
+    it(`changes size once with Zoom in the ${editor} editor, about the same middle, in a window ${String(width)} pixels wide`, async function () {
+      await setWindowSize({ width });
+      await openIn(editor);
+      const usual = await room();
+      const usualAcross = (await areaShown()).across;
+      const middle = await tap(0.5, 0.5);
+      await browser.execute(() => {
+        const errors: string[] = [];
+        const stop = new AbortController();
+        window.addEventListener(
+          "error",
+          ({ message }) => {
+            errors.push(message);
+          },
+          { signal: stop.signal },
+        );
+        Reflect.set(window, "inklineErrors", () => {
+          stop.abort();
+          return errors;
+        });
+      });
+      await watchFrames();
+      await browser.keys("z");
+      await waitForStatus("Zoomed in");
+      const zoomed = await room();
+      const zoomedAcross = (await areaShown()).across;
+      await saveScreenshot(`zoom-${editor}-${String(width)}`);
+      await browser.keys("z");
+      await waitForStatus("Zoomed out");
+      same(usual, await room());
+      expect(await framesWatched()).toEqual({
+        empty: 0,
+        sizes: [usual, zoomed, usual].map(sizeOf),
+      });
+      const errors = await browser.execute(() => {
+        const stop: unknown = Reflect.get(window, "inklineErrors");
+        if (typeof stop !== "function") throw new Error("not watching");
+        return Reflect.apply(stop, window, []) as string[];
+      });
+      expect(errors).toEqual([]);
+      // The middle of the drawing is in the middle again, and zoomed.
+      for (const status of ["Zoomed in", "Zoomed out"]) {
+        await browser.keys("z");
+        await waitForStatus(status);
+        const { x, y } = await tap(0.5, 0.5);
+        expect(Math.abs(x - middle.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(y - middle.y)).toBeLessThanOrEqual(1);
+      }
+      if (editor === "quick" && width === 2400) {
+        // As much of the drawing shows with Zoom as without.
+        expect(Math.abs(zoomedAcross - usualAcross)).toBeLessThanOrEqual(1);
+        expect(zoomed.room).toBeCloseTo(2 * usual.room, 1);
+      } else if (editor === "quick" && width === 1440) {
+        // As wide as a dialog may be.
+        expect(zoomed.room).toBeGreaterThan(usual.room + 100);
+        expect(Math.abs(zoomed.width - 0.8 * width)).toBeLessThan(1);
+      } else {
+        expect(zoomed.width).toBe(usual.width);
+        expect(zoomed.room).toBe(usual.room);
+      }
+    });
+  }
+
   it("has no limit to its width in the full editor", async function () {
     await openFullEditor("one.ink.png");
     await setWindowSize({ width: 2400 });
-    expect((await room()).room).toBeGreaterThan(widest + 500);
+    expect((await room()).room).toBeGreaterThan(widest.magnified + 300);
   });
 });
 
