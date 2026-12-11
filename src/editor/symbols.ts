@@ -829,7 +829,7 @@ export async function editSymbol(
     mode = host.settings().editorMode,
   }: { readonly first?: string; readonly mode?: EditorMode } = {},
 ): Promise<void> {
-  // A symbol's menu can stay open after Inkline unloads, with Edit symbol in it.
+  // A symbol's menu can stay open after Inkline unloads, with Edit ink in it.
   if (host.unloaded.aborted || opening?.file === file) return;
   const open = host.revealEditor(file.path);
   if (open !== undefined) {

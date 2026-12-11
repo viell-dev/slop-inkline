@@ -446,8 +446,8 @@ export class InkClicks {
     // is not prevented by then, and the first click on a symbol in Live
     // Preview, which selects it, keeps what Obsidian does. A click on a
     // symbol after the first of a double-click, which opens it in the editor,
-    // has its default prevented too, as before, but for one on the sheet a
-    // canvas keeps over a card that is not focused, which the canvas answers.
+    // has its default prevented too, but for one on the sheet a canvas keeps
+    // over a card that is not focused, which the canvas answers.
     doc.addEventListener(
       "click",
       (event) => {

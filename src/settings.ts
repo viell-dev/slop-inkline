@@ -100,7 +100,7 @@ export const defaultSettings: Settings = {
 };
 
 /**
- * What Symbol size may be, as a percentage of the usual line height: the
+ * What Ink size may be, as a percentage of the usual line height: the
  * slider's range and step, the values read back from stored data, and the
  * largest size the lists of symbols are made for.
  */

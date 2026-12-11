@@ -380,12 +380,6 @@ export class InkView {
    * across and down as the bitmap, which the browser then paints one pixel to
    * a device pixel wherever the layout puts it, and the pointer is mapped
    * from the corner where it paints ({@link contentBox}).
-   *
-   * That changes where new points are recorded, by the corner's rounding and
-   * by the scale, which went by `offsetWidth`, a whole number of CSS pixels,
-   * before. The two give the same points only where that width and the
-   * corner as laid out equal these, as on whole CSS pixels at 100%. Strokes
-   * already recorded never change.
    */
   resize(
     room: number,
@@ -757,7 +751,7 @@ export class InkView {
 
   /**
    * Draws the symbol into `target`, `height` CSS pixels tall, as the
-   * stylesheet makes it from its text's size and Symbol size, as tall as a
+   * stylesheet makes it from its text's size and Ink size, as tall as a
    * note shows the symbol: as wide as that height makes the image, in the
    * text colour, as last rendered. It draws the whole image, with the stroke
    * being drawn, however much of it the surface shows, up to

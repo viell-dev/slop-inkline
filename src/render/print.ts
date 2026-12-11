@@ -7,7 +7,7 @@
 // symbol in the text colour shows, once it is ready, a copy of its file's
 // pixels in the colour its text prints in, the way a symbol in its stored
 // colour shows its own. Until its copy is ready, or if none can be made, a
-// symbol keeps its mask, and prints as it did before.
+// symbol keeps its mask, and prints from it.
 //
 // Obsidian prints once the promises that the Markdown post-processors it ran
 // for the export returned have resolved, and 200 ms more, in 1.13.4 and in
@@ -27,7 +27,7 @@ const printCopyClass = "inkline-print-copy";
 /**
  * How long a post-processor's promise goes on waiting once no copy, and no
  * stylesheet its colours come from, has got any further: a symbol whose copy
- * is not ready then prints from its mask, as before. Copies take well under a
+ * is not ready then prints from its mask. Copies take well under a
  * second, even of a symbol 4,000 pixels wide, but the export shares the main
  * window with Obsidian's own work for it, and a fixed limit would cut off a
  * busy export that is still getting on: in Obsidian 1.13.4 in a busy

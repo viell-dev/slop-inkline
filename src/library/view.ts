@@ -3,7 +3,7 @@
 // the notes that use it, filtered by name, by what it says about itself, and
 // by folder, with the filters pinned above the cards. A click on a symbol's
 // picture inserts it at the cursor of the most recently active note; its menu
-// is the one Obsidian shows for a link to it, with Edit symbol among its
+// is the one Obsidian shows for a link to it, with Edit ink among its
 // items. Details changes its name, readings, and translations in its card.
 // catalog.ts decides what it lists, and details.ts is the form of Details.
 
@@ -86,7 +86,7 @@ function folderLabel(folder: string): string {
   return folder === "" ? topFolderLabel : folder;
 }
 
-/** The Symbol size that `element`'s window shows symbols at, as a scale. */
+/** The Ink size that `element`'s window shows symbols at, as a scale. */
 function symbolScale(element: HTMLElement): number {
   const scale = Number.parseFloat(
     element.win.getComputedStyle(element).getPropertyValue("--inkline-scale"),
@@ -207,7 +207,7 @@ export class SymbolLibraryView extends ItemView {
   #folders: readonly string[] = [];
   #list: HTMLElement | undefined;
   /**
-   * Follows the sizes of the cards' symbols, which Symbol size sets, and the
+   * Follows the sizes of the cards' symbols, which Ink size sets, and the
    * list's width, to lay the cards out for them, from the window the list is
    * in, as another window's reports only as that one draws (#498).
    */
@@ -588,7 +588,7 @@ export class SymbolLibraryView extends ItemView {
 
   /**
    * Observes the list, whose width the cards take, and the cards it shows
-   * now, and no others: each symbol's button, which Symbol size sizes. A
+   * now, and no others: each symbol's button, which Ink size sizes. A
    * card's first line can keep its size as its symbol grows, beside buttons
    * taller than it.
    */
@@ -618,7 +618,7 @@ export class SymbolLibraryView extends ItemView {
   }
 
   /**
-   * Lays the cards out for the Symbol size and the list's width, every one
+   * Lays the cards out for the Ink size and the list's width, every one
    * alike: in two columns from `twoColumnsFrom`, and below it with Uses and
    * Details in a row of their own where the first line has too little room.
    * A list with no width, as in a sidebar's tab not shown yet, leaves Uses and

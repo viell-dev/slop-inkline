@@ -73,7 +73,7 @@ type OpenedFile = EditableInk & { readonly text: SymbolText };
 
 /** What keeping the drawing safe is given of the editor's options. */
 export interface KeepingOptions {
-  /** What the editor calls the symbol until it has a name: "New symbol". */
+  /** What the editor calls the symbol until it has a name: "New ink". */
   readonly title: string;
   /**
    * The symbol's name, which its name field starts with, or undefined for a
@@ -570,7 +570,7 @@ export class Keeping {
     );
   }
 
-  /** What notices call the symbol: its name, or "New symbol" until it has one. */
+  /** What notices call the symbol: its name, or "New ink" until it has one. */
   get displayName(): string {
     return this.#savedName === "" ? this.#options.title : this.#savedName;
   }
