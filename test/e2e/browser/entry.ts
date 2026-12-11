@@ -15,7 +15,7 @@ export * as render from "../../../src/ink/render.ts";
 export * as drafts from "../../../src/editor/drafts.ts";
 export * as guides from "../../../src/editor/guides.ts";
 export * as view from "../../../src/editor/view.ts";
-export * as surface from "../../../src/editor/surface.ts";
+export * as drawingArea from "../../../src/editor/drawing-area.ts";
 export * as session from "../../../src/editor/session.ts";
 export * as status from "../../../src/editor/status.ts";
 export * as sweep from "../../../src/editor/sweep.ts";

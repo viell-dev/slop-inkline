@@ -3,9 +3,9 @@
 // frame that is not its own: modal.ts shows it in a modal, and page.ts in a
 // tab. controls.ts makes the buttons and keys, which run the commands this
 // implements, tools.ts says what each tool in the tool column draws with,
-// surface.ts holds the drawing area, which the pointer draws on, picture.ts
-// holds the picture to trace over and Make ink, and keeping.ts keeps the
-// drawing safe: drafts, the symbol's file, and saving.
+// drawing-area.ts holds the drawing area, which the pointer draws on,
+// picture.ts holds the picture to trace over and Make ink, and keeping.ts
+// keeps the drawing safe: drafts, the symbol's file, and saving.
 
 import {
   Component,
@@ -56,7 +56,11 @@ import {
   type TracingHost,
 } from "./picture.ts";
 import { isPicturePath, openLinkPath } from "./reference.ts";
-import { EditorSurface, type SurfaceHost, type ViewWaits } from "./surface.ts";
+import {
+  EditorSurface,
+  type SurfaceHost,
+  type ViewWaits,
+} from "./drawing-area.ts";
 import {
   drawingOf,
   isBrushTool,

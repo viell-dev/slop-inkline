@@ -350,10 +350,10 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 /*
  * The modal is as wide as a drawing area of --inkline-drawing-width needs, or
  * as Obsidian lets a dialog be in a smaller window (#700). Zoom makes it wider
- * by the scale that surface.ts sets, so that it shows as much of the drawing
- * (#713). Without a limit the dialog spanned a very wide screen for one small
- * symbol, away from the note's text; an ink wider than it scrolls, and the full
- * editor has the whole window. Only the tool column's buttons and the drawing
+ * by the scale that drawing-area.ts sets, so that it shows as much of the
+ * drawing (#713). Without a limit the dialog spanned a very wide screen for one
+ * small symbol, away from the note's text; an ink wider than it scrolls, and the
+ * full editor has the whole window. Only the tool column's buttons and the drawing
  * area count: what is above them wraps within their width, whatever it says.
  *
  * Its padding at the scroll bar's end gives the place back, so that the
@@ -849,11 +849,12 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
  * The messages below the line of text, on a line kept for them: what the
  * status line says of what was done, or else the quiet hint, which says what
  * the tool chosen is for. Longer messages wrap. After a press on the drawing
- * area, the row stays as tall as it was, as surface.ts sets it, so that
+ * area, the row stays as tall as it was, as drawing-area.ts sets it, so that
  * emptying it moves nothing as the pointer is let go.
  */
 .inkline-messages {
-  /* The height surface.ts takes is the border box's, whatever a theme pads. */
+  /* The height drawing-area.ts takes is the border box's, whatever a theme
+     pads. */
   box-sizing: border-box;
   min-height: max(1.5em, var(--inkline-kept-height, 0px));
   margin-top: var(--size-4-2);
@@ -867,13 +868,14 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
 
 /*
  * The settings row above the drawing area, and the lines below it, keep
- * their height while the pointer is pressed on it, as surface.ts sets it, so
- * that a message that grows or empties there does not move the drawing under
+ * their height while the pointer is pressed on it, as drawing-area.ts sets it,
+ * so that a message that grows or empties there does not move the drawing under
  * the pointer in the editor, which Obsidian keeps in the middle of the window
  * (#427). After the rules above, which it overrides.
  */
 .inkline-editor .inkline-held {
-  /* The height surface.ts takes is the border box's, whatever a theme pads. */
+  /* The height drawing-area.ts takes is the border box's, whatever a theme
+     pads. */
   box-sizing: border-box;
   height: var(--inkline-held-height);
   min-height: 0;
