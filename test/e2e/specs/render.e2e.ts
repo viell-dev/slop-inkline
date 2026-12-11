@@ -350,6 +350,100 @@ describe("Symbols in notes", function () {
     });
   }
 
+  it("line up by a size edited in Live Preview", async function () {
+    await open("Render.md", "source");
+    await waitForTagged(images("source"), 2);
+    /** Puts `size` in the sized symbol's link, as typing it would. */
+    const resize = async (size: string) => {
+      await browser.executeObsidian(({ app, obsidian }, wanted) => {
+        const editor = app.workspace.getActiveViewOfType(
+          obsidian.MarkdownView,
+        )?.editor;
+        if (editor === undefined) throw new Error("no editor");
+        const link = /^Sized !\[\[Glyphs\/block\.ink\.png[^\]]*\]\]/m.exec(
+          editor.getValue(),
+        );
+        if (link === null) throw new Error("no sized link");
+        editor.replaceRange(
+          `Sized ![[Glyphs/block.ink.png${wanted}]]`,
+          editor.offsetToPos(link.index),
+          editor.offsetToPos(link.index + link[0].length),
+        );
+      }, size);
+    };
+    /** How the sized symbol's embed lays out once its image shows `size`. */
+    const embedFor = async (width: string | null, height: string | null) => {
+      let seen = "";
+      await browser.waitUntil(
+        async () => {
+          const found = await browser.execute((selector) => {
+            const image = activeDocument.querySelectorAll(selector)[1];
+            if (!image?.instanceOf(HTMLImageElement)) return null;
+            const embed = image.closest(".image-embed");
+            if (embed === null) return null;
+            return {
+              width: image.getAttribute("width"),
+              height: image.getAttribute("height"),
+              tagged: image.classList.contains("inkline-symbol"),
+              loaded: image.complete && image.naturalWidth > 0,
+            };
+          }, images("source"));
+          seen = JSON.stringify(found);
+          return (
+            found !== null &&
+            found.width === width &&
+            found.height === height &&
+            found.tagged &&
+            found.loaded
+          );
+        },
+        {
+          timeoutMsg: `the embed did not show ${String(width)}x${String(height)}: ${seen}`,
+        },
+      );
+      await waitForLoaded(images("source"), 3);
+      const style = await browser.execute((selector) => {
+        const embed = activeDocument
+          .querySelectorAll(selector)[1]
+          ?.closest(".image-embed");
+        if (embed === null || embed === undefined) throw new Error("no embed");
+        const { display, overflow } = getComputedStyle(embed);
+        return { display, overflow };
+      }, images("source"));
+      const sized = (await shown(images("source")))[1];
+      if (sized === undefined) throw new Error("no sized symbol");
+      return { ...style, drop: sized.drop, fontSize: sized.fontSize };
+    };
+    try {
+      // A width alone: an inline block that clips, on the baseline.
+      let embed = await embedFor("24", null);
+      expect(embed.display).toBe("inline-block");
+      expect(embed.overflow).toBe("hidden");
+      expect(Math.abs(embed.drop - 18)).toBeLessThanOrEqual(1);
+      // A height too: Obsidian's own embed, on the baseline.
+      await resize("|24x72");
+      embed = await embedFor("24", "72");
+      expect(embed.display).not.toBe("inline-block");
+      expect(embed.overflow).toBe("visible");
+      expect(Math.abs(embed.drop - 18)).toBeLessThanOrEqual(1);
+      // No size: as tall as the line box, on the baseline.
+      await resize("");
+      embed = await embedFor(null, null);
+      expect(embed.display).not.toBe("inline-block");
+      expect(Math.abs(embed.drop - 0.375 * embed.fontSize)).toBeLessThanOrEqual(
+        1,
+      );
+      // And back to a width alone.
+      await resize("|24");
+      embed = await embedFor("24", null);
+      expect(embed.display).toBe("inline-block");
+      expect(Math.abs(embed.drop - 18)).toBeLessThanOrEqual(1);
+      await saveScreenshot("render-resized");
+    } finally {
+      await resize("|24");
+    }
+  });
+
   it("show in a hover preview", async function () {
     await open("Linked.md", "preview");
     await browser

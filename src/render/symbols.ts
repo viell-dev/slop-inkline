@@ -46,6 +46,19 @@ const textSelector = `.markdown-rendered, .cm-content, .${textClass}`;
 const embedClass = "inkline-symbol-embed";
 
 /**
+ * The classes such an embed also gets, which styles.css lines it up by: one
+ * while the editor wraps its image, as its own widget does, and one while the
+ * wrapped image has an explicit size of only a width, as `|1000` gives. Both
+ * follow the image as it is tagged again, which it is whenever Obsidian moves
+ * it or changes its size, as Live Preview does as its link is edited.
+ */
+const wrappedClass = "inkline-symbol-wrapped";
+const widthOnlyClass = "inkline-symbol-width-only";
+
+/** Every class an embed gets from {@link tagImage}. */
+const embedClasses = [embedClass, wrappedClass, widthOnlyClass];
+
+/**
  * The custom properties a tagged image gets: its mask; its width over its
  * height, from which styles.css sizes the mask; and, with an explicit size,
  * its drop, and the width a size of only a width asks for, from which
@@ -162,7 +175,7 @@ function tagImage(
   image.style.setProperty(maskProperty, cssUrl(src));
   nameImage(image, src);
   const embed = image.parentElement?.closest(".image-embed");
-  if (embed?.instanceOf(HTMLElement) === true) embed.addClass(embedClass);
+  if (embed?.instanceOf(HTMLElement) === true) markEmbed(embed, image);
   if (!sized(image)) {
     for (const holder of holdersOf(image)) {
       holder.style.removeProperty(dropProperty);
@@ -170,6 +183,21 @@ function tagImage(
     }
   }
   measureImage(image);
+}
+
+/** Marks `embed`, around the symbol `image`, as {@link embedClasses} say. */
+function markEmbed(embed: HTMLElement, image: HTMLImageElement): void {
+  const wrapper = image.parentElement;
+  const wrapped =
+    wrapper !== null &&
+    wrapper.parentElement === embed &&
+    wrapper.hasClass("image-wrapper");
+  embed.addClass(embedClass);
+  embed.toggleClass(wrappedClass, wrapped);
+  embed.toggleClass(
+    widthOnlyClass,
+    wrapped && image.hasAttribute("width") && !image.hasAttribute("height"),
+  );
 }
 
 /** A tagged image, and in Live Preview the embed that takes its drop. */
@@ -237,7 +265,7 @@ function untagImage(image: HTMLImageElement): void {
   unnameImage(image);
   const embed = image.parentElement?.closest(`.${embedClass}`);
   if (embed?.instanceOf(HTMLElement) === true) {
-    embed.removeClass(embedClass);
+    embed.removeClass(...embedClasses);
     for (const property of sizeProperties) embed.style.removeProperty(property);
   }
 }

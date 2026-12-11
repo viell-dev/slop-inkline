@@ -196,6 +196,19 @@ function findSymbols(
 }
 
 /**
+ * Makes `el`, a row Obsidian gives a list's renderSuggestion, one of
+ * Inkline's, with `classes` too, and marks the element that holds it, into
+ * which Obsidian has already put it, as holding Inkline's rows: styles.css
+ * lays that element out in the rows' columns. Obsidian keeps that element for
+ * the list's whole life, emptying and filling it again, so the mark stays
+ * true of it.
+ */
+export function markSymbolRow(el: HTMLElement, ...classes: string[]): void {
+  el.addClass("inkline-suggestion", ...classes);
+  el.parentElement?.addClass("inkline-suggestion-list");
+}
+
+/**
  * Shows `text` in `el`, with the letters `spans` says matched in bold, as
  * Obsidian's own lists show them.
  */
@@ -220,7 +233,7 @@ function renderSymbol(
   { found, nameSpans }: Pick<SymbolMatch, "found" | "nameSpans">,
 ): void {
   // Its picture is text, as the renderer paints symbols in text.
-  el.addClass("inkline-suggestion", "inkline-text");
+  markSymbolRow(el, "inkline-text");
   // Beside its name, the picture says nothing more to a screen reader.
   el.createEl("img", {
     cls: "inkline-suggestion-picture",
@@ -261,7 +274,7 @@ function renderSymbol(
  * the name kept apart from the words around it in either direction.
  */
 function renderOffer(name: string, el: HTMLElement): void {
-  el.addClass("inkline-suggestion", "inkline-suggestion-offer");
+  markSymbolRow(el, "inkline-suggestion-offer");
   setIcon(
     el.createDiv({
       cls: "inkline-suggestion-icon",

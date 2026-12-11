@@ -590,6 +590,56 @@ describe("The rows of the lists that insert a symbol", function () {
     }
   });
 
+  it("line up again as a filter that matched nothing is cleared", async function () {
+    await insertExisting.open();
+    await waitForRows(insertExisting.rows, symbols.length);
+    // Obsidian empties the list's element and says so in it.
+    await browser.keys(["q", "q", "q", "q"]);
+    await browser.waitUntil(
+      async () =>
+        browser.execute(
+          (rows) =>
+            activeDocument.querySelector(
+              ".prompt-results .suggestion-empty",
+            ) !== null && activeDocument.querySelectorAll(rows).length === 0,
+          insertExisting.rows,
+        ),
+      { timeoutMsg: "the list did not empty" },
+    );
+    await framesDrawn();
+    // Its message takes the element's whole width, as it would alone.
+    const { message, holder } = await browser.execute(() => {
+      const results = activeDocument.querySelector(".prompt-results");
+      const empty = results?.querySelector(".suggestion-empty");
+      if (results === null || empty === null || empty === undefined) {
+        throw new Error("no message");
+      }
+      const style = getComputedStyle(results);
+      const outer = results.getBoundingClientRect();
+      const box = empty.getBoundingClientRect();
+      return {
+        message: { left: box.left, right: box.right },
+        holder: {
+          left:
+            outer.left +
+            results.clientLeft +
+            Number.parseFloat(style.paddingLeft),
+          right:
+            outer.left +
+            results.clientLeft +
+            results.clientWidth -
+            Number.parseFloat(style.paddingRight),
+        },
+      };
+    });
+    expect(Math.abs(message.left - holder.left)).toBeLessThan(1);
+    expect(Math.abs(message.right - holder.right)).toBeLessThan(1);
+    await clipList("symbol-list-rows-emptied");
+    await browser.keys(Array.from({ length: 4 }, () => "Backspace"));
+    await waitForRows(insertExisting.rows, symbols.length);
+    expectAligned(await rowsOf(insertExisting.rows), heightAt(1));
+  });
+
   it("fall back to each row's own column where the list's element is not Obsidian's", async function () {
     await insertExisting.open();
     await waitForRows(insertExisting.rows, symbols.length);
