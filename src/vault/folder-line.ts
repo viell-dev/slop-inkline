@@ -24,21 +24,25 @@ const topClass = "inkline-folder-top";
 const fullClass = "inkline-folder-full";
 
 /**
- * A canvas for each window, to measure text in. Obsidian's review advises
- * making elements with its `createEl`, but this one is never put in a page.
+ * A canvas for each window, to measure text in: that window's own, which uses
+ * its document's fonts, as a popout window has its own.
  */
-const measuring = new WeakMap<Document, CanvasRenderingContext2D | null>();
+const measuring = new WeakMap<
+  Document,
+  OffscreenCanvasRenderingContext2D | null
+>();
 
 /** How `line` measures text in its own font, or undefined if it cannot. */
 function measureIn(line: HTMLElement): MeasureText | undefined {
   const doc = line.doc;
+  const view = ownWindow(line);
   let context = measuring.get(doc);
   if (context === undefined) {
-    context = doc.createElement("canvas").getContext("2d");
+    context = new view.OffscreenCanvas(1, 1).getContext("2d");
     measuring.set(doc, context);
   }
   if (context === null) return undefined;
-  const style = ownWindow(line).getComputedStyle(line);
+  const style = view.getComputedStyle(line);
   const font = [
     style.fontStyle,
     style.fontWeight,

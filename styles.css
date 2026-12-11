@@ -81,24 +81,18 @@ img.inkline-symbol:not([width], [height]) {
  * margin is right only with it. In Live Preview the embed, which takes the
  * drop, takes the margin too; see below.
  *
- * Here and in the Live Preview rules below, :has() reads a structure that
- * Obsidian builds and changes after Inkline marks the embed: whether the
- * editor wraps the image, and whether the link gives a width alone.
- * Obsidian's review advises against :has() for the cost of restyling, which
- * no profile of a note has shown here. Marking these cases from the plugin
- * instead would have to follow every such change, and place symbols on the
- * baseline by a script's timing. Revisit if a profile of a long note shows
- * these rules' restyling (#311).
+ * Here and in the Live Preview rules below, the renderer marks the embed by
+ * the image in it, as it tags the image again whenever Obsidian moves it or
+ * changes its size: whether the editor wraps the image, and whether the link
+ * gives a width alone (src/render/symbols.ts). It marks it as Obsidian adds
+ * or changes the image, before the next frame is drawn.
  */
 img.inkline-symbol[width]:not([height]) {
   max-width: 100%;
 }
 
 img.inkline-symbol[width]:not([height]):not(.image-wrapper > img),
-.cm-content
-  .image-embed.inkline-symbol-embed:has(
-    > .image-wrapper > img[width]:not([height])
-  ) {
+.cm-content .image-embed.inkline-symbol-embed.inkline-symbol-width-only {
   margin-bottom: calc(
     max(0px, var(--inkline-width) - 100%) / var(--inkline-ratio) / 4
   );
@@ -135,7 +129,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   vertical-align: baseline;
 }
 
-.cm-content .image-embed.inkline-symbol-embed:has(> .image-wrapper) {
+.cm-content .image-embed.inkline-symbol-embed.inkline-symbol-wrapped {
   vertical-align: var(--inkline-drop, calc(-0.375em * var(--inkline-scale, 1)));
 }
 
@@ -159,18 +153,13 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
  * image and nothing in it overflows to be clipped; a plain block there, in a
  * probe, put the image twice as far below the baseline.
  */
-.cm-content
-  .image-embed.inkline-symbol-embed:has(
-    > .image-wrapper > img[width]:not([height])
-  ) {
+.cm-content .image-embed.inkline-symbol-embed.inkline-symbol-width-only {
   display: inline-block;
   overflow: hidden;
 }
 
 .cm-content
-  .image-embed.inkline-symbol-embed:has(
-    > .image-wrapper > img[width]:not([height])
-  )
+  .image-embed.inkline-symbol-embed.inkline-symbol-width-only
   > .image-wrapper {
   display: flex;
 }
@@ -938,11 +927,10 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
  *
  * Each row lays itself out in those two columns, its picture's as wide as its
  * own symbol. A row with no picture, as a draft's can be, keeps its text in
- * the second. Obsidian's review warns of multi-column layout for the column-gap
- * here, which is the grid's.
+ * the second.
  */
 .inkline-suggestion,
-:is(.prompt-results, .suggestion):has(> .inkline-suggestion) {
+:is(.prompt-results, .suggestion).inkline-suggestion-list {
   --inkline-list-symbol: calc(
     1.5 * var(--font-text-size, 16px) * var(--inkline-scale, 1)
   );
@@ -950,7 +938,7 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   grid-template-columns:
     minmax(var(--inkline-list-symbol), auto)
     minmax(min(10rem, 50%), 1fr);
-  column-gap: var(--size-4-3);
+  gap: 0 var(--size-4-3);
 }
 
 .inkline-suggestion {
@@ -966,19 +954,18 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
  *
  * That element and its classes are not part of Obsidian's API. Should they
  * change, the rule no longer matches, and each row lays itself out alone, as
- * above. :has() keeps it to the elements that hold Inkline's rows, so that no
- * other list changes; it is the structure Obsidian builds, as with the
- * symbols' embeds above, and a few dozen rows at most restyle with it.
+ * above. Each row marks the element it is in as it is drawn (suggest.ts), so
+ * that no other list changes.
  */
-:is(.prompt-results, .suggestion):has(> .inkline-suggestion) {
+:is(.prompt-results, .suggestion).inkline-suggestion-list {
   align-content: start;
 }
 
-:is(.prompt-results, .suggestion):has(> .inkline-suggestion) > * {
+:is(.prompt-results, .suggestion).inkline-suggestion-list > * {
   grid-column: 1 / -1;
 }
 
-:is(.prompt-results, .suggestion):has(> .inkline-suggestion)
+:is(.prompt-results, .suggestion).inkline-suggestion-list
   > .inkline-suggestion {
   grid-template-columns: subgrid;
 }
@@ -1305,9 +1292,17 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
  * both (#620). Where even 6em of name has no room beside the symbol, the name
  * and folder go under it, as beside a very wide symbol.
  *
- * Obsidian's review warns that Chrome supports display: contents only in part.
- * The part is how it hides some elements, such as a button or a table's row,
- * from a screen reader, and this one is a plain box with no role to lose.
+ * The body, which holds the name and folder and the buttons together in the
+ * other layouts, lets them go here, so that they wrap in the first line's own
+ * flex box. Obsidian's review counts display: contents as partly supported,
+ * for the accessibility bug it has on a button, a table, or an element with a
+ * role such as row (caniuse's notes): the body is a plain div, which
+ * screen readers skip either way, and the buttons in it keep their own boxes.
+ * Neither grid nor flex can put the name beside the symbol and the buttons
+ * under both from inside one box and still wrap the name under a wide symbol,
+ * and moving the buttons out of the body as the list's width changes would
+ * take away their focus. Revisit if the bug's note comes to cover a plain
+ * element.
  */
 .inkline-library-narrow .inkline-library-body {
   display: contents;

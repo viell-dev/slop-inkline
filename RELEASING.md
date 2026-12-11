@@ -781,9 +781,10 @@ a failure there needs fixing before a public release.
 
 A warning there fails nothing, but the review gives the same warnings, and the
 directory shows them to everyone. So a public release answers each new one
-first, by a fix or by a comment at the code it names, as `styles.css` explains
-the `:has()` selectors it keeps. The action's copy of a rule can differ from the
-pinned one `npm run lint` uses, as
+first, by a fix where one keeps the behavior, or else by a comment at the code
+it names that says why not, as `styles.css` explains the `display: contents` it
+keeps. The action's copy of a rule can differ from the pinned one `npm run lint`
+uses, as
 [the 1.2.0 review](https://github.com/viell-dev/slop-inkline/issues/580) shows.
 
 Obsidian's review also rebuilds the plugin and compares it with the release.

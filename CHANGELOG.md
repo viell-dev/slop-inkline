@@ -9,7 +9,7 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
-## 1.4.0 - 2026-12-14
+## 1.4.0 - 2026-12-11
 
 Draw inks ahead of time in a full editor tab beside your notes, or draw and
 insert as you write in the quick editor. In both editors, you draw a **symbol**
