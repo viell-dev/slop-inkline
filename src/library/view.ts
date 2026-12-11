@@ -26,7 +26,7 @@ import { embedFor } from "../notes/embeds.ts";
 import { showLinkMenu } from "../notes/menus.ts";
 import { closeCell, writeAt } from "../notes/insertion.ts";
 import { insertionAt } from "../notes/links.ts";
-import { parentPath, symbolStem } from "../notes/names.ts";
+import { inkName, parentPath } from "../notes/names.ts";
 import { editingCell } from "../notes/note-insertion.ts";
 import type { SymbolTexts } from "../notes/suggest.ts";
 import type { SymbolFiles } from "../notes/symbol-files.ts";
@@ -403,7 +403,7 @@ export class SymbolLibraryView extends ItemView {
         const text = this.#texts.textOf(file);
         return {
           path: file.path,
-          name: symbolStem(file.name) ?? file.basename,
+          name: inkName(file),
           folder: parentPath(file.path),
           ...(text === undefined ? {} : { text }),
         };
@@ -972,7 +972,7 @@ export class SymbolLibraryView extends ItemView {
    * symbol clicked follows it. The library keeps the focus.
    */
   #insert(file: TFile): void {
-    const name = symbolStem(file.name) ?? file.basename;
+    const name = inkName(file);
     if (this.app.vault.getFileByPath(file.path) !== file) {
       markNotice(new Notice(`${name} was deleted, so it was not inserted.`));
       return;

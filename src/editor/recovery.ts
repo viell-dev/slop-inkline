@@ -10,7 +10,7 @@
 // shows the list, and symbols.ts reads the files and opens the editor.
 
 import type { InkDocument } from "../ink/document.ts";
-import { lastPart, parentPath, symbolStem } from "../notes/names.ts";
+import { inkNameAt, lastPart, parentPath, symbolStem } from "../notes/names.ts";
 import {
   restoresNothing,
   type CreatedFile,
@@ -171,10 +171,7 @@ export function recoveredName(
 
 /** What the list of drafts calls a draft's symbol. */
 export function listedName({ draft, path }: Listed): string {
-  if (draft.target.kind === "file") {
-    const file = lastPart(path);
-    return symbolStem(file) ?? file;
-  }
+  if (draft.target.kind === "file") return inkNameAt(path);
   const made = createdFile(draft);
   const name =
     draft.name ??

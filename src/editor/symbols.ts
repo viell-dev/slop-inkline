@@ -54,6 +54,7 @@ import {
 import { present, stillAlive, toBuffer } from "../notes/vault.ts";
 import { shownGuides, type EditorMode, type Settings } from "../settings.ts";
 import {
+  inkName,
   lastPart,
   parentPath,
   sameInkName,
@@ -801,7 +802,7 @@ async function copySymbol(
     return undefined;
   }
   return {
-    name: symbolStem(file.name) ?? file.basename,
+    name: inkName(file),
     ink: opened,
     hasText: !isBlank(text),
   };
@@ -1059,7 +1060,7 @@ export async function readEditor(
   return {
     title: "Ink",
     ...startingOptions(host),
-    name: symbolStem(file.name) ?? file.basename,
+    name: inkName(file),
     document: opened.document,
     ...(opened.base === undefined ? {} : { base: opened.base }),
     carried: opened.carried,

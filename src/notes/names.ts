@@ -25,6 +25,27 @@ export function symbolStem(fileName: string): string | undefined {
 }
 
 /**
+ * The name of the ink in `file`, as Obsidian's `TFile` has it: without
+ * `.ink.png`, or for a file that is not an ink's, as one renamed to another
+ * ending while it is open, without its extension.
+ */
+export function inkName(file: {
+  readonly name: string;
+  readonly basename: string;
+}): string {
+  return symbolStem(file.name) ?? file.basename;
+}
+
+/**
+ * The name of the ink whose file is at `path`, which need not be in the vault:
+ * without `.ink.png`, or the file's whole name if it is not an ink's.
+ */
+export function inkNameAt(path: string): string {
+  const name = lastPart(path);
+  return symbolStem(name) ?? name;
+}
+
+/**
  * The characters a symbol's name cannot hold: those Obsidian refuses in a
  * file name on Windows, a superset of those it refuses elsewhere, so that a
  * vault stays usable on every system; and those that would break a link to
