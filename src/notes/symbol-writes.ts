@@ -31,10 +31,10 @@ import {
   type DiskLine,
   type SaveWait,
 } from "./file-writes.ts";
+import { lastPart, parentPath } from "./names.ts";
 import type { TextChanges } from "./text-fields.ts";
 import {
   namesIn,
-  parentPath,
   present,
   stillAlive,
   stillSymbol,
@@ -208,7 +208,7 @@ export async function sweepStaged(
   const { adapter } = vault;
   const listed = await adapter.list(folder).catch(() => undefined);
   for (const file of listed?.files ?? []) {
-    const name = file.slice(file.lastIndexOf("/") + 1);
+    const name = lastPart(file);
     if (!name.startsWith(stagedPrefix)) continue;
     const written = await adapter.stat(file).catch(() => null);
     if (written !== null && Date.now() - written.mtime >= sweepAfter) {

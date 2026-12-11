@@ -7,7 +7,6 @@ import {
 } from "../../../src/editor/drafts.ts";
 import {
   createdFile,
-  folderOf,
   listDrafts,
   listedDetail,
   listedName,
@@ -238,13 +237,6 @@ describe("listDrafts", () => {
       },
     ]);
     expect(notes).toEqual([]);
-  });
-});
-
-describe("folderOf", () => {
-  it("gives a path's folder, or the vault's top", () => {
-    expect(folderOf("Runes/Old/tower.ink.png")).toBe("Runes/Old");
-    expect(folderOf("tower.ink.png")).toBe("");
   });
 });
 

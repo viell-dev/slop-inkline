@@ -4,9 +4,8 @@
 
 import { TFile, TFolder, type App, type TAbstractFile } from "obsidian";
 import { inkExtension } from "../format/ink-file.ts";
-import type { NameChoice } from "./names.ts";
+import { parentPath, type NameChoice } from "./names.ts";
 import { symbolPathIn, type SymbolPlaces } from "./symbol-paths.ts";
-import { parentPath } from "./vault.ts";
 
 /**
  * Makes `folder` in the vault, with the folders it is in, unless it is there

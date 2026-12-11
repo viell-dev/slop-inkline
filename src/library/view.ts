@@ -26,7 +26,7 @@ import { embedFor } from "../notes/embeds.ts";
 import { showLinkMenu } from "../notes/menus.ts";
 import { closeCell, writeAt } from "../notes/insertion.ts";
 import { insertionAt } from "../notes/links.ts";
-import { symbolStem } from "../notes/names.ts";
+import { parentPath, symbolStem } from "../notes/names.ts";
 import { editingCell } from "../notes/note-insertion.ts";
 import type { SymbolTexts } from "../notes/suggest.ts";
 import type { SymbolFiles } from "../notes/symbol-files.ts";
@@ -163,11 +163,6 @@ function iconFor(button: HTMLElement, icon: string): void {
 /** A note's path as the library shows it, without `.md`. */
 function noteLabel(path: string): string {
   return path.toLowerCase().endsWith(".md") ? path.slice(0, -3) : path;
-}
-
-/** The folder a file is in, as the library names it: "" for the top folder. */
-function folderOf(file: TFile): string {
-  return file.parent === null || file.parent.isRoot() ? "" : file.parent.path;
 }
 
 /** The symbol library, in a sidebar. */
@@ -409,7 +404,7 @@ export class SymbolLibraryView extends ItemView {
         return {
           path: file.path,
           name: symbolStem(file.name) ?? file.basename,
-          folder: folderOf(file),
+          folder: parentPath(file.path),
           ...(text === undefined ? {} : { text }),
         };
       }),
@@ -951,7 +946,7 @@ export class SymbolLibraryView extends ItemView {
       files: this.#symbolFiles,
       texts: this.#texts,
       title: (name) => {
-        this.#title(row, name, folderOf(file));
+        this.#title(row, name, parentPath(file.path));
       },
       isOpen: () => this.#editing === details.nameField,
       close: () => {

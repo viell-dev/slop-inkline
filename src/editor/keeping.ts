@@ -23,7 +23,7 @@ import { nextTask, type EditableInk, type UnusableInk } from "../ink/canvas.ts";
 import type { InkDocument } from "../ink/document.ts";
 import type { DrawableBase } from "../ink/render.ts";
 import { savingWaits, type RenameWait } from "../notes/file-writes.ts";
-import { chooseRename, symbolStem } from "../notes/names.ts";
+import { chooseRename, lastPart, symbolStem } from "../notes/names.ts";
 import { textFields, type TextFields } from "../notes/text-fields.ts";
 import {
   fileReturnWait,
@@ -587,8 +587,7 @@ export class Keeping {
   /** The name of the file the editor saves to, or undefined before it has one. */
   #fileName(): string | undefined {
     const path = this.#options.file?.()?.path;
-    const file = path?.slice(path.lastIndexOf("/") + 1);
-    return file === undefined ? undefined : symbolStem(file);
+    return path === undefined ? undefined : symbolStem(lastPart(path));
   }
 
   /**

@@ -10,7 +10,7 @@
 // shows the list, and symbols.ts reads the files and opens the editor.
 
 import type { InkDocument } from "../ink/document.ts";
-import { symbolStem } from "../notes/names.ts";
+import { lastPart, parentPath, symbolStem } from "../notes/names.ts";
 import {
   restoresNothing,
   type CreatedFile,
@@ -121,17 +121,6 @@ export async function listDrafts(
   return listed;
 }
 
-/** What follows the last `/` of a path, or all of it. */
-function fileName(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1);
-}
-
-/** The folder of a vault path, `""` for the vault's top. */
-export function folderOf(path: string): string {
-  const slash = path.lastIndexOf("/");
-  return slash === -1 ? "" : path.slice(0, slash);
-}
-
 /** The file a new symbol's draft names as its first save's, if any. */
 export function createdFile({ target }: Draft): CreatedFile | undefined {
   return target.kind === "new" ? target.file : undefined;
@@ -176,20 +165,20 @@ export function recoveredName(
 ): string | undefined {
   if (draft.name !== undefined) return draft.name;
   if (draft.target.kind === "new") return undefined;
-  const own = symbolStem(fileName(path));
+  const own = symbolStem(lastPart(path));
   return own === undefined || taken(own) ? undefined : own;
 }
 
 /** What the list of drafts calls a draft's symbol. */
 export function listedName({ draft, path }: Listed): string {
   if (draft.target.kind === "file") {
-    const file = fileName(path);
+    const file = lastPart(path);
     return symbolStem(file) ?? file;
   }
   const made = createdFile(draft);
   const name =
     draft.name ??
-    (made === undefined ? undefined : symbolStem(fileName(made.path)));
+    (made === undefined ? undefined : symbolStem(lastPart(made.path)));
   return name === undefined || name.trim() === "" ? "New ink" : name;
 }
 
@@ -217,7 +206,7 @@ export type ListedPlace =
 
 /** Where the list of drafts says a draft's symbol was. */
 export function listedPlace({ draft, path }: Listed): ListedPlace {
-  if (draft.target.kind !== "new") return { folder: folderOf(path) };
+  if (draft.target.kind !== "new") return { folder: parentPath(path) };
   return {
     sentence: path === "" ? "Started in no note" : `Started in ${path}`,
   };
@@ -273,7 +262,7 @@ export function recoveryQuestion(
         : "";
   const title = "Open the unsaved drawing as a new ink?";
   if (draft.target.kind === "new") {
-    const note = fileName(path).replace(/\.md$/i, "");
+    const note = lastPart(path).replace(/\.md$/i, "");
     const made = createdFile(draft);
     const what =
       path === ""
@@ -284,13 +273,13 @@ export function recoveryQuestion(
     const where =
       made === undefined
         ? "It can open as a new ink, saved where new inks go, and inserted in no note."
-        : `It can open as a new ink, saved in ${folderText(folderOf(made.path))} and inserted in no note. Its first save made ${fileName(made.path)}: saving writes over that file if nothing changed it since, and otherwise makes another beside it.`;
+        : `It can open as a new ink, saved in ${folderText(parentPath(made.path))} and inserted in no note. Its first save made ${lastPart(made.path)}: saving writes over that file if nothing changed it since, and otherwise makes another beside it.`;
     return {
       title,
       content: `${what} ${where} Once it is saved, run Inkline: Insert existing ink with the cursor where you want it.${base}`,
     };
   }
-  const name = fileName(path);
+  const name = lastPart(path);
   const what =
     unopened?.kind === "unreadable"
       ? `${sentence(`${name} does not open: ${unopened.reason}`)} Inkline kept unsaved changes to it from ${keptAt}.`
@@ -299,6 +288,6 @@ export function recoveryQuestion(
     unopened?.kind === "unreadable" ? `, and ${name} stays as it is` : "";
   return {
     title,
-    content: `${what} They can open as a new ink, saved in ${folderText(folderOf(path))}${leaves}.${base}`,
+    content: `${what} They can open as a new ink, saved in ${folderText(parentPath(path))}${leaves}.${base}`,
   };
 }

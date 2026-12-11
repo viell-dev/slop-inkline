@@ -1,9 +1,21 @@
-// Names for new symbols and the embeds that show them.
+// Names: an ink's, from its file, and those new ones take; the parts of a
+// path; and the links and embeds that name a file.
 
 import { inkExtension, isInkPath } from "../format/ink-file.ts";
 
 /** Digits in a number name, so that names sort in order: 001, 002, … */
 const numberWidth = 3;
+
+/** What follows the last `/` of a path, or all of it. */
+export function lastPart(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
+}
+
+/** The folder `path` is in, `""` for the vault's top. */
+export function parentPath(path: string): string {
+  const slash = path.lastIndexOf("/");
+  return slash === -1 ? "" : path.slice(0, slash);
+}
 
 /** A symbol file's name without its folder or the `.ink.png` ending. */
 export function symbolStem(fileName: string): string | undefined {
@@ -201,17 +213,6 @@ function inkNameKey(name: string): string {
   return name.normalize("NFC").toLowerCase();
 }
 
-/** What follows the last `/` of a path, or all of it. */
-function lastPart(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1);
-}
-
-/** What comes before the last `/` of a path, or `""`. */
-function folderOf(path: string): string {
-  const slash = path.lastIndexOf("/");
-  return slash === -1 ? "" : path.slice(0, slash);
-}
-
 /**
  * Whether Obsidian would resolve `link`, the path a link in the note at
  * `source` gives, without its `#` part, to the file at `path`, were that the
@@ -229,14 +230,14 @@ export function linkFinds(link: string, source: string, path: string): boolean {
   let wanted = link.toLowerCase();
   if (lastPart(wanted) !== lastPart(file)) return false;
   if (wanted.startsWith("./") || wanted.startsWith("../")) {
-    let folder = folderOf(source).toLowerCase();
+    let folder = parentPath(source).toLowerCase();
     if (wanted.startsWith("./../")) wanted = wanted.slice(2);
     if (wanted.startsWith("./")) {
       wanted = wanted.slice(2);
     } else {
       while (wanted.startsWith("../")) {
         wanted = wanted.slice(3);
-        folder = folderOf(folder);
+        folder = parentPath(folder);
       }
     }
     // What is left is matched below as a path from the vault's top, and as

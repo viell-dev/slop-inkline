@@ -20,7 +20,7 @@ import {
 import { InkEditor, type EditorOptions, type EditorTools } from "./editor.ts";
 import type { DraftStore } from "./drafts.ts";
 import type { EditorRequest, NewInkPlace, NewInkRequest } from "./symbols.ts";
-import { symbolStem } from "../notes/names.ts";
+import { lastPart, symbolStem } from "../notes/names.ts";
 import { markNotice } from "../notices.ts";
 
 /** The page's view type, as Obsidian registers and restores it. */
@@ -96,7 +96,7 @@ function pageState(state: unknown): PageState {
 
 /** The name of the ink at `path`, as the tab's title shows it. */
 function inkName(path: string): string {
-  const name = path.slice(path.lastIndexOf("/") + 1);
+  const name = lastPart(path);
   return symbolStem(name) ?? name;
 }
 

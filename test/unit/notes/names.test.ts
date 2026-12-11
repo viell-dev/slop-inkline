@@ -6,12 +6,28 @@ import {
   chooseRename,
   embedFromLink,
   encodePath,
+  lastPart,
   linkedNames,
   linkFinds,
   nextNumberName,
   offeredName,
+  parentPath,
   symbolStem,
 } from "../../../src/notes/names.ts";
+
+describe("lastPart", () => {
+  it("gives what follows a path's last slash, or all of it", () => {
+    expect(lastPart("Runes/Old/tower.ink.png")).toBe("tower.ink.png");
+    expect(lastPart("tower.ink.png")).toBe("tower.ink.png");
+  });
+});
+
+describe("parentPath", () => {
+  it("gives a path's folder, or the vault's top", () => {
+    expect(parentPath("Runes/Old/tower.ink.png")).toBe("Runes/Old");
+    expect(parentPath("tower.ink.png")).toBe("");
+  });
+});
 
 describe("symbolStem", () => {
   it("removes the ending in any case", () => {

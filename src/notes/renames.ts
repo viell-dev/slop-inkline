@@ -21,11 +21,10 @@ import {
   watchRename,
   type RenameWait,
 } from "./file-writes.ts";
-import { symbolStem, type NameChoice } from "./names.ts";
+import { lastPart, parentPath, symbolStem, type NameChoice } from "./names.ts";
 import { chosen, claimName, type SymbolPlaces } from "./symbol-paths.ts";
 import type { SymbolWork } from "./symbol-writes.ts";
 import {
-  parentPath,
   present,
   stillAlive,
   stillSymbol,
@@ -351,7 +350,7 @@ function watchMove<File extends VaultFile>(
   return {
     disturbed: (done) => {
       const named = present(app.vault, file) && file.path === to;
-      const name = to.slice(to.lastIndexOf("/") + 1);
+      const name = lastPart(to);
       if (!done && named) {
         // Obsidian failed with the file at the new name: a rename elsewhere
         // to that very name left its move nowhere to go, or it moved the file

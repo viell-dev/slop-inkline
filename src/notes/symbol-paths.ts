@@ -9,16 +9,12 @@ import {
   chooseRename,
   linkedNames,
   nextNumberName,
+  parentPath,
   sameInkName,
   symbolStem,
   type NameChoice,
 } from "./names.ts";
-import {
-  namesIn,
-  parentPath,
-  type SymbolVault,
-  type VaultFile,
-} from "./vault.ts";
+import { namesIn, type SymbolVault, type VaultFile } from "./vault.ts";
 
 /**
  * What finding a symbol's name in a folder reads: the vault's files and
