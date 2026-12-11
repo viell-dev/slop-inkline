@@ -3,13 +3,6 @@
 In 1.4, the saved drawing is called an **ink**, and the character it depicts a
 **symbol**. This release adds full editor tabs alongside the quick editor.
 
-::: info In development
-
-This page follows the development version. See
-[Versions of this site](./versions.md) for the public release guide.
-
-:::
-
 ## Draw as you write
 
 **Insert symbol** is now **Inkline: Create and insert ink**. The insert trigger
@@ -60,8 +53,8 @@ in any order and accept Tab as well as Enter. See
 
 ## Find your settings
 
-Settings are grouped by task, **Ink size** reaches 400%, and new editors use
-**Icons only** and start with **Shared brush size** on. See
+Settings are grouped by task and **Ink size** reaches 400%. The defaults are
+**Icons only** for editor buttons and **Shared brush size** on. See
 [Settings](./settings.md).
 
 ## Updating
