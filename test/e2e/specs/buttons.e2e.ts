@@ -5,7 +5,7 @@ import {
   moveHint,
   pictureHints,
   type ButtonLabels,
-} from "../../../src/editor/buttons.ts";
+} from "../../../src/editor/control-table.ts";
 import { loadModules } from "../support/browser.ts";
 import { setPageZoom } from "../support/cursor.ts";
 import {
@@ -627,10 +627,10 @@ describe("The editor", function () {
     ).toBe("false");
   });
 
-  // What each button shows is buttonStates's to say, which buttons.test.ts
-  // checks in full; this checks that the editor shows it, as the keys and a
-  // click change what it holds, and what the keys of switches that are off
-  // say instead.
+  // What each button shows is buttonStates's to say, which
+  // control-table.test.ts checks in full; this checks that the editor shows
+  // it, as the keys and a click change what it holds, and what the keys of
+  // switches that are off say instead.
   it("shows each switch's state on its button as it changes, and says why one is off", async function () {
     await insert();
     /**

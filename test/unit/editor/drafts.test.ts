@@ -15,6 +15,11 @@ import {
   type DraftTarget,
   type VaultStorage,
 } from "../../../src/editor/drafts.ts";
+import {
+  finerGrid,
+  gridOriginOf,
+  plainGrid,
+} from "../../../src/editor/grid.ts";
 import { readChunks } from "../../../src/format/png.ts";
 import {
   limits,
@@ -22,8 +27,6 @@ import {
   type BaseLayer,
 } from "../../../src/format/record.ts";
 import type { InkDocument } from "../../../src/ink/document.ts";
-import { finerGrid } from "../../../src/editor/guides.ts";
-import { gridOriginOf, plainGrid } from "../../../src/editor/session.ts";
 import { blank, encodePng } from "../../support/png.ts";
 import { noise, paused } from "../../support/slices.ts";
 

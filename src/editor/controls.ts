@@ -3,22 +3,19 @@
 // with the brush size's field, list, and slider, and Trace's file chooser; the
 // row of the picture's arrows, while Move picture is on; the row that makes
 // ink of the picture; and the keys, made from the table of controls in
-// buttons.ts, so that a button and its keys run the same command; and Help,
-// the quick start. The controls call only the editor's
-// commands, which editor.ts implements, and show what the editor says the
-// buttons show.
+// control-table.ts, so that a button and its keys run the same command. The
+// controls call only the editor's commands, which editor.ts implements, and
+// show what the editor says the buttons show.
 
 import {
   addIcon,
   ButtonComponent,
   Menu,
-  Modal,
   Platform,
   removeIcon,
   setIcon,
   SliderComponent,
   TextComponent,
-  type App,
   type Scope,
 } from "obsidian";
 import { thresholdRange } from "../ink/pixels.ts";
@@ -31,7 +28,6 @@ import {
   guidesIcon,
   keyText,
   scopeChords,
-  quickStart,
   toolName,
   type ButtonFace,
   type ButtonLabels,
@@ -42,7 +38,7 @@ import {
   type EditorCommands,
   type RowsShown,
   type ScopeChord,
-} from "./buttons.ts";
+} from "./control-table.ts";
 import { keepsArrows, typing } from "./focus.ts";
 import type { StatusLine } from "./status.ts";
 
@@ -111,7 +107,7 @@ export interface ControlPlaces {
  * Whether keys are named as on a Mac's keyboard, Cmd for Mod, rather than
  * Ctrl, as on Windows and Linux.
  */
-const mac = Platform.isMacOS;
+export const mac = Platform.isMacOS;
 
 /** The arrow keys, each of which one of the picture's arrows has too. */
 const arrowKeys: readonly ArrowKey[] = [
@@ -234,7 +230,7 @@ export class EditorControls {
     });
     // The brush size, as a width in drawing pixels: typed in its field,
     // chosen from the list of the scale's widths beside it, or on a slider
-    // along the scale, which all set it, as the keys 1 to 4 do.
+    // along the scale, which all set it, as the keys that step along it do.
     const size = settings.createDiv({ cls: "inkline-size" });
     const sizeName = `Brush size in drawing pixels (${String(brushWidths[0])}–${String(brushWidths.at(-1))})`;
     size.createEl("label", {
@@ -702,68 +698,4 @@ export class EditorControls {
   focusThreshold(): void {
     this.#threshold.focus();
   }
-}
-
-/** What opening Help does around it, for {@link openHelp}. */
-export interface HelpHooks {
-  /** Help opened, as one of the editor's questions, which close with it. */
-  opened(help: Modal): void;
-  /** Help closed. */
-  closed(help: Modal): void;
-  /** After Help closed, once Obsidian gave the focus back to its opener. */
-  resume(): void;
-}
-
-/** Opens Help: a short guide available without leaving a drawing. */
-export function openHelp(app: App, hooks: HelpHooks): void {
-  const help = new Modal(app);
-  help.setTitle(quickStart.title);
-  help.modalEl.addClass("inkline-help");
-  const content = help.contentEl;
-  content.createEl("p", { text: quickStart.intro });
-  const opens = controls.find(({ id }) => id === "help")?.keys ?? [];
-  content.createEl("p", {
-    text: opens.map((key) => `${keyText(key, mac)} opens this help.`).join(" "),
-  });
-  for (const { heading, entries } of quickStart.sections) {
-    const section = content.createEl("section");
-    section.createEl("h2", { text: heading });
-    const list = section.createEl("ul");
-    for (const { title, actions = [], description } of entries) {
-      const item = list.createEl("li");
-      if (title !== undefined) {
-        item.createEl("strong", { text: title });
-        item.appendText(" ");
-      }
-      for (const { text, keys } of actions) {
-        const action = item.createSpan({ cls: "inkline-help-action" });
-        action.createEl("strong", { text });
-        for (const key of keys) {
-          action.appendText(" ");
-          action.createEl("kbd", { text: keyText(key, mac) });
-        }
-        item.appendText(" ");
-      }
-      if (description !== undefined) {
-        item.appendText(description);
-      }
-    }
-  }
-  content.createEl("p").createEl("a", {
-    cls: "external-link",
-    href: quickStart.guideUrl,
-    text: "Read the Inkline guide",
-  });
-  help.onClose = () => {
-    hooks.closed(help);
-  };
-  // Obsidian restores the opener's focus after onClose; resume drawing
-  // after that, so the next shortcut cannot activate the Help button.
-  const close = help.close.bind(help);
-  help.close = () => {
-    close();
-    hooks.resume();
-  };
-  hooks.opened(help);
-  help.open();
 }

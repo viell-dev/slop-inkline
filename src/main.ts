@@ -36,11 +36,11 @@ import {
   readEditor,
   type EditorHost,
   type OpenEditor,
-} from "./editor/symbols.ts";
-import { stalledAfter } from "./notes/file-writes.ts";
+} from "./editor/opening.ts";
+import { stalledAfter } from "./vault/file-writes.ts";
 import { symbolFiles, type SymbolFiles } from "./notes/symbol-files.ts";
-import { sweepStaged } from "./notes/symbol-writes.ts";
-import { SymbolTextIndex } from "./notes/text-index.ts";
+import { sweepStaged } from "./vault/symbol-writes.ts";
+import { SymbolTextIndex } from "./vault/text-index.ts";
 import { SymbolRenderer } from "./render/symbols.ts";
 import { InklineSettingTab } from "./settings-tab.ts";
 import {
@@ -556,7 +556,7 @@ export default class InklinePlugin extends Plugin {
    * button, goes first, above Obsidian's own. So a button the layout has no
    * place for waits for the layout, after which it goes last, under
    * Obsidian's own; `listed` says whether the layout has one, or undefined
-   * if that cannot be told, when the button keeps to the layout, as before.
+   * if that cannot be told, when the button does not wait.
    * Once Obsidian has read the layout, as when Inkline is turned on later, the
    * button goes where Obsidian puts it: in its place again, or last.
    */

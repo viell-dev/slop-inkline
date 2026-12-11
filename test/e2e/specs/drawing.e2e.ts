@@ -5,7 +5,7 @@ import type {
   EditorSurface,
   SurfaceHost,
   SurfacePicture,
-} from "../../../src/editor/surface.ts";
+} from "../../../src/editor/drawing-area.ts";
 import type { Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
 import { clickTop } from "../support/dialogs.ts";
@@ -138,7 +138,12 @@ describe("The editor", function () {
 
   it("draws no frame once its drawing area is disposed", async function () {
     const drawn = await browser.execute(async () => {
-      const { document: ink, session, status, surface } = window.inklineTest;
+      const {
+        document: ink,
+        session,
+        status,
+        drawingArea,
+      } = window.inklineTest;
       const parent = activeDocument.body.createDiv();
       /** Two frames, so that one asked for in the first has run as well. */
       const frames = async (): Promise<void> => {
@@ -186,7 +191,7 @@ describe("The editor", function () {
           scaleBy: () => undefined,
         };
         return {
-          area: new surface.EditorSurface(parent, {
+          area: new drawingArea.EditorSurface(parent, {
             host,
             session: drawing,
             line: new status.StatusLine(() => undefined),

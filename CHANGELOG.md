@@ -9,6 +9,28 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.3.7 - 2026-12-11
+
+This is the release candidate of 1.4.0, the next public release: unless
+something turns up, 1.4.0 is this build with a new version number. It has the
+last change to the quick editor, clearer text throughout, and tidier code.
+
+Obsidian's community plugins still offer 1.2.0. To try 1.3.7, install
+`inkline-1.3.7.zip` from this release's assets, or choose version `1.3.7` in
+BRAT. For an existing installation, save any open drawing and turn Inkline off
+before copying only the ZIP's three plugin files, `main.js`, `manifest.json`,
+and `styles.css`, into its existing folder. Keep `data.json` for your settings
+and turn Inkline back on. BRAT's **latest** choice moves to 1.3.7 automatically.
+To go back, use the ZIP for 1.3.6 or 1.2.0, or choose that version explicitly in
+BRAT. Save and close any full editor tabs before returning to 1.2.0. See the
+[install guide][install-guide-1-3-7] for both methods.
+
+Inks and drafts are stored as in 1.3.6. The [owner's last read of the guide and
+the plugin's text][owner-review-1-3-7] is what 1.4.0 waits for.
+
+[owner-review-1-3-7]: https://github.com/viell-dev/slop-inkline/issues/735
+[install-guide-1-3-7]: https://viell-dev.github.io/slop-inkline/install
+
 ### Changed
 
 - With **Zoom** on, the quick editor's drawing area is up to 1536 pixels wide

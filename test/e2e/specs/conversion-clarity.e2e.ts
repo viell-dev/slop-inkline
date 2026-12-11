@@ -1,5 +1,5 @@
 import { browser, expect } from "@wdio/globals";
-import { wheelFactor } from "../../../src/editor/reference.ts";
+import { wheelFactor } from "../../../src/editor/picture-placement.ts";
 import { loadModules } from "../support/browser.ts";
 import { surface, waitForEditor, waitForStatus } from "../support/editor.ts";
 import { openAtMarker } from "../support/notes.ts";

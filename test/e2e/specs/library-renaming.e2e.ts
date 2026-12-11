@@ -511,7 +511,7 @@ describe("Renaming in the symbol library", function () {
     // at the new name, or the very rename made elsewhere, is
     // rename-races.e2e.ts's three tests "as Obsidian moves it": the same hold,
     // heard by the same watch of the move, and said in the same words. The
-    // library shows what it is told as above, and library-quick-edit.e2e.ts's
+    // library shows what it is told as above, and library-details.e2e.ts's
     // "says only that the readings are saved when the rename is disturbed after
     // them" has the row that then has nothing left to save.
   });

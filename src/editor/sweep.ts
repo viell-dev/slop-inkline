@@ -2,13 +2,12 @@
 // area a round brush of its size sweeps along the pointer's way, saved as an
 // eraser stroke of kind "fill" (#341). A smooth stroke's outline is worked
 // out again from all its points as each one comes, and behind the brush it
-// changes shape, so ink an eraser had taken came back beside its way. This
+// changes shape, so ink it had taken would come back beside its way. This
 // area only grows as the way goes on, and what is shown while erasing is the
 // stroke that is saved. Its ends are never cut: an eraser stroke that Flat
-// ends could cut is a smooth stroke, as before. Plain geometry in units, with
-// no canvas, so that unit tests can check it. Files stay as they were: a
-// "fill" is format version 1's, and nothing here changes how any stroke
-// draws.
+// ends could cut is a smooth stroke instead. A "fill" is format version 1's,
+// so a file holds nothing new for it. Plain geometry in units, with no
+// canvas, so that unit tests can check it.
 
 import type { Stroke, Tool } from "../format/record.ts";
 

@@ -2,8 +2,8 @@
 // names.ts adapts it, checked to lead back to it.
 
 import type { App, TFile } from "obsidian";
+import { embedFromLink, encodePath } from "../vault/names.ts";
 import { embedPath } from "./links.ts";
-import { embedFromLink, encodePath } from "./names.ts";
 
 /**
  * The embed that shows `file` in the note at `notePath`, in the link format

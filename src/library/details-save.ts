@@ -11,7 +11,7 @@ import {
   savingWaits,
   TextMoved,
   type SaveWait,
-} from "../notes/file-writes.ts";
+} from "../vault/file-writes.ts";
 
 /** The steps of a save, in the order they run. */
 export type Step = "write" | "rename";

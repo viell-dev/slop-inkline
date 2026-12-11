@@ -377,9 +377,9 @@ describe("The editor", function () {
 
     it("scales a picture over 4096 pixels a side down, keeping its proportions", async function () {
       const sizes = await browser.execute(async () => {
-        const { pictures, reference } = window.inklineTest;
+        const { picturePlacement, pictures } = window.inklineTest;
         const size = async (width: number, height: number) => {
-          const image = await reference.decodePicture(
+          const image = await picturePlacement.decodePicture(
             await pictures.picture(width, height, "red"),
           );
           const found = [image.width, image.height];

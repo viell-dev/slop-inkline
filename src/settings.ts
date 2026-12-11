@@ -8,24 +8,20 @@ import {
   legacyBrushWidths,
   nearestBrushWidth,
 } from "./editor/brushes.ts";
-import { isButtonLabels, type ButtonLabels } from "./editor/buttons.ts";
-import {
-  defaultGridCells,
-  gridCellRange,
-  guideNames,
-  type GuideName,
-} from "./editor/guides.ts";
-import { chooseFolder } from "./notes/names.ts";
+import { isButtonLabels, type ButtonLabels } from "./editor/control-table.ts";
+import { defaultGridCells, gridCellRange } from "./editor/grid.ts";
+import { guideNames, type GuideName } from "./editor/guides.ts";
+import { chooseFolder } from "./vault/names.ts";
 
 /**
  * The editors an ink opens in: the full editor in a tab of its own, or the
  * quick editor over the note.
  */
-export const editorModes = ["tab", "modal"] as const;
+const editorModes = ["tab", "modal"] as const;
 export type EditorMode = (typeof editorModes)[number];
 
 /** Whether `value` names one of the {@link editorModes}. */
-export function isEditorMode(value: unknown): value is EditorMode {
+function isEditorMode(value: unknown): value is EditorMode {
   return editorModes.some((mode) => mode === value);
 }
 
@@ -100,7 +96,7 @@ export const defaultSettings: Settings = {
 };
 
 /**
- * What Symbol size may be, as a percentage of the usual line height: the
+ * What Ink size may be, as a percentage of the usual line height: the
  * slider's range and step, the values read back from stored data, and the
  * largest size the lists of symbols are made for.
  */

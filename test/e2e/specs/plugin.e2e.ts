@@ -1,6 +1,6 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
-import { stalledAfter } from "../../../src/notes/file-writes.ts";
+import { stalledAfter } from "../../../src/vault/file-writes.ts";
 import { loadModules } from "../support/browser.ts";
 import { waitForNotice } from "../support/dialogs.ts";
 import { editorOpen } from "../support/editor.ts";
@@ -494,7 +494,7 @@ describe("What Inkline started, once it unloads", function () {
   });
 
   // A library save of readings still waiting as Inkline unloads is
-  // library-quick-edit.e2e.ts's "says in a notice what was not done once
+  // library-details.e2e.ts's "says in a notice what was not done once
   // Inkline is turned off during the write": the same hold of the save's read
   // of the symbol, the same notice, which names the rename asked for too, and
   // the readings left as they were.

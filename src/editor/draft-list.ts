@@ -1,6 +1,6 @@
 // Recover drafts' list: every draft that no open editor holds, with a picture
 // of each, to choose one to go on with. Which drafts it lists, and what it says
-// of each, is in recovery.ts; opening the one chosen is in symbols.ts.
+// of each, is in recovery.ts; opening the one chosen is in opening.ts.
 
 import { Notice, prepareSimpleSearch, SuggestModal, type App } from "obsidian";
 import { imageHeight, toBase64 } from "../format/record.ts";
@@ -21,9 +21,9 @@ import {
   readForEditing,
   sayWhileSlow,
   type EditorHost,
-} from "./symbols.ts";
-import { showFolderLine } from "../notes/folder-line.ts";
-import { symbolStem } from "../notes/names.ts";
+} from "./opening.ts";
+import { showFolderLine } from "../vault/folder-line.ts";
+import { inkName } from "../vault/names.ts";
 import { markNotice } from "../notices.ts";
 import { symbolScaleRange } from "../settings.ts";
 
@@ -41,7 +41,7 @@ async function fileStateAt(app: App, path: string): Promise<FileState> {
         kind: "opens",
         document: reading.opened.document,
         // As the editor's name field starts, which a draft's name is judged by.
-        name: symbolStem(file.name) ?? file.basename,
+        name: inkName(file),
       };
     case "newer":
       return { kind: "newer" };

@@ -5,9 +5,9 @@
 
 import { Notice, Scope, type TFile } from "obsidian";
 import { markNotice } from "../notices.ts";
-import { watchSave, type SaveWait } from "../notes/file-writes.ts";
-import { symbolStem } from "../notes/names.ts";
-import { checkRename, renameChecked, type Renaming } from "../notes/renames.ts";
+import { watchSave, type SaveWait } from "../vault/file-writes.ts";
+import { inkName } from "../vault/names.ts";
+import { checkRename, renameChecked, type Renaming } from "../vault/renames.ts";
 import type { SymbolTexts } from "../notes/suggest.ts";
 import type { SymbolFiles } from "../notes/symbol-files.ts";
 import {
@@ -15,7 +15,7 @@ import {
   type TextChanges,
   TextFields,
   type TypedText,
-} from "../notes/text-fields.ts";
+} from "../vault/text-fields.ts";
 import {
   DetailsSave,
   followName,
@@ -158,7 +158,7 @@ export class DetailsForm implements EditPanel {
     this.#keys = new Scope(host.files.app.scope);
     // The file's name now, which a rename elsewhere can have changed since the
     // row was drawn.
-    const name = symbolStem(file.name) ?? file.basename;
+    const name = inkName(file);
     this.#givenName = name;
     host.title(name);
     // The row's buttons stay, and head the form, which takes the place of what
@@ -309,7 +309,7 @@ export class DetailsForm implements EditPanel {
 
   renamed(): void {
     if (this.#saving) return;
-    const now = symbolStem(this.file.name) ?? this.file.basename;
+    const now = inkName(this.file);
     const input = this.nameField;
     const field = followName(
       { typed: input.value, given: this.#givenName },
@@ -472,7 +472,7 @@ export class DetailsForm implements EditPanel {
     return {
       was,
       typed,
-      now: symbolStem(this.file.name) ?? this.file.basename,
+      now: inkName(this.file),
     };
   }
 

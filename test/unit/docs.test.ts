@@ -20,9 +20,9 @@ import {
   buttonLabelNames,
   controls,
   keyText,
-  quickStart,
   type Chord,
-} from "../../src/editor/buttons.ts";
+} from "../../src/editor/control-table.ts";
+import { quickStart } from "../../src/editor/quick-start.ts";
 
 /** How the guide, for every system, writes a key: with Ctrl for Mod. */
 const guideKey = (key: Chord): string => keyText(key, false);
@@ -539,7 +539,7 @@ describe("the documentation", () => {
     // against this checkout's, as a document's links to the site are.
     for (const [file, url] of [
       ["src/settings.ts", guideUrl],
-      ["src/editor/buttons.ts", quickStart.guideUrl],
+      ["src/editor/quick-start.ts", quickStart.guideUrl],
     ] as const) {
       expect(url).toBe(site);
       expect(documentLinkProblem(file, url)).toBeUndefined();

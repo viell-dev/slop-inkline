@@ -1,11 +1,11 @@
 // The editor: a drawing session and its surface, with its controls, saving,
 // drafts, and the question before unsaved work is closed, put together in a
-// frame that is not its own: modal.ts shows it in a modal. controls.ts makes
-// the buttons and keys, which run the commands this implements, tools.ts says
-// what each tool in the tool column draws with, surface.ts holds the drawing
-// area, which the pointer draws on, picture.ts holds the picture to trace
-// over and Make ink, and keeping.ts keeps the drawing safe: drafts, the
-// symbol's file, and saving.
+// frame that is not its own: modal.ts shows it in a modal, and page.ts in a
+// tab. controls.ts makes the buttons and keys, which run the commands this
+// implements, tools.ts says what each tool in the tool column draws with,
+// drawing-area.ts holds the drawing area, which the pointer draws on,
+// picture.ts holds the picture to trace over and Make ink, and keeping.ts
+// keeps the drawing safe: drafts, the symbol's file, and saving.
 
 import {
   Component,
@@ -26,7 +26,7 @@ import {
 } from "../ink/canvas.ts";
 import type { InkDocument } from "../ink/document.ts";
 import type { DrawableBase } from "../ink/render.ts";
-import { noText, TextFields } from "../notes/text-fields.ts";
+import { noText, TextFields } from "../vault/text-fields.ts";
 import { defaultBrushWidth, steppedBrushWidth } from "./brushes.ts";
 import {
   buttonStates,
@@ -35,9 +35,10 @@ import {
   type ButtonLabels,
   type ArrowKey,
   type EditorCommands,
-} from "./buttons.ts";
-import { EditorControls, openHelp } from "./controls.ts";
+} from "./control-table.ts";
+import { EditorControls } from "./controls.ts";
 import { keepsArrows, typing } from "./focus.ts";
+import { openHelp } from "./help.ts";
 import {
   DecodedBases,
   Keeping,
@@ -55,8 +56,12 @@ import {
   type TracedPicture,
   type TracingHost,
 } from "./picture.ts";
-import { isPicturePath, openLinkPath } from "./reference.ts";
-import { EditorSurface, type SurfaceHost, type ViewWaits } from "./surface.ts";
+import { isPicturePath, openLinkPath } from "./picture-placement.ts";
+import {
+  EditorSurface,
+  type SurfaceHost,
+  type ViewWaits,
+} from "./drawing-area.ts";
 import {
   drawingOf,
   isBrushTool,
@@ -72,10 +77,10 @@ import {
   type ShapeSettings,
 } from "./tools.ts";
 import { TextToggle } from "./text-toggle.ts";
-import type { InkView } from "./view.ts";
+import type { InkView } from "./ink-view.ts";
 import { markNotice } from "../notices.ts";
 
-export type { SymbolFile, SymbolUses } from "./keeping.ts";
+export type { SymbolUses } from "./keeping.ts";
 
 /** A symbol opened to start another from, and the name it goes by. */
 export interface SymbolCopy {
@@ -1590,7 +1595,7 @@ export class InkEditor extends Component {
   /**
    * Takes back the last corner or step of a polygon or a path being placed,
    * as Undo does then, for Delete and Backspace; otherwise they say how to
-   * clear, as they cleared the drawing until 1.4.0.
+   * clear, for someone who expects them to.
    */
   #takeBack(): void {
     if (this.#session.placing) {

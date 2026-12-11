@@ -19,12 +19,12 @@ import {
 import {
   DecodedBases,
   Keeping,
+  type EditedFile,
   type InkCodec,
   type KeepingHost,
   type KeepingOptions,
   type KeepingText,
   type Question,
-  type SymbolFile,
   type SymbolUses,
 } from "../../../src/editor/keeping.ts";
 import { recoveredTarget } from "../../../src/editor/recovery.ts";
@@ -59,7 +59,7 @@ import {
   typedValues,
   type TextChanges,
   type TypedText,
-} from "../../../src/notes/text-fields.ts";
+} from "../../../src/vault/text-fields.ts";
 import { blank, encodePng } from "../../support/png.ts";
 
 const path = "Symbols/one.ink.png";
@@ -109,7 +109,7 @@ function gate(): { readonly wait: Promise<void>; readonly open: () => void } {
 }
 
 /** The symbol's file on disk, whose next read can be held back. */
-class SymbolOnDisk implements SymbolFile {
+class SymbolOnDisk implements EditedFile {
   readonly path = path;
   bytes: Uint8Array | undefined;
   reads = 0;
@@ -1824,7 +1824,7 @@ type FirstSavePoint = "claimed" | "written" | "made";
 
 /**
  * An editor opened on gate.ink.png's draft as a new symbol, as `recoverDraft`
- * in symbols.ts opens it, with `recoveredTarget` for its draft. Its first save
+ * in opening.ts opens it, with `recoveredTarget` for its draft. Its first save
  * goes as that one's does: it claims `path`, the file it is about to make, and
  * keeps the draft, then writes the file and makes it, holds it, and keeps the
  * draft again. `refused` refuses it once it has claimed the path, as when

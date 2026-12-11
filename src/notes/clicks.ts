@@ -4,11 +4,12 @@
 // keys that would open Obsidian's image viewer on a symbol, which Inkline
 // keeps shut: a symbol is read at the size of the text around it. Also which
 // symbol a command opens, by the embed at the cursor. editSymbol in
-// editor/symbols.ts opens them, and menus.ts holds the items in their menus.
+// editor/opening.ts opens them, and menus.ts holds the items in their menus.
 
 import { Keymap, Menu, Platform, type App, type TFile } from "obsidian";
 import type { EditorMode } from "../settings.ts";
 import { isInkPath } from "../format/ink-file.ts";
+import { fileAddress } from "../render/layout.ts";
 import { symbolClass } from "../render/symbols.ts";
 import { insideCodeBlock } from "./code.ts";
 import { selectInExplorer } from "./explorer.ts";
@@ -37,24 +38,19 @@ export function symbolAt(
   return file !== null && isInkPath(file.path) ? file : undefined;
 }
 
-/** An address without the query or fragment Obsidian adds to it. */
-function withoutQuery(url: string): string {
-  return url.split(/[?#]/, 1)[0] ?? "";
-}
-
 /**
  * The symbol file at `src`, an image's address, which Obsidian gives as the
  * file's resource path; undefined for any other address.
  */
 export function symbolAtAddress(app: App, src: string): TFile | undefined {
-  const address = withoutQuery(src);
+  const address = fileAddress(src);
   if (address === "") return undefined;
   return app.vault
     .getFiles()
     .find(
       (file) =>
         isInkPath(file.path) &&
-        withoutQuery(app.vault.getResourcePath(file)) === address,
+        fileAddress(app.vault.getResourcePath(file)) === address,
     );
 }
 
@@ -450,8 +446,8 @@ export class InkClicks {
     // is not prevented by then, and the first click on a symbol in Live
     // Preview, which selects it, keeps what Obsidian does. A click on a
     // symbol after the first of a double-click, which opens it in the editor,
-    // has its default prevented too, as before, but for one on the sheet a
-    // canvas keeps over a card that is not focused, which the canvas answers.
+    // has its default prevented too, but for one on the sheet a canvas keeps
+    // over a card that is not focused, which the canvas answers.
     doc.addEventListener(
       "click",
       (event) => {

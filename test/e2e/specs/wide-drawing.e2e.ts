@@ -1,7 +1,7 @@
 // A drawing wider than the drawing area, in the usual view: it keeps its size
 // and is scrolled along, as in Zoom, rather than shrinking to fit (#704), and
 // everything done to a drawing works anywhere along it. The scroll bar itself
-// is in zoom.e2e.ts, and the sizes in fit-height.e2e.ts.
+// is in zoom.e2e.ts, and the sizes in drawing-area-size.e2e.ts.
 
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";

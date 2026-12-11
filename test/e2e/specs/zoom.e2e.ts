@@ -1046,7 +1046,7 @@ describe("Zoom", function () {
     // as 433.3 pixels of height do for an 803-pixel surface, rounding moved
     // the middle a pixel each time: the view alone, a hundred times.
     const middle = await browser.execute(() => {
-      const view = new window.inklineTest.view.InkView(createEl("canvas"));
+      const view = new window.inklineTest.inkView.InkView(createEl("canvas"));
       view.resize(803, 1);
       const before = view.center;
       for (let round = 0; round < 100; round++) {
@@ -1062,7 +1062,7 @@ describe("Zoom", function () {
 
   it("measures and previews the ink as a save crops it, however far away its erasers go", async function () {
     const result = await browser.execute(async () => {
-      const { view, canvas, record } = window.inklineTest;
+      const { inkView, canvas, record } = window.inklineTest;
       const surface = createEl("canvas");
       document.body.append(surface);
       try {
@@ -1077,7 +1077,7 @@ describe("Zoom", function () {
           fontSize: number,
         ) => {
           const document = { strokes };
-          const ink = new view.InkView(surface);
+          const ink = new inkView.InkView(surface);
           const xs = strokes.map((stroke) => (stroke.points[0] ?? 0) / 16);
           ink.fit({ left: Math.min(...xs), right: Math.max(...xs) });
           ink.resize(803, 1);
