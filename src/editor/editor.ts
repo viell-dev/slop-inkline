@@ -35,7 +35,7 @@ import {
   type ButtonLabels,
   type ArrowKey,
   type EditorCommands,
-} from "./buttons.ts";
+} from "./control-table.ts";
 import { EditorControls, openHelp } from "./controls.ts";
 import { keepsArrows, typing } from "./focus.ts";
 import {

@@ -8,7 +8,7 @@ import {
   legacyBrushWidths,
   nearestBrushWidth,
 } from "./editor/brushes.ts";
-import { isButtonLabels, type ButtonLabels } from "./editor/buttons.ts";
+import { isButtonLabels, type ButtonLabels } from "./editor/control-table.ts";
 import {
   defaultGridCells,
   gridCellRange,

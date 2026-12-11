@@ -17,7 +17,7 @@ import {
   type ControlRow,
   type EditorCommands,
   type ScopeChord,
-} from "../../../src/editor/buttons.ts";
+} from "../../../src/editor/control-table.ts";
 import { brushWidths } from "../../../src/editor/brushes.ts";
 import {
   editorTools,

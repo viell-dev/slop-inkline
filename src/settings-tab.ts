@@ -7,7 +7,7 @@ import {
   type Plugin,
   type SettingDefinitionItem,
 } from "obsidian";
-import { buttonLabelNames } from "./editor/buttons.ts";
+import { buttonLabelNames } from "./editor/control-table.ts";
 import { gridCellRange, guideNames, type GuideName } from "./editor/guides.ts";
 import {
   brushWidthOptions,

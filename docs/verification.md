@@ -639,7 +639,7 @@ must keep released files readable and looking the same, as
   the drag or between steps; that a step leaves what a drag as far leaves; and
   when Snap's button is on and available
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts),
-  [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts));
+  [control-table.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/control-table.test.ts));
   and that Move picture's drag and arrows go by whole cells while snapping and
   by whole pixels otherwise
   ([picture.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/picture.test.ts),
@@ -1354,7 +1354,7 @@ must keep released files readable and looking the same, as
   [drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/drawing.e2e.ts)).
   Which buttons are pressed and which are off, for every state of the editor
   they show, is pinned in
-  [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts).
+  [control-table.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/control-table.test.ts).
   Tooltips and Help name Obsidian's Mod as Ctrl, or Cmd on macOS
   ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts),
   [shortcuts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/shortcuts.e2e.ts),
@@ -1365,7 +1365,7 @@ must keep released files readable and looking the same, as
   nothing, while + and − typed on other keys do; a letter still goes by its
   key's place, as on a Russian layout
   ([shortcuts.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/shortcuts.e2e.ts),
-  [buttons.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/buttons.test.ts)).
+  [control-table.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/control-table.test.ts)).
 - After Esc in the name field, or in the readings or translations, **Keep
   drawing**, by its button or Esc, gives the focus to the drawing area, so that
   the single keys choose tools rather than type in the field

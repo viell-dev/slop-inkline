@@ -24,7 +24,7 @@ import {
 } from "../ink/pixels.ts";
 import type { DrawableBase } from "../ink/render.ts";
 import { message } from "../notices.ts";
-import { pictureHints } from "./buttons.ts";
+import { pictureHints } from "./control-table.ts";
 import type { InkView } from "./ink-view.ts";
 import {
   decodePicture,

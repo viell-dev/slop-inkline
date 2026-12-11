@@ -12,7 +12,7 @@ import { documentSpan, type InkDocument } from "../ink/document.ts";
 import { lineBox } from "../ink/geometry.ts";
 import type { DrawableBase } from "../ink/render.ts";
 import { ownWindow } from "../windows.ts";
-import type { ArrowKey, RowsShown } from "./buttons.ts";
+import type { ArrowKey, RowsShown } from "./control-table.ts";
 import {
   contrastBrushCursor,
   paintBrushCursor,

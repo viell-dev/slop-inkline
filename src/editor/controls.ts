@@ -3,10 +3,9 @@
 // with the brush size's field, list, and slider, and Trace's file chooser; the
 // row of the picture's arrows, while Move picture is on; the row that makes
 // ink of the picture; and the keys, made from the table of controls in
-// buttons.ts, so that a button and its keys run the same command; and Help,
-// the quick start. The controls call only the editor's
-// commands, which editor.ts implements, and show what the editor says the
-// buttons show.
+// control-table.ts, so that a button and its keys run the same command; and
+// Help, the quick start. The controls call only the editor's commands, which
+// editor.ts implements, and show what the editor says the buttons show.
 
 import {
   addIcon,
@@ -42,7 +41,7 @@ import {
   type EditorCommands,
   type RowsShown,
   type ScopeChord,
-} from "./buttons.ts";
+} from "./control-table.ts";
 import { keepsArrows, typing } from "./focus.ts";
 import type { StatusLine } from "./status.ts";
 
