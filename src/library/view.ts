@@ -156,14 +156,19 @@ function firstLineFits(list: HTMLElement): boolean {
   return head.clientWidth >= needed;
 }
 
+/** The card of `path` in `list`, or undefined if the list does not show it. */
+function cardOf(list: HTMLElement, path: string): Element | undefined {
+  return Array.from(list.querySelectorAll("[data-inkline-path]")).find(
+    (card) => card.getAttribute("data-inkline-path") === path,
+  );
+}
+
 /**
  * Where the card of `path` is, from the top of the list's view, in pixels, or
  * undefined if the list does not show it.
  */
 function cardTop(list: HTMLElement, path: string): number | undefined {
-  const card = Array.from(list.querySelectorAll("[data-inkline-path]")).find(
-    (found) => found.getAttribute("data-inkline-path") === path,
-  );
+  const card = cardOf(list, path);
   if (card === undefined) return undefined;
   return card.getBoundingClientRect().top - list.getBoundingClientRect().top;
 }
@@ -622,9 +627,7 @@ export class SymbolLibraryView extends ItemView {
       // button from under the focus too. It is back unless the list got shorter.
       this.#focusRow(list, shown.length);
     } else if (focusPath !== undefined && focusPath !== null) {
-      const row = Array.from(list.querySelectorAll("[data-inkline-path]")).find(
-        (found) => found.getAttribute("data-inkline-path") === focusPath,
-      );
+      const row = cardOf(list, focusPath);
       let target =
         focusRole === "note"
           ? Array.from(row?.querySelectorAll("[data-inkline-note]") ?? []).find(
@@ -989,10 +992,9 @@ export class SymbolLibraryView extends ItemView {
     if (this.#folderField !== undefined) this.#folderField.disabled = false;
     this.#shown = "";
     this.#render(file.path);
-    const current = Array.from(
-      this.#list?.querySelectorAll("[data-inkline-path]") ?? [],
-    ).find((found) => found.getAttribute("data-inkline-path") === file.path);
-    const button = current?.querySelector(`[data-inkline-role="${role}"]`);
+    const list = this.#list;
+    const card = list === undefined ? undefined : cardOf(list, file.path);
+    const button = card?.querySelector(`[data-inkline-role="${role}"]`);
     if (button?.instanceOf(HTMLElement) === true) {
       button.focus({ preventScroll: true });
     } else this.#searchField?.focus();
