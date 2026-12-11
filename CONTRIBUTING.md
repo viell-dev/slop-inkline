@@ -112,6 +112,10 @@ the root `manifest.json`, as [RELEASING.md](RELEASING.md) explains.
 
 ## The editor's code
 
+In the code, "symbol" usually means an ink, the `.ink.png` file that holds a
+drawing. What people read keeps the two apart: a symbol is the character of a
+script, and an ink is the saved drawing of it.
+
 The symbol editor lives in `src/editor/`. `editor.ts` holds `InkEditor`, which
 puts the editor together in a frame that is not its own, an `EditorFrame`: it
 builds the editor's parts as the frame opens, implements the commands that its

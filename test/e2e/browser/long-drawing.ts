@@ -39,7 +39,7 @@ const tileWidth = 4096;
 
 /**
  * A height a preview is usually shown at, in CSS pixels: the line box's in
- * 16-pixel text, at the usual Symbol size.
+ * 16-pixel text, at the usual Ink size.
  */
 const textHeight = 24;
 
