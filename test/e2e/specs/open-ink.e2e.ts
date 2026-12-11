@@ -11,7 +11,6 @@ import type { WorkspaceLeaf } from "obsidian";
 import { encodePng } from "../../support/png.ts";
 import { loadModules, toBase64 } from "../support/browser.ts";
 import { leaveCards, openCanvas, placeInCard } from "../support/canvas.ts";
-import { createSymbol, startOver } from "../support/editor.ts";
 import {
   choose,
   closeEditor,
@@ -22,6 +21,7 @@ import {
 } from "../support/menus.ts";
 import {
   click,
+  clickHolding,
   doubleClick,
   placeOf,
   rightClick,
@@ -29,7 +29,9 @@ import {
 } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
 import { showLibrary } from "../support/symbol-text-library.ts";
+import { createSymbol } from "../support/vault-files.ts";
 
 /** The note the tests open the inks from. */
 const note = [
@@ -291,25 +293,6 @@ async function explorerItem(path: string): Promise<string> {
   const selector = `.workspace-leaf-content[data-type="file-explorer"] .nav-file-title[data-path="${path}"]`;
   await browser.$(selector).waitForDisplayed();
   return selector;
-}
-
-/** Clicks at `point` with `key` held. */
-async function clickHolding(point: Point, key: string): Promise<void> {
-  const keyboard = browser
-    .action("key")
-    .down(key)
-    .pause(0)
-    .pause(0)
-    .pause(0)
-    .up(key);
-  const pointer = browser
-    .action("pointer", { parameters: { pointerType: "mouse" } })
-    .pause(0)
-    .move(point)
-    .down({ button: 0 })
-    .up({ button: 0 })
-    .pause(0);
-  await browser.actions([keyboard, pointer]);
 }
 
 /**

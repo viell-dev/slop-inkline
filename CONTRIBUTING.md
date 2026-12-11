@@ -282,7 +282,7 @@ wdio-obsidian-service starts with a new copy of the test vault and a new
 Electron user data directory, which holds local storage. So a spec file starts
 from the vault as it is in the repository, and need not reset what its last test
 leaves behind; its tests still reset between them, as `startOver()` in
-`test/e2e/support/editor.ts` does.
+`test/e2e/support/start-over.ts` does.
 
 The test vault keeps deleted files in its own `.trash` folder: its
 `.obsidian/app.json` sets Obsidian's **Deleted files** option, `trashOption`, to

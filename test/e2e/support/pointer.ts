@@ -109,6 +109,25 @@ export async function click(point: Point): Promise<void> {
     .perform();
 }
 
+/** Clicks at `point` with `key` held. */
+export async function clickHolding(point: Point, key: string): Promise<void> {
+  const keyboard = browser
+    .action("key")
+    .down(key)
+    .pause(0)
+    .pause(0)
+    .pause(0)
+    .up(key);
+  const pointer = browser
+    .action("pointer", { parameters: { pointerType: "mouse" } })
+    .pause(0)
+    .move(point)
+    .down({ button: 0 })
+    .up({ button: 0 })
+    .pause(0);
+  await browser.actions([keyboard, pointer]);
+}
+
 /** A place in the window, at fractions of the drawing area's box now. */
 export async function inWindow(x: number, y: number): Promise<Point> {
   const { left, right, top, bottom } = await boxOf(

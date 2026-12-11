@@ -12,9 +12,10 @@
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { loadModules } from "../support/browser.ts";
-import { openAtMarker, startOver } from "../support/editor.ts";
-import { showLibrary } from "../support/library.ts";
+import { setSidebarWidth, showLibrary } from "../support/library.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 import { symbolWith, type Fields } from "../support/symbol-text.ts";
 import { framesDrawn } from "../support/waits.ts";
 import { moveLibraryToPopout, setLibraryWidth } from "../support/windows.ts";
@@ -110,16 +111,6 @@ async function useTheme(theme: "moonstone" | "obsidian"): Promise<void> {
       theme === "obsidian",
     ),
   );
-}
-
-/** Sets the right sidebar's width, as dragging its edge does. */
-async function setSidebar(width: number): Promise<void> {
-  await browser.executeObsidian(({ app }, size) => {
-    const sidebar = app.workspace.rightSplit;
-    const setSize: unknown = Reflect.get(sidebar, "setSize");
-    if (typeof setSize !== "function") throw new Error("no sidebar size");
-    Reflect.apply(setSize, sidebar, [size]);
-  }, width);
 }
 
 /** The selector of the library's row for `file`. */
@@ -521,7 +512,7 @@ describe("The library's look", function () {
     });
     await useTheme("moonstone");
     // The default sidebar's width.
-    await setSidebar(300);
+    await setSidebarWidth(300);
     await makeVault();
   });
 

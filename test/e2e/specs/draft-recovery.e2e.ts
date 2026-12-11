@@ -2,6 +2,12 @@ import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
 import {
+  clickTop,
+  topButton,
+  topText,
+  waitForNotice,
+} from "../support/dialogs.ts";
+import {
   chooseSymbol,
   draftCount,
   editFile,
@@ -14,27 +20,10 @@ import {
   zigzag,
 } from "../support/editing.ts";
 import {
-  clickTop,
-  createSymbol,
-  delayVault,
   draw,
   editorOpen,
-  hold,
-  holdDecoding,
-  letDecodingGo,
-  letGo,
-  openAtMarker,
-  recordOf,
-  startOver,
   storedDrafts,
-  symbolFiles,
-  topButton,
-  topText,
-  undoStubs,
   waitForEditor,
-  waitForHeld,
-  waitForHeldDecoding,
-  waitForNotice,
   waitForStatus,
 } from "../support/editor.ts";
 import {
@@ -42,13 +31,29 @@ import {
   showWelcomeInstead,
   unlockNotes,
 } from "../support/failed-insertion.ts";
-import { cutCopyAt, waitForListed } from "../support/disk-faults.ts";
+import {
+  cutCopyAt,
+  delayVault,
+  hold,
+  holdDecoding,
+  letDecodingGo,
+  letGo,
+  undoStubs,
+  waitForHeld,
+  waitForHeldDecoding,
+  waitForListed,
+} from "../support/faults.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   bytesOfFile,
   createSquare,
+  createSymbol,
   noteOnDisk,
+  recordOf,
+  symbolFiles,
 } from "../support/vault-files.ts";
 
 /**

@@ -7,7 +7,7 @@
 import { browser, expect } from "@wdio/globals";
 import { encodePng } from "../../support/png.ts";
 import { loadModules, toBase64 } from "../support/browser.ts";
-import { openAtMarker } from "../support/editor.ts";
+import { openAtMarker } from "../support/notes.ts";
 
 /** How many symbols the vault holds, in folders of a hundred. */
 const count = 5000;

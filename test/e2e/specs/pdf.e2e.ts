@@ -7,9 +7,9 @@ import { readChunks, writeChunks } from "../../../src/format/png.ts";
 import { printWait } from "../../../src/render/print.ts";
 import { encodePng } from "../../support/png.ts";
 import { loadModules, toBase64 } from "../support/browser.ts";
-import { startOver } from "../support/editor.ts";
 import { outputDirectory } from "../support/harness.ts";
 import { type Box } from "../support/pointer.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   drawnRatio,
   fullWidth,

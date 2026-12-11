@@ -11,13 +11,12 @@ import { loadModules } from "../support/browser.ts";
 import {
   chooseTool,
   draw,
-  openAtMarker,
   settledSurface,
-  startOver,
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
 import { showLibrary } from "../support/library.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { boxOf } from "../support/pointer.ts";
 import {
   aroundSign,
@@ -33,6 +32,7 @@ import {
   type SignName,
 } from "../support/sample-vault.ts";
 import { saveClip } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 const themes = [

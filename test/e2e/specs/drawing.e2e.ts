@@ -8,6 +8,7 @@ import type {
 } from "../../../src/editor/surface.ts";
 import type { Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop } from "../support/dialogs.ts";
 import {
   editFile,
   inklineOn,
@@ -21,20 +22,18 @@ import {
 import {
   draw,
   drawShifted,
-  openAtMarker,
-  recordOf,
-  savedAlpha,
   settledSurface,
   storedDrafts,
-  undoStubs,
   waitForEditor,
-  startOver,
   surface,
-  clickTop,
   waitForStatus,
 } from "../support/editor.ts";
 import { areaShown } from "../support/drawing-area.ts";
+import { undoStubs } from "../support/faults.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf, savedAlpha } from "../support/vault-files.ts";
 
 /**
  * Where the surface's drawing starts on the screen, inside its border, and

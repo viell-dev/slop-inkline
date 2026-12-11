@@ -4,19 +4,18 @@ import { stalledAfter } from "../../../src/notes/file-writes.ts";
 import { loadModules } from "../support/browser.ts";
 import { inklineOn } from "../support/editing.ts";
 import {
-  createSymbol,
   delayVault,
   hold,
   holdDecoding,
   letGo,
-  openAtMarker,
-  startOver,
   undoStubs,
   waitForDelayed,
   waitForHeld,
   waitForHeldDecoding,
-} from "../support/editor.ts";
+} from "../support/faults.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { setStalledAfter, shortStall } from "../support/stalls.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   holdNextRead,
   holdNextWrite,
@@ -25,7 +24,7 @@ import {
   waitForHeldRead,
   waitForHeldWrite,
 } from "../support/symbol-text.ts";
-import { noteOnDisk } from "../support/vault-files.ts";
+import { createSymbol, noteOnDisk } from "../support/vault-files.ts";
 
 describe("The editor", function () {
   before(async function () {

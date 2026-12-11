@@ -3,6 +3,7 @@ import { Key } from "webdriverio";
 import { obsidianPage } from "wdio-obsidian-service";
 import type { Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, topText, waitForTop } from "../support/dialogs.ts";
 import { areaShown, fractionsOf } from "../support/drawing-area.ts";
 import {
   editFile,
@@ -13,23 +14,20 @@ import {
   turnOnGrid,
 } from "../support/editing.ts";
 import {
-  clickTop,
+  clickSurfacePoints as click,
   draw,
   markEditor,
-  openAtMarker,
-  recordOf,
-  savedAlpha,
   settledSurface,
-  startOver,
   surface,
   toggleErase,
-  topText,
   waitForEditor,
   waitForNext,
   waitForStatus,
-  waitForTop,
 } from "../support/editor.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf, savedAlpha } from "../support/vault-files.ts";
 
 /** A place on the surface, as fractions of its width and height. */
 type At = readonly [number, number];
@@ -69,25 +67,6 @@ async function openPath(grid = false): Promise<void> {
   await browser.waitUntil(async () => (await pressed("path")) === "true");
   expect(await pressed("draw")).toBe("false");
   expect(await pressed("erasing")).toBe("false");
-}
-
-/** Clicks the surface at each point: a press and a release, without a drag. */
-async function click(...points: readonly At[]): Promise<void> {
-  const canvas = surface();
-  const { width, height } = await settledSurface();
-  for (const [x, y] of points) {
-    await browser
-      .action("pointer", { parameters: { pointerType: "mouse" } })
-      .move({
-        origin: canvas,
-        x: Math.round((x - 0.5) * width),
-        y: Math.round((y - 0.5) * height),
-        duration: 20,
-      })
-      .down()
-      .up()
-      .perform();
-  }
 }
 
 /**

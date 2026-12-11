@@ -14,11 +14,16 @@
 import { browser, expect } from "@wdio/globals";
 import { Key } from "webdriverio";
 import { loadModules } from "../support/browser.ts";
-import { createSymbol, openAtMarker, startOver } from "../support/editor.ts";
-import { showLibrary as openLibrary } from "../support/library.ts";
+import {
+  setSidebarWidth,
+  showLibrary as openLibrary,
+} from "../support/library.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
 import { setSymbolScale } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
 import { fieldsOf, symbolWith } from "../support/symbol-text.ts";
+import { createSymbol } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 import {
   moveLibraryBack,
@@ -147,14 +152,9 @@ function layoutOf(shown: Shown): Layout {
   return shown.narrow ? "narrow" : "one line";
 }
 
-/** Sets the right sidebar's width, as dragging its edge does. */
+/** Sets the right sidebar's width, and waits for the library to have it. */
 async function setSidebar(width: number): Promise<void> {
-  await browser.executeObsidian(({ app }, size) => {
-    const sidebar = app.workspace.rightSplit;
-    const setSize: unknown = Reflect.get(sidebar, "setSize");
-    if (typeof setSize !== "function") throw new Error("no sidebar size");
-    Reflect.apply(setSize, sidebar, [size]);
-  }, width);
+  await setSidebarWidth(width);
   await browser.waitUntil(
     async () =>
       (await browser.execute(
@@ -597,7 +597,7 @@ describe("The library's cards", function () {
     await browser.executeObsidian(({ app }) => {
       app.workspace.detachLeavesOfType("inkline-library");
     });
-    await setSidebarSoon(defaultSidebar);
+    await setSidebarWidth(defaultSidebar);
     for (const [path, xs] of symbols) await createSymbol(path, xs);
   });
 
@@ -611,16 +611,6 @@ describe("The library's cards", function () {
       app.workspace.detachLeavesOfType("inkline-library");
     });
   });
-
-  /** Sets the sidebar's width before the library is open to show it. */
-  async function setSidebarSoon(width: number): Promise<void> {
-    await browser.executeObsidian(({ app }, size) => {
-      const sidebar = app.workspace.rightSplit;
-      const setSize: unknown = Reflect.get(sidebar, "setSize");
-      if (typeof setSize !== "function") throw new Error("no sidebar size");
-      Reflect.apply(setSize, sidebar, [size]);
-    }, width);
-  }
 
   for (const [theme, name] of [
     ["moonstone", "light"],

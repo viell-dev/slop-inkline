@@ -8,15 +8,12 @@ import { obsidianPage } from "wdio-obsidian-service";
 import { newCenter } from "../../../src/editor/view.ts";
 import { unitsPerPixel } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop } from "../support/dialogs.ts";
 import { areaShown, expectScale, inkAcross } from "../support/drawing-area.ts";
 import { editFile, insert, save } from "../support/editing.ts";
 import {
-  clickTop,
-  createSymbol,
   draw,
-  recordOf,
   settledSurface,
-  startOver,
   storedDrafts,
   waitForStatus,
 } from "../support/editor.ts";
@@ -26,6 +23,8 @@ import {
   setWindowSize,
 } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol, recordOf } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 /** What these tests read of a stroke. */

@@ -9,8 +9,9 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { browser } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
-import { createSymbol, startOver } from "../support/editor.ts";
 import { outputDirectory } from "../support/harness.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol } from "../support/vault-files.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const outputDir = outputDirectory(process.env.E2E_OUTPUT_DIR, root);

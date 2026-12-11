@@ -3,6 +3,12 @@ import { obsidianPage } from "wdio-obsidian-service";
 import { draftLifetime } from "../../../src/editor/drafts.ts";
 import { loadModules } from "../support/browser.ts";
 import {
+  clickTop,
+  topButton,
+  topText,
+  waitForTop,
+} from "../support/dialogs.ts";
+import {
   editFile,
   inklineOn,
   insert,
@@ -15,24 +21,17 @@ import {
 import {
   draw,
   followSave,
-  hold,
-  letGo,
-  recordOf,
-  undoStubs,
-  waitForHeld,
   waitForSaveEnd,
-  startOver,
-  symbolFiles,
-  clickTop,
-  topButton,
-  topText,
   waitForStatus,
-  waitForTop,
 } from "../support/editor.ts";
+import { hold, letGo, undoStubs, waitForHeld } from "../support/faults.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   changeElsewhere,
   createSquare,
   noteOnDisk,
+  recordOf,
+  symbolFiles,
   waitForLink,
 } from "../support/vault-files.ts";
 

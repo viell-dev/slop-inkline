@@ -1,6 +1,7 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
+import { clickTop } from "../support/dialogs.ts";
 import {
   brushSize,
   editFile,
@@ -17,16 +18,8 @@ import {
 import {
   draw,
   editorOpen,
-  holdAfter,
-  letGo,
   markEditor,
-  noteText,
-  undoStubs,
-  waitForHeld,
   waitForNext,
-  startOver,
-  symbolFiles,
-  clickTop,
   waitForStatus,
 } from "../support/editor.ts";
 import {
@@ -34,7 +27,10 @@ import {
   showWelcomeInstead,
   unlockNotes,
 } from "../support/failed-insertion.ts";
-import { noteOnDisk } from "../support/vault-files.ts";
+import { holdAfter, letGo, undoStubs, waitForHeld } from "../support/faults.ts";
+import { noteText } from "../support/notes.ts";
+import { startOver } from "../support/start-over.ts";
+import { noteOnDisk, symbolFiles } from "../support/vault-files.ts";
 
 describe("The editor", function () {
   before(async function () {

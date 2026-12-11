@@ -1,6 +1,7 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
+import { topButton, waitForNotice } from "../support/dialogs.ts";
 import {
   editFile,
   inklineOn,
@@ -12,28 +13,24 @@ import {
   waitClosed,
   zigzag,
 } from "../support/editing.ts";
+import { draw, editorOpen, waitForStatus } from "../support/editor.ts";
 import {
   countNoteReads,
-  draw,
-  editorOpen,
   hold,
   holdIndex,
   letGo,
   noteReads,
-  noteText,
   renamePastHold,
   undoStubs,
   waitForHeld,
   waitForIndexWait,
-  waitForNotice,
-  startOver,
-  symbolFiles,
-  topButton,
-  waitForStatus,
-} from "../support/editor.ts";
+} from "../support/faults.ts";
+import { noteText } from "../support/notes.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   bytesOfFile,
   noteOnDisk,
+  symbolFiles,
   waitForLink,
   writeSymbol,
 } from "../support/vault-files.ts";

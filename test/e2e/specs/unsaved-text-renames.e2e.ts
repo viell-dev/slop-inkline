@@ -1,25 +1,24 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
+import {
+  clickTop,
+  topButton,
+  waitForNotice,
+  waitForTop,
+} from "../support/dialogs.ts";
 import { insert, save, waitClosed, zigzag } from "../support/editing.ts";
 import {
-  addUnsaved,
-  clickTop,
-  delayVault,
   draw,
-  failSaves,
   markEditor,
-  noteText,
-  startOver,
-  symbolFiles,
-  topButton,
   waitForEditor,
-  waitForFailedSaves,
   waitForNext,
-  waitForNotice,
-  waitForPanes,
   waitForStatus,
-  waitForTop,
 } from "../support/editor.ts";
+import {
+  delayVault,
+  failSaves,
+  waitForFailedSaves,
+} from "../support/faults.ts";
 import {
   closeTabs,
   marked,
@@ -32,8 +31,10 @@ import {
   waitForFile,
   waitForNote,
 } from "../support/insertion.ts";
+import { addUnsaved, noteText, waitForPanes } from "../support/notes.ts";
+import { startOver } from "../support/start-over.ts";
 import { intoCell, waitForLastRow } from "../support/table-cell.ts";
-import { waitForLink } from "../support/vault-files.ts";
+import { symbolFiles, waitForLink } from "../support/vault-files.ts";
 
 /**
  * Holds back how the note's editors take a change on disk by `delay`

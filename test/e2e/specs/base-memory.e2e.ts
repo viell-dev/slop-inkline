@@ -7,16 +7,11 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import { insert } from "../support/editing.ts";
-import {
-  draw,
-  fillStorage,
-  freeStorage,
-  startOver,
-  surface,
-  waitForStatus,
-  writeNoise,
-} from "../support/editor.ts";
+import { draw, surface, waitForStatus } from "../support/editor.ts";
+import { fillStorage, freeStorage } from "../support/faults.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { writeNoise } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 /** Starts the drawing again from a copy of the symbol `name`. */

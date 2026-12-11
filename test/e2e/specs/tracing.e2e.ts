@@ -15,21 +15,17 @@ import {
 } from "../support/editing.ts";
 import {
   chooseTool,
-  createSymbol,
   draw,
-  editorGrid,
   markEditor,
-  recordOf,
   settledSurface,
   storedDrafts,
-  undoStubs,
   waitForEditor,
   waitForNext,
-  startOver,
   surface,
-  symbolFiles,
   waitForStatus,
 } from "../support/editor.ts";
+import { undoStubs } from "../support/faults.ts";
+import { editorGrid } from "../support/grid.ts";
 import {
   type Box,
   boxOf,
@@ -40,6 +36,7 @@ import {
 } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
 import {
   inkShown,
   making,
@@ -50,7 +47,12 @@ import {
   surfaceLayout,
   waitForPicture,
 } from "../support/tracing.ts";
-import { writeSymbol } from "../support/vault-files.ts";
+import {
+  createSymbol,
+  recordOf,
+  symbolFiles,
+  writeSymbol,
+} from "../support/vault-files.ts";
 
 /** `box` moved by `dx` and `dy`. */
 function moved(box: Box, dx: number, dy: number): Box {

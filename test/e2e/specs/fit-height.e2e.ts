@@ -14,9 +14,7 @@ import { setPageZoom } from "../support/cursor.ts";
 import { editFile, insert } from "../support/editing.ts";
 import {
   chooseTool,
-  createSymbol,
   settledSurface,
-  startOver,
   storedDrafts,
   waitForStatus,
 } from "../support/editor.ts";
@@ -36,8 +34,10 @@ import {
 } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
 import { fill } from "../support/symbol-text.ts";
 import { pastePicture, waitForPicture } from "../support/tracing.ts";
+import { createSymbol } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 const views = ["usual", "magnified"] as const;

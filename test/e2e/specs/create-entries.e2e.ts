@@ -9,20 +9,20 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
+import { waitForNotice } from "../support/dialogs.ts";
 import { strokeCount, waitClosed } from "../support/editing.ts";
-import {
-  draw,
-  openAtMarker,
-  startOver,
-  symbolFiles,
-  waitForEditor,
-  waitForNotice,
-  waitForStatus,
-} from "../support/editor.ts";
+import { draw, waitForEditor, waitForStatus } from "../support/editor.ts";
 import { choose, menuItems, pageOpen } from "../support/menus.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { placeOf, rightClick } from "../support/pointer.ts";
 import { saveClip, saveScreenshot } from "../support/screenshots.ts";
-import { setSetting } from "../support/settings.ts";
+import {
+  attachmentFolder,
+  setAttachmentFolder,
+  setSetting,
+} from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
+import { symbolFiles } from "../support/vault-files.ts";
 
 /** The full editor's view type. */
 const pageType = "inkline-ink-editor";
@@ -37,27 +37,6 @@ const shortZigzag: [number, number][] = [
   [0.4, 0.6],
   [0.5, 0.3],
 ];
-
-/** Obsidian's setting for where new attachments go, as its config holds it. */
-async function setAttachmentFolder(value: string): Promise<void> {
-  await browser.executeObsidian(({ app }, chosen) => {
-    const set: unknown = Reflect.get(app.vault, "setConfig");
-    if (typeof set !== "function") throw new Error("no vault config");
-    Reflect.apply(set, app.vault, ["attachmentFolderPath", chosen]);
-  }, value);
-}
-
-/** Obsidian's setting for where new attachments go, as it is now. */
-async function attachmentFolder(): Promise<string> {
-  return browser.executeObsidian(({ app }) => {
-    const get: unknown = Reflect.get(app.vault, "getConfig");
-    if (typeof get !== "function") throw new Error("no vault config");
-    const value: unknown = Reflect.apply(get, app.vault, [
-      "attachmentFolderPath",
-    ]);
-    return typeof value === "string" ? value : "/";
-  });
-}
 
 /** The titles of the full editors' tabs, in their order. */
 async function tabs(): Promise<string[]> {

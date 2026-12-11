@@ -10,10 +10,10 @@ import {
   placeInCard,
   placeInCardEditor,
 } from "../support/canvas.ts";
-import { createSymbol } from "../support/editor.ts";
 import { closeEditor, editorName, pageOpen } from "../support/menus.ts";
 import {
   click,
+  clickHolding,
   doubleClick,
   placeOf,
   settled,
@@ -21,6 +21,7 @@ import {
 } from "../support/pointer.ts";
 import { restoreWindow, setWindowHeight } from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { createSymbol } from "../support/vault-files.ts";
 
 /** The note the tests double-click in, with symbols in text and in blocks. */
 const note = [
@@ -288,25 +289,6 @@ async function selected(selector: string): Promise<boolean> {
         ?.classList.contains("is-selected") === true,
     selector,
   );
-}
-
-/** Clicks at `point` with `key` held. */
-async function clickHolding(point: Point, key: string): Promise<void> {
-  const keyboard = browser
-    .action("key")
-    .down(key)
-    .pause(0)
-    .pause(0)
-    .pause(0)
-    .up(key);
-  const pointer = browser
-    .action("pointer", { parameters: { pointerType: "mouse" } })
-    .pause(0)
-    .move(point)
-    .down({ button: 0 })
-    .up({ button: 0 })
-    .pause(0);
-  await browser.actions([keyboard, pointer]);
 }
 
 /**

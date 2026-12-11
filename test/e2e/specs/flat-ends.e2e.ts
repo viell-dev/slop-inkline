@@ -12,11 +12,7 @@ import {
   clickEach,
   draw,
   drawHoldingShift,
-  editorGrid,
-  openAtMarker,
-  recordOf,
   settledSurface,
-  startOver,
   surface,
   waitForEditor,
 } from "../support/editor.ts";
@@ -25,7 +21,11 @@ import {
   fractionsOf,
   type AreaShown,
 } from "../support/drawing-area.ts";
+import { editorGrid } from "../support/grid.ts";
+import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
+import { startOver } from "../support/start-over.ts";
+import { recordOf } from "../support/vault-files.ts";
 import { framesDrawn } from "../support/waits.ts";
 
 /** What the saved symbol's pixels show past the lines its strokes end on. */

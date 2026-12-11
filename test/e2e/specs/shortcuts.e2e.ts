@@ -3,24 +3,21 @@ import { defaultBrushWidth } from "../../../src/editor/brushes.ts";
 import { unitsPerPixel } from "../../../src/format/record.ts";
 import { toUnits } from "../../../src/ink/document.ts";
 import { loadModules } from "../support/browser.ts";
+import { clickTop, topButton, waitForTop } from "../support/dialogs.ts";
 import { brushSize, pressed } from "../support/editing.ts";
 import {
   clickEach,
-  clickTop,
-  createSymbol,
   draw,
-  editorGrid,
-  noteText,
-  openAtMarker,
   settledSurface,
-  startOver,
   storedDrafts,
-  topButton,
   waitForEditor,
   waitForStatus,
-  waitForTop,
 } from "../support/editor.ts";
+import { editorGrid } from "../support/grid.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
 import { setSetting } from "../support/settings.ts";
+import { startOver } from "../support/start-over.ts";
+import { createSymbol } from "../support/vault-files.ts";
 
 /**
  * Every key of the editor, pressed in real Obsidian, in the quick editor and

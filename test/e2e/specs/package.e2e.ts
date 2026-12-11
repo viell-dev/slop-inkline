@@ -9,14 +9,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { browser, expect } from "@wdio/globals";
 import packageJson from "../../../package.json" with { type: "json" };
-import {
-  draw,
-  noteText,
-  openAtMarker,
-  symbolFiles,
-  waitForEditor,
-} from "../support/editor.ts";
+import { draw, waitForEditor } from "../support/editor.ts";
 import { pluginDirectory } from "../support/harness.ts";
+import { noteText, openAtMarker } from "../support/notes.ts";
+import { symbolFiles } from "../support/vault-files.ts";
 
 const directory = pluginDirectory(
   process.env.E2E_PLUGIN_DIR,

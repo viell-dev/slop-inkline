@@ -4,7 +4,9 @@
 
 import path from "node:path";
 import { browser } from "@wdio/globals";
-import { createSymbol, openAtMarker, waitForEditor } from "./editor.ts";
+import { waitForEditor } from "./editor.ts";
+import { openAtMarker } from "./notes.ts";
+import { createSymbol } from "./vault-files.ts";
 
 export const fixtures = path.resolve(
   import.meta.dirname,
@@ -204,7 +206,7 @@ export function saveEditor(): void {
  * a save reads its file in its turn before it writes. It returns once the gate
  * is in place: {@link waitForHeldRead} waits until the read has reached it.
  *
- * Its gate registers with `undoStubs()` in support/editor.ts, which lets the
+ * Its gate registers with `undoStubs()` in support/faults.ts, which lets the
  * read go if a test ends with it held. Let go either way, a read that has
  * reached the gate is kept in the renderer's `inklineLetGo` until it ends, so
  * that `undoStubs()` waits for it before the vault is reset. A read that has
@@ -296,7 +298,7 @@ export async function letReadGo(): Promise<void> {
  * is before any write has come: {@link waitForHeldWrite} waits until one has
  * reached it.
  *
- * Its gate registers with `undoStubs()` in support/editor.ts, which lets the
+ * Its gate registers with `undoStubs()` in support/faults.ts, which lets the
  * write go if a test ends with it held. Let go either way, a write that has
  * reached the gate is kept in the renderer's `inklineLetGo` until it ends, so
  * that `undoStubs()` waits for it before the vault is reset. A write that has
