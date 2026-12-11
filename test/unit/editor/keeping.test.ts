@@ -59,7 +59,7 @@ import {
   typedValues,
   type TextChanges,
   type TypedText,
-} from "../../../src/notes/text-fields.ts";
+} from "../../../src/vault/text-fields.ts";
 import { blank, encodePng } from "../../support/png.ts";
 
 const path = "Symbols/one.ink.png";

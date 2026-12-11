@@ -6,7 +6,7 @@ import {
   shownText,
   type CatalogFile,
 } from "../../../src/library/catalog.ts";
-import { searchableText } from "../../../src/notes/search.ts";
+import { searchableText } from "../../../src/vault/search.ts";
 
 /** A symbol file at `path`, named and foldered as its path says. */
 function file(path: string): CatalogFile {

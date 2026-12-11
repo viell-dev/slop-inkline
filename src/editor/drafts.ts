@@ -20,7 +20,7 @@ import {
   type Stroke,
 } from "../format/record.ts";
 import { moveDocument, type InkDocument } from "../ink/document.ts";
-import type { TypedText } from "../notes/text-fields.ts";
+import type { TypedText } from "../vault/text-fields.ts";
 import type { Grid } from "./guides.ts";
 import { gridApart } from "./session.ts";
 

@@ -10,7 +10,7 @@
 // shows the list, and symbols.ts reads the files and opens the editor.
 
 import type { InkDocument } from "../ink/document.ts";
-import { inkNameAt, lastPart, parentPath, symbolStem } from "../notes/names.ts";
+import { inkNameAt, lastPart, parentPath, symbolStem } from "../vault/names.ts";
 import {
   restoresNothing,
   type CreatedFile,

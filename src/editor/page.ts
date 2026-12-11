@@ -20,7 +20,7 @@ import {
 import { InkEditor, type EditorOptions, type EditorTools } from "./editor.ts";
 import type { DraftStore } from "./drafts.ts";
 import type { EditorRequest, NewInkPlace, NewInkRequest } from "./symbols.ts";
-import { inkNameAt } from "../notes/names.ts";
+import { inkNameAt } from "../vault/names.ts";
 import { markNotice } from "../notices.ts";
 
 /** The page's view type, as Obsidian registers and restores it. */

@@ -15,7 +15,7 @@ import {
   offeredName,
   parentPath,
   symbolStem,
-} from "../../../src/notes/names.ts";
+} from "../../../src/vault/names.ts";
 
 describe("lastPart", () => {
   it("gives what follows a path's last slash, or all of it", () => {

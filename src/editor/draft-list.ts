@@ -22,8 +22,8 @@ import {
   sayWhileSlow,
   type EditorHost,
 } from "./symbols.ts";
-import { showFolderLine } from "../notes/folder-line.ts";
-import { inkName } from "../notes/names.ts";
+import { showFolderLine } from "../vault/folder-line.ts";
+import { inkName } from "../vault/names.ts";
 import { markNotice } from "../notices.ts";
 import { symbolScaleRange } from "../settings.ts";
 

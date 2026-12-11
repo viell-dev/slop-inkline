@@ -15,6 +15,7 @@ import {
   type TFile,
 } from "obsidian";
 import { markNotice } from "../notices.ts";
+import { present, stillAlive } from "../vault/vault.ts";
 import {
   capturePoint,
   closeCell,
@@ -27,7 +28,6 @@ import {
   type InsertionPoint,
   type Typed,
 } from "./insertion.ts";
-import { present, stillAlive } from "./vault.ts";
 
 /**
  * How long, in milliseconds, to go on looking at an editor that a rename left

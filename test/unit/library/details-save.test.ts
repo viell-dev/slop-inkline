@@ -18,7 +18,7 @@ import {
   TextMoved,
   unreadableText,
   type SaveWait,
-} from "../../../src/notes/file-writes.ts";
+} from "../../../src/vault/file-writes.ts";
 
 /**
  * A step that a test settles by hand: it records when it starts, can say that

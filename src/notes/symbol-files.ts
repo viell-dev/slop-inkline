@@ -6,9 +6,9 @@
 // waits on, or is refused by, another's.
 
 import { normalizePath, type App, type TFile } from "obsidian";
+import type { RenameFiles } from "../vault/renames.ts";
+import { SymbolWrites } from "../vault/symbol-writes.ts";
 import { saveOpenNotes } from "./note-insertion.ts";
-import type { RenameFiles } from "./renames.ts";
-import { SymbolWrites } from "./symbol-writes.ts";
 
 /**
  * What Inkline's writes and renames of symbol files share: what a rename is

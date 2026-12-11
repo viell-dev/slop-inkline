@@ -5,7 +5,7 @@
 
 import { browser } from "@wdio/globals";
 import type { ChainablePromiseElement } from "webdriverio";
-import { stalledAfter } from "../../../src/notes/file-writes.ts";
+import { stalledAfter } from "../../../src/vault/file-writes.ts";
 
 /**
  * The wait, in milliseconds, that a test of what is said of a save or a

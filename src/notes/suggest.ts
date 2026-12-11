@@ -25,8 +25,8 @@ import {
 import { isInkPath } from "../format/ink-file.ts";
 import { insideCode } from "./code.ts";
 import { embedFor } from "./embeds.ts";
-import { showFolderLine } from "./folder-line.ts";
-import { inkName, offeredName } from "./names.ts";
+import { showFolderLine } from "../vault/folder-line.ts";
+import { inkName, offeredName } from "../vault/names.ts";
 import {
   findText,
   holdsTyped,
@@ -41,9 +41,9 @@ import {
   type Candidate,
   type FoundText,
   type Span,
-} from "./search.ts";
-import { fieldLabel } from "./text-fields.ts";
-import type { SymbolTextIndex } from "./text-index.ts";
+} from "../vault/search.ts";
+import { fieldLabel } from "../vault/text-fields.ts";
+import type { SymbolTextIndex } from "../vault/text-index.ts";
 import { markNotice } from "../notices.ts";
 
 /** The most symbols a list shows at once. */

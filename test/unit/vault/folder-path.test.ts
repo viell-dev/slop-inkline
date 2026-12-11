@@ -3,7 +3,7 @@ import {
   shortenFolderPath,
   topFolderLabel,
   type MeasureText,
-} from "../../../src/notes/folder-path.ts";
+} from "../../../src/vault/folder-path.ts";
 
 const graphemeSegmenter = new Intl.Segmenter(undefined, {
   granularity: "grapheme",

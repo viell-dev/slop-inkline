@@ -8,7 +8,7 @@ import {
   maxIndexedAttempts,
   maxIndexedBytes,
   SymbolTextIndex,
-} from "../../../src/notes/text-index.ts";
+} from "../../../src/vault/text-index.ts";
 
 const plain = new Uint8Array(
   await readFile(

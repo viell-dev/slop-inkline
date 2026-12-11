@@ -13,7 +13,7 @@ import {
   textQuery,
   textSpans,
   type PieceMatch,
-} from "../../../src/notes/search.ts";
+} from "../../../src/vault/search.ts";
 import { expectLinear } from "../../support/linear.ts";
 import { adversarial, syntheticVault } from "./pieces-vault.ts";
 

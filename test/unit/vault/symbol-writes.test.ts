@@ -16,20 +16,20 @@ import {
   PathTaken,
   stalledAfter,
   TextMoved,
-} from "../../../src/notes/file-writes.ts";
-import { parentPath } from "../../../src/notes/names.ts";
+} from "../../../src/vault/file-writes.ts";
+import { parentPath } from "../../../src/vault/names.ts";
 import {
   NotListed,
   sweepStaged,
   SymbolWrites,
   takenReason,
-} from "../../../src/notes/symbol-writes.ts";
-import type { TextChanges } from "../../../src/notes/text-fields.ts";
+} from "../../../src/vault/symbol-writes.ts";
+import type { TextChanges } from "../../../src/vault/text-fields.ts";
 import type {
   SymbolDisk,
   SymbolVault,
   VaultFile,
-} from "../../../src/notes/vault.ts";
+} from "../../../src/vault/vault.ts";
 
 const pinned = new Uint8Array(
   await readFile(

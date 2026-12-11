@@ -22,10 +22,10 @@ import { readText, writeText, type SymbolText } from "../format/text.ts";
 import { nextTask, type EditableInk, type UnusableInk } from "../ink/canvas.ts";
 import type { InkDocument } from "../ink/document.ts";
 import type { DrawableBase } from "../ink/render.ts";
-import { savingWaits, type RenameWait } from "../notes/file-writes.ts";
-import { chooseRename, lastPart, symbolStem } from "../notes/names.ts";
-import { textFields, type TextFields } from "../notes/text-fields.ts";
 import { message } from "../notices.ts";
+import { savingWaits, type RenameWait } from "../vault/file-writes.ts";
+import { chooseRename, lastPart, symbolStem } from "../vault/names.ts";
+import { textFields, type TextFields } from "../vault/text-fields.ts";
 import {
   fileReturnWait,
   FileWatch,

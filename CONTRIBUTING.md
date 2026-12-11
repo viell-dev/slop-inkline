@@ -143,31 +143,39 @@ unit tests in `test/unit/editor/`, and the rest is tested end to end.
 
 `symbols.ts` is the editor's host: it opens the editor on a new symbol, an
 existing one, or a recovered draft, such as one chosen from the list in
-`draft-list.ts`, and makes its saves out of the work in `src/notes/`. That
-directory holds the work on the vault and its notes: symbol files, their names,
-the links and embeds that show them, the lists to choose one from, and the
-clicks and menus that open them. The editor and the library build on it, and it
-imports neither of them, which ESLint checks: `main.ts`, which holds the plugin
-itself and registers what Obsidian runs, gives it what it needs of them as
-callbacks. `clicks.ts` holds `InkClicks`, which answers the clicks and keys on
-symbols in notes, and clicks on inks in the file explorer, in every window;
-`menus.ts` holds `InkMenus`, which puts Edit ink and New ink in menus; and
-`explorer.ts` holds what Inkline does with the file explorer beyond Obsidian's
-API, such as marking the ink open in the active full editor. Saving and renaming
-a symbol are split there by what they touch. `vault.ts` holds `SymbolVault`, the
-part of Obsidian's vault that the work on symbol files uses, under Obsidian's
-names and signatures, and the checks that work shares. `symbol-writes.ts` holds
-`SymbolWrites`, which writes every symbol file in one line: an editor's save,
-the library's changes to the text, and a new file. `renames.ts` renames a symbol
-through Obsidian, so that links follow, over `RenameFiles`, the part of Obsidian
-that a rename uses. `symbol-paths.ts` chooses a symbol's name and a new one's
-path, and `symbol-folders.ts` finds or makes the folder it goes in.
+`draft-list.ts`, and makes its saves out of the work in two directories:
+`src/vault/` holds the work on symbol files, such as writing, naming, and
+searching them, and `src/notes/` the work on notes: the links and embeds that
+show symbols, the lists to insert one from, and the clicks and menus that open
+them. `src/notes/` builds on `src/vault/`, and the editor and the library on
+both; neither imports what builds on it, which ESLint checks: `main.ts`, which
+holds the plugin itself and registers what Obsidian runs, gives them what they
+need of it as callbacks.
+
+In `src/vault/`, saving and renaming a symbol are split by what they touch.
+`vault.ts` holds `SymbolVault`, the part of Obsidian's vault that the work on
+symbol files uses, under Obsidian's names and signatures, and the checks that
+work shares. `symbol-writes.ts` holds `SymbolWrites`, which writes every symbol
+file in one line: an editor's save, the library's changes to the text, and a new
+file. `renames.ts` renames a symbol through Obsidian, so that links follow, over
+`RenameFiles`, the part of Obsidian that a rename uses. `symbol-paths.ts`
+chooses a symbol's name and a new one's path, and `symbol-folders.ts` finds or
+makes the folder it goes in.
+
+In `src/notes/`, `clicks.ts` holds `InkClicks`, which answers the clicks and
+keys on symbols in notes, and clicks on inks in the file explorer, in every
+window; `menus.ts` holds `InkMenus`, which puts Edit ink and New ink in menus;
+and `explorer.ts` holds what Inkline does with the file explorer beyond
+Obsidian's API, such as marking the ink open in the active full editor.
 `note-insertion.ts` puts a new symbol's embed into its note, and saves the open
-notes before a rename. `symbol-files.ts` gives each load of the plugin the
-`SymbolFiles` that its writes and renames share, made of Obsidian's own objects,
-which fill those narrow interfaces as they are. The modules that take a narrow
-interface rather than Obsidian itself have unit tests in `test/unit/notes/`,
-with fake vaults that drive their steps in order, and the rest is tested end to
+notes before a rename. `symbol-files.ts`, which is here because a rename saves
+the open notes, gives each load of the plugin the `SymbolFiles` that its writes
+and renames share, made of Obsidian's own objects, which fill those narrow
+interfaces as they are.
+
+The modules that take a narrow interface rather than Obsidian itself have unit
+tests, over fake vaults that drive their steps in order, and so do the plain
+ones: in `test/unit/vault/` and `test/unit/notes/`. The rest is tested end to
 end.
 
 The symbol library lives in `src/library/`. `view.ts` holds `SymbolLibraryView`,
@@ -294,7 +302,7 @@ and shows a notice, where earlier versions moved the file to `.trash` instead
 system's trash itself would set the option back to `system`, and say why.
 
 Inkline says that a save or a rename is waiting for Obsidian once it has waited
-five seconds, `stalledAfter` in `src/notes/file-writes.ts`, which each load of
+five seconds, `stalledAfter` in `src/vault/file-writes.ts`, which each load of
 the plugin starts from in its own `stalledAfter` field. A test of what is said
 then shortens that field on the running plugin to two seconds, with
 `setStalledAfter(shortStall)` from `test/e2e/support/stalls.ts`, rather than

@@ -23,8 +23,8 @@ import {
   WriteQueue,
   type DiskLine,
   type FileAccess,
-} from "../../../src/notes/file-writes.ts";
-import type { TextChanges } from "../../../src/notes/text-fields.ts";
+} from "../../../src/vault/file-writes.ts";
+import type { TextChanges } from "../../../src/vault/text-fields.ts";
 
 const pinned = new Uint8Array(
   await readFile(

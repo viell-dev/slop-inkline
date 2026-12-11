@@ -15,7 +15,7 @@ import {
   guideNames,
   type GuideName,
 } from "./editor/guides.ts";
-import { chooseFolder } from "./notes/names.ts";
+import { chooseFolder } from "./vault/names.ts";
 
 /**
  * The editors an ink opens in: the full editor in a tab of its own, or the
