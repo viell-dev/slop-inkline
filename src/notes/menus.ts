@@ -6,10 +6,14 @@ import {
   Component,
   Menu,
   parseLinktext,
+  TFile,
+  TFolder,
   type App,
-  type TFile,
+  type TAbstractFile,
   type WorkspaceLeaf,
 } from "obsidian";
+import { isInkPath } from "../format/ink-file.ts";
+import type { EditorMode } from "../settings.ts";
 
 /**
  * The section of a menu that an ink's items go in, so that they come first,
@@ -118,4 +122,106 @@ export function showSymbolMenu(
   first: (menu: Menu) => void,
 ): void {
   showLinkMenu(app, file, leafOf(app, image), event, first);
+}
+
+/** What the items {@link InkMenus} adds do, and the setting they go by. */
+export interface InkMenuActions {
+  /** The editor Default editor mode chooses. */
+  readonly editorMode: () => EditorMode;
+  /** Opens `file` in the editor `mode` names, or else that one. */
+  readonly edit: (file: TFile, mode?: EditorMode) => void;
+  /** Starts a new ink saved in `folder`, "" for the vault's top folder. */
+  readonly create: (folder: string) => void;
+}
+
+/** Inkline's items in menus: Obsidian's, and those Inkline shows. */
+export class InkMenus {
+  readonly #app: App;
+  readonly #actions: InkMenuActions;
+  /** The menus that hold Edit ink already. */
+  readonly #menusWithEdit = new WeakSet<Menu>();
+
+  constructor(app: App, actions: InkMenuActions) {
+    this.#app = app;
+    this.#actions = actions;
+  }
+
+  /**
+   * Puts Inkline's items in a `file-menu` event's menu. A symbol file's menu:
+   * in the file explorer, on its tab, and wherever Obsidian shows a link's
+   * file menu, as in the editor's menu on an embed's text and its image's
+   * menu in Live Preview, but for the menus Inkline builds, which have the
+   * items first already. A folder's menu in the file explorer, which takes
+   * New ink.
+   */
+  addFileItems(menu: Menu, file: TAbstractFile, source: string): void {
+    if (file instanceof TFolder) {
+      this.#addNewInkItem(menu, file, source);
+      return;
+    }
+    if (!(file instanceof TFile) || !isInkPath(file.path)) return;
+    this.addEditItems(menu, file, source);
+  }
+
+  /**
+   * Puts the items that open `file` in `menu`, unless it holds them already:
+   * Edit ink, in the editor Default editor mode chooses, and Edit ink in full
+   * editor, named as the command that does the same, when that is the quick
+   * editor. They go in the section that {@link inkMenuSection} gives for
+   * `source`.
+   */
+  addEditItems(menu: Menu, file: TFile, source?: string): void {
+    if (this.#menusWithEdit.has(menu)) return;
+    this.#menusWithEdit.add(menu);
+    const section = inkMenuSection(source);
+    const choice = menu.addChild(new MenuChoice(menu));
+    const add = (title: string, icon: string, mode?: EditorMode): void => {
+      menu.addItem((item) =>
+        item
+          .setTitle(title)
+          .setIcon(icon)
+          .setSection(section)
+          .onClick(() => {
+            choice.chosen = true;
+            this.#actions.edit(file, mode);
+          }),
+      );
+    };
+    add("Edit ink", "pencil");
+    if (this.#actions.editorMode() === "modal") {
+      add("Edit ink in full editor", "file-plus", "tab");
+    }
+  }
+
+  /**
+   * Puts New ink in the file explorer's menu of `folder`, beside Obsidian's
+   * New note, New canvas and New base, as Obsidian's own plugins add theirs:
+   * a new ink saved in that folder, whatever the Ink folder setting says.
+   * The menu keeps off the keyboard of the editor it opens, as with Edit ink.
+   */
+  #addNewInkItem(menu: Menu, folder: TFolder, source: string): void {
+    if (source !== "file-explorer-context-menu") return;
+    const choice = menu.addChild(new MenuChoice(menu));
+    menu.addItem((item) =>
+      item
+        .setTitle("New ink")
+        .setIcon("pencil")
+        .setSection("action-primary")
+        .onClick(() => {
+          choice.chosen = true;
+          this.#actions.create(folder.isRoot() ? "" : folder.path);
+        }),
+    );
+  }
+
+  /** {@link showSymbolMenu} for `file`, with its items first. */
+  showSymbolMenu(
+    file: TFile,
+    image: HTMLImageElement,
+    event: MouseEvent,
+  ): void {
+    showSymbolMenu(this.#app, file, image, event, (menu) => {
+      this.addEditItems(menu, file);
+    });
+  }
 }

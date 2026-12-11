@@ -5,12 +5,14 @@
 // would open Obsidian's image viewer on a symbol, which Inkline keeps shut: a
 // symbol is read at the size of the text around it.
 
-import { Keymap, Platform, type App, type TFile } from "obsidian";
+import { Keymap, Menu, Platform, type App, type TFile } from "obsidian";
 import type { EditorMode } from "../settings.ts";
 import { isInkPath } from "../format/ink-file.ts";
 import { symbolClass } from "../render/symbols.ts";
 import { insideCodeBlock } from "./code.ts";
+import { selectInExplorer } from "./explorer.ts";
 import { embedAt } from "./links.ts";
+import type { InkMenus } from "./menus.ts";
 
 /**
  * The symbol file that the embed at `offset` in `text`, the note at
@@ -350,4 +352,237 @@ export function explorerFileClicked(event: MouseEvent): string | undefined {
     return undefined;
   }
   return title.getAttr("data-path") ?? undefined;
+}
+
+/** What {@link InkClicks} needs of the plugin. */
+export interface InkClickActions {
+  /** Opens `file` in the editor `mode` names, or else Default editor mode's. */
+  readonly edit: (file: TFile, mode?: EditorMode) => void;
+  /** Whether `file` is the ink the file explorer marks as open. */
+  readonly markedOpen: (file: TFile) => boolean;
+  /** Shows symbols as characters in `frame`'s document, and answers in it. */
+  readonly watchFrame: (frame: HTMLIFrameElement) => void;
+}
+
+/** Answers the clicks and keys on symbols that Inkline does something for. */
+export class InkClicks {
+  readonly #app: App;
+  readonly #menus: InkMenus;
+  readonly #actions: InkClickActions;
+  /**
+   * What stops Inkline answering right-clicks, double-clicks, and the clicks
+   * and keys that would open Obsidian's image viewer, in each document it
+   * does.
+   */
+  readonly #answering = new Map<Document, AbortController>();
+
+  constructor(app: App, menus: InkMenus, actions: InkClickActions) {
+    this.#app = app;
+    this.#menus = menus;
+    this.#actions = actions;
+  }
+
+  /**
+   * Answers a right-click on a symbol in a note, so that every symbol offers
+   * Edit ink. Where Obsidian builds a menu, for the image or for a block
+   * around it, that menu takes the item; where it shows none, Inkline shows
+   * the symbol's. A double-click on a symbol opens it in the quick editor, over
+   * its place in the note, or with Mod in the full editor, and the clicks and
+   * keys that would open Obsidian's image viewer on a symbol
+   * leave it shut. A click on an ink in the file explorer opens it in the
+   * full editor. Once for each document, for as long as it lasts: a canvas
+   * card's editor makes a new one each time it opens.
+   */
+  answer(doc: Document): void {
+    const view = doc.defaultView;
+    if (this.#answering.has(doc) || view === null || view.closed) return;
+    const stop = new AbortController();
+    this.#answering.set(doc, stop);
+    const { signal } = stop;
+    // A rendered note opens Obsidian's image viewer on a right-click unless
+    // its default is prevented by then, so Inkline answers a symbol's
+    // right-click there before the note sees it. Preventing it also stops a
+    // focused canvas card's own menu, which stays on the rest of the card.
+    doc.addEventListener(
+      "contextmenu",
+      (event) => {
+        if (event.defaultPrevented) return;
+        const image = symbolInRenderedNote(event);
+        const file = image && symbolOfImage(this.#app, image);
+        if (image === undefined || file === undefined) return;
+        event.preventDefault();
+        this.#menus.showSymbolMenu(file, image, event);
+      },
+      { capture: true, signal },
+    );
+    // Elsewhere Obsidian's own menu comes first: by now the image, callout,
+    // table, or canvas card has built it, unless nothing is going to.
+    doc.addEventListener(
+      "contextmenu",
+      (event) => {
+        const image = symbolInBlock(event);
+        const file = image && symbolOfImage(this.#app, image);
+        if (image === undefined || file === undefined) return;
+        if (!event.defaultPrevented) {
+          event.preventDefault();
+          this.#menus.showSymbolMenu(file, image, event);
+          return;
+        }
+        // One menu for each event, shown once the event is over, so that it
+        // still takes the items, unless `file-menu` gave them.
+        this.#menus.addEditItems(Menu.forEvent(event), file);
+      },
+      { signal },
+    );
+    // Obsidian's image viewer stays shut for a symbol, which is read at the
+    // size of the text around it, and so a double-click's second click
+    // reaches the symbol. Obsidian opens the viewer for a click whose default
+    // is not prevented by then, and the first click on a symbol in Live
+    // Preview, which selects it, keeps what Obsidian does. A click on a
+    // symbol after the first of a double-click, which opens it in the editor,
+    // has its default prevented too, as before, but for one on the sheet a
+    // canvas keeps over a card that is not focused, which the canvas answers.
+    doc.addEventListener(
+      "click",
+      (event) => {
+        const image = symbolViewerClicked(event) ?? symbolDoubleClicked(event);
+        if (
+          image !== undefined &&
+          image === event.targetNode &&
+          symbolOfImage(this.#app, image) !== undefined
+        ) {
+          event.preventDefault();
+        }
+      },
+      { capture: true, signal },
+    );
+    // Space opens the viewer on the picture Live Preview has selected, and
+    // does nothing else there: with a symbol selected, it does nothing.
+    doc.addEventListener(
+      "keydown",
+      (event) => {
+        const image = symbolViewerKey(event);
+        if (
+          image !== undefined &&
+          symbolOfImage(this.#app, image) !== undefined
+        ) {
+          event.preventDefault();
+        }
+      },
+      { capture: true, signal },
+    );
+    // A click with Mod alone on a symbol in an editor can be the first of
+    // Ctrl/Cmd+double-click, which opens the full editor. Left to Obsidian,
+    // it selects the picture, as a plain click does, moving the cursor and
+    // the focus there, after which some systems send the next press without
+    // Ctrl. Chromium counts a press as a double-click's second only with the
+    // same keys as the first, so nothing opened, while the same double-click
+    // on a symbol already selected worked every time (#676). Kept from the
+    // editor, the press changes nothing, as on a selected symbol, and the
+    // click does nothing on its own, as in Reading view. The picture selects
+    // itself on the click whatever its default, so the click goes no further.
+    for (const type of ["mousedown", "click"] as const) {
+      doc.addEventListener(
+        type,
+        (event) => {
+          const image = symbolModPressed(event);
+          if (
+            image === undefined ||
+            symbolOfImage(this.#app, image) === undefined
+          ) {
+            return;
+          }
+          event.preventDefault();
+          if (type === "click") event.stopPropagation();
+        },
+        { capture: true, signal },
+      );
+    }
+    // The first click of a double-click on a symbol in a callout in Live
+    // Preview has the callout show as its text, under the second. That click
+    // is kept from whatever is there by then, as a link, a checkbox, or the
+    // next callout, so that the note stays as the first left it.
+    const missed = new MissedDoubleClick(this.#app);
+    for (const type of ["mousedown", "click"] as const) {
+      doc.addEventListener(
+        type,
+        (event) => {
+          if (type === "mousedown") missed.press(event);
+          if (missed.symbol(event) === undefined) return;
+          event.preventDefault();
+          event.stopPropagation();
+        },
+        { capture: true, signal },
+      );
+    }
+    // Preventing the double-click also stops a canvas card that is not
+    // focused from opening its text for editing.
+    doc.addEventListener(
+      "dblclick",
+      (event) => {
+        if (event.defaultPrevented) return;
+        let file = missed.symbol(event);
+        if (file === undefined) {
+          const image = symbolDoubleClicked(event);
+          file = image && symbolOfImage(this.#app, image);
+        }
+        if (file === undefined) return;
+        event.preventDefault();
+        // At its place in the note, which the quick editor stays over, or in
+        // a new tab with Mod held.
+        this.#actions.edit(file, doubleClickEditor(event));
+      },
+      { capture: true, signal },
+    );
+    // A click on an ink in the file explorer opens it in the full editor, as
+    // a click on a note opens the note, and selects it as a note's does. The
+    // explorer would go on to open it as a picture, and leaves a click whose
+    // default is prevented: so no picture shows meanwhile, and no tab's
+    // history changes. Inkline has it select the ink as it would, if it can,
+    // and opens the editor where it would open a note, but where it would
+    // open nothing, as on a note already open: on the ink whose full editor
+    // it marks open. Every other way the explorer opens a file opens an ink
+    // as a picture still.
+    doc.addEventListener(
+      "click",
+      (event) => {
+        if (event.defaultPrevented) return;
+        const path = explorerFileClicked(event);
+        const file =
+          path === undefined ? null : this.#app.vault.getFileByPath(path);
+        if (file === null || !isInkPath(file.path)) return;
+        const answer = selectInExplorer(this.#app, event, file.path);
+        event.preventDefault();
+        if (answer === "kept" && this.#actions.markedOpen(file)) return;
+        this.#actions.edit(file, "tab");
+      },
+      { capture: true, signal },
+    );
+    // A canvas card's own editor is a document in a frame, which no workspace
+    // event names. The renderer watches it as the frame appears, and calls
+    // this for it; the frame also takes the focus as it opens.
+    doc.addEventListener(
+      "focusin",
+      (event) => {
+        const frame = event.targetNode;
+        if (frame?.instanceOf(HTMLIFrameElement) !== true) return;
+        this.#actions.watchFrame(frame);
+      },
+      { signal },
+    );
+    // Both, as Chromium is phasing `unload` out, and a frame left in the map
+    // stays in memory until the plugin unloads.
+    const forget = (): void => {
+      stop.abort();
+      this.#answering.delete(doc);
+    };
+    view.addEventListener("pagehide", forget, { once: true, signal });
+    view.addEventListener("unload", forget, { once: true, signal });
+  }
+
+  /** Stops answering in every document. */
+  stop(): void {
+    for (const stop of this.#answering.values()) stop.abort();
+    this.#answering.clear();
+  }
 }
