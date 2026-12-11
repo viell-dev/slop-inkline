@@ -6,9 +6,12 @@ import {
   Plugin,
   TFile,
   TFolder,
+  type App,
+  type Component,
   type Editor,
   type MarkdownFileInfo,
   type TAbstractFile,
+  type View,
   type WorkspaceLeaf,
 } from "obsidian";
 import { addEditorIcons, removeEditorIcons } from "./editor/controls.ts";
@@ -77,6 +80,430 @@ import { markNotice } from "./notices.ts";
 /** Create new ink's name on the ribbon, which is also part of its id. */
 const ribbonTitle = "Create new ink";
 
+/** What the items {@link InkMenus} adds do, and the setting they go by. */
+interface InkMenuActions {
+  /** The editor Default editor mode chooses. */
+  readonly editorMode: () => EditorMode;
+  /** Opens `file` in the editor `mode` names, or else that one. */
+  readonly edit: (file: TFile, mode?: EditorMode) => void;
+  /** Starts a new ink saved in `folder`, "" for the vault's top folder. */
+  readonly create: (folder: string) => void;
+}
+
+/** Inkline's items in menus: Obsidian's, and those Inkline shows. */
+class InkMenus {
+  readonly #app: App;
+  readonly #actions: InkMenuActions;
+  /** The menus that hold Edit ink already. */
+  readonly #menusWithEdit = new WeakSet<Menu>();
+
+  constructor(app: App, actions: InkMenuActions) {
+    this.#app = app;
+    this.#actions = actions;
+  }
+
+  /**
+   * Puts Inkline's items in a `file-menu` event's menu. A symbol file's menu:
+   * in the file explorer, on its tab, and wherever Obsidian shows a link's
+   * file menu, as in the editor's menu on an embed's text and its image's
+   * menu in Live Preview, but for the menus Inkline builds, which have the
+   * items first already. A folder's menu in the file explorer, which takes
+   * New ink.
+   */
+  addFileItems(menu: Menu, file: TAbstractFile, source: string): void {
+    if (file instanceof TFolder) {
+      this.#addNewInkItem(menu, file, source);
+      return;
+    }
+    if (!(file instanceof TFile) || !isInkPath(file.path)) return;
+    this.addEditItems(menu, file, source);
+  }
+
+  /**
+   * Puts the items that open `file` in `menu`, unless it holds them already:
+   * Edit ink, in the editor Default editor mode chooses, and Edit ink in full
+   * editor, named as the command that does the same, when that is the quick
+   * editor. They go in the section that {@link inkMenuSection} gives for
+   * `source`.
+   */
+  addEditItems(menu: Menu, file: TFile, source?: string): void {
+    if (this.#menusWithEdit.has(menu)) return;
+    this.#menusWithEdit.add(menu);
+    const section = inkMenuSection(source);
+    const choice = menu.addChild(new MenuChoice(menu));
+    const add = (title: string, icon: string, mode?: EditorMode): void => {
+      menu.addItem((item) =>
+        item
+          .setTitle(title)
+          .setIcon(icon)
+          .setSection(section)
+          .onClick(() => {
+            choice.chosen = true;
+            this.#actions.edit(file, mode);
+          }),
+      );
+    };
+    add("Edit ink", "pencil");
+    if (this.#actions.editorMode() === "modal") {
+      add("Edit ink in full editor", "file-plus", "tab");
+    }
+  }
+
+  /**
+   * Puts New ink in the file explorer's menu of `folder`, beside Obsidian's
+   * New note, New canvas and New base, as Obsidian's own plugins add theirs:
+   * a new ink saved in that folder, whatever the Ink folder setting says.
+   * The menu keeps off the keyboard of the editor it opens, as with Edit ink.
+   */
+  #addNewInkItem(menu: Menu, folder: TFolder, source: string): void {
+    if (source !== "file-explorer-context-menu") return;
+    const choice = menu.addChild(new MenuChoice(menu));
+    menu.addItem((item) =>
+      item
+        .setTitle("New ink")
+        .setIcon("pencil")
+        .setSection("action-primary")
+        .onClick(() => {
+          choice.chosen = true;
+          this.#actions.create(folder.isRoot() ? "" : folder.path);
+        }),
+    );
+  }
+
+  /** {@link showSymbolMenu} for `file`, with its items first. */
+  showSymbolMenu(
+    file: TFile,
+    image: HTMLImageElement,
+    event: MouseEvent,
+  ): void {
+    showSymbolMenu(this.#app, file, image, event, (menu) => {
+      this.addEditItems(menu, file);
+    });
+  }
+}
+
+/**
+ * Has the file explorer mark the ink of a full editor whose tab is the
+ * active one as the open file, as it marks the file of a note's or a
+ * picture's tab, and the file Obsidian holds open again once another tab
+ * becomes the active one. Obsidian marks the file it names in `file-open`,
+ * which it names for a tab that shows a file, but not for the full editor's,
+ * which only shows one. Inkline has the explorer mark the ink without
+ * naming it, as Obsidian's API has nothing for that, and other listeners
+ * would take it for the file Obsidian holds open, which it is not. A side
+ * panel changes nothing, as with Obsidian's tabs, nor does the explorer
+ * itself, which can also be a tab or a window of its own.
+ */
+class OpenInkMark {
+  readonly #app: App;
+  /** The path of the ink in a full editor, if `view` is one and has one. */
+  readonly #inkPath: (view: View) => string | undefined;
+  /** Aborted as this load of the plugin ends. */
+  readonly #unloaded: AbortSignal;
+  /**
+   * The ink whose full editor the file explorer marks as open, which
+   * Inkline had it mark, until the explorer marks another file.
+   */
+  #inkMarked: TFile | null = null;
+
+  constructor(
+    app: App,
+    inkPath: (view: View) => string | undefined,
+    unloaded: AbortSignal,
+  ) {
+    this.#app = app;
+    this.#inkPath = inkPath;
+    this.#unloaded = unloaded;
+  }
+
+  /** Follows the active tab, for as long as `owner` is loaded. */
+  follow(owner: Component): void {
+    const { workspace } = this.#app;
+    // The explorer marks what Obsidian names over Inkline's mark.
+    owner.registerEvent(
+      workspace.on("file-open", () => {
+        this.#inkMarked = null;
+      }),
+    );
+    owner.registerEvent(
+      workspace.on("active-leaf-change", (leaf) => {
+        // After Obsidian names a file, which it does right after this.
+        queueMicrotask(() => {
+          if (leaf !== null && !this.#unloaded.aborted) {
+            this.#markOpenFile(leaf);
+          }
+        });
+      }),
+    );
+  }
+
+  /** Has the file explorer mark the file open in `leaf`, the active one. */
+  #markOpenFile(leaf: WorkspaceLeaf): void {
+    const { workspace } = this.#app;
+    const root = leaf.getRoot();
+    if (root === workspace.leftSplit || root === workspace.rightSplit) return;
+    const { view } = leaf;
+    if (view.getViewType() === explorerViewType) return;
+    // A new ink not saved yet has no file to mark.
+    const path = this.#inkPath(view);
+    const ink = path === undefined ? null : this.#app.vault.getFileByPath(path);
+    if (ink !== null) {
+      this.#inkMarked = ink;
+      // Again if it is marked, for an explorer opened since.
+      markOpenInExplorers(this.#app, ink);
+      return;
+    }
+    if (this.#inkMarked === null) return;
+    this.#inkMarked = null;
+    markOpenInExplorers(this.#app, workspace.getActiveFile());
+  }
+
+  /** Whether `file` is the ink the file explorer marks as open. */
+  marks(file: TFile): boolean {
+    return file === this.#inkMarked;
+  }
+
+  /** Has the file explorer stop marking an ink, as its full editor closes. */
+  clear(): void {
+    if (this.#inkMarked !== null) {
+      markOpenInExplorers(this.#app, this.#app.workspace.getActiveFile());
+    }
+  }
+}
+
+/** What {@link InkClicks} needs of the plugin. */
+interface InkClickActions {
+  /** Opens `file` in the editor `mode` names, or else Default editor mode's. */
+  readonly edit: (file: TFile, mode?: EditorMode) => void;
+  /** Whether `file` is the ink the file explorer marks as open. */
+  readonly markedOpen: (file: TFile) => boolean;
+  /** Shows symbols as characters in `frame`'s document, and answers in it. */
+  readonly watchFrame: (frame: HTMLIFrameElement) => void;
+}
+
+/** Answers the clicks and keys on symbols that Inkline does something for. */
+class InkClicks {
+  readonly #app: App;
+  readonly #menus: InkMenus;
+  readonly #actions: InkClickActions;
+  /**
+   * What stops Inkline answering right-clicks, double-clicks, and the clicks
+   * and keys that would open Obsidian's image viewer, in each document it
+   * does.
+   */
+  readonly #answering = new Map<Document, AbortController>();
+
+  constructor(app: App, menus: InkMenus, actions: InkClickActions) {
+    this.#app = app;
+    this.#menus = menus;
+    this.#actions = actions;
+  }
+
+  /**
+   * Answers a right-click on a symbol in a note, so that every symbol offers
+   * Edit ink. Where Obsidian builds a menu, for the image or for a block
+   * around it, that menu takes the item; where it shows none, Inkline shows
+   * the symbol's. A double-click on a symbol opens it in the quick editor, over
+   * its place in the note, or with Mod in the full editor, and the clicks and
+   * keys that would open Obsidian's image viewer on a symbol
+   * leave it shut. A click on an ink in the file explorer opens it in the
+   * full editor. Once for each document, for as long as it lasts: a canvas
+   * card's editor makes a new one each time it opens.
+   */
+  answer(doc: Document): void {
+    const view = doc.defaultView;
+    if (this.#answering.has(doc) || view === null || view.closed) return;
+    const stop = new AbortController();
+    this.#answering.set(doc, stop);
+    const { signal } = stop;
+    // A rendered note opens Obsidian's image viewer on a right-click unless
+    // its default is prevented by then, so Inkline answers a symbol's
+    // right-click there before the note sees it. Preventing it also stops a
+    // focused canvas card's own menu, which stays on the rest of the card.
+    doc.addEventListener(
+      "contextmenu",
+      (event) => {
+        if (event.defaultPrevented) return;
+        const image = symbolInRenderedNote(event);
+        const file = image && symbolOfImage(this.#app, image);
+        if (image === undefined || file === undefined) return;
+        event.preventDefault();
+        this.#menus.showSymbolMenu(file, image, event);
+      },
+      { capture: true, signal },
+    );
+    // Elsewhere Obsidian's own menu comes first: by now the image, callout,
+    // table, or canvas card has built it, unless nothing is going to.
+    doc.addEventListener(
+      "contextmenu",
+      (event) => {
+        const image = symbolInBlock(event);
+        const file = image && symbolOfImage(this.#app, image);
+        if (image === undefined || file === undefined) return;
+        if (!event.defaultPrevented) {
+          event.preventDefault();
+          this.#menus.showSymbolMenu(file, image, event);
+          return;
+        }
+        // One menu for each event, shown once the event is over, so that it
+        // still takes the items, unless `file-menu` gave them.
+        this.#menus.addEditItems(Menu.forEvent(event), file);
+      },
+      { signal },
+    );
+    // Obsidian's image viewer stays shut for a symbol, which is read at the
+    // size of the text around it, and so a double-click's second click
+    // reaches the symbol. Obsidian opens the viewer for a click whose default
+    // is not prevented by then, and the first click on a symbol in Live
+    // Preview, which selects it, keeps what Obsidian does. A click on a
+    // symbol after the first of a double-click, which opens it in the editor,
+    // has its default prevented too, as before, but for one on the sheet a
+    // canvas keeps over a card that is not focused, which the canvas answers.
+    doc.addEventListener(
+      "click",
+      (event) => {
+        const image = symbolViewerClicked(event) ?? symbolDoubleClicked(event);
+        if (
+          image !== undefined &&
+          image === event.targetNode &&
+          symbolOfImage(this.#app, image) !== undefined
+        ) {
+          event.preventDefault();
+        }
+      },
+      { capture: true, signal },
+    );
+    // Space opens the viewer on the picture Live Preview has selected, and
+    // does nothing else there: with a symbol selected, it does nothing.
+    doc.addEventListener(
+      "keydown",
+      (event) => {
+        const image = symbolViewerKey(event);
+        if (
+          image !== undefined &&
+          symbolOfImage(this.#app, image) !== undefined
+        ) {
+          event.preventDefault();
+        }
+      },
+      { capture: true, signal },
+    );
+    // A click with Mod alone on a symbol in an editor can be the first of
+    // Ctrl/Cmd+double-click, which opens the full editor. Left to Obsidian,
+    // it selects the picture, as a plain click does, moving the cursor and
+    // the focus there, after which some systems send the next press without
+    // Ctrl. Chromium counts a press as a double-click's second only with the
+    // same keys as the first, so nothing opened, while the same double-click
+    // on a symbol already selected worked every time (#676). Kept from the
+    // editor, the press changes nothing, as on a selected symbol, and the
+    // click does nothing on its own, as in Reading view. The picture selects
+    // itself on the click whatever its default, so the click goes no further.
+    for (const type of ["mousedown", "click"] as const) {
+      doc.addEventListener(
+        type,
+        (event) => {
+          const image = symbolModPressed(event);
+          if (
+            image === undefined ||
+            symbolOfImage(this.#app, image) === undefined
+          ) {
+            return;
+          }
+          event.preventDefault();
+          if (type === "click") event.stopPropagation();
+        },
+        { capture: true, signal },
+      );
+    }
+    // The first click of a double-click on a symbol in a callout in Live
+    // Preview has the callout show as its text, under the second. That click
+    // is kept from whatever is there by then, as a link, a checkbox, or the
+    // next callout, so that the note stays as the first left it.
+    const missed = new MissedDoubleClick(this.#app);
+    for (const type of ["mousedown", "click"] as const) {
+      doc.addEventListener(
+        type,
+        (event) => {
+          if (type === "mousedown") missed.press(event);
+          if (missed.symbol(event) === undefined) return;
+          event.preventDefault();
+          event.stopPropagation();
+        },
+        { capture: true, signal },
+      );
+    }
+    // Preventing the double-click also stops a canvas card that is not
+    // focused from opening its text for editing.
+    doc.addEventListener(
+      "dblclick",
+      (event) => {
+        if (event.defaultPrevented) return;
+        let file = missed.symbol(event);
+        if (file === undefined) {
+          const image = symbolDoubleClicked(event);
+          file = image && symbolOfImage(this.#app, image);
+        }
+        if (file === undefined) return;
+        event.preventDefault();
+        // At its place in the note, which the quick editor stays over, or in
+        // a new tab with Mod held.
+        this.#actions.edit(file, doubleClickEditor(event));
+      },
+      { capture: true, signal },
+    );
+    // A click on an ink in the file explorer opens it in the full editor, as
+    // a click on a note opens the note, and selects it as a note's does. The
+    // explorer would go on to open it as a picture, and leaves a click whose
+    // default is prevented: so no picture shows meanwhile, and no tab's
+    // history changes. Inkline has it select the ink as it would, if it can,
+    // and opens the editor where it would open a note, but where it would
+    // open nothing, as on a note already open: on the ink whose full editor
+    // it marks open. Every other way the explorer opens a file opens an ink
+    // as a picture still.
+    doc.addEventListener(
+      "click",
+      (event) => {
+        if (event.defaultPrevented) return;
+        const path = explorerFileClicked(event);
+        const file =
+          path === undefined ? null : this.#app.vault.getFileByPath(path);
+        if (file === null || !isInkPath(file.path)) return;
+        const answer = selectInExplorer(this.#app, event, file.path);
+        event.preventDefault();
+        if (answer === "kept" && this.#actions.markedOpen(file)) return;
+        this.#actions.edit(file, "tab");
+      },
+      { capture: true, signal },
+    );
+    // A canvas card's own editor is a document in a frame, which no workspace
+    // event names. The renderer watches it as the frame appears, and calls
+    // this for it; the frame also takes the focus as it opens.
+    doc.addEventListener(
+      "focusin",
+      (event) => {
+        const frame = event.targetNode;
+        if (frame?.instanceOf(HTMLIFrameElement) !== true) return;
+        this.#actions.watchFrame(frame);
+      },
+      { signal },
+    );
+    // Both, as Chromium is phasing `unload` out, and a frame left in the map
+    // stays in memory until the plugin unloads.
+    const forget = (): void => {
+      stop.abort();
+      this.#answering.delete(doc);
+    };
+    view.addEventListener("pagehide", forget, { once: true, signal });
+    view.addEventListener("unload", forget, { once: true, signal });
+  }
+
+  /** Stops answering in every document. */
+  stop(): void {
+    for (const stop of this.#answering.values()) stop.abort();
+    this.#answering.clear();
+  }
+}
+
 /** Inkline: symbols drawn once and written in notes like characters. */
 export default class InklinePlugin extends Plugin {
   readonly #editors = new Set<InkEditor>();
@@ -87,18 +514,28 @@ export default class InklinePlugin extends Plugin {
   readonly #renderer = new SymbolRenderer(
     Platform.resourcePathPrefix,
     (doc) => {
-      this.#offerEditing(doc);
+      this.#clicks.answer(doc);
     },
     (src) => this.#readSymbol(src),
   );
-  /**
-   * What stops Inkline answering right-clicks, double-clicks, and the clicks
-   * and keys that would open Obsidian's image viewer, in each document it
-   * does.
-   */
-  readonly #answering = new Map<Document, AbortController>();
-  /** The menus that hold Edit ink already. */
-  readonly #menusWithEdit = new WeakSet<Menu>();
+  readonly #menus = new InkMenus(this.app, {
+    editorMode: () => this.#settings.editorMode,
+    edit: (file, mode) => {
+      void this.editSymbol(file, mode);
+    },
+    create: (folder) => {
+      void this.createInk({ folder });
+    },
+  });
+  readonly #clicks = new InkClicks(this.app, this.#menus, {
+    edit: (file, mode) => {
+      void this.editSymbol(file, mode);
+    },
+    markedOpen: (file) => this.#openInk.marks(file),
+    watchFrame: (frame) => {
+      this.#renderer.watchFrame(frame);
+    },
+  });
   /** What the vault's symbols say about themselves, for searching. */
   readonly #texts: SymbolTexts = new SymbolTextIndex<TFile>(
     {
@@ -138,11 +575,12 @@ export default class InklinePlugin extends Plugin {
   #settings: Settings = defaultSettings;
   /** Settings writes finish in order, even when controls change quickly. */
   #savingSettings: Promise<void> = Promise.resolve();
-  /**
-   * The ink whose full editor the file explorer marks as open, which
-   * Inkline had it mark, until the explorer marks another file.
-   */
-  #inkMarked: TFile | null = null;
+  /** The file explorer's mark of the ink that the active full editor holds. */
+  readonly #openInk = new OpenInkMark(
+    this.app,
+    (view) => (view instanceof InkEditorPage ? view.path : undefined),
+    this.#lifetime.signal,
+  );
 
   /** Whether this load of the plugin has yet to end. */
   get #loaded(): boolean {
@@ -328,12 +766,12 @@ export default class InklinePlugin extends Plugin {
       if (element.doc === mainDoc) return;
       return this.#renderer.prepareForPrint(element);
     });
-    this.#offerEditing(mainDoc);
-    this.#markOpenInks();
+    this.#clicks.answer(mainDoc);
+    this.#openInk.follow(this);
     this.registerEvent(
       this.app.workspace.on("window-open", (win) => {
         this.#renderer.watch(win.doc);
-        this.#offerEditing(win.doc);
+        this.#clicks.answer(win.doc);
       }),
     );
     this.registerEvent(
@@ -347,7 +785,7 @@ export default class InklinePlugin extends Plugin {
       if (!this.#loaded) return;
       this.app.workspace.iterateAllLeaves((leaf) => {
         this.#renderer.watch(leaf.view.containerEl.doc);
-        this.#offerEditing(leaf.view.containerEl.doc);
+        this.#clicks.answer(leaf.view.containerEl.doc);
       });
       this.#indexText();
     });
@@ -398,7 +836,7 @@ export default class InklinePlugin extends Plugin {
           this.#texts,
           this.#symbolFiles,
           (menu, file) => {
-            this.#addEditItems(menu, file, inkMenuSection());
+            this.#menus.addEditItems(menu, file);
           },
         ),
     );
@@ -494,20 +932,9 @@ export default class InklinePlugin extends Plugin {
         this.#drafts.rename(oldPath, file.path);
       }),
     );
-    // A symbol file's menu: in the file explorer, on its tab, and wherever
-    // Obsidian shows a link's file menu, as in the editor's menu on an
-    // embed's text and its image's menu in Live Preview, but for the menus
-    // Inkline builds, which have the items first already. A folder's menu in
-    // the file explorer, which takes New ink.
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu, file, source) => {
-        if (file instanceof TFolder) {
-          this.#addNewInkItem(menu, file, source);
-          return;
-        }
-        if (!(file instanceof TFile) || !isInkPath(file.path)) return;
-        if (this.#menusWithEdit.has(menu)) return;
-        this.#addEditItems(menu, file, inkMenuSection(source));
+        this.#menus.addFileItems(menu, file, source);
       }),
     );
   }
@@ -596,118 +1023,6 @@ export default class InklinePlugin extends Plugin {
   }
 
   /**
-   * Has the file explorer mark the ink of a full editor whose tab is the
-   * active one as the open file, as it marks the file of a note's or a
-   * picture's tab, and the file Obsidian holds open again once another tab
-   * becomes the active one. Obsidian marks the file it names in `file-open`,
-   * which it names for a tab that shows a file, but not for the full editor's,
-   * which only shows one. Inkline has the explorer mark the ink without
-   * naming it, as Obsidian's API has nothing for that, and other listeners
-   * would take it for the file Obsidian holds open, which it is not. A side
-   * panel changes nothing, as with Obsidian's tabs, nor does the explorer
-   * itself, which can also be a tab or a window of its own.
-   */
-  #markOpenInks(): void {
-    const { workspace } = this.app;
-    // The explorer marks what Obsidian names over Inkline's mark.
-    this.registerEvent(
-      workspace.on("file-open", () => {
-        this.#inkMarked = null;
-      }),
-    );
-    this.registerEvent(
-      workspace.on("active-leaf-change", (leaf) => {
-        // After Obsidian names a file, which it does right after this.
-        queueMicrotask(() => {
-          if (this.#loaded && leaf !== null) this.#markOpenFile(leaf);
-        });
-      }),
-    );
-  }
-
-  /**
-   * Has the file explorer mark the file open in `leaf`, the active one, as
-   * {@link #markOpenInks} says.
-   */
-  #markOpenFile(leaf: WorkspaceLeaf): void {
-    const { workspace } = this.app;
-    const root = leaf.getRoot();
-    if (root === workspace.leftSplit || root === workspace.rightSplit) return;
-    const { view } = leaf;
-    if (view.getViewType() === explorerViewType) return;
-    // A new ink not saved yet has no file to mark.
-    const path = view instanceof InkEditorPage ? view.path : undefined;
-    const ink = path === undefined ? null : this.app.vault.getFileByPath(path);
-    if (ink !== null) {
-      this.#inkMarked = ink;
-      // Again if it is marked, for an explorer opened since.
-      markOpenInExplorers(this.app, ink);
-      return;
-    }
-    if (this.#inkMarked === null) return;
-    this.#inkMarked = null;
-    markOpenInExplorers(this.app, workspace.getActiveFile());
-  }
-
-  /**
-   * Puts the items that open `file` in `menu`, in its `section`: Edit ink,
-   * in the editor Default editor mode chooses, and Edit ink in full editor,
-   * named as the command that does the same, when that is the quick editor.
-   */
-  #addEditItems(menu: Menu, file: TFile, section: string): void {
-    this.#menusWithEdit.add(menu);
-    const choice = menu.addChild(new MenuChoice(menu));
-    const add = (title: string, icon: string, mode?: EditorMode): void => {
-      menu.addItem((item) =>
-        item
-          .setTitle(title)
-          .setIcon(icon)
-          .setSection(section)
-          .onClick(() => {
-            choice.chosen = true;
-            void this.editSymbol(file, mode);
-          }),
-      );
-    };
-    add("Edit ink", "pencil");
-    if (this.#settings.editorMode === "modal") {
-      add("Edit ink in full editor", "file-plus", "tab");
-    }
-  }
-
-  /**
-   * Puts New ink in the file explorer's menu of `folder`, beside Obsidian's
-   * New note, New canvas and New base, as Obsidian's own plugins add theirs:
-   * a new ink saved in that folder, whatever the Ink folder setting says.
-   * The menu keeps off the keyboard of the editor it opens, as with Edit ink.
-   */
-  #addNewInkItem(menu: Menu, folder: TFolder, source: string): void {
-    if (source !== "file-explorer-context-menu") return;
-    const choice = menu.addChild(new MenuChoice(menu));
-    menu.addItem((item) =>
-      item
-        .setTitle("New ink")
-        .setIcon("pencil")
-        .setSection("action-primary")
-        .onClick(() => {
-          choice.chosen = true;
-          void this.createInk({ folder: folder.isRoot() ? "" : folder.path });
-        }),
-    );
-  }
-
-  /** {@link showSymbolMenu} for `file`, with its items first. */
-  #showSymbolMenu(
-    file: TFile,
-    image: HTMLImageElement,
-    event: MouseEvent,
-  ): void {
-    showSymbolMenu(this.app, file, image, event, (menu) => {
-      this.#addEditItems(menu, file, inkMenuSection());
-    });
-  }
-
-  /**
    * Ends this load, which closes Insert existing ink's list, and closes
    * every open editor, keeping unsaved strokes as drafts that the editor
    * offers back next time, and stops anything more being written. A save
@@ -717,217 +1032,13 @@ export default class InklinePlugin extends Plugin {
   override onunload(): void {
     this.#lifetime.abort();
     // The file explorer stops marking the ink of a full editor, which closes.
-    if (this.#inkMarked !== null) {
-      markOpenInExplorers(this.app, this.app.workspace.getActiveFile());
-    }
+    this.#openInk.clear();
     removeEditorIcons();
     this.#texts.stop();
     // Symbols show as the plain images they are once Inkline is off.
     this.#renderer.stop();
-    for (const stop of this.#answering.values()) stop.abort();
-    this.#answering.clear();
+    this.#clicks.stop();
     for (const editor of [...this.#editors]) editor.dispose();
-  }
-
-  /**
-   * Answers a right-click on a symbol in a note, so that every symbol offers
-   * Edit ink. Where Obsidian builds a menu, for the image or for a block
-   * around it, that menu takes the item; where it shows none, Inkline shows
-   * the symbol's. A double-click on a symbol opens it in the quick editor, over
-   * its place in the note, or with Mod in the full editor, and the clicks and
-   * keys that would open Obsidian's image viewer on a symbol
-   * leave it shut. A click on an ink in the file explorer opens it in the
-   * full editor. Once for each document, for as long as it lasts: a canvas
-   * card's editor makes a new one each time it opens.
-   */
-  #offerEditing(doc: Document): void {
-    const view = doc.defaultView;
-    if (this.#answering.has(doc) || view === null || view.closed) return;
-    const stop = new AbortController();
-    this.#answering.set(doc, stop);
-    const { signal } = stop;
-    // A rendered note opens Obsidian's image viewer on a right-click unless
-    // its default is prevented by then, so Inkline answers a symbol's
-    // right-click there before the note sees it. Preventing it also stops a
-    // focused canvas card's own menu, which stays on the rest of the card.
-    doc.addEventListener(
-      "contextmenu",
-      (event) => {
-        if (event.defaultPrevented) return;
-        const image = symbolInRenderedNote(event);
-        const file = image && symbolOfImage(this.app, image);
-        if (image === undefined || file === undefined) return;
-        event.preventDefault();
-        this.#showSymbolMenu(file, image, event);
-      },
-      { capture: true, signal },
-    );
-    // Elsewhere Obsidian's own menu comes first: by now the image, callout,
-    // table, or canvas card has built it, unless nothing is going to.
-    doc.addEventListener(
-      "contextmenu",
-      (event) => {
-        const image = symbolInBlock(event);
-        const file = image && symbolOfImage(this.app, image);
-        if (image === undefined || file === undefined) return;
-        if (!event.defaultPrevented) {
-          event.preventDefault();
-          this.#showSymbolMenu(file, image, event);
-          return;
-        }
-        // One menu for each event, shown once the event is over, so that it
-        // still takes the items, unless `file-menu` gave them.
-        const menu = Menu.forEvent(event);
-        if (!this.#menusWithEdit.has(menu)) {
-          this.#addEditItems(menu, file, inkMenuSection());
-        }
-      },
-      { signal },
-    );
-    // Obsidian's image viewer stays shut for a symbol, which is read at the
-    // size of the text around it, and so a double-click's second click
-    // reaches the symbol. Obsidian opens the viewer for a click whose default
-    // is not prevented by then, and the first click on a symbol in Live
-    // Preview, which selects it, keeps what Obsidian does. A click on a
-    // symbol after the first of a double-click, which opens it in the editor,
-    // has its default prevented too, as before, but for one on the sheet a
-    // canvas keeps over a card that is not focused, which the canvas answers.
-    doc.addEventListener(
-      "click",
-      (event) => {
-        const image = symbolViewerClicked(event) ?? symbolDoubleClicked(event);
-        if (
-          image !== undefined &&
-          image === event.targetNode &&
-          symbolOfImage(this.app, image) !== undefined
-        ) {
-          event.preventDefault();
-        }
-      },
-      { capture: true, signal },
-    );
-    // Space opens the viewer on the picture Live Preview has selected, and
-    // does nothing else there: with a symbol selected, it does nothing.
-    doc.addEventListener(
-      "keydown",
-      (event) => {
-        const image = symbolViewerKey(event);
-        if (
-          image !== undefined &&
-          symbolOfImage(this.app, image) !== undefined
-        ) {
-          event.preventDefault();
-        }
-      },
-      { capture: true, signal },
-    );
-    // A click with Mod alone on a symbol in an editor can be the first of
-    // Ctrl/Cmd+double-click, which opens the full editor. Left to Obsidian,
-    // it selects the picture, as a plain click does, moving the cursor and
-    // the focus there, after which some systems send the next press without
-    // Ctrl. Chromium counts a press as a double-click's second only with the
-    // same keys as the first, so nothing opened, while the same double-click
-    // on a symbol already selected worked every time (#676). Kept from the
-    // editor, the press changes nothing, as on a selected symbol, and the
-    // click does nothing on its own, as in Reading view. The picture selects
-    // itself on the click whatever its default, so the click goes no further.
-    for (const type of ["mousedown", "click"] as const) {
-      doc.addEventListener(
-        type,
-        (event) => {
-          const image = symbolModPressed(event);
-          if (
-            image === undefined ||
-            symbolOfImage(this.app, image) === undefined
-          ) {
-            return;
-          }
-          event.preventDefault();
-          if (type === "click") event.stopPropagation();
-        },
-        { capture: true, signal },
-      );
-    }
-    // The first click of a double-click on a symbol in a callout in Live
-    // Preview has the callout show as its text, under the second. That click
-    // is kept from whatever is there by then, as a link, a checkbox, or the
-    // next callout, so that the note stays as the first left it.
-    const missed = new MissedDoubleClick(this.app);
-    for (const type of ["mousedown", "click"] as const) {
-      doc.addEventListener(
-        type,
-        (event) => {
-          if (type === "mousedown") missed.press(event);
-          if (missed.symbol(event) === undefined) return;
-          event.preventDefault();
-          event.stopPropagation();
-        },
-        { capture: true, signal },
-      );
-    }
-    // Preventing the double-click also stops a canvas card that is not
-    // focused from opening its text for editing.
-    doc.addEventListener(
-      "dblclick",
-      (event) => {
-        if (event.defaultPrevented) return;
-        let file = missed.symbol(event);
-        if (file === undefined) {
-          const image = symbolDoubleClicked(event);
-          file = image && symbolOfImage(this.app, image);
-        }
-        if (file === undefined) return;
-        event.preventDefault();
-        // At its place in the note, which the quick editor stays over, or in
-        // a new tab with Mod held.
-        void this.editSymbol(file, doubleClickEditor(event));
-      },
-      { capture: true, signal },
-    );
-    // A click on an ink in the file explorer opens it in the full editor, as
-    // a click on a note opens the note, and selects it as a note's does. The
-    // explorer would go on to open it as a picture, and leaves a click whose
-    // default is prevented: so no picture shows meanwhile, and no tab's
-    // history changes. Inkline has it select the ink as it would, if it can,
-    // and opens the editor where it would open a note, but where it would
-    // open nothing, as on a note already open: on the ink whose full editor
-    // it marks open. Every other way the explorer opens a file opens an ink
-    // as a picture still.
-    doc.addEventListener(
-      "click",
-      (event) => {
-        if (event.defaultPrevented) return;
-        const path = explorerFileClicked(event);
-        const file =
-          path === undefined ? null : this.app.vault.getFileByPath(path);
-        if (file === null || !isInkPath(file.path)) return;
-        const answer = selectInExplorer(this.app, event, file.path);
-        event.preventDefault();
-        if (answer === "kept" && file === this.#inkMarked) return;
-        void this.editSymbol(file, "tab");
-      },
-      { capture: true, signal },
-    );
-    // A canvas card's own editor is a document in a frame, which no workspace
-    // event names. The renderer watches it as the frame appears, and calls
-    // this for it; the frame also takes the focus as it opens.
-    doc.addEventListener(
-      "focusin",
-      (event) => {
-        const frame = event.targetNode;
-        if (frame?.instanceOf(HTMLIFrameElement) !== true) return;
-        this.#renderer.watchFrame(frame);
-      },
-      { signal },
-    );
-    // Both, as Chromium is phasing `unload` out, and a frame left in the map
-    // stays in memory until the plugin unloads.
-    const forget = (): void => {
-      stop.abort();
-      this.#answering.delete(doc);
-    };
-    view.addEventListener("pagehide", forget, { once: true, signal });
-    view.addEventListener("unload", forget, { once: true, signal });
   }
 
   /** Sets and stores one setting; false if it cannot hold `value`. */
