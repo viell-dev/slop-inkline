@@ -11,16 +11,16 @@ guaranteed response time. Fixes go into the newest release; older versions do
 not receive backports.
 
 Inkline runs inside Obsidian with the permissions of any community plugin. It
-reads the notes and images in your vault, writes its own symbol files and
-preferences there, reads the drawing data stored inside symbol files, which may
-come from someone else's vault, and changes notes only to insert or update links
-to its symbols. A save that makes a symbol's file also writes a short-lived copy
-of the symbol in Inkline's own folder, `.obsidian/plugins/inkline`, which the
-vault does not list, and removes it once the file is made; as Inkline starts, it
-removes any such copy left there, whose name begins `.making-`, once it is five
-minutes old. It keeps unsaved drawings as drafts in the vault's local storage,
-which Obsidian keeps on the computer. Beyond that, it reads only a picture that
-the user chooses, drops, or pastes into its editor to trace over, from wherever
-it comes, and the browser's own image decoder reads it. It makes no network
-requests and uses no Node.js or Electron APIs. A drawing or display defect
-without a security impact belongs in an ordinary issue.
+reads notes and images in your vault, writes its own ink files and preferences
+there, and reads the drawing data in the vault's ink files, which may have come
+from someone else's vault. It changes notes only to insert or update links to
+inks. When creating an ink file, it stages a short-lived copy in its own plugin
+folder (normally `.obsidian/plugins/inkline/`) and removes it when the save
+finishes. At startup, it removes staging files whose names begin `.making-` and
+are at least five minutes old.
+
+Inkline keeps drafts in Obsidian's local storage for the vault on this computer.
+Beyond that, it reads only a picture you choose, drop, or paste into either
+editor to trace, using the browser's image decoder. It makes no network requests
+and uses no Node.js or Electron APIs. A drawing or display defect without a
+security impact belongs in an ordinary issue.
