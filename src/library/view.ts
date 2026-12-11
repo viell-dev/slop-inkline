@@ -52,7 +52,7 @@ import {
 import {
   followName,
   leftNotice,
-  QuickSave,
+  DetailsSave,
   reasonOf,
   reportSave,
   rowLines,
@@ -1002,7 +1002,7 @@ export class SymbolLibraryView extends ItemView {
    * Details: a symbol's name, readings, and translations, on its card under
    * its first line, without opening the editor. This shows the fields, checks
    * what Save can refuse before anything is written, and gives the library's
-   * own write and rename to {@link QuickSave}, which runs them in turn;
+   * own write and rename to {@link DetailsSave}, which runs them in turn;
    * details-save.ts says what the row and notices say of how it went. The
    * rename is of the file as {@link checkRename} checked it, from where it was
    * then, so that one renamed elsewhere while the readings are written is
@@ -1058,7 +1058,7 @@ export class SymbolLibraryView extends ItemView {
     /** Whether the fields hold what the file says, and so can be typed in. */
     let readable = false;
     /** The save under way, which can be left once a step of it waits. */
-    let running: { save: QuickSave; names: () => Names } | undefined;
+    let running: { save: DetailsSave; names: () => Names } | undefined;
     /** Why the last read of the file failed, until one does not. */
     let readFailure: string | undefined;
     /** What the last save, or a name refused before it, said. */
@@ -1302,7 +1302,7 @@ export class SymbolLibraryView extends ItemView {
                 }),
             }),
       };
-      const quick = new QuickSave(steps, (step) => {
+      const quick = new DetailsSave(steps, (step) => {
         if (!open()) return;
         wait.setText(step === undefined ? "" : waitLine(step, quick.written));
         cancellable(step !== undefined);

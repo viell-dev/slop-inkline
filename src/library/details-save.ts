@@ -64,7 +64,7 @@ export interface Outcome {
  * only once the write has ended as asked, and not at all after a write that
  * failed, or one the person left while it waited, even if it still finished.
  */
-export class QuickSave {
+export class DetailsSave {
   readonly #steps: Steps;
   readonly #told: (waiting: Step | undefined) => void;
   /** The step running now, which a failure belongs to, and its work. */
