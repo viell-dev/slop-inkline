@@ -48,6 +48,7 @@ import {
   NotKnown,
   parseLog,
   Refused,
+  type Costs,
   type EditorState,
   type LogRecord,
   type Sight,
@@ -1237,57 +1238,32 @@ describe("the hand and the table", () => {
     editorClosed: false,
   };
 
-  it("keep the same sight of every label, run after run", async () => {
-    for (const seed of seeds)
-      await session(
-        seed,
-        runs,
-        (log, state) => {
-          const kept = new Map(state.seen?.sights);
-          for (const row of table(log))
-            expect(sightOf(row), `seed ${String(seed)}`).toEqual(
-              kept.get(row.label) ?? unseen,
-            );
-        },
-        () => undefined,
-      );
-  });
-
-  it("count every stroke and shape that became ink, and no other", async () => {
+  it("keep sight, count every stroke and shape, and call no saved drawing blind", async () => {
     let counted = 0;
     let allowed = 0;
-    for (const seed of seeds)
+    /** How each label stood in the table when it was saved. */
+    const saved = { drawn: 0, empty: 0 };
+    /** What the table made of every label, at the end of each session. */
+    const found = new Map<string, number>();
+    for (const seed of seeds) {
+      let last: Costs[] = [];
       allowed += await session(
         seed,
         runs,
-        (log, _state, inked) => {
+        (log, state, inked) => {
           const rows = table(log);
+          last = rows;
+          const kept = new Map(state.seen?.sights);
+          for (const row of rows)
+            expect(sightOf(row), `seed ${String(seed)}`).toEqual(
+              kept.get(row.label) ?? unseen,
+            );
           const total = rows.reduce(
             (sum, { strokes, shapes }) => sum + strokes + shapes,
             0,
           );
           expect(total, `seed ${String(seed)}`).toBe(inked);
           counted = Math.max(counted, total);
-        },
-        () => undefined,
-      );
-    // The sessions do draw, and mostly where the rule allows it.
-    expect(counted).toBeGreaterThan(30);
-    expect(allowed).toBeGreaterThan(1000);
-  });
-
-  it("call nothing blind that the hand let be saved", async () => {
-    /** How each label stood in the table when it was saved. */
-    const saved = { drawn: 0, empty: 0 };
-    /** What the table made of every label, at the end of each session. */
-    const found = new Map<string, number>();
-    for (const seed of seeds) {
-      let last: readonly LogRecord[] = [];
-      await session(
-        seed,
-        runs,
-        (log) => {
-          last = log;
         },
         (log, labels) => {
           const rows = table(log).filter((row) => labels.includes(row.label));
@@ -1298,9 +1274,12 @@ describe("the hand and the table", () => {
           }
         },
       );
-      for (const row of table(last))
+      for (const row of last)
         found.set(blind(row), (found.get(blind(row)) ?? 0) + 1);
     }
+    // The sessions do draw, and mostly where the rule allows it.
+    expect(counted).toBeGreaterThan(30);
+    expect(allowed).toBeGreaterThan(1000);
     // What the hand refuses never happens, so an attempt given up with no
     // look after its last stroke is all the table has left to find.
     expect([...found.keys()].sort()).toEqual([
