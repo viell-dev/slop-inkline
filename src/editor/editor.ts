@@ -36,8 +36,9 @@ import {
   type ArrowKey,
   type EditorCommands,
 } from "./control-table.ts";
-import { EditorControls, openHelp } from "./controls.ts";
+import { EditorControls } from "./controls.ts";
 import { keepsArrows, typing } from "./focus.ts";
+import { openHelp } from "./help.ts";
 import {
   DecodedBases,
   Keeping,
