@@ -162,6 +162,8 @@ async function watchFrames(): Promise<void> {
       return { empty, sizes };
     });
   });
+  // So that it has seen a frame before anything changes.
+  await framesDrawn();
 }
 
 /**
