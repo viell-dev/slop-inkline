@@ -193,12 +193,6 @@ export default class InklinePlugin extends Plugin {
   }
 
   /**
-   * Brings forward the editor open on the ink at `path`, other than
-   * `page`'s: a modal's or a page's, or a page reading it to open, or a tab
-   * not yet shown since startup, which opens as it is shown. Gives it, or
-   * undefined if there is none.
-   */
-  /**
    * The ids of the drafts that the full editors' tabs go on with: a loaded
    * page's editor's, or as a tab not loaded yet keeps it in its state.
    */
@@ -215,6 +209,12 @@ export default class InklinePlugin extends Plugin {
     return ids;
   }
 
+  /**
+   * Brings forward the editor open on the ink at `path`, other than
+   * `page`'s: a modal's or a page's, or a page reading it to open, or a tab
+   * not yet shown since startup, which opens as it is shown. Gives it, or
+   * undefined if there is none.
+   */
   #revealEditor(path: string, page?: InkEditorPage): OpenEditor | undefined {
     for (const editor of this.#editors) {
       if (editor.path !== path || editor === page?.editor) continue;
