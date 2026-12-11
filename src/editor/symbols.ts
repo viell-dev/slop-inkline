@@ -9,12 +9,10 @@
 
 import {
   ConfirmationModal,
-  FuzzySuggestModal,
   MarkdownView,
   Notice,
   TFile,
   type App,
-  type FuzzyMatch,
 } from "obsidian";
 import { drawingOf, fingerprintOf, isInkPath } from "../format/ink-file.ts";
 import { readFileText, type SymbolText } from "../format/text.ts";
@@ -57,7 +55,6 @@ import {
 import { parentPath, present, stillAlive, toBuffer } from "../notes/vault.ts";
 import { shownGuides, type EditorMode, type Settings } from "../settings.ts";
 import { sameInkName, symbolStem, type NameChoice } from "../notes/names.ts";
-import { spansWithin } from "../notes/search.ts";
 import { makeFolder, newSymbolPath } from "../notes/symbol-folders.ts";
 import {
   chosen,
@@ -67,10 +64,8 @@ import {
   symbolPathIn,
 } from "../notes/symbol-paths.ts";
 import {
-  matchSymbols,
-  renderSymbol,
+  SymbolChoice,
   SymbolSearch,
-  type SymbolMatch,
   type SymbolTexts,
 } from "../notes/suggest.ts";
 import { isBlank } from "../notes/text-fields.ts";
@@ -721,110 +716,6 @@ export function sayWhileSlow(text: string): () => void {
 /** How many modals are open, the top one holding the keyboard. */
 function modalCount(): number {
   return activeDocument.querySelectorAll(".modal-container").length;
-}
-
-/**
- * Asks which of the vault's symbols to start from, by its path, or by what one
- * says about itself, and then by pieces of its name and what it says, as the
- * other lists find symbols.
- */
-class SymbolChoice extends FuzzySuggestModal<TFile> {
-  readonly #symbols: readonly TFile[];
-  readonly #texts: SymbolTexts;
-  readonly #chosen: (file: TFile | undefined) => void;
-  /**
-   * The symbols that the list now showing found by a value, or by pieces,
-   * with what they were found by.
-   */
-  #found = new Map<TFile, SymbolMatch>();
-  #done = false;
-
-  constructor(
-    app: App,
-    symbols: readonly TFile[],
-    texts: SymbolTexts,
-    chosen: (file: TFile | undefined) => void,
-  ) {
-    super(app);
-    this.#symbols = symbols;
-    this.#texts = texts;
-    this.#chosen = chosen;
-    this.setPlaceholder("Start from which ink?");
-    // Plain Tab chooses the highlighted row, as Enter does; Shift+Tab stays
-    // unchanged (#657).
-    this.scope.register([], "Tab", (evt) => {
-      this.selectActiveSuggestion(evt);
-      return false;
-    });
-  }
-
-  override getSuggestions(query: string): FuzzyMatch<TFile>[] {
-    const byPath = super.getSuggestions(query);
-    const listed = new Set(byPath.map(({ item }) => item));
-    // Matches by pieces come last, for those the path did not match.
-    const found = matchSymbols(this.app, this.#texts, query, "").filter(
-      (match) =>
-        match.pieces === undefined
-          ? match.found !== undefined
-          : !listed.has(match.file),
-    );
-    this.#found = new Map(found.map((match) => [match.file, match]));
-    const unlisted = ({ file, score }: SymbolMatch): FuzzyMatch<TFile> => ({
-      item: file,
-      match: { score, matches: [] },
-    });
-    return [
-      ...[
-        ...byPath,
-        ...found
-          .filter(
-            ({ file, pieces }) => pieces === undefined && !listed.has(file),
-          )
-          .map(unlisted),
-      ].sort((a, b) => b.match.score - a.match.score),
-      ...found.filter(({ pieces }) => pieces !== undefined).map(unlisted),
-    ];
-  }
-
-  override getItems(): TFile[] {
-    return [...this.#symbols];
-  }
-
-  override getItemText(file: TFile): string {
-    return file.path;
-  }
-
-  override renderSuggestion(
-    { item: file, match }: FuzzyMatch<TFile>,
-    el: HTMLElement,
-  ): void {
-    const found = this.#found.get(file);
-    // A match of the path shows the letters in the name, which ends it.
-    const name = symbolStem(file.name) ?? file.basename;
-    renderSymbol(this.app, file, el, {
-      ...(found?.found === undefined ? {} : { found: found.found }),
-      nameSpans:
-        found?.pieces === undefined
-          ? spansWithin(
-              match.matches,
-              file.path.length - file.name.length,
-              name.length,
-            )
-          : (found.nameSpans ?? []),
-    });
-  }
-
-  override onChooseItem(file: TFile): void {
-    this.#done = true;
-    this.#chosen(file);
-  }
-
-  override onClose(): void {
-    // A choice closes the modal before it is reported, so wait for it.
-    void Promise.resolve().then(() => {
-      if (!this.#done) this.#chosen(undefined);
-    });
-  }
 }
 
 /**
