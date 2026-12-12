@@ -23,6 +23,14 @@ export const textKeywords: Readonly<Record<TextField, string>> = {
   translation: "Inkline translation",
 };
 
+/** Shared UTF-8 encoder/decoder and pre-encoded PNG text chunk keywords. */
+const utf8Encoder = new TextEncoder();
+const utf8Decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+const encodedKeywords: Readonly<Record<TextField, Uint8Array>> = {
+  reading: utf8Encoder.encode(textKeywords.reading),
+  translation: utf8Encoder.encode(textKeywords.translation),
+};
+
 /** The most that a chunk's text may hold, in bytes of UTF-8. */
 export const maxTextBytes = 4096;
 
@@ -53,18 +61,19 @@ export function textProblem(values: readonly string[]): string | undefined {
   const text = values.join("\n");
   if (text.startsWith("\ufeff"))
     return "the text starts with a byte order mark";
-  return new TextEncoder().encode(text).length > maxTextBytes
+  return utf8Encoder.encode(text).length > maxTextBytes
     ? `the text is longer than ${String(maxTextBytes)} bytes`
     : undefined;
 }
 
 /** Whether a chunk says it holds the text of a keyword, as bytes. */
 function holdsKeyword(chunk: Chunk, keyword: Uint8Array): boolean {
-  return (
-    isTextChunk(chunk) &&
-    chunk.data[keyword.length] === 0 &&
-    keyword.every((byte, index) => chunk.data[index] === byte)
-  );
+  if (!isTextChunk(chunk) || chunk.data[keyword.length] !== 0) return false;
+  const { data } = chunk;
+  for (let index = 0; index < keyword.length; index++) {
+    if (data[index] !== keyword[index]) return false;
+  }
+  return true;
 }
 
 /** Where a chunk's text lies, from the byte that follows its keyword's zero. */
@@ -116,9 +125,7 @@ async function usableValues(
     // ill-formed text and a byte order mark for the rules to refuse.
     text =
       chunk.type === "iTXt"
-        ? new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
-            bytes,
-          )
+        ? utf8Decoder.decode(bytes)
         : String.fromCharCode(...bytes);
   } catch {
     return undefined;
@@ -128,7 +135,7 @@ async function usableValues(
 }
 
 function keywordBytes(field: TextField): Uint8Array {
-  return new TextEncoder().encode(textKeywords[field]);
+  return encodedKeywords[field];
 }
 
 /**
@@ -198,7 +205,7 @@ export function withoutText(bytes: Uint8Array): Uint8Array {
 
 /** The chunk that holds a field's values, as a writer must write it. */
 function textChunk(keyword: Uint8Array, values: readonly string[]): Chunk {
-  const text = new TextEncoder().encode(values.join("\n"));
+  const text = utf8Encoder.encode(values.join("\n"));
   // After the keyword's zero: the flag, the method, and an empty language tag
   // and translated keyword, each with its own zero.
   const data = new Uint8Array(keyword.length + 5 + text.length);

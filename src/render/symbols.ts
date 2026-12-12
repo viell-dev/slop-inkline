@@ -175,14 +175,17 @@ function tagImage(
   image.style.setProperty(maskProperty, cssUrl(src));
   nameImage(image, src);
   const embed = image.parentElement?.closest(".image-embed");
-  if (embed?.instanceOf(HTMLElement) === true) markEmbed(embed, image);
+  const embedEl = embed?.instanceOf(HTMLElement) === true ? embed : undefined;
+  if (embedEl !== undefined) markEmbed(embedEl, image);
+  const holders: HTMLElement[] =
+    embedEl !== undefined ? [image, embedEl] : [image];
   if (!sized(image)) {
-    for (const holder of holdersOf(image)) {
+    for (const holder of holders) {
       holder.style.removeProperty(dropProperty);
       holder.style.removeProperty(widthProperty);
     }
   }
-  measureImage(image);
+  measureImage(image, holders);
 }
 
 /** Marks `embed`, around the symbol `image`, as {@link embedClasses} say. */
@@ -216,10 +219,13 @@ function holdersOf(image: HTMLImageElement): HTMLElement[] {
  * document rather than one for each image, as tagging a thousand images
  * measurably slowed with one each.
  */
-function measureImage(image: HTMLImageElement): void {
+function measureImage(
+  image: HTMLImageElement,
+  knownHolders?: readonly HTMLElement[],
+): void {
   // Untagged meanwhile, as when its address changed or Inkline stopped.
   if (!image.hasClass(symbolClass)) return;
-  const holders = holdersOf(image);
+  const holders = knownHolders ?? holdersOf(image);
   const width = image.getAttribute("width");
   const height = image.getAttribute("height");
   if (sized(image)) {

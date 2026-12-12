@@ -211,6 +211,41 @@ function drawnSize(pixels: number): number {
 }
 
 /**
+ * A base layer for drawing, built straight from grey-ink RGBA pixels already
+ * in memory rather than PNG-decoding `layer.png` and tinting it back to the
+ * same pixels. Slices large images into {@link bandRows}-row writes.
+ */
+async function drawableFromPixels(
+  layer: BaseLayer,
+  width: number,
+  height: number,
+  data: Uint8ClampedArray<ArrayBuffer>,
+  { pause }: Pausing = {},
+): Promise<DrawableBase> {
+  const { surface, context } = canvas(width, height);
+  if (height <= bandRows) {
+    context.putImageData(new ImageData(data, width, height), 0, 0);
+    return { ...layer, image: surface };
+  }
+  const breather = slicer(pause);
+  const rowBytes = width * 4;
+  for (let top = 0; top < height; top += bandRows) {
+    const rows = Math.min(bandRows, height - top);
+    context.putImageData(
+      new ImageData(
+        data.subarray(top * rowBytes, (top + rows) * rowBytes),
+        width,
+        rows,
+      ),
+      0,
+      top,
+    );
+    await breather();
+  }
+  return { ...layer, image: surface };
+}
+
+/**
  * A base layer from a picture's pixels: their ink, kept at the picture's own
  * resolution and scaled to fill the line box's height. Throws a `RangeError`
  * for a picture too large to open, or whose ink encodes to more bytes than a
@@ -229,11 +264,8 @@ export async function baseFromPicture(
   const { width, height } = pixels;
   const options = { pause: nextTask };
   const alpha = await inkAlphaSliced(pixels, options);
-  const png = await encodePixels({
-    width,
-    height,
-    data: await inkPixelsSliced(width, height, alpha, options),
-  });
+  const data = await inkPixelsSliced(width, height, alpha, options);
+  const png = await encodePixels({ width, height, data });
   // A base layer that a record could not hold could never be saved.
   if (png.length > limits.baseBytes) {
     throw new RangeError(
@@ -247,7 +279,10 @@ export async function baseFromPicture(
     height: drawnSize(lineBox.height),
     png,
   };
-  return { layer, drawable: await drawableBase(layer) };
+  return {
+    layer,
+    drawable: await drawableFromPixels(layer, width, height, data, options),
+  };
 }
 
 /**
@@ -287,11 +322,8 @@ export async function baseFromInk(
       `the picture's ink is ${String(width)}×${String(height)} pixels, larger than a base layer can be (${String(limits.baseSize)} a side)`,
     );
   }
-  const png = await encodePixels({
-    width,
-    height,
-    data: inkPixels(width, height, ink.alpha),
-  });
+  const data = inkPixels(width, height, ink.alpha);
+  const png = await encodePixels({ width, height, data });
   if (png.length > limits.baseBytes) {
     throw new RangeError(
       `the picture's ink takes ${String(png.length)} bytes, more than a base layer can hold (${String(limits.baseBytes)})`,
@@ -304,7 +336,12 @@ export async function baseFromInk(
     height: drawnSize(height * scale),
     png,
   };
-  return { layer, drawable: await drawableBase(layer) };
+  return {
+    layer,
+    drawable: await drawableFromPixels(layer, width, height, data, {
+      pause: nextTask,
+    }),
+  };
 }
 
 /** Ink made of a picture, put over the strokes it was made over. */
@@ -334,6 +371,11 @@ export async function inkOverStrokes(
   strokes: readonly Stroke[],
 ): Promise<InkOverStrokes> {
   const under = strokes.length;
+  // Without any eraser strokes, nothing can cut the new ink; skip reducing
+  // the base layer and rasterizing it for `lastCutting`.
+  if (!strokes.some((stroke) => stroke.tool === "eraser")) {
+    return { ...made, under, strokes };
+  }
   const ink = await reducedBase(made.drawable, { pause: nextTask });
   const last = await lastCutting(ink, strokes);
   if (last === undefined) return { ...made, under, strokes };
@@ -355,7 +397,7 @@ export async function inkOverStrokes(
   );
   if (placed === undefined) return { ...made, under, strokes };
   tooWide(placed.width);
-  const layer = await placedLayer(placed, from);
+  const { layer, data } = await placedLayerWithPixels(placed, from);
   if (layer.png.length > limits.baseBytes) {
     throw new RangeError(
       `with the strokes under it, the ink takes ${String(layer.png.length)} bytes, more than a base layer can hold (${String(limits.baseBytes)})`,
@@ -363,7 +405,13 @@ export async function inkOverStrokes(
   }
   return {
     layer,
-    drawable: await drawableBase(layer),
+    drawable: await drawableFromPixels(
+      layer,
+      placed.width,
+      placed.height,
+      data,
+      { pause: nextTask },
+    ),
     under,
     strokes: strokes.slice(last + 1),
   };
@@ -399,13 +447,20 @@ async function lastCutting(
 ): Promise<number | undefined> {
   const left = Math.floor(pixelsOf(ink.x));
   const right = Math.ceil(pixelsOf(ink.x + ink.width));
-  const { context } = canvas(right - left, lineBox.height);
+  const top = Math.max(0, Math.floor(pixelsOf(ink.y)));
+  const bottom = Math.min(
+    lineBox.height,
+    Math.ceil(pixelsOf(ink.y + ink.height)),
+  );
+  if (right <= left || bottom <= top) return undefined;
+  let context: OffscreenCanvasRenderingContext2D | undefined;
+  let alone: Uint8ClampedArray | undefined;
   const drawn = (over: readonly Stroke[]): Uint8ClampedArray => {
+    context ??= canvas(right - left, lineBox.height).context;
     context.clearRect(0, 0, right - left, lineBox.height);
     drawInk(context, over, ink, -left);
     return context.getImageData(0, 0, right - left, lineBox.height).data;
   };
-  const alone = drawn([]);
   const breather = slicer(nextTask);
   for (let index = strokes.length - 1; index >= 0; index--) {
     const stroke = strokes[index];
@@ -415,10 +470,13 @@ async function lastCutting(
     if (
       bounds === undefined ||
       bounds.right < left - 1 ||
-      bounds.left > right + 1
+      bounds.left > right + 1 ||
+      bounds.bottom < top - 1 ||
+      bounds.top > bottom + 1
     ) {
       continue;
     }
+    alone ??= drawn([]);
     const cut = drawn([stroke]);
     for (let at = 3; at < cut.length; at += 4) {
       if (cut[at] !== alone[at]) return index;
@@ -430,25 +488,36 @@ async function lastCutting(
 
 /**
  * A base layer of `placed`, on whole pixels from document x `left`, at one
+ * pixel of its image to each, along with the grey-ink RGBA buffer encoded.
+ */
+async function placedLayerWithPixels(
+  placed: PlacedAlpha,
+  left: number,
+): Promise<{ layer: BaseLayer; data: Uint8ClampedArray<ArrayBuffer> }> {
+  const { width, height } = placed;
+  const data = inkPixels(width, height, placed.alpha);
+  const png = await encodePixels({ width, height, data });
+  return {
+    layer: {
+      x: (left + placed.left) * unitsPerPixel,
+      y: placed.top * unitsPerPixel,
+      width: width * unitsPerPixel,
+      height: height * unitsPerPixel,
+      png,
+    },
+    data,
+  };
+}
+
+/**
+ * A base layer of `placed`, on whole pixels from document x `left`, at one
  * pixel of its image to each.
  */
 async function placedLayer(
   placed: PlacedAlpha,
   left: number,
 ): Promise<BaseLayer> {
-  const { width, height } = placed;
-  const png = await encodePixels({
-    width,
-    height,
-    data: inkPixels(width, height, placed.alpha),
-  });
-  return {
-    x: (left + placed.left) * unitsPerPixel,
-    y: placed.top * unitsPerPixel,
-    width: width * unitsPerPixel,
-    height: height * unitsPerPixel,
-    png,
-  };
+  return (await placedLayerWithPixels(placed, left)).layer;
 }
 
 /**
@@ -539,12 +608,25 @@ export async function reducedBase(
   if (!baseIsReduced(across, down)) return base;
   const source = image.getContext("2d");
   if (source === null) throw new Error("no 2D canvas context");
-  const reduced = await reduceBaseAlpha(
-    (row) => source.getImageData(0, row, image.width, 1).data,
-    across,
-    down,
-    { pause },
-  );
+  // Read source rows in bands of `bandRows` instead of one `getImageData` per
+  // row (cuts canvas readbacks ~64–128× on large base images while keeping
+  // temporary band memory at most 2 MiB and reusing rows shared across output
+  // row boundaries).
+  let bandTop = -1;
+  let bandBottom = -1;
+  let bandData = new Uint8ClampedArray(0);
+  const sourceRowBytes = image.width * 4;
+  const readRow = (row: number): Uint8ClampedArray => {
+    if (row < bandTop || row >= bandBottom) {
+      bandTop = Math.floor(row / bandRows) * bandRows;
+      const rows = Math.min(bandRows, image.height - bandTop);
+      bandBottom = bandTop + rows;
+      bandData = source.getImageData(0, bandTop, image.width, rows).data;
+    }
+    const start = (row - bandTop) * sourceRowBytes;
+    return bandData.subarray(start, start + sourceRowBytes);
+  };
+  const reduced = await reduceBaseAlpha(readRow, across, down, { pause });
   const { surface, context } = canvas(reduced.width, reduced.height);
   const breather = slicer(pause);
   for (let top = 0; top < reduced.height; top += reducedRows) {
@@ -733,6 +815,12 @@ async function savedBase(
   start: number,
   drawn: RgbaPixels,
 ): Promise<BaseLayer | undefined> {
+  // With no strokes, `bare` is empty and `alone` equals `drawn`, so no second
+  // canvas draw or readback is needed.
+  if (strokes.length === 0) {
+    const shown = drawnAlpha(drawn);
+    return shown === undefined ? undefined : placedLayer(shown, 0);
+  }
   const { width, height } = drawn;
   const redraw = (
     some: readonly Stroke[],
@@ -744,6 +832,20 @@ async function savedBase(
   };
   const shown = shownBase(redraw([], base), redraw(strokes, undefined), drawn);
   return shown === undefined ? undefined : placedLayer(shown, 0);
+}
+
+/** The left `width` columns of `pixels`, avoiding a second canvas readback. */
+function cropLeft(pixels: RgbaPixels, width: number): RgbaPixels {
+  if (pixels.width === width) return pixels;
+  const { height, data } = pixels;
+  const sourceRow = pixels.width * 4;
+  const targetRow = width * 4;
+  const cropped = new Uint8ClampedArray(targetRow * height);
+  for (let row = 0; row < height; row++) {
+    const from = row * sourceRow;
+    cropped.set(data.subarray(from, from + targetRow), row * targetRow);
+  }
+  return { width, height, data: cropped };
 }
 
 /** How far past a trial crop to look for ink, in pixels. */
@@ -831,21 +933,24 @@ export async function saveInk(
     const { context } = canvas(to - from, lineBox.height);
     // The strokes move, rather than the canvas's origin, so that a shape past
     // the image's edge has the same 32-bit coordinates wherever the crop lies.
-    const strokes = moveDocument(record, -from).strokes;
+    const strokes =
+      from === 0 ? record.strokes : moveDocument(record, -from).strokes;
     const drawnBase =
       reduced === undefined
         ? undefined
         : { ...reduced, x: reduced.x - (left + from) * unitsPerPixel };
     drawInk(context, strokes, drawnBase);
-    const next = crop(
-      inkBounds(
-        context.getImageData(-from, 0, width + cropMargin, lineBox.height),
-      ),
+    const measured = context.getImageData(
+      -from,
+      0,
+      width + cropMargin,
+      lineBox.height,
     );
+    const next = crop(inkBounds(measured));
     // The ink is where the trial crop expects it, or the search has not
     // settled, which keeps the last crop: its pixels still match its record.
     if ((next.left === 0 && next.width === width) || attempt === 3) {
-      const image = context.getImageData(-from, 0, width, lineBox.height);
+      const image = cropLeft(measured, width);
       const base =
         drawnBase === undefined
           ? undefined

@@ -9,6 +9,7 @@ import {
   firstDamaged,
   imageHeader,
   inflate,
+  inflateEach,
   isPng,
   pngSignature,
   readChunks,
@@ -82,6 +83,53 @@ describe("crc32", () => {
 
   it("matches the CRC of a real IEND chunk", () => {
     expect(crc32(ascii("IEND"))).toBe(0xae426082);
+  });
+
+  it("matches bit-by-bit CRC-32 across every tail length and part split", () => {
+    const bitByBit = (bytes: Uint8Array): number => {
+      let crc = 0xffffffff;
+      for (const byte of bytes) {
+        crc ^= byte;
+        for (let bit = 0; bit < 8; bit++) {
+          crc = (crc & 1) !== 0 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
+        }
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    };
+    const sample = noise(72);
+    for (let length = 0; length <= 64; length++) {
+      const slice = sample.subarray(3, 3 + length);
+      expect(crc32(slice), `length ${String(length)}`).toBe(bitByBit(slice));
+      if (length > 0) {
+        const mid = Math.floor(length / 2);
+        expect(
+          crc32(slice.subarray(0, mid), slice.subarray(mid)),
+          `split ${String(length)}`,
+        ).toBe(bitByBit(slice));
+      }
+    }
+  });
+});
+
+describe("inflateEach", () => {
+  it("streams the same bytes and total as inflate, and stops past the limit", async () => {
+    const raw = noise(40_000);
+    const compressed = deflateSync(raw);
+    const reconstructed = new Uint8Array(raw.length);
+    const total = await inflateEach(
+      new Uint8Array(compressed),
+      (chunk, offset) => {
+        reconstructed.set(chunk, offset);
+      },
+      { limit: raw.length },
+    );
+    expect(total).toBe(raw.length);
+    expect(reconstructed).toEqual(raw);
+    await expect(
+      inflateEach(new Uint8Array(compressed), () => undefined, {
+        limit: raw.length - 1,
+      }),
+    ).rejects.toThrow(`data expands beyond ${String(raw.length - 1)} bytes`);
   });
 });
 

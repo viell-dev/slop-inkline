@@ -85,6 +85,35 @@ describe("outsideLinks and embedAt", () => {
     expect(embedAt(text, 30)).toBeUndefined();
     expect(embedAt(text, 2)).toBeUndefined();
   });
+
+  it("matches scanning the whole note at every offset across paragraphs and blank lines", () => {
+    const notes = [
+      "",
+      "\n",
+      "   \n\t\n![[a.ink.png]]\n",
+      "first ![[a.ink.png]]\n\n   \r\nsecond [link\ntext](https://example.com) and https://example.org/x\n\t\n![[b.ink.png]]![[c.ink.png]]\n\n",
+      "https://example.com\n\n![alt](d.ink.png)",
+    ];
+    for (const note of notes) {
+      const spans = textLinks(note);
+      for (let offset = -1; offset <= note.length + 1; offset++) {
+        let at = offset;
+        for (const span of spans) {
+          if (span.start < at && at < span.end) at = span.end;
+        }
+        const before = spans.some(
+          (span) => span.bare === true && span.end === at,
+        )
+          ? " "
+          : "";
+        expect(insertionAt(note, offset)).toEqual({ at, before });
+        const expectedEmbed = spans.find(
+          (span) => span.embed && span.start <= offset && offset <= span.end,
+        );
+        expect(embedAt(note, offset)).toEqual(expectedEmbed);
+      }
+    }
+  });
 });
 
 describe("links as Obsidian reads them", () => {

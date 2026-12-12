@@ -715,16 +715,16 @@ export class InkView {
       const { spacing, rows, originX } = grid;
       const first =
         originX + Math.ceil((this.#originX - originX) / spacing) * spacing;
+      // Batch grid dots into one path so Chromium issues a single fill call
+      // instead of hundreds of separate `fillRect` draws per frame.
+      context.beginPath();
       for (let x = first; x <= this.#originX + this.#across; x += spacing) {
+        const dotX = Math.round((x - this.#originX) * factor) - dot / 2;
         for (const y of rows) {
-          context.fillRect(
-            Math.round((x - this.#originX) * factor) - dot / 2,
-            Math.round(y * factor) - dot / 2,
-            dot,
-            dot,
-          );
+          context.rect(dotX, Math.round(y * factor) - dot / 2, dot, dot);
         }
       }
+      context.fill();
     }
     if (lines === undefined) return;
     const at = (value: number): number => Math.round(value * factor) + 0.5;
@@ -777,15 +777,20 @@ export class InkView {
     }
     const width = Math.max(1, Math.ceil(right - left));
     const cssWidth = (width * height) / lineBox.height;
-    target.style.width = `${String(cssWidth)}px`;
-    target.width = Math.max(1, Math.round(cssWidth * this.#ratio));
-    target.height = Math.max(1, Math.round(height * this.#ratio));
+    const cssWidthPx = `${String(cssWidth)}px`;
+    const targetWidth = Math.max(1, Math.round(cssWidth * this.#ratio));
+    const targetHeight = Math.max(1, Math.round(height * this.#ratio));
+    // Only reassign canvas dimensions when they change: assigning `width` or
+    // `height` reallocates the backing store on every animation frame.
+    if (target.style.width !== cssWidthPx) target.style.width = cssWidthPx;
+    if (target.width !== targetWidth) target.width = targetWidth;
+    if (target.height !== targetHeight) target.height = targetHeight;
     const ink = this.#previewCommitted(left, width);
     // A copy of the image's part, with the stroke being drawn over it, at the
     // same resolution.
     const work = this.#previewWork;
-    work.width = width;
-    work.height = lineBox.height;
+    if (work.width !== width) work.width = width;
+    if (work.height !== lineBox.height) work.height = lineBox.height;
     const drawn = offscreen2d(work);
     drawn.globalCompositeOperation = "copy";
     drawn.drawImage(ink.canvas, ink.left - left, 0);

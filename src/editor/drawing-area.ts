@@ -163,6 +163,7 @@ export class EditorSurface {
   #cursorSize:
     | { diameter: number; ratio: number; brush: BrushCursor | undefined }
     | undefined;
+  #cursorVisible = false;
   readonly #previewLine: HTMLElement;
   readonly #preview: HTMLCanvasElement;
   readonly #fonts: FontFaceSet;
@@ -938,6 +939,11 @@ export class EditorSurface {
     session.markReach = view.markReach;
     const { document, base } = host.shown(view);
     const { activeStrokes, shape, tool } = session;
+    // Read preview height before scroll and cursor DOM writes to avoid a
+    // forced synchronous layout on every drawing frame.
+    const previewHeight = Number.parseFloat(
+      getComputedStyle(this.#preview).height,
+    );
     view.render(
       document,
       base,
@@ -946,10 +952,7 @@ export class EditorSurface {
     );
     this.#scroll.update();
     this.#updateCursor();
-    view.drawPreview(
-      this.#preview,
-      Number.parseFloat(getComputedStyle(this.#preview).height),
-    );
+    view.drawPreview(this.#preview, previewHeight);
   }
 
   /** Measures the preview line's font for the guides. */
@@ -1020,6 +1023,14 @@ export class EditorSurface {
     this.#updateCursor();
   }
 
+  /** Shows or hides the brush cursor only when its visibility changes. */
+  #setCursorVisible(visible: boolean): void {
+    if (this.#cursorVisible === visible) return;
+    this.#cursorVisible = visible;
+    this.#cursor.toggle(visible);
+    this.#view.canvas.toggleClass("has-brush-cursor", visible);
+  }
+
   /** A fixed pointer bitmap only: never part of the preview or saved ink. */
   #updateCursor(): void {
     const cursor = this.#cursor;
@@ -1028,8 +1039,7 @@ export class EditorSurface {
     const { session, picture } = this.#options;
     const canvas = view.canvas;
     if (hover === undefined || picture.moving || !this.#options.host.draws()) {
-      cursor.hide();
-      canvas.removeClass("has-brush-cursor");
+      this.#setCursorVisible(false);
       return;
     }
     // Shown over the drawing alone, not over a border or padding round it.
@@ -1038,8 +1048,7 @@ export class EditorSurface {
     const y = hover.clientY - box.top;
     const inside = x >= 0 && y >= 0 && x < box.width && y < box.height;
     if (!inside) {
-      cursor.hide();
-      canvas.removeClass("has-brush-cursor");
+      this.#setCursorVisible(false);
       return;
     }
     const size = session.activeSize ?? session.size;
@@ -1059,8 +1068,7 @@ export class EditorSurface {
     }
     const brush = this.#cursorSize.brush;
     if (brush === undefined) {
-      cursor.hide();
-      canvas.removeClass("has-brush-cursor");
+      this.#setCursorVisible(false);
       return;
     }
     const { hotspot } = brush;
@@ -1078,8 +1086,9 @@ export class EditorSurface {
       cursorY - box.top,
       ratio,
     );
-    cursor.toggle(visible);
-    canvas.toggleClass("has-brush-cursor", visible);
+    // Avoid dirtying style/layout before reading `offsetParent` and `holder`
+    // geometry on every pointer move while visibility is unchanged.
+    this.#setCursorVisible(visible);
     if (!visible) return;
     // From the corner of the box it is placed in, inside the border of the
     // element it is positioned by, rather than from the surface, which a

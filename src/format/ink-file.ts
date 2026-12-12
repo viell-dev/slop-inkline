@@ -25,6 +25,9 @@ import {
 } from "./record.ts";
 import { isTextChunk, withoutText } from "./text.ts";
 
+/** Shared UTF-8 decoder: `ignoreBOM` keeps a BOM for the parser to refuse. */
+const utf8Decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
 /** The file name ending that marks a PNG in the vault as a symbol. */
 export const inkExtension = ".ink.png";
 
@@ -177,11 +180,7 @@ export async function readInk(
       limit: limits.text,
       pause: options.pause,
     });
-    // `ignoreBOM` keeps a byte order mark in the text, for the parser to
-    // refuse, rather than dropping it.
-    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
-      bytes,
-    );
+    text = utf8Decoder.decode(bytes);
   } catch (error) {
     return damaged(String(error));
   }
@@ -237,7 +236,9 @@ export async function writeInkFile(
   carried: readonly CarriedChunk[] = [],
   options: Pausing = {},
 ): Promise<Uint8Array> {
-  const chunks = readChunks(png);
+  // Only `IHDR` (always checked) and any existing record chunk need CRC
+  // verification here; `writeChunksSliced` seals every output chunk below.
+  const chunks = readChunks(png, (type) => type === recordChunkType);
   const { width, height } = imageHeader(chunks);
   if (height !== imageHeight || width > limits.width) {
     throw new RecordError(

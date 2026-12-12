@@ -1186,4 +1186,28 @@ describe("a stroke moved by whole units", () => {
       }
     }
   });
+
+  it("matches shape bounds for fill strokes and returns consistent cached geometry", () => {
+    const fill: Stroke = {
+      tool: "eraser",
+      kind: "fill",
+      points: [-32, 48, -32, 48, 160, -16, 80, 240],
+    };
+    const shape = strokeShape(fill);
+    if (shape.kind !== "pieces") throw new Error("not pieces");
+    expect(strokeBounds(fill)).toEqual(outlineBounds(shape.pieces.flat()));
+    expect(
+      strokeBounds({ tool: "eraser", kind: "fill", points: [] }),
+    ).toBeUndefined();
+
+    const cut: SmoothStroke = {
+      tool: "pen",
+      size: 64,
+      points: [0, 0, 160, 480, 320, 640, 480, 480, 640, 0],
+      cut: { start: "up", end: "down" },
+    };
+    expect(strokeShape(cut)).toBe(drawnShape(cut));
+    expect(strokeBounds(cut)).toEqual(strokeBounds({ ...cut }));
+    expect(restShape(cut)).toEqual(restShape({ ...cut }));
+  });
 });

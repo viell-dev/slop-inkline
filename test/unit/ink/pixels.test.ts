@@ -1428,4 +1428,21 @@ describe("ink of a dim picture", () => {
     const all = traceRegion(part, own, thresholdRange.min, true);
     expect(new Set(all?.alpha)).toEqual(new Set([255]));
   });
+
+  it("gives the same result across repeated thresholds on one region as fresh traceInk calls", () => {
+    const values = dimH(side);
+    const picture = { width: side, height: side, values };
+    const place = { x: 0, y: 0, scale: 1 };
+    const region = { left: 0, top: 0, right: side, bottom: side };
+    const part = regionValues(picture, place, region);
+    if (part === undefined) throw new Error("no region");
+    for (const threshold of [10, 29, 45, 70, 128]) {
+      expect(traceRegion(part, place, threshold, true)).toEqual(
+        traceInk(picture, place, threshold, true, region),
+      );
+      expect(traceRegion(part, place, threshold, false)).toEqual(
+        traceInk(picture, place, threshold, false, region),
+      );
+    }
+  });
 });

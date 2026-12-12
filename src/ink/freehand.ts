@@ -35,102 +35,6 @@ const roundSteps = 13;
 /** Steps in the turn and a half that draws the stroke's end. */
 const endSteps = 29;
 
-function add([ax, ay]: Point, [bx, by]: Point): Point {
-  return [ax + bx, ay + by];
-}
-
-function subtract([ax, ay]: Point, [bx, by]: Point): Point {
-  return [ax - bx, ay - by];
-}
-
-function times([x, y]: Point, factor: number): Point {
-  return [x * factor, y * factor];
-}
-
-function dot([ax, ay]: Point, [bx, by]: Point): number {
-  return ax * bx + ay * by;
-}
-
-/** The vector's length, as the format's steps compute it. */
-function length(vector: Point): number {
-  return Math.sqrt(dot(vector, vector));
-}
-
-/** The vector turned a quarter turn. */
-function perpendicular([x, y]: Point): Point {
-  return [y, -x];
-}
-
-/** The point `along` the way from `from` to `to`. */
-function between(from: Point, to: Point, along: number): Point {
-  return add(from, times(subtract(to, from), along));
-}
-
-function squaredDistance(a: Point, b: Point): number {
-  const away = subtract(a, b);
-  return dot(away, away);
-}
-
-/** `point` turned about `center` by `angle` radians. */
-function rotated(point: Point, center: Point, angle: number): Point {
-  const sin = Math.sin(angle);
-  const cos = Math.cos(angle);
-  const [x, y] = subtract(point, center);
-  return add([x * cos - y * sin, x * sin + y * cos], center);
-}
-
-/** A point on the smoothed path, with what the outline needs of it. */
-interface Sample {
-  readonly point: Point;
-  /** The unit vector from this point back to the one before it. */
-  readonly vector: Point;
-  /** How far along the path it is. */
-  readonly running: number;
-}
-
-/**
- * The stroke's points smoothed into the path its outline follows. Each point
- * but the last is pulled from the one before it towards its own place, and
- * points within `size` of the start are left out, other than the last, to
- * steady the stroke's direction.
- */
-function smoothedPath(input: readonly Point[], size: number): Sample[] {
-  const [start, second] = input;
-  if (start === undefined) return [];
-  // Two points get three more between them, so that the path has a middle.
-  const points =
-    input.length === 2 && second !== undefined
-      ? [0, 1, 2, 3, 4].map((step) => between(start, second, step / 4))
-      : input;
-  const path: Sample[] = [{ point: start, vector: [0, 0], running: 0 }];
-  let previous = start;
-  let running = 0;
-  let steady = false;
-  const last = points.length - 1;
-  for (let index = 1; index <= last; index++) {
-    const target = points[index] ?? start;
-    const point = index === last ? target : between(previous, target, pull);
-    const away = subtract(previous, point);
-    const distance = length(away);
-    // The length, not the points: squaring a tiny step can underflow to 0
-    // between points that differ, and dividing by that gives no direction.
-    if (distance === 0) continue;
-    running += distance;
-    if (index < last && !steady) {
-      if (running < size) continue;
-      steady = true;
-    }
-    const vector: Point = [away[0] / distance, away[1] / distance];
-    path.push({ point, vector, running });
-    previous = point;
-  }
-  // The first point has no point before it: it goes the way the second does.
-  const next = path[1];
-  return next === undefined
-    ? path
-    : [{ point: start, vector: next.vector, running: 0 }, ...path.slice(1)];
-}
-
 /** What a stroke drawn as the pointer went fills. */
 export type FreehandShape =
   /** A circle: the stroke's path never got away from its first point. */
@@ -147,103 +51,230 @@ export type FreehandShape =
  * run on the points measured from the first, which is exact, and the result
  * moves back at the end, so that no rounding in them depends on where the
  * stroke lies: moving it, as saving's crop does, cannot change its shape.
+ *
+ * Uses scalar coordinates and parallel unboxed number arrays instead of
+ * per-point `[x, y]` tuples and helper objects: allocating tuples for each
+ * vector operation made 1,000 60-point strokes take ~270 ms instead of ~31 ms.
+ * Every floating-point operation and its order match docs/file-format.md bit
+ * for bit; revisit only if the engine eliminates short-lived tuple allocations
+ * across helper calls without regressing this path.
  */
 export function freehandShape(
   points: readonly Point[],
   size: number,
 ): FreehandShape {
-  const [origin] = points;
+  const [origin, second] = points;
   if (origin === undefined) return { kind: "smooth", outline: [] };
-  const shape = shapeFromOrigin(
-    points.map((point) => subtract(point, origin)),
-    size,
-  );
-  return shape.kind === "dot"
-    ? { ...shape, center: add(shape.center, origin) }
-    : {
-        kind: "smooth",
-        outline: shape.outline.map((corner) => add(corner, origin)),
-      };
-}
+  const [ox, oy] = origin;
 
-/** What {@link freehandShape} finds, from points measured from the first. */
-function shapeFromOrigin(
-  points: readonly Point[],
-  size: number,
-): FreehandShape {
-  const path = smoothedPath(points, size);
-  const start = path[0];
-  const end = path.at(-1);
-  if (start === undefined || end === undefined) {
-    return { kind: "smooth", outline: [] };
+  // Smoothed path measured from the first point. Two points get three more
+  // between them, so that the path has a middle.
+  const pathX: number[] = [0];
+  const pathY: number[] = [0];
+  const pathVx: number[] = [0];
+  const pathVy: number[] = [0];
+  const pathRun: number[] = [0];
+  let prevX = 0;
+  let prevY = 0;
+  let running = 0;
+  let steady = false;
+
+  const twoPoints = points.length === 2 && second !== undefined;
+  const secondX = twoPoints ? second[0] - ox : 0;
+  const secondY = twoPoints ? second[1] - oy : 0;
+  const lastInput = twoPoints ? 4 : points.length - 1;
+
+  for (let index = 1; index <= lastInput; index++) {
+    let targetX: number;
+    let targetY: number;
+    if (twoPoints) {
+      const along = index / 4;
+      targetX = 0 + (secondX - 0) * along;
+      targetY = 0 + (secondY - 0) * along;
+    } else {
+      const target = points[index];
+      targetX = target === undefined ? 0 : target[0] - ox;
+      targetY = target === undefined ? 0 : target[1] - oy;
+    }
+    const px = index === lastInput ? targetX : prevX + (targetX - prevX) * pull;
+    const py = index === lastInput ? targetY : prevY + (targetY - prevY) * pull;
+    const awayX = prevX - px;
+    const awayY = prevY - py;
+    const distance = Math.sqrt(awayX * awayX + awayY * awayY);
+    // The length, not the points: squaring a tiny step can underflow to 0
+    // between points that differ, and dividing by that gives no direction.
+    if (distance === 0) continue;
+    running += distance;
+    if (index < lastInput && !steady) {
+      if (running < size) continue;
+      steady = true;
+    }
+    pathX.push(px);
+    pathY.push(py);
+    pathVx.push(awayX / distance);
+    pathVy.push(awayY / distance);
+    pathRun.push(running);
+    prevX = px;
+    prevY = py;
   }
+
   const radius = size / 2;
-  if (path.length === 1) return { kind: "dot", center: start.point, radius };
+  const pathLength = pathX.length;
+  if (pathLength === 1)
+    return { kind: "dot", center: [0 + ox, 0 + oy], radius };
+
+  // The first point has no point before it: it goes the way the second does.
+  pathVx[0] = pathVx[1] ?? 0;
+  pathVy[0] = pathVy[1] ?? 0;
+
+  const endIndex = pathLength - 1;
+  const endPx = pathX[endIndex] ?? 0;
+  const endPy = pathY[endIndex] ?? 0;
+  const endVx = pathVx[endIndex] ?? 0;
+  const endVy = pathVy[endIndex] ?? 0;
+  const endRun = pathRun[endIndex] ?? 0;
+
   const nearest = radius * radius;
-  const left: Point[] = [];
-  const right: Point[] = [];
-  let previousVector = start.vector;
-  let previousLeft = start.point;
-  let previousRight = start.point;
+  const leftX: number[] = [];
+  const leftY: number[] = [];
+  const rightX: number[] = [];
+  const rightY: number[] = [];
+  let prevVx = pathVx[0];
+  let prevVy = pathVy[0];
+  let prevLeftX = 0;
+  let prevLeftY = 0;
+  let prevRightX = 0;
+  let prevRightY = 0;
   let afterCorner = false;
-  path.forEach(({ point, vector, running }, index) => {
-    const last = index === path.length - 1;
-    if (!last && end.running - running < endNoise) return;
-    const nextVector = (path[index + 1] ?? end).vector;
-    const nextTurn = last ? 1 : dot(vector, nextVector);
-    const corner = dot(vector, previousVector) < 0 && !afterCorner;
+
+  for (let index = 0; index < pathLength; index++) {
+    const last = index === endIndex;
+    const run = pathRun[index] ?? 0;
+    if (!last && endRun - run < endNoise) continue;
+    const px = pathX[index] ?? 0;
+    const py = pathY[index] ?? 0;
+    const vx = pathVx[index] ?? 0;
+    const vy = pathVy[index] ?? 0;
+    const nextVx = last ? endVx : (pathVx[index + 1] ?? endVx);
+    const nextVy = last ? endVy : (pathVy[index + 1] ?? endVy);
+    const nextTurn = last ? 1 : vx * nextVx + vy * nextVy;
+    const corner = vx * prevVx + vy * prevVy < 0 && !afterCorner;
     const nextCorner = nextTurn < 0;
     if (corner || nextCorner) {
       // A sharp corner: a half circle round it on each side.
-      const offset = times(perpendicular(previousVector), radius);
+      const offX = prevVy * radius;
+      const offY = -prevVx * radius;
+      const leftStartX = px - offX;
+      const leftStartY = py - offY;
+      const rightStartX = px + offX;
+      const rightStartY = py + offY;
+      // Preserve the exact subtraction before rotation, as docs/file-format.md.
+      const lx = leftStartX - px;
+      const ly = leftStartY - py;
+      const rx = rightStartX - px;
+      const ry = rightStartY - py;
       for (let step = 0; step <= roundSteps; step++) {
         const angle = (halfTurn * step) / roundSteps;
-        left.push(rotated(subtract(point, offset), point, angle));
-        right.push(rotated(add(point, offset), point, -angle));
+        const sinL = Math.sin(angle);
+        const cosL = Math.cos(angle);
+        leftX.push(lx * cosL - ly * sinL + px);
+        leftY.push(lx * sinL + ly * cosL + py);
+        const sinR = Math.sin(-angle);
+        const cosR = Math.cos(-angle);
+        rightX.push(rx * cosR - ry * sinR + px);
+        rightY.push(rx * sinR + ry * cosR + py);
       }
       // Where each side's half circle ended, near enough: the distance from
       // here decides what comes next, which must not depend on a sine.
-      previousLeft = add(point, offset);
-      previousRight = subtract(point, offset);
+      prevLeftX = rightStartX;
+      prevLeftY = rightStartY;
+      prevRightX = leftStartX;
+      prevRightY = leftStartY;
       if (nextCorner) afterCorner = true;
-      return;
+      continue;
     }
     afterCorner = false;
     if (last) {
-      const offset = times(perpendicular(vector), radius);
-      left.push(subtract(point, offset));
-      right.push(add(point, offset));
-      return;
+      const offX = vy * radius;
+      const offY = -vx * radius;
+      leftX.push(px - offX);
+      leftY.push(py - offY);
+      rightX.push(px + offX);
+      rightY.push(py + offY);
+      continue;
     }
-    const offset = times(
-      perpendicular(between(nextVector, vector, nextTurn)),
-      radius,
-    );
-    const onLeft = subtract(point, offset);
-    if (index <= 1 || squaredDistance(previousLeft, onLeft) > nearest) {
-      left.push(onLeft);
-      previousLeft = onLeft;
+    const betweenVx = nextVx + (vx - nextVx) * nextTurn;
+    const betweenVy = nextVy + (vy - nextVy) * nextTurn;
+    const offX = betweenVy * radius;
+    const offY = -betweenVx * radius;
+    const onLeftX = px - offX;
+    const onLeftY = py - offY;
+    const dlx = prevLeftX - onLeftX;
+    const dly = prevLeftY - onLeftY;
+    if (index <= 1 || dlx * dlx + dly * dly > nearest) {
+      leftX.push(onLeftX);
+      leftY.push(onLeftY);
+      prevLeftX = onLeftX;
+      prevLeftY = onLeftY;
     }
-    const onRight = add(point, offset);
-    if (index <= 1 || squaredDistance(previousRight, onRight) > nearest) {
-      right.push(onRight);
-      previousRight = onRight;
+    const onRightX = px + offX;
+    const onRightY = py + offY;
+    const drx = prevRightX - onRightX;
+    const dry = prevRightY - onRightY;
+    if (index <= 1 || drx * drx + dry * dry > nearest) {
+      rightX.push(onRightX);
+      rightY.push(onRightY);
+      prevRightX = onRightX;
+      prevRightY = onRightY;
     }
-    previousVector = vector;
-  });
-  const firstRight = right[0] ?? start.point;
-  const startCap = Array.from({ length: roundSteps }, (_, step) =>
-    rotated(firstRight, start.point, (halfTurn * (step + 1)) / roundSteps),
+    prevVx = vx;
+    prevVy = vy;
+  }
+
+  const leftCount = leftX.length;
+  const rightCount = rightX.length;
+  const outline = new Array<Point>(
+    leftCount + endSteps + rightCount + roundSteps,
   );
-  const tip = add(
-    end.point,
-    times(perpendicular(times(end.vector, -1)), radius),
-  );
-  const endCap = Array.from({ length: endSteps }, (_, step) =>
-    rotated(tip, end.point, (3 * halfTurn * (step + 1)) / endSteps),
-  );
-  return {
-    kind: "smooth",
-    outline: [...left, ...endCap, ...right.reverse(), ...startCap],
-  };
+  let out = 0;
+
+  for (let index = 0; index < leftCount; index++) {
+    outline[out++] = [(leftX[index] ?? 0) + ox, (leftY[index] ?? 0) + oy];
+  }
+
+  const negEndVx = endVx * -1;
+  const negEndVy = endVy * -1;
+  const tipX = endPx + negEndVy * radius;
+  const tipY = endPy + -negEndVx * radius;
+  const tipDx = tipX - endPx;
+  const tipDy = tipY - endPy;
+  for (let step = 0; step < endSteps; step++) {
+    const angle = (3 * halfTurn * (step + 1)) / endSteps;
+    const sin = Math.sin(angle);
+    const cos = Math.cos(angle);
+    outline[out++] = [
+      tipDx * cos - tipDy * sin + endPx + ox,
+      tipDx * sin + tipDy * cos + endPy + oy,
+    ];
+  }
+
+  for (let index = rightCount - 1; index >= 0; index--) {
+    outline[out++] = [(rightX[index] ?? 0) + ox, (rightY[index] ?? 0) + oy];
+  }
+
+  const firstRightX = rightCount > 0 ? (rightX[0] ?? 0) : 0;
+  const firstRightY = rightCount > 0 ? (rightY[0] ?? 0) : 0;
+  const startDx = firstRightX - 0;
+  const startDy = firstRightY - 0;
+  for (let step = 0; step < roundSteps; step++) {
+    const angle = (halfTurn * (step + 1)) / roundSteps;
+    const sin = Math.sin(angle);
+    const cos = Math.cos(angle);
+    outline[out++] = [
+      startDx * cos - startDy * sin + 0 + ox,
+      startDx * sin + startDy * cos + 0 + oy,
+    ];
+  }
+
+  return { kind: "smooth", outline };
 }

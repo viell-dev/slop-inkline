@@ -9,6 +9,13 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- Drawing and saving strokes, dragging **Make ink**'s threshold slider,
+  inserting or checking inks in long notes, and opening or saving inks with
+  large base layers are faster and use less peak memory
+  ([#753](https://github.com/viell-dev/slop-inkline/issues/753)).
+
 ## 1.4.1 - 2026-12-12
 
 This patch fixes how Inkline converts and saves pictures. Inks saved in 1.4.1
