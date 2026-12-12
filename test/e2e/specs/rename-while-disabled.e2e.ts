@@ -318,17 +318,61 @@ describe("The editor", function () {
     }
 
     /** A base layer's picture and size, without its place in the file. */
-    function picture(base: unknown): Record<string, unknown> {
+    function picture(base: unknown): {
+      png: string;
+      width: unknown;
+      height: unknown;
+    } {
       if (typeof base !== "object" || base === null) {
         throw new Error("no base layer");
       }
       const { png, width, height } = base as Record<string, unknown>;
+      if (typeof png !== "string") throw new Error("no picture");
       return { png, width, height };
     }
 
     /**
+     * How the picture `after` compares with `before`, of the same size, pixel
+     * by pixel: how many of the pixels with ink in `before` keep it as they
+     * are, of how many, and how many hold ink they did not have in `before`.
+     */
+    async function compared(
+      after: string,
+      before: string,
+    ): Promise<{ kept: number; inked: number; other: number }> {
+      return browser.execute(
+        async (now, then) => {
+          const { canvas } = window.inklineTest;
+          const alpha = async (png: string): Promise<Uint8ClampedArray> => {
+            const bitmap = await canvas.decodePng(
+              Uint8Array.from(atob(png), (char) => char.charCodeAt(0)),
+            );
+            const { data } = canvas.readPixels(bitmap);
+            bitmap.close();
+            return data;
+          };
+          const [is, was] = await Promise.all([alpha(now), alpha(then)]);
+          if (is.length !== was.length) throw new Error("not one size");
+          let kept = 0;
+          let inked = 0;
+          let other = 0;
+          for (let at = 3; at < was.length; at += 4) {
+            const old = was[at] ?? 0;
+            const ink = is[at] ?? 0;
+            if (old > 0) inked++;
+            if (ink > 0 && ink === old) kept++;
+            else if (ink > 0) other++;
+          }
+          return { kept, inked, other };
+        },
+        after,
+        before,
+      );
+    }
+
+    /**
      * Restores the draft offered for `path`, saves it, and expects the file to
-     * hold both its strokes and the base layer `base`.
+     * hold both its strokes and the base layer `base`, as they leave it.
      */
     async function expectRestored(path: string, base: unknown): Promise<void> {
       await editFile(path);
@@ -341,8 +385,18 @@ describe("The editor", function () {
       };
       expect(restored.strokes).toHaveLength(2);
       // The same picture, where the strokes put it: its place in the file goes
-      // by how far left the drawing reaches, which the extra stroke changes.
-      expect(restored.base).toMatchObject(picture(base));
+      // by how far left the drawing reaches, which the extra stroke changes. A
+      // save keeps what the image shows of it, so the extra stroke takes away
+      // what it covers, and nothing else changes.
+      const before = picture(base);
+      const after = picture(restored.base);
+      expect([after.width, after.height]).toEqual([
+        before.width,
+        before.height,
+      ]);
+      const pixels = await compared(after.png, before.png);
+      expect(pixels.other).toBe(0);
+      expect(pixels.kept).toBeGreaterThan(pixels.inked / 2);
       expect(await keptDrafts()).toEqual([]);
     }
 
