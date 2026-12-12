@@ -3,6 +3,18 @@
 In 1.4, the saved drawing is called an **ink**, and the character it depicts a
 **symbol**. This release adds full editor tabs alongside the quick editor.
 
+## Picture fixes in 1.4.1
+
+Earlier eraser strokes no longer cut holes in the marks you convert with
+[Make ink](./trace.md#turn-the-picture-into-ink). You can still erase the new
+marks after you select **Apply**.
+
+When you save, Inkline keeps only what shows of the picture, at the saved
+image's resolution. This also applies to pictures you open as inks. Before
+sharing an older ink, open it in the editor and select **Save** to remove hidden
+picture details. Updating the plugin alone leaves your files untouched. The file
+can still contain pen strokes you erased or moved out of view.
+
 ## Draw as you write
 
 **Insert symbol** is now **Inkline: Create and insert ink**. The insert trigger

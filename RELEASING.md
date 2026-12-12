@@ -85,7 +85,7 @@ testing does not lift it. A stable release requires the owner's explicit change
 of direction as well as the agreed goal, human evidence, and blocker
 dispositions below. Each public release has a tracker for its test requests and
 remaining work, currently
-[#591](https://github.com/viell-dev/slop-inkline/issues/591) for `1.4.0`. For
+[#750](https://github.com/viell-dev/slop-inkline/issues/750) for `1.4.1`. For
 `1.4.0` the owner requires a final publication decision in a `Needs: Owner`
 issue, as [the goal for 1.4.0](#the-goal-for-140) says.
 

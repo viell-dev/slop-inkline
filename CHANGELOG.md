@@ -9,20 +9,33 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.4.1 - 2026-12-12
+
+This patch fixes how Inkline converts and saves pictures. Inks saved in 1.4.1
+still open in 1.4.0.
+
+**To update**, use **Settings → Community plugins** in Obsidian. To update by
+hand, save open drawings and turn Inkline off. Extract `inkline-1.4.1.zip` from
+this release's assets outside your vault. Copy only `main.js`, `manifest.json`,
+and `styles.css` from its `inkline/` folder into your existing plugin folder,
+keeping `data.json`. Turn Inkline back on. See the
+[update instructions](https://viell-dev.github.io/slop-inkline/install#update).
+
 ### Fixed
 
-- A saved ink keeps the ink made from a picture only as its image shows it.
-  Marks you erased after **Make ink**, parts of the picture outside the saved
-  image, and detail finer than the image's own pixels are no longer kept in the
-  file, where other programs could read them. A picture opened as an ink saves
-  the same way. An ink saved by 1.4.0 or earlier drops them the next time you
-  save it, and looks the same
+- After **Make ink**, the file used to keep marks you erased, parts of the
+  picture outside the saved image, and detail finer than the image's pixels.
+  Other programs could read those details. Now Inkline saves only what shows of
+  the picture. This also applies to pictures opened as inks. To remove those
+  details from an older ink, open it in the editor and select **Save**. Updating
+  alone leaves existing files untouched. The file can still contain erased or
+  hidden pen strokes
   ([#741](https://github.com/viell-dev/slop-inkline/issues/741),
   [#742](https://github.com/viell-dev/slop-inkline/issues/742)).
-- **Make ink** shows the ink it makes whole, as its preview does, where eraser
-  strokes drawn before it cross it. They had erased the new ink too. Inkline now
-  joins the strokes up to the last such eraser stroke into the new base layer,
-  so they look as they did; **Undo** brings them back as strokes
+- Earlier eraser strokes no longer cut holes in the new ink when you use **Make
+  ink**. If they cross it, **Apply** joins the strokes through the last such
+  eraser stroke into the picture, within the drawing area's height. **Undo**
+  brings those strokes back
   ([#744](https://github.com/viell-dev/slop-inkline/issues/744)).
 
 ## 1.4.0 - 2026-12-11
