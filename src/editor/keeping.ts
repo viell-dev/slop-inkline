@@ -434,6 +434,18 @@ export class Keeping {
   #advancing = false;
   #saving: Promise<boolean> | undefined;
   /**
+   * While a save writes, its drawing's base layer, `from`, and the one the
+   * file is to hold in its place, `to`, which its drafts keep: one cut short
+   * then leaves a draft that lines up with whichever the file holds. The
+   * session takes `to` only once the write is done.
+   */
+  #writing:
+    | {
+        readonly from: BaseLayer | undefined;
+        readonly to: BaseLayer | undefined;
+      }
+    | undefined;
+  /**
    * Set when retired: nothing more is saved or written as a draft, but for
    * {@link #settleDraft} once a save that was running then ends.
    */
@@ -748,7 +760,7 @@ export class Keeping {
    */
   #draft(target: DraftTarget, pending: boolean): Draft {
     const { saved } = this.#session;
-    const document = this.#kept;
+    const document = this.#asWriting(this.#kept);
     // A draft opened as a new symbol is still for its old symbol until the
     // first save gives it a file of its own, as the editor then holds that
     // file: this one takes its place there, during that save too, as one cut
@@ -1472,6 +1484,20 @@ export class Keeping {
   }
 
   /**
+   * `document` with the base layer that a save under way writes in place of
+   * the one it saves ({@link #writing}), while it still has that one.
+   */
+  #asWriting(document: InkDocument): InkDocument {
+    const writing = this.#writing;
+    if (writing === undefined || document.base !== writing.from) {
+      return document;
+    }
+    return writing.to === undefined
+      ? { strokes: document.strokes }
+      : { strokes: document.strokes, base: writing.to };
+  }
+
+  /**
    * `document` as a save of it wrote `record`, `left` pixels across from it:
    * with the base layer the record holds, which keeps only what the image
    * shows of the one the document has, placed back where the document puts
@@ -1529,22 +1555,20 @@ export class Keeping {
     let again: (() => void) | undefined;
     this.#saving = (async () => {
       try {
-        // Ready for the draft that goes with the write below, which can't pause.
-        if (document.base !== undefined) {
-          await this.#options.drafts?.store.keepBase(document.base.png, {
-            pause: nextTask,
-          });
-        }
         const {
           bytes: inked,
           record,
           left,
         } = await this.#codec.save(document, base, this.#carried);
-        // From here on, the drawing is the one the file is to hold, with the
-        // base layer as the save writes it, so that the draft kept for the
-        // write, the session, and the file agree.
+        // The drafts kept from here on hold the base layer as the file is to.
         const kept = await this.#asWritten(document, record, left);
-        this.#session.adopt(document, kept);
+        this.#writing = { from: document.base, to: kept.base };
+        // Ready for the draft that goes with the write below, which can't pause.
+        if (kept.base !== undefined) {
+          await this.#options.drafts?.store.keepBase(kept.base.png, {
+            pause: nextTask,
+          });
+        }
         // Only a field that changed: the rest stay as the chunks that `saveInk`
         // carried, byte for byte, whatever they hold.
         let bytes = inked;
@@ -1589,6 +1613,7 @@ export class Keeping {
         this.#carried = carriedChunks(bytes);
         this.#host.text()?.saved(changes, typedText);
         this.#watch.took(written, drawn);
+        this.#session.adopt(document, kept);
         this.#session.markSaved(kept);
         this.#session.rebase(-left);
         // The view and the picture move with the drawing, so that they stay
@@ -1609,6 +1634,7 @@ export class Keeping {
         return false;
       } finally {
         this.#saving = undefined;
+        this.#writing = undefined;
         this.#host.updateControls();
         this.#host.requestRender();
         this.keepDraft();

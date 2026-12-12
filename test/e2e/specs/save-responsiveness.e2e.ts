@@ -154,12 +154,14 @@ describe("Saving a large symbol", function () {
         expect(holds.same).toBe(true);
         expect(holds.damaged).toBe(0);
         expect(holds.strokes).toBe(1);
-        if (holds.base !== undefined) {
-          expect(holds.base.width).toBe(holds.base.across);
-          expect(holds.base.height).toBe(holds.base.down);
-          expect(holds.base.width).toBeLessThanOrEqual(holds.image.width);
-          expect(holds.base.height).toBeLessThanOrEqual(holds.image.height);
-        }
+        // The picture, nearly all of it showing round the stroke, one for one
+        // on the image's pixels.
+        if (holds.base === undefined) throw new Error("no base layer");
+        expect(holds.base.width).toBe(holds.base.across);
+        expect(holds.base.height).toBe(holds.base.down);
+        expect(holds.base.height).toBe(holds.image.height);
+        expect(holds.base.width).toBeGreaterThan(holds.image.height - 8);
+        expect(holds.base.width).toBeLessThanOrEqual(holds.image.width);
         // Timing alone would not show this: it costs a large file a third of a
         // second, a little under the budget.
         expect(saved.bases.writes).toBeGreaterThan(0);

@@ -1951,6 +1951,27 @@ describe("Keeping a base layer as a save writes it", () => {
     editing.session.undo();
     expect(editing.session.document.base).toBe(layer);
   });
+
+  it("leaves the drawing and its draft as they were when the write fails", async () => {
+    const store = new DraftStore(new MemoryStorage());
+    const editing = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store },
+      writesBase: { ...layer, width: 2 },
+      decode: (base) =>
+        Promise.resolve({ ...base, image: {} as OffscreenCanvas }),
+    });
+    openBase(editing);
+    editing.draw(30);
+    const before = editing.session.document;
+    editing.hooks.beforeWrite = () => Promise.reject(new Error("no"));
+    await editing.keeping.saveOnly();
+    expect(editing.said.at(-1)).toBe("Not saved: no");
+    expect(editing.session.document).toBe(before);
+    expect(editing.session.dirty).toBe(true);
+    // The file still holds the base layer the drawing has.
+    expect(store.list()[0]?.base).toEqual({ kind: "file" });
+  });
 });
 
 describe("Keeping a base layer in the draft while the file holds another drawing", () => {

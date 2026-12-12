@@ -78,15 +78,16 @@ replaced by what the image shows of it: an image drawn at its own size on whole
 pixels of the image, all inside the image, each pixel holding the alpha that
 drawing the old base layer leaves on that pixel of the image, as step 1 of
 [Drawing the strokes](#drawing-the-strokes) does, or 0 where the strokes leave
-nothing of it, as where a stroke covers the whole pixel. Drawn by the editor
-that replaces it, the record must then give exactly the image it gave before,
-and where nothing of the base layer is left, the editor may leave it out. On its
-own, an editor may move a whole record only across, by a whole number of pixels,
-as cropping the image does. A shape depends only on where its stroke's points
-lie from one another, so such a stroke keeps its shape exactly, in the same
-place on the grid of pixels. The image is still drawn again, so that stroke's
-pixels can differ only as two renderings of one shape can, as
-[Antialiasing](#antialiasing) describes. An edit also keeps
+nothing of it: where drawing the record gives that pixel the same alpha, as
+stored, with the old base layer and without one, as where a stroke covers the
+whole pixel. Drawn by the editor that replaces it, the record must then give
+exactly the image it gave before, and where nothing of the base layer is left,
+the editor may leave it out. On its own, an editor may move a whole record only
+across, by a whole number of pixels, as cropping the image does. A shape depends
+only on where its stroke's points lie from one another, so such a stroke keeps
+its shape exactly, in the same place on the grid of pixels. The image is still
+drawn again, so that stroke's pixels can differ only as two renderings of one
+shape can, as [Antialiasing](#antialiasing) describes. An edit also keeps
 [text about the symbol](#what-an-editor-keeps).
 
 [The record chunk](#the-record-chunk) is marked so that a program that changes
