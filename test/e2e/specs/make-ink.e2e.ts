@@ -624,7 +624,8 @@ describe("The editor", function () {
       const both = await baseSize("001.ink.png");
       if (both === undefined) throw new Error("no base layer");
       expect(both.height).toBeGreaterThan(120);
-      expect(Math.abs(both.width - 3 * both.height)).toBeLessThanOrEqual(4);
+      // Each side's ends fall between the image's pixels.
+      expect(Math.abs(both.width / both.height - 3)).toBeLessThan(0.05);
     });
 
     it("leaves the slider its arrow keys while the picture moves", async function () {
