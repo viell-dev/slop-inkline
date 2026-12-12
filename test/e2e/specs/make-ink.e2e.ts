@@ -442,6 +442,81 @@ describe("The editor", function () {
       expect(result.missedSame).toBe(true);
     });
 
+    it("joins an eraser stroke that reaches the ink only past its points' reach, and only the strokes that leave ink", async function () {
+      const result = await browser.execute(async () => {
+        const { canvas, render } = window.inklineTest;
+        /** Ink of a rectangle from `x`, `y`, `width` by `height`. */
+        const rectangle = (x: number, y: number, width: number, height = 20) =>
+          canvas.baseFromInk(
+            {
+              alpha: new Uint8ClampedArray(width * height).fill(255),
+              width,
+              height,
+              x,
+              y,
+            },
+            1,
+          );
+        const line = (
+          tool: Stroke["tool"],
+          size: number,
+          points: number[],
+        ): Stroke => ({ tool, size: size * 16, points });
+        // A short eraser stroke 6 pixels wide, its points 3 pixels right of
+        // the ink's edge at 97, where its outline still reaches pixel 96.
+        const edge = line("eraser", 6, [1600, 1600, 1624, 1600]);
+        const made = await rectangle(80, 90, 17);
+        const joined = await canvas.inkOverStrokes(made, [edge]);
+        const drawn = (
+          some: readonly Stroke[],
+          base: typeof made.drawable,
+        ): Uint8ClampedArray => {
+          const surface = new OffscreenCanvas(140, 192);
+          const context = surface.getContext("2d");
+          if (context === null) throw new Error("no context");
+          render.drawInk(context, some, base);
+          return context.getImageData(0, 0, 140, 192).data;
+        };
+        const shown = drawn([edge], { ...made.drawable, over: true });
+        const now = drawn(joined.strokes, joined.drawable);
+        let worst = 0;
+        for (let at = 3; at < now.length; at += 4) {
+          worst = Math.max(worst, Math.abs((now[at] ?? 0) - (shown[at] ?? 0)));
+        }
+        // A dot erased far to the left, and an eraser stroke through a
+        // square 4200 pixels along: only the square is left to join.
+        const dot = line("pen", 16, [0, 1600]);
+        const through = line("eraser", 8, [67200, 1440, 67200, 1760]);
+        const far = await rectangle(4190, 90, 20);
+        const erased = await canvas.inkOverStrokes(far, [
+          dot,
+          line("eraser", 32, [0, 1600]),
+          through,
+        ]);
+        // The dot left, the two are wider than a base layer can be.
+        let refused = "";
+        try {
+          await canvas.inkOverStrokes(far, [dot, through]);
+        } catch (error) {
+          refused = error instanceof RangeError ? error.message : "other";
+        }
+        return {
+          edgeJoined: joined.strokes.length === 0 && joined.under === 1,
+          worst,
+          edgePixel: now[(99 * 140 + 96) * 4 + 3] ?? 0,
+          erasedStrokes: erased.strokes.length,
+          erasedWidth: erased.layer.width / 16,
+          refused,
+        };
+      });
+      expect(result.edgeJoined).toBe(true);
+      expect(result.edgePixel).toBe(255);
+      expect(result.worst).toBeLessThanOrEqual(2);
+      expect(result.erasedStrokes).toBe(0);
+      expect(result.erasedWidth).toBeLessThanOrEqual(22);
+      expect(result.refused).toContain("wider than a base layer can be");
+    });
+
     it("makes ink of a picture at its own size from its own pixels", async function () {
       await insert();
       await pasteMarked(...squareOn("white", "black"));

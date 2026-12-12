@@ -26,7 +26,6 @@ import {
   type Stroke,
 } from "../format/record.ts";
 import {
-  documentSpan,
   fitsFormat,
   moveDocument,
   recordFromDocument,
@@ -326,9 +325,9 @@ export interface InkOverStrokes {
  * strokes up to the last one that would are drawn, with the ink over them,
  * into a new base layer, on the document's own pixels within the line box, as
  * a save keeps it, and only those after them stay strokes. Otherwise the ink
- * goes under the strokes as they are. Throws a `RangeError` when the strokes
- * drawn into the base layer make it wider than one can be, or more bytes than
- * one can hold.
+ * goes under the strokes as they are. Throws a `RangeError` when what the
+ * strokes drawn into the base layer leave makes it wider than one can be, or
+ * more bytes than one can hold.
  */
 export async function inkOverStrokes(
   made: { layer: BaseLayer; drawable: DrawableBase },
@@ -339,26 +338,24 @@ export async function inkOverStrokes(
   const last = await lastCutting(ink, strokes);
   if (last === undefined) return { ...made, under, strokes };
   const joined = strokes.slice(0, last + 1);
-  // Only a pen leaves ink of its own.
-  const pens = documentSpan({
-    strokes: joined.filter(({ tool }) => tool === "pen"),
-  });
-  const left = Math.floor(Math.min(pens?.left ?? Infinity, pixelsOf(ink.x)));
-  const right = Math.ceil(
-    Math.max(pens?.right ?? -Infinity, pixelsOf(ink.x + ink.width)),
+  // What the strokes leave, measured a tile at a time, so that a stroke
+  // erased far away takes no room; a little more, as a pixel at an edge of
+  // the ink can depend on where on a canvas it is drawn.
+  const left = Math.floor(pixelsOf(ink.x));
+  const right = Math.ceil(pixelsOf(ink.x + ink.width));
+  const shown = measureInk({ strokes: joined }, undefined)?.ink;
+  const from = Math.min(left, (shown?.left ?? left) - joinMargin);
+  const to = Math.max(right, (shown?.right ?? right) + joinMargin);
+  tooWide(to - from - 2 * joinMargin);
+  const { context } = canvas(to - from, lineBox.height);
+  drawInk(context, joined, undefined, -from);
+  drawInk(context, [], ink, -from);
+  const placed = drawnAlpha(
+    context.getImageData(0, 0, to - from, lineBox.height),
   );
-  const width = right - left;
-  if (width > limits.baseSize) {
-    throw new RangeError(
-      `with the strokes under it, the ink is ${String(width)} pixels across, wider than a base layer can be (${String(limits.baseSize)})`,
-    );
-  }
-  const { context } = canvas(width, lineBox.height);
-  drawInk(context, joined, undefined, -left);
-  drawInk(context, [], ink, -left);
-  const placed = drawnAlpha(context.getImageData(0, 0, width, lineBox.height));
   if (placed === undefined) return { ...made, under, strokes };
-  const layer = await placedLayer(placed, left);
+  tooWide(placed.width);
+  const layer = await placedLayer(placed, from);
   if (layer.png.length > limits.baseBytes) {
     throw new RangeError(
       `with the strokes under it, the ink takes ${String(layer.png.length)} bytes, more than a base layer can hold (${String(limits.baseBytes)})`,
@@ -370,6 +367,21 @@ export async function inkOverStrokes(
     under,
     strokes: strokes.slice(last + 1),
   };
+}
+
+/** How far past the ink the strokes joined with it are measured to leave. */
+const joinMargin = 2;
+
+/**
+ * Throws a `RangeError` for ink joined with the strokes under it `width`
+ * pixels across, wider than a base layer can be.
+ */
+function tooWide(width: number): void {
+  if (width > limits.baseSize) {
+    throw new RangeError(
+      `with the strokes under it, the ink is ${String(width)} pixels across, wider than a base layer can be (${String(limits.baseSize)})`,
+    );
+  }
 }
 
 /** A place in units as pixels. */
@@ -398,8 +410,13 @@ async function lastCutting(
   for (let index = strokes.length - 1; index >= 0; index--) {
     const stroke = strokes[index];
     if (stroke?.tool !== "eraser") continue;
-    const span = documentSpan({ strokes: [stroke] });
-    if (span === undefined || span.right <= left || span.left >= right) {
+    // Within a pixel of its outline, as an edge pixel takes in some of it.
+    const bounds = strokeBounds(stroke);
+    if (
+      bounds === undefined ||
+      bounds.right < left - 1 ||
+      bounds.left > right + 1
+    ) {
       continue;
     }
     const cut = drawn([stroke]);
