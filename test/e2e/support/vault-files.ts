@@ -220,6 +220,58 @@ export async function recordOf(path: string): Promise<string> {
   }, path);
 }
 
+/** A width and a height, in pixels. */
+export interface PixelSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The symbol saved at `path`: the size of its base layer's image, if it has
+ * one, of the rectangle that layer is drawn on, in the image's pixels, and of
+ * the ink its image shows, if any. Needs `loadModules`, from browser.ts.
+ */
+export async function savedBase(path: string): Promise<{
+  base: PixelSize | undefined;
+  drawn: PixelSize | undefined;
+  ink: PixelSize | undefined;
+  strokes: number;
+}> {
+  return browser.executeObsidian(async ({ app }, filePath) => {
+    const file = app.vault.getFileByPath(filePath);
+    if (file === null) throw new Error(`no ${filePath}`);
+    const { canvas, inkFile, pixels, png } = window.inklineTest;
+    const bytes = new Uint8Array(await app.vault.readBinary(file));
+    const source = await inkFile.readInkFile(bytes);
+    if (source.kind !== "record") throw new Error(source.kind);
+    const { base } = source.record;
+    const header =
+      base === undefined
+        ? undefined
+        : png.imageHeader(png.readChunks(base.png));
+    const image = canvas.readPixels(await canvas.decodePng(bytes));
+    const bounds = pixels.inkBounds(image);
+    return {
+      base:
+        header === undefined
+          ? undefined
+          : { width: header.width, height: header.height },
+      drawn:
+        base === undefined
+          ? undefined
+          : { width: base.width / 16, height: base.height / 16 },
+      ink:
+        bounds === undefined
+          ? undefined
+          : {
+              width: bounds.right - bounds.left,
+              height: bounds.bottom - bounds.top,
+            },
+      strokes: source.record.strokes.length,
+    };
+  }, path);
+}
+
 /**
  * The alpha of the symbol saved at `path` at each point, in its pixels, and
  * how many of its pixels differ by more than one level from a redraw of its

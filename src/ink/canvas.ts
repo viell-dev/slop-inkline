@@ -41,6 +41,7 @@ import {
   inkPixels,
   inkPixelsSliced,
   reduceBaseAlpha,
+  shownBase,
   type RgbaPixels,
   type TracedInk,
 } from "./pixels.ts";
@@ -569,6 +570,48 @@ export function measureAdded(
   return { ink, origin };
 }
 
+/**
+ * The base layer to save with a record whose image is `drawn`, as drawn on
+ * `context` from `strokes` over `base`, `start` pixels from the canvas's left
+ * edge: what the image shows of it, as `shownBase` finds it, on the image's
+ * own pixels and cropped to them, or undefined when the image shows none of
+ * it. So the file keeps no finer copy of a picture than its image, nothing
+ * outside the image, and nothing the strokes erased or covered. The canvas is
+ * drawn on again for the base layer alone and the strokes alone, just as it
+ * was for the image, so that each of their pixels is the image's own.
+ */
+async function savedBase(
+  context: OffscreenCanvasRenderingContext2D,
+  strokes: readonly Stroke[],
+  base: DrawableBase,
+  start: number,
+  drawn: RgbaPixels,
+): Promise<BaseLayer | undefined> {
+  const { width, height } = drawn;
+  const redraw = (
+    some: readonly Stroke[],
+    under: DrawableBase | undefined,
+  ): RgbaPixels => {
+    context.clearRect(0, 0, context.canvas.width, context.canvas.height);
+    drawInk(context, some, under);
+    return context.getImageData(start, 0, width, height);
+  };
+  const shown = shownBase(redraw([], base), redraw(strokes, undefined), drawn);
+  if (shown === undefined) return undefined;
+  const png = await encodePixels({
+    width: shown.width,
+    height: shown.height,
+    data: inkPixels(shown.width, shown.height, shown.alpha),
+  });
+  return {
+    x: shown.left * unitsPerPixel,
+    y: shown.top * unitsPerPixel,
+    width: shown.width * unitsPerPixel,
+    height: shown.height * unitsPerPixel,
+    png,
+  };
+}
+
 /** How far past a trial crop to look for ink, in pixels. */
 const cropMargin = 64;
 
@@ -602,10 +645,11 @@ function drawnSpan(
 /**
  * Saves a document: crops it to its ink with a side bearing on each side,
  * draws the image from the cropped record itself, so that its pixels are what
- * the record draws, and writes both. `carried` chunks, from
- * {@link openInk}, are kept. Returns the file's bytes, its record, `left`,
- * the document x the image starts at, by which the record moved everything,
- * and the image's `width`.
+ * the record draws, and writes both. The record keeps the strokes, and of the
+ * base layer only what the image shows ({@link savedBase}), which draws the
+ * same pixels. `carried` chunks, from {@link openInk}, are kept. Returns the
+ * file's bytes, its record, `left`, the document x the image starts at, by
+ * which the record moved everything, and the image's `width`.
  *
  * The crop is confirmed in the record's own coordinates, so that saving a
  * file again unchanged gives the same record and the same pixels. The
@@ -653,13 +697,12 @@ export async function saveInk(
     const { context } = canvas(to - from, lineBox.height);
     // The strokes move, rather than the canvas's origin, so that a shape past
     // the image's edge has the same 32-bit coordinates wherever the crop lies.
-    drawInk(
-      context,
-      moveDocument(record, -from).strokes,
+    const strokes = moveDocument(record, -from).strokes;
+    const drawnBase =
       reduced === undefined
         ? undefined
-        : { ...reduced, x: reduced.x - (left + from) * unitsPerPixel },
-    );
+        : { ...reduced, x: reduced.x - (left + from) * unitsPerPixel };
+    drawInk(context, strokes, drawnBase);
     const next = crop(
       inkBounds(
         context.getImageData(-from, 0, width + cropMargin, lineBox.height),
@@ -669,14 +712,22 @@ export async function saveInk(
     // settled, which keeps the last crop: its pixels still match its record.
     if ((next.left === 0 && next.width === width) || attempt === 3) {
       const image = context.getImageData(-from, 0, width, lineBox.height);
+      const base =
+        drawnBase === undefined
+          ? undefined
+          : await savedBase(context, strokes, drawnBase, -from, image);
+      const saved: InkRecord =
+        base === undefined
+          ? { strokes: record.strokes }
+          : { strokes: record.strokes, base };
       greyInk(image.data);
       const bytes = await writeInkFile(
         await encodePixels(image),
-        record,
+        saved,
         carried,
         { pause: nextTask },
       );
-      return { bytes, record, left, width };
+      return { bytes, record: saved, left, width };
     }
     left += next.left;
     width = next.width;

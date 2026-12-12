@@ -9,6 +9,17 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Fixed
+
+- A saved ink keeps the ink made from a picture only as its image shows it.
+  Marks you erased after **Make ink**, parts of the picture outside the saved
+  image, and detail finer than the image's own pixels are no longer kept in the
+  file, where other programs could read them. A picture opened as an ink saves
+  the same way. An ink saved by 1.4.0 or earlier drops them the next time you
+  save it, and looks the same
+  ([#741](https://github.com/viell-dev/slop-inkline/issues/741),
+  [#742](https://github.com/viell-dev/slop-inkline/issues/742)).
+
 ## 1.4.0 - 2026-12-11
 
 Draw inks ahead of time in a full editor tab beside your notes, or draw and

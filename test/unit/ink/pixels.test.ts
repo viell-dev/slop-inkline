@@ -13,6 +13,7 @@ import {
   previewShrink,
   reduceBaseAlpha,
   regionBounds,
+  shownBase,
   shrinkLuminance,
   thresholdRange,
   cropAlpha,
@@ -70,6 +71,58 @@ describe("inkBounds", () => {
     expect(
       inkBounds(pixels(2, 1, [...clear, 255, 255, 255, 0])),
     ).toBeUndefined();
+  });
+});
+
+/** Pixels from one alpha value each, row by row, in the ink's grey. */
+function alphas(width: number, values: number[]): RgbaPixels {
+  return pixels(
+    width,
+    values.length / width,
+    values.flatMap((alpha) => [inkGrey, inkGrey, inkGrey, alpha]),
+  );
+}
+
+describe("shownBase", () => {
+  it("keeps the base layer where the strokes leave any of it, cropped", () => {
+    // Four by three: the base layer in the middle two columns; a pen stroke
+    // covers the second row's left half, an eraser the third row's right.
+    const alone = alphas(4, [0, 200, 100, 0, 0, 200, 100, 0, 0, 200, 100, 0]);
+    const bare = alphas(4, [0, 0, 0, 0, 255, 255, 0, 0, 0, 0, 0, 0]);
+    const drawn = alphas(4, [0, 200, 100, 0, 255, 255, 100, 0, 0, 200, 0, 0]);
+    expect(shownBase(alone, bare, drawn)).toEqual({
+      alpha: Uint8ClampedArray.from([200, 100, 0, 100, 200, 0]),
+      width: 2,
+      height: 3,
+      left: 1,
+      top: 0,
+    });
+  });
+
+  it("keeps a pixel a partial stroke leaves some of", () => {
+    const alone = alphas(2, [255, 255]);
+    // A pen of half coverage over the first, an eraser of half the second.
+    const bare = alphas(2, [128, 0]);
+    const drawn = alphas(2, [255, 127]);
+    expect(shownBase(alone, bare, drawn)?.alpha).toEqual(
+      Uint8ClampedArray.from([255, 255]),
+    );
+  });
+
+  it("finds nothing when the strokes leave nothing of it", () => {
+    const alone = alphas(3, [0, 90, 255]);
+    const bare = alphas(3, [0, 255, 0]);
+    const drawn = alphas(3, [0, 255, 0]);
+    expect(shownBase(alone, bare, drawn)).toBeUndefined();
+    expect(
+      shownBase(alphas(2, [0, 0]), alphas(2, [0, 0]), alphas(2, [0, 0])),
+    ).toBeUndefined();
+  });
+
+  it("refuses drawings of different sizes", () => {
+    expect(() =>
+      shownBase(alphas(2, [1, 1]), alphas(1, [1]), alphas(2, [1, 1])),
+    ).toThrow(RangeError);
   });
 });
 

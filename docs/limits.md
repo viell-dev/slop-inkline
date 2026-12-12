@@ -134,7 +134,8 @@ those notes link to
 - Search can take a few seconds to index readings and translations after
   startup. A file over 32 MiB can only be found by name.
 - Inkline scales down trace pictures over 4,096 pixels on their longest side.
-  The ink made from a picture can use up to 8 MiB in the saved file.
+  The ink made from a picture can use up to 8 MiB while you edit, and is saved
+  at the saved image's resolution.
 - **Make ink** can thicken soft strokes and leave soft edges in enlarged
   transparent pictures. If it selects the background or misses dim marks, adjust
   **Light ink** and **Threshold**, or crop the picture. For fine detail in a

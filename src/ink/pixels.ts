@@ -40,6 +40,54 @@ export function inkBounds(pixels: RgbaPixels): Bounds | undefined {
     : { left, top, right: right + 1, bottom: bottom + 1 };
 }
 
+/** Alpha on a rectangle of whole pixels of an image. */
+export interface PlacedAlpha {
+  /** One value per pixel, row by row. */
+  readonly alpha: Uint8ClampedArray;
+  readonly width: number;
+  readonly height: number;
+  /** The image's pixel at its top left corner. */
+  readonly left: number;
+  readonly top: number;
+}
+
+/**
+ * What a saved image shows of its base layer, from three drawings of the
+ * image, all its own size: `alone`, the base layer drawn alone; `bare`, the
+ * strokes drawn without it; and `drawn`, both. It is the base layer's alpha
+ * from `alone`, on the image's own pixels, but none where `bare` and `drawn`
+ * agree, as the strokes leave nothing of it there: an eraser took it, or a
+ * pen covered it. So drawing the record again with this as its base layer
+ * gives `drawn` exactly, as each pixel is drawn apart from the others.
+ * Cropped to the pixels left, or undefined when none is.
+ */
+export function shownBase(
+  alone: RgbaPixels,
+  bare: RgbaPixels,
+  drawn: RgbaPixels,
+): PlacedAlpha | undefined {
+  const { width, height } = alone;
+  for (const other of [bare, drawn]) {
+    if (other.width !== width || other.height !== height) {
+      throw new RangeError("the drawings are not the same size");
+    }
+  }
+  const kept = new Uint8ClampedArray(width * height);
+  for (let index = 0; index < kept.length; index++) {
+    const at = index * 4 + 3;
+    if (bare.data[at] !== drawn.data[at]) kept[index] = alone.data[at] ?? 0;
+  }
+  const bounds = alphaBounds(kept, width);
+  if (bounds === undefined) return undefined;
+  return {
+    alpha: cropAlpha(kept, width, bounds),
+    width: bounds.right - bounds.left,
+    height: bounds.bottom - bounds.top,
+    left: bounds.left,
+    top: bounds.top,
+  };
+}
+
 /** How many pixels go by between places to pause, a few milliseconds' work. */
 const slicePixels = 256 * 1024;
 

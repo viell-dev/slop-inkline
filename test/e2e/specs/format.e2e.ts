@@ -91,7 +91,7 @@ describe("The file format in Obsidian's renderer", function () {
   });
 
   for (const name of Object.keys(goldenFiles)) {
-    it(`reads ${name}, draws it as the file's pixels show it, and saves it again unchanged`, async function () {
+    it(`reads ${name}, draws it as the file's pixels show it, and saves the same image`, async function () {
       const bytes = await readFile(path.join(fixtures, `${name}.ink.png`));
       // What the unit tests read in Node.js, read here with Chromium's own
       // DecompressionStream inflating the record.
@@ -148,6 +148,13 @@ describe("The file format in Obsidian's renderer", function () {
           const resaved = canvas.readPixels(
             await canvas.decodePng(saved.bytes),
           );
+          const reopened = await canvas.openInk(saved.bytes);
+          if (reopened.kind !== "editable") throw new Error(reopened.kind);
+          const again = await canvas.saveInk(
+            reopened.document,
+            reopened.base,
+            reopened.carried,
+          );
           let moved = 0;
           for (let at = 3; at < stored.data.length; at += 4) {
             const difference = Math.abs(
@@ -163,9 +170,18 @@ describe("The file format in Obsidian's renderer", function () {
             moved,
             width: stored.width,
             savedWidth: saved.width,
+            hasBase: opened.document.base !== undefined,
             sameRecord:
               record.serializeRecord(saved.record) ===
               record.serializeRecord(opened.document),
+            sameStrokes:
+              record.serializeRecord({ strokes: saved.record.strokes }) ===
+              record.serializeRecord({ strokes: opened.document.strokes }),
+            settled:
+              record.serializeRecord(again.record) ===
+                record.serializeRecord(saved.record) &&
+              again.bytes.length === saved.bytes.length &&
+              again.bytes.every((byte, at) => byte === saved.bytes[at]),
           };
         },
         toBase64(bytes),
@@ -180,7 +196,12 @@ describe("The file format in Obsidian's renderer", function () {
       expect(result.differing).toBeLessThanOrEqual(result.ink * share);
       expect(result.worst).toBeLessThanOrEqual(worst);
       expect(result.savedWidth).toBe(result.width);
-      expect(result.sameRecord).toBe(true);
+      // A base layer becomes what the image shows of it, on the image's own
+      // pixels, which no pinned file's is; strokes are kept as they are, and
+      // from there, saving changes nothing.
+      expect(result.sameRecord).toBe(!result.hasBase);
+      expect(result.sameStrokes).toBe(true);
+      expect(result.settled).toBe(true);
       expect(result.moved).toBeLessThanOrEqual(result.ink * share);
     });
   }
@@ -461,7 +482,8 @@ describe("The file format in Obsidian's renderer", function () {
       const { width, data } = canvas.readPixels(
         await canvas.decodePng(saved.bytes),
       );
-      const left = (saved.record.base?.x ?? 0) / 16;
+      // Where the layer starts in the image, which starts at `left`.
+      const left = 10 - saved.left;
       const pixel = (x: number): number =>
         data[(50 * width + left + x) * 4 + 3] ?? 0;
       return [pixel(0), pixel(1), pixel(2)];
@@ -552,6 +574,203 @@ describe("The file format in Obsidian's renderer", function () {
     expect(Math.abs(result.drawn / result.expected - 1)).toBeLessThan(0.02);
     expect(result.sameRecord).toBe(true);
     expect(result.samePixels).toBe(true);
+  });
+
+  it("keeps of a base layer only what the image shows, on the image's own pixels", async function () {
+    const result = await browser.execute(async () => {
+      const { canvas, document, pixels, record, render } = window.inklineTest;
+      // A picture four times finer than the drawing, 200 by 400 document
+      // pixels, of three squares: one in the line, one below it, outside the
+      // image, and one that an eraser takes away.
+      const width = 800;
+      const height = 1600;
+      const alpha = new Uint8ClampedArray(width * height);
+      const square = (left: number, top: number, side: number): void => {
+        for (let y = top; y < top + side; y++) {
+          alpha.fill(255, y * width + left, y * width + left + side);
+        }
+      };
+      square(200, 200, 400);
+      square(200, 1000, 400);
+      square(680, 200, 100);
+      const png = await canvas.encodePixels({
+        width,
+        height,
+        data: pixels.inkPixels(width, height, alpha),
+      });
+      const layer = { x: 1600, y: 0, width: 3200, height: 6400, png };
+      const strokes: InkRecord["strokes"] = [
+        // About the third square, at 270 to 295 document pixels across and 50
+        // to 75 down, with room around it.
+        {
+          tool: "eraser",
+          points: [4240, 720, 4800, 720, 4800, 1280, 4240, 1280],
+          kind: "fill",
+        },
+        { tool: "pen", size: 160, points: [5600, 1600, 6400, 1600] },
+      ];
+      const drawable = await canvas.drawableBase(layer);
+      const saved = await canvas.saveInk({ strokes, base: layer }, drawable);
+      const stored = canvas.readPixels(await canvas.decodePng(saved.bytes));
+      // What the record before drew: the image the save made of it.
+      const before = new OffscreenCanvas(saved.width, 192);
+      const beforeContext = before.getContext("2d");
+      if (beforeContext === null) throw new Error("no context");
+      const moved = document.moveDocument(
+        { strokes, base: layer },
+        -saved.left,
+      );
+      render.drawInk(
+        beforeContext,
+        moved.strokes,
+        await canvas.reducedBase({ ...drawable, ...moved.base }),
+      );
+      const drawnBefore = beforeContext.getImageData(0, 0, saved.width, 192);
+      const base = saved.record.base;
+      if (base === undefined) throw new Error("no base layer");
+      const baseBitmap = await canvas.decodePng(base.png, 4096);
+      const basePixels = canvas.readPixels(baseBitmap);
+      baseBitmap.close();
+      // The record's own drawing.
+      const after = new OffscreenCanvas(saved.width, 192);
+      const afterContext = after.getContext("2d");
+      if (afterContext === null) throw new Error("no context");
+      render.drawInk(
+        afterContext,
+        saved.record.strokes,
+        await canvas.drawableBase(base),
+      );
+      const drawnAfter = afterContext.getImageData(0, 0, saved.width, 192);
+      let ink = 0;
+      for (let at = 3; at < basePixels.data.length; at += 4) {
+        ink += (basePixels.data[at] ?? 0) / 255;
+      }
+      const opened = await canvas.openInk(saved.bytes);
+      if (opened.kind !== "editable") throw new Error(opened.kind);
+      const again = await canvas.saveInk(
+        opened.document,
+        opened.base,
+        opened.carried,
+      );
+      const same = (a: Uint8ClampedArray, b: Uint8ClampedArray): boolean =>
+        a.length === b.length && a.every((value, at) => value === b[at]);
+      // The saved image greys the ink, so only its alpha is the drawing's.
+      const sameAlpha = (a: Uint8ClampedArray, b: Uint8ClampedArray): boolean =>
+        a.length === b.length &&
+        a.every((value, at) => at % 4 !== 3 || value === b[at]);
+      return {
+        image: { width: saved.width, height: stored.height },
+        place: { x: base.x, y: base.y, width: base.width, height: base.height },
+        size: { width: basePixels.width, height: basePixels.height },
+        ink,
+        sameAsBefore: sameAlpha(stored.data, drawnBefore.data),
+        drawsItself: sameAlpha(stored.data, drawnAfter.data),
+        strokesKept:
+          record.serializeRecord({ strokes: saved.record.strokes }) ===
+          record.serializeRecord(
+            document.moveDocument({ strokes }, -saved.left),
+          ),
+        savedAgain:
+          record.serializeRecord(again.record) ===
+            record.serializeRecord(saved.record) &&
+          same(
+            Uint8ClampedArray.from(again.bytes),
+            Uint8ClampedArray.from(saved.bytes),
+          ),
+      };
+    });
+    console.log("A base layer saved", JSON.stringify(result));
+    const { image, place, size } = result;
+    // On the image's own pixels, one for one, and within it.
+    for (const value of Object.values(place)) {
+      expect(Number.isInteger(value / 16)).toBe(true);
+    }
+    expect(size).toEqual({
+      width: place.width / 16,
+      height: place.height / 16,
+    });
+    expect(place.x).toBeGreaterThanOrEqual(0);
+    expect(place.y).toBeGreaterThanOrEqual(0);
+    expect(place.x / 16 + size.width).toBeLessThanOrEqual(image.width);
+    expect(place.y / 16 + size.height).toBeLessThanOrEqual(image.height);
+    // The first square alone, 100 document pixels a side, all of it ink.
+    expect(size).toEqual({ width: 100, height: 100 });
+    expect(Math.abs(result.ink - 100 * 100)).toBeLessThan(1);
+    expect(result.sameAsBefore).toBe(true);
+    expect(result.drawsItself).toBe(true);
+    expect(result.strokesKept).toBe(true);
+    expect(result.savedAgain).toBe(true);
+  });
+
+  it("saves no base layer when the strokes leave nothing of it", async function () {
+    const result = await browser.execute(async () => {
+      const { canvas, pixels } = window.inklineTest;
+      const alpha = new Uint8ClampedArray(20 * 20).fill(255);
+      const png = await canvas.encodePixels({
+        width: 20,
+        height: 20,
+        data: pixels.inkPixels(20, 20, alpha),
+      });
+      const layer = { x: 800, y: 800, width: 320, height: 320, png };
+      const saved = await canvas.saveInk(
+        {
+          strokes: [
+            {
+              tool: "eraser",
+              points: [640, 640, 1280, 640, 1280, 1280, 640, 1280],
+              kind: "fill",
+            },
+            { tool: "pen", size: 160, points: [3200, 1600] },
+          ],
+          base: layer,
+        },
+        await canvas.drawableBase(layer),
+      );
+      return {
+        base: saved.record.base === undefined,
+        strokes: saved.record.strokes.length,
+      };
+    });
+    console.log("A base layer erased", JSON.stringify(result));
+    expect(result.base).toBe(true);
+    expect(result.strokes).toBe(2);
+  });
+
+  it("saves a large picture opened as an ink at the image's resolution", async function () {
+    const result = await browser.execute(async () => {
+      const { canvas } = window.inklineTest;
+      // Opaque, 1000 pixels a side, with a dark square: about five picture
+      // pixels to each of the image's.
+      const side = 1000;
+      const data = new Uint8ClampedArray(side * side * 4).fill(255);
+      for (let y = 300; y < 700; y++) {
+        for (let x = 300; x < 700; x++) {
+          data.fill(0, (y * side + x) * 4, (y * side + x) * 4 + 3);
+        }
+      }
+      const opened = await canvas.openPicture(
+        await canvas.encodePixels({ width: side, height: side, data }),
+      );
+      const saved = await canvas.saveInk(
+        opened.document,
+        opened.base,
+        opened.carried,
+      );
+      const base = saved.record.base;
+      if (base === undefined) throw new Error("no base layer");
+      const bitmap = await canvas.decodePng(base.png, 4096);
+      const size = { width: bitmap.width, height: bitmap.height };
+      bitmap.close();
+      return {
+        size,
+        place: { width: base.width / 16, height: base.height / 16 },
+        image: saved.width,
+      };
+    });
+    console.log("A large picture saved", JSON.stringify(result));
+    expect(result.size).toEqual(result.place);
+    expect(result.size.height).toBeLessThanOrEqual(192);
+    expect(result.size.width).toBeLessThanOrEqual(result.image);
   });
 
   it("widens a file another writer clipped, on saving, to the ink its record has", async function () {

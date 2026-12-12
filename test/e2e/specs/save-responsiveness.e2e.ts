@@ -1,6 +1,7 @@
 // Saving the largest symbols there are, as a person does from the editor. A save
 // takes seconds of work, which must go on in slices short enough for the page to
-// keep painting and taking input, and must write what it always wrote.
+// keep painting and taking input, and must write the symbol as its image shows
+// it.
 
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
@@ -52,19 +53,20 @@ function stroke(run: number): [number, number][] {
   ];
 }
 
-/** A fingerprint of the base layer a picture file opens with. */
-async function openedBase(file: string): Promise<string> {
+/** How many bytes a file holds, and those of the base layer it opens with. */
+async function openedSize(
+  file: string,
+): Promise<{ file: number; base: number }> {
   return browser.executeObsidian(async ({ app }, wanted) => {
-    const { canvas, inkFile } = window.inklineTest;
+    const { canvas } = window.inklineTest;
     const found = app.vault.getFileByPath(wanted);
     if (found === null) throw new Error(`no ${wanted}`);
-    const opened = await canvas.openInk(
-      new Uint8Array(await app.vault.readBinary(found)),
-    );
+    const bytes = new Uint8Array(await app.vault.readBinary(found));
+    const opened = await canvas.openInk(bytes);
     if (opened.kind !== "editable") throw new Error(opened.kind);
     const png = opened.document.base?.png;
     if (png === undefined) throw new Error("no base layer");
-    return inkFile.fingerprintOf(png);
+    return { file: bytes.length, base: png.length };
   }, file);
 }
 
@@ -97,13 +99,21 @@ async function written(file: string) {
     );
     const { base, strokes } = source.record;
     return {
-      bytes: bytes.length,
       same:
         (await inkFile.fingerprintOf(rebuilt)) ===
         (await inkFile.fingerprintOf(bytes)),
       damaged: chunks.filter((chunk) => chunk.damaged === true).length,
       strokes: strokes.length,
-      base: base === undefined ? "" : await inkFile.fingerprintOf(base.png),
+      // Each of its pixels is one of the image's.
+      base:
+        base === undefined
+          ? undefined
+          : {
+              ...png.imageHeader(png.readChunks(base.png)),
+              across: base.width / 16,
+              down: base.height / 16,
+            },
+      image: png.imageHeader(chunks),
     };
   }, file);
 }
@@ -122,25 +132,34 @@ describe("Saving a large symbol", function () {
   });
 
   for (const { file, side, spacing, least, budget } of symbols) {
-    it(`keeps the page answering, and writes what it always wrote: ${file}`, async function () {
-      await writeNoise(file, side, spacing);
-      const base = await openedBase(file);
+    it(`keeps the page answering, and writes the symbol its image shows: ${file}`, async function () {
       const runs: Awaited<ReturnType<typeof timedEditorSave>>[] = [];
       for (let run = 0; run < saves; run++) {
-        await editFile(file, { timeout: largeOpenLimit });
+        // A picture of its own each time, as a save keeps only what the image
+        // shows of it, which is much less.
+        const name = file.replace(".ink.png", ` ${String(run + 1)}.ink.png`);
+        await writeNoise(name, side, spacing);
+        const opened = await openedSize(name);
+        expect(opened.file).toBeGreaterThan(least);
+        expect(opened.base).toBeGreaterThan(least);
+        await editFile(name, { timeout: largeOpenLimit });
         await draw(stroke(run));
         const saved = await timedEditorSave();
-        const holds = await written(file);
+        const holds = await written(name);
         runs.push(saved);
         console.log(
           `Save ${String(run + 1)} of ${file}`,
           JSON.stringify({ ...saved.thread, totalMs: saved.totalMs, ...holds }),
         );
-        expect(holds.bytes).toBeGreaterThan(least);
         expect(holds.same).toBe(true);
         expect(holds.damaged).toBe(0);
-        expect(holds.strokes).toBe(run + 1);
-        expect(holds.base).toBe(base);
+        expect(holds.strokes).toBe(1);
+        if (holds.base !== undefined) {
+          expect(holds.base.width).toBe(holds.base.across);
+          expect(holds.base.height).toBe(holds.base.down);
+          expect(holds.base.width).toBeLessThanOrEqual(holds.image.width);
+          expect(holds.base.height).toBeLessThanOrEqual(holds.image.height);
+        }
         // Timing alone would not show this: it costs a large file a third of a
         // second, a little under the budget.
         expect(saved.bases.writes).toBeGreaterThan(0);

@@ -113,9 +113,10 @@ and **Fit** wait until you release the pointer during a drag.
 The solid baseline shows where letters sit. The other lines mark the upper
 extent, the top of a capital H, the top of a lowercase x, and the lower extent.
 The dashed sides mark the crop, including its padding. Saving leaves 8 drawing
-pixels on each side, with a minimum image width of 48 pixels. Moving ink above
-or below the drawing area keeps it in the stored drawing. It won't show in the
-saved image unless you move it back into view.
+pixels on each side, with a minimum image width of 48 pixels. Moving strokes
+above or below the drawing area keeps them in the stored drawing. They won't
+show in the saved image unless you move them back into view. Ink made from a
+picture is saved only as far as the saved image shows it.
 
 ## Trace controls
 
