@@ -36,7 +36,13 @@ import {
   surfaceLayout,
   waitForPicture,
 } from "../support/tracing.ts";
-import { createSymbol, recordOf, symbolFiles } from "../support/vault-files.ts";
+import {
+  createSymbol,
+  recordOf,
+  savedBase,
+  symbolFiles,
+  type PixelSize,
+} from "../support/vault-files.ts";
 
 /** A rectangle on a picture, in its pixels and a CSS colour. */
 interface Mark {
@@ -202,14 +208,31 @@ async function inkInMiddle(): Promise<boolean> {
   );
 }
 
-/** The size of a saved symbol's base layer, in its pixels. */
-async function baseSize(path: string): Promise<[number, number] | undefined> {
-  const record = JSON.parse(await recordOf(path)) as {
-    base?: { png: string };
-  };
-  if (record.base === undefined) return undefined;
-  const png = Buffer.from(record.base.png, "base64");
-  return [png.readUInt32BE(16), png.readUInt32BE(20)];
+/**
+ * The size of a saved symbol's base layer, in its pixels, after checking that
+ * it is on the image's own pixels, one for one, and, with no strokes over it,
+ * that the image's ink is all of it.
+ */
+async function baseSize(path: string): Promise<PixelSize | undefined> {
+  const { base, drawn, ink, strokes } = await savedBase(path);
+  expect(base).toEqual(drawn);
+  if (strokes === 0) expect(base).toEqual(ink);
+  return base;
+}
+
+/**
+ * Expects a size between `least` and `most` pixels each way: the ink's edges
+ * fall between the image's pixels, wherever the picture puts them.
+ */
+function expectSize(
+  size: PixelSize | undefined,
+  least: [number, number],
+  most: [number, number] = [least[0] + 2, least[1] + 2],
+): void {
+  expect(size?.width).toBeGreaterThanOrEqual(least[0]);
+  expect(size?.width).toBeLessThanOrEqual(most[0]);
+  expect(size?.height).toBeGreaterThanOrEqual(least[1]);
+  expect(size?.height).toBeLessThanOrEqual(most[1]);
 }
 
 describe("The editor", function () {
@@ -275,9 +298,9 @@ describe("The editor", function () {
       );
       await browser.keys(["Control", "Enter"]);
       await waitClosed();
-      // The square, sampled three times finer than the picture: enlarged, its
-      // 40 pixels are each over two document pixels.
-      expect(await baseSize("001.ink.png")).toEqual([60, 60]);
+      // The square, 20 of the picture's pixels, enlarged to 50 document pixels
+      // and saved on the image's own.
+      expectSize(await baseSize("001.ink.png"), [50, 50]);
     });
 
     it("makes ink of a picture at its own size from its own pixels", async function () {
@@ -289,8 +312,9 @@ describe("The editor", function () {
       await waitForStatus("Made ink of the picture");
       await browser.keys(["Control", "Enter"]);
       await waitClosed();
-      // A document pixel to each of the picture's: the square's 20.
-      expect(await baseSize("001.ink.png")).toEqual([20, 20]);
+      // A document pixel to each of the picture's: the square's 20, and one
+      // more where its edges fall between the image's pixels.
+      expectSize(await baseSize("001.ink.png"), [20, 20], [21, 21]);
     });
 
     it("makes light ink of a light symbol on a dark ground", async function () {
@@ -304,7 +328,7 @@ describe("The editor", function () {
       await waitForStatus("Made ink of the picture");
       await browser.keys(["Control", "Enter"]);
       await waitClosed();
-      expect(await baseSize("001.ink.png")).toEqual([60, 60]);
+      expectSize(await baseSize("001.ink.png"), [50, 50]);
     });
 
     it("starts with a symbol cropped close as the ink, though it is most of the picture", async function () {
@@ -358,7 +382,7 @@ describe("The editor", function () {
       await waitForStatus("Made ink of the picture");
       await browser.keys(["Control", "Enter"]);
       await waitClosed();
-      expect(await baseSize("001.ink.png")).toEqual([60, 60]);
+      expectSize(await baseSize("001.ink.png"), [50, 50]);
     });
 
     it("makes ink of what the surface shows far along a wide drawing", async function () {
@@ -391,7 +415,7 @@ describe("The editor", function () {
       await waitForStatus("Made ink of the picture");
       await browser.keys(["Control", "Enter"]);
       await waitClosed();
-      expect(await baseSize("wide.ink.png")).toEqual([60, 60]);
+      expectSize(await baseSize("wide.ink.png"), [50, 50]);
       const record = JSON.parse(await recordOf("wide.ink.png")) as {
         base: { x: number; width: number };
         strokes: { points: number[] }[];
@@ -439,9 +463,8 @@ describe("The editor", function () {
       await setThreshold(200);
       await browser.keys(["Control", "Enter"]);
       await waitClosed();
-      // Three times finer, as in the first test; the ramp between this grey
-      // and white is half as wide, and at 200 the ink stops at the grey's edge.
-      expect(await baseSize("001.ink.png")).toEqual([60, 60]);
+      // As in the first test: at 200, the ink stops at the grey's edge.
+      expectSize(await baseSize("001.ink.png"), [50, 50]);
     });
 
     it("makes the ink being previewed on Mod+S, and on Next", async function () {
@@ -457,7 +480,11 @@ describe("The editor", function () {
       await waitForStatus("Saved");
       expect(await makingInk()).toBe(false);
       expect(await editorOpen()).toBe(true);
-      expect(await baseSize("001.ink.png")).toEqual([400, 100]);
+      // The darker half, as wide as the picture shows and half as tall.
+      const darker = await baseSize("001.ink.png");
+      if (darker === undefined) throw new Error("no base layer");
+      expect(darker.height).toBeLessThanOrEqual(101);
+      expect(Math.abs(darker.width - 4 * darker.height)).toBeLessThanOrEqual(4);
       // Again at 250, and Next, which hands the picture on.
       await browser.keys(["i"]);
       await setThreshold(250);
@@ -467,7 +494,12 @@ describe("The editor", function () {
       expect(await pictureHint()).toBe(
         "Tracing over a picture, which is not saved.",
       );
-      expect(await baseSize("001.ink.png")).toEqual([400, 200]);
+      // Both halves: twice as tall.
+      const both = await baseSize("001.ink.png");
+      expect(both?.width).toBe(darker.width);
+      expect(
+        Math.abs((both?.height ?? 0) - 2 * darker.height),
+      ).toBeLessThanOrEqual(2);
       expect(await strokeCount("001.ink.png")).toBe(0);
     });
 
@@ -480,7 +512,7 @@ describe("The editor", function () {
       await browser.keys(["Escape"]);
       await clickTop("Save");
       await waitClosed();
-      expect(await baseSize("001.ink.png")).toEqual([60, 60]);
+      expectSize(await baseSize("001.ink.png"), [50, 50]);
     });
 
     it("makes ink of a light symbol on a transparent ground", async function () {
@@ -496,9 +528,9 @@ describe("The editor", function () {
       await waitForStatus("Made ink of the picture");
       await browser.keys(["Control", "Enter"]);
       await waitClosed();
-      // Three times finer; the square's own alpha fades over one sample past
-      // its edge on each side (#96).
-      expect(await baseSize("001.ink.png")).toEqual([62, 62]);
+      // The square's own alpha fades over one of the samples, three to each of
+      // its pixels, past its edge on each side (#96).
+      expectSize(await baseSize("001.ink.png"), [50, 50], [54, 54]);
     });
 
     it("leaves no ink at one end of the slider and all at the other", async function () {
@@ -587,7 +619,13 @@ describe("The editor", function () {
       await waitForStatus("Made ink of the picture");
       await browser.keys(["Control", "Enter"]);
       await waitClosed();
-      expect(await baseSize("001.ink.png")).toEqual([3000, 1000]);
+      // Both greys: the whole picture, three times as wide as it is tall,
+      // where the darker alone would be half as tall.
+      const both = await baseSize("001.ink.png");
+      if (both === undefined) throw new Error("no base layer");
+      expect(both.height).toBeGreaterThan(120);
+      // Each side's ends fall between the image's pixels.
+      expect(Math.abs(both.width / both.height - 3)).toBeLessThan(0.05);
     });
 
     it("leaves the slider its arrow keys while the picture moves", async function () {

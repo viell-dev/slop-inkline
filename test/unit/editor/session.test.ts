@@ -367,6 +367,32 @@ describe("DrawingSession", () => {
     expect(session.dirty).toBe(true);
   });
 
+  it("puts a save's drawing in place of the one it saved, as no step of its own", () => {
+    const base = { x: 0, y: 0, width: 32, height: 32, png: Uint8Array.of(1) };
+    const session = sessionOf({ strokes: [], base });
+    session.begin({ x: 0, y: 0 });
+    session.end();
+    const saving = session.document;
+    session.begin({ x: 1, y: 1 });
+    session.end();
+    const written = {
+      strokes: saving.strokes,
+      base: { ...base, width: 16, png: Uint8Array.of(2) },
+    };
+    session.adopt(saving, written);
+    // The drawing after it stays; the one saved, to undo to, is the save's.
+    expect(session.document.base).toBe(base);
+    session.markSaved(written);
+    expect(session.dirty).toBe(true);
+    expect(session.undo()).toBe(true);
+    expect(session.document).toBe(written);
+    expect(session.dirty).toBe(false);
+    // The drawing before it is as it was.
+    expect(session.undo()).toBe(true);
+    expect(session.document.base).toBe(base);
+    expect(session.document.strokes).toHaveLength(0);
+  });
+
   it("counts a stroke being drawn as unsaved", () => {
     const session = sessionOf(emptyDocument);
     session.begin({ x: 0, y: 0 });

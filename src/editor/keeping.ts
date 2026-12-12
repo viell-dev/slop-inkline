@@ -17,10 +17,11 @@ import {
   serializeRecord,
   type BaseLayer,
   type InkRecord,
+  type Stroke,
 } from "../format/record.ts";
 import { readText, writeText, type SymbolText } from "../format/text.ts";
 import { nextTask, type EditableInk, type UnusableInk } from "../ink/canvas.ts";
-import type { InkDocument } from "../ink/document.ts";
+import { moveDocument, type InkDocument } from "../ink/document.ts";
 import type { DrawableBase } from "../ink/render.ts";
 import { message } from "../notices.ts";
 import { savingWaits, type RenameWait } from "../vault/file-writes.ts";
@@ -38,6 +39,7 @@ import {
   offerQuestion,
   restoreDraft,
   resumable,
+  sameLayer,
   sameTarget,
   unshownBase,
   type Draft,
@@ -433,6 +435,20 @@ export class Keeping {
   #advancing = false;
   #saving: Promise<boolean> | undefined;
   /**
+   * While a save writes, its drawing's base layer, `from`, the one the file is
+   * to hold in its place, `to`, and the strokes saved over them, which its
+   * drafts keep `to` under ({@link #asWriting}): one cut short then leaves a
+   * draft that lines up with whichever the file holds. The session takes `to`
+   * only once the write is done.
+   */
+  #writing:
+    | {
+        readonly from: BaseLayer | undefined;
+        readonly to: BaseLayer | undefined;
+        readonly strokes: readonly Stroke[];
+      }
+    | undefined;
+  /**
    * Set when retired: nothing more is saved or written as a draft, but for
    * {@link #settleDraft} once a save that was running then ends.
    */
@@ -747,7 +763,7 @@ export class Keeping {
    */
   #draft(target: DraftTarget, pending: boolean): Draft {
     const { saved } = this.#session;
-    const document = this.#kept;
+    const document = this.#asWriting(this.#kept);
     // A draft opened as a new symbol is still for its old symbol until the
     // first save gives it a file of its own, as the editor then holds that
     // file: this one takes its place there, during that save too, as one cut
@@ -1471,6 +1487,52 @@ export class Keeping {
   }
 
   /**
+   * `document` with the base layer that a save under way writes in place of
+   * the one it saves ({@link #writing}), while it still has that one under the
+   * strokes saved, in order: the two give the same image under those strokes,
+   * and so under any drawn after them, as each draws over what is there. Under
+   * fewer, as once Undo takes back a stroke saved, the one written can lack
+   * what that stroke covered, so the draft keeps the drawing's own.
+   */
+  #asWriting(document: InkDocument): InkDocument {
+    const writing = this.#writing;
+    if (
+      writing === undefined ||
+      document.base !== writing.from ||
+      writing.strokes.some(
+        (stroke, index) => document.strokes[index] !== stroke,
+      )
+    ) {
+      return document;
+    }
+    return writing.to === undefined
+      ? { strokes: document.strokes }
+      : { strokes: document.strokes, base: writing.to };
+  }
+
+  /**
+   * `document` as a save of it wrote `record`, `left` pixels across from it:
+   * with the base layer the record holds, which keeps only what the image
+   * shows of the one the document has, placed back where the document puts
+   * it, or with none. The document itself when its base layer stayed as it
+   * was. A new base layer is decoded for drawing before it is returned.
+   */
+  async #asWritten(
+    document: InkDocument,
+    record: InkRecord,
+    left: number,
+  ): Promise<InkDocument> {
+    const base =
+      record.base === undefined
+        ? undefined
+        : moveDocument({ strokes: [], base: record.base }, left).base;
+    if (sameLayer(base, document.base)) return document;
+    if (base === undefined) return { strokes: document.strokes };
+    this.#decoded.set(base.png, await this.#codec.drawableBase(base));
+    return { strokes: document.strokes, base };
+  }
+
+  /**
    * Saves the drawing as it is now, with a stroke still being drawn ended
    * first, and the drawing being dragged left where it shows. Only one save
    * runs at a time; strokes drawn meanwhile stay unsaved. After a save, the
@@ -1506,17 +1568,24 @@ export class Keeping {
     let again: (() => void) | undefined;
     this.#saving = (async () => {
       try {
-        // Ready for the draft that goes with the write below, which can't pause.
-        if (document.base !== undefined) {
-          await this.#options.drafts?.store.keepBase(document.base.png, {
-            pause: nextTask,
-          });
-        }
         const {
           bytes: inked,
           record,
           left,
         } = await this.#codec.save(document, base, this.#carried);
+        // The drafts kept from here on hold the base layer as the file is to.
+        const kept = await this.#asWritten(document, record, left);
+        this.#writing = {
+          from: document.base,
+          to: kept.base,
+          strokes: document.strokes,
+        };
+        // Ready for the draft that goes with the write below, which can't pause.
+        if (kept.base !== undefined) {
+          await this.#options.drafts?.store.keepBase(kept.base.png, {
+            pause: nextTask,
+          });
+        }
         // Only a field that changed: the rest stay as the chunks that `saveInk`
         // carried, byte for byte, whatever they hold.
         let bytes = inked;
@@ -1561,7 +1630,8 @@ export class Keeping {
         this.#carried = carriedChunks(bytes);
         this.#host.text()?.saved(changes, typedText);
         this.#watch.took(written, drawn);
-        this.#session.markSaved(document);
+        this.#session.adopt(document, kept);
+        this.#session.markSaved(kept);
         this.#session.rebase(-left);
         // The view and the picture move with the drawing, so that they stay
         // where they were, and so does where a drag of the picture holds it.
@@ -1581,6 +1651,7 @@ export class Keeping {
         return false;
       } finally {
         this.#saving = undefined;
+        this.#writing = undefined;
         this.#host.updateControls();
         this.#host.requestRender();
         this.keepDraft();

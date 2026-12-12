@@ -300,6 +300,8 @@ interface Setup {
   };
   readonly fields?: Fields;
   readonly decode?: InkCodec["drawableBase"];
+  /** The base layer a save writes, in place of the drawing's own. */
+  readonly writesBase?: InkDocument["base"];
   /** The host's write, in place of one that writes over `disk` at once. */
   readonly write?: (disk: SymbolOnDisk) => KeepingOptions["write"];
   /** The name a new symbol is offered under, which its field starts with. */
@@ -345,7 +347,10 @@ async function editor(setup: Setup = {}) {
   const fields = setup.fields;
   const codec: InkCodec = {
     async save(drawing, _base, carried) {
-      const record = recordFromDocument(drawing, 0);
+      const made = recordFromDocument(drawing, 0);
+      const { writesBase } = setup;
+      const record =
+        writesBase === undefined ? made : { ...made, base: writesBase };
       return {
         bytes: await writeInkFile(pixels, record, carried),
         record,
@@ -1911,6 +1916,96 @@ function openBase({ session }: Awaited<ReturnType<typeof editor>>): void {
   session.replace(opened);
   session.markSaved(opened);
 }
+
+describe("Keeping a base layer as a save writes it", () => {
+  it("keeps it in the draft kept for the write, and in the drawing once saved", async () => {
+    const store = new DraftStore(new MemoryStorage());
+    const written = { ...layer, width: 2 };
+    const decoded: unknown[] = [];
+    const editing = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store },
+      writesBase: written,
+      decode: (base) => {
+        decoded.push(base);
+        return Promise.resolve({ ...base, image: {} as OffscreenCanvas });
+      },
+    });
+    openBase(editing);
+    editing.draw(30);
+    const before = editing.session.document;
+    let kept: Draft["base"] | undefined;
+    editing.hooks.beforeWrite = () => {
+      kept = store.list()[0]?.base;
+      return Promise.resolve();
+    };
+    await editing.keeping.saveOnly();
+    expect(decoded).toEqual([written]);
+    // As a crash during the write would leave it, to line up with the file.
+    expect(kept).toEqual({ kind: "kept", layer: written });
+    expect(editing.session.document.base).toEqual(written);
+    expect(editing.session.document.strokes).toBe(before.strokes);
+    expect(editing.session.dirty).toBe(false);
+    expect(store.list()).toEqual([]);
+    // Before the save, the drawing had the base layer it opened with.
+    editing.session.undo();
+    expect(editing.session.document.base).toBe(layer);
+  });
+
+  it("keeps the drawing's own in a draft kept during the write once a saved stroke is undone", async () => {
+    const store = new DraftStore(new MemoryStorage());
+    const written = { ...layer, width: 2 };
+    const editing = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store },
+      writesBase: written,
+      decode: (base) =>
+        Promise.resolve({ ...base, image: {} as OffscreenCanvas }),
+    });
+    openBase(editing);
+    editing.draw(30);
+    const kept: (Draft["base"] | undefined)[] = [];
+    editing.hooks.beforeWrite = () => {
+      // Over the strokes saved, the written layer gives the same image.
+      editing.draw(40);
+      kept.push(store.list()[0]?.base);
+      // Without the stroke saved over it, it can lack what that covered.
+      editing.session.undo();
+      editing.session.undo();
+      editing.keeping.keepDraft();
+      kept.push(store.list()[0]?.base);
+      return Promise.resolve();
+    };
+    await editing.keeping.saveOnly();
+    expect(kept).toEqual([
+      { kind: "kept", layer: written },
+      { kind: "kept", layer },
+    ]);
+    expect(editing.session.document.base).toBe(layer);
+    expect(store.list()[0]?.base).toEqual({ kind: "kept", layer });
+  });
+
+  it("leaves the drawing and its draft as they were when the write fails", async () => {
+    const store = new DraftStore(new MemoryStorage());
+    const editing = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store },
+      writesBase: { ...layer, width: 2 },
+      decode: (base) =>
+        Promise.resolve({ ...base, image: {} as OffscreenCanvas }),
+    });
+    openBase(editing);
+    editing.draw(30);
+    const before = editing.session.document;
+    editing.hooks.beforeWrite = () => Promise.reject(new Error("no"));
+    await editing.keeping.saveOnly();
+    expect(editing.said.at(-1)).toBe("Not saved: no");
+    expect(editing.session.document).toBe(before);
+    expect(editing.session.dirty).toBe(true);
+    // The file still holds the base layer the drawing has.
+    expect(store.list()[0]?.base).toEqual({ kind: "file" });
+  });
+});
 
 describe("Keeping a base layer in the draft while the file holds another drawing", () => {
   const replacement = { strokes: [stroke(50)] };

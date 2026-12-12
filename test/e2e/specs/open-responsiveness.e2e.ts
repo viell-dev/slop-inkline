@@ -13,7 +13,6 @@ import {
   largeOpenLimit,
   storedDrafts,
   timedEditorOpen,
-  timedEditorSave,
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
@@ -63,19 +62,48 @@ const opens = 3;
 /** How long, in ms, a read is held up, to act while it goes on. */
 const held = 1000;
 
-/** Makes a symbol of a picture of noise, as a person's first save does. */
+/**
+ * Makes a symbol of a picture of noise with a stroke over it, as a first save
+ * wrote one up to 1.4.0: a record whose base layer is the whole picture, and the
+ * image a save draws. A save keeps only what its image shows of a picture now,
+ * but files from those saves, and from other editors, still hold all of one.
+ */
 async function largeSymbol(
   file: string,
   side: number,
   spacing: number,
 ): Promise<void> {
   await writeNoise(file, side, spacing);
-  await editFile(file, { timeout: largeOpenLimit });
-  await draw([
-    [0.3, 0.3],
-    [0.7, 0.35],
-  ]);
-  await timedEditorSave();
+  await browser.executeObsidian(async ({ app }, wanted) => {
+    const { canvas, document: ink, inkFile } = window.inklineTest;
+    const found = app.vault.getFileByPath(wanted);
+    if (found === null) throw new Error(`no ${wanted}`);
+    const picture = await canvas.openPicture(
+      new Uint8Array(await app.vault.readBinary(found)),
+    );
+    const { base } = picture.document;
+    if (base === undefined) throw new Error("no base layer");
+    const at = (x: number, y: number): number[] => [
+      Math.round(base.x + base.width * x),
+      Math.round(base.y + base.height * y),
+    ];
+    const drawing = {
+      strokes: [
+        {
+          tool: "pen" as const,
+          size: 128,
+          points: [...at(0.3, 0.3), ...at(0.7, 0.35)],
+        },
+      ],
+      base,
+    };
+    const saved = await canvas.saveInk(drawing, picture.base);
+    const bytes = await inkFile.writeInkFile(
+      saved.bytes,
+      ink.recordFromDocument(drawing, saved.left),
+    );
+    await app.vault.modifyBinary(found, bytes.slice().buffer);
+  }, file);
 }
 
 /**
