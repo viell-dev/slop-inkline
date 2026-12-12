@@ -785,6 +785,12 @@ cover, without the edges where two pieces meet, so no seam shows there. Inkline
 such a seam in its image, at a corner of a polygon drawn with a large brush,
 until it is saved again.
 
+Applying Make ink replaces the base layer with ink from a picture. If earlier
+eraser strokes would cut that ink, this edit also joins the strokes through the
+last such eraser stroke into the new base layer. Inkline draws those strokes
+within the line box, then draws the new ink over them. Only the later strokes
+remain separate. Undo restores the previous layer and strokes.
+
 A file says nothing of Inkline's grid, which belongs to the note's font and the
 Grid size setting rather than to the symbol. A stroke's points are stored
 exactly, so a stroke Snap placed stays where it was. On opening a symbol again,
