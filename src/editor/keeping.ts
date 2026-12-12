@@ -20,7 +20,7 @@ import {
 } from "../format/record.ts";
 import { readText, writeText, type SymbolText } from "../format/text.ts";
 import { nextTask, type EditableInk, type UnusableInk } from "../ink/canvas.ts";
-import type { InkDocument } from "../ink/document.ts";
+import { moveDocument, type InkDocument } from "../ink/document.ts";
 import type { DrawableBase } from "../ink/render.ts";
 import { message } from "../notices.ts";
 import { savingWaits, type RenameWait } from "../vault/file-writes.ts";
@@ -38,6 +38,7 @@ import {
   offerQuestion,
   restoreDraft,
   resumable,
+  sameLayer,
   sameTarget,
   unshownBase,
   type Draft,
@@ -1471,6 +1472,28 @@ export class Keeping {
   }
 
   /**
+   * `document` as a save of it wrote `record`, `left` pixels across from it:
+   * with the base layer the record holds, which keeps only what the image
+   * shows of the one the document has, placed back where the document puts
+   * it, or with none. The document itself when its base layer stayed as it
+   * was. A new base layer is decoded for drawing before it is returned.
+   */
+  async #asWritten(
+    document: InkDocument,
+    record: InkRecord,
+    left: number,
+  ): Promise<InkDocument> {
+    const base =
+      record.base === undefined
+        ? undefined
+        : moveDocument({ strokes: [], base: record.base }, left).base;
+    if (sameLayer(base, document.base)) return document;
+    if (base === undefined) return { strokes: document.strokes };
+    this.#decoded.set(base.png, await this.#codec.drawableBase(base));
+    return { strokes: document.strokes, base };
+  }
+
+  /**
    * Saves the drawing as it is now, with a stroke still being drawn ended
    * first, and the drawing being dragged left where it shows. Only one save
    * runs at a time; strokes drawn meanwhile stay unsaved. After a save, the
@@ -1517,6 +1540,11 @@ export class Keeping {
           record,
           left,
         } = await this.#codec.save(document, base, this.#carried);
+        // From here on, the drawing is the one the file is to hold, with the
+        // base layer as the save writes it, so that the draft kept for the
+        // write, the session, and the file agree.
+        const kept = await this.#asWritten(document, record, left);
+        this.#session.adopt(document, kept);
         // Only a field that changed: the rest stay as the chunks that `saveInk`
         // carried, byte for byte, whatever they hold.
         let bytes = inked;
@@ -1561,7 +1589,7 @@ export class Keeping {
         this.#carried = carriedChunks(bytes);
         this.#host.text()?.saved(changes, typedText);
         this.#watch.took(written, drawn);
-        this.#session.markSaved(document);
+        this.#session.markSaved(kept);
         this.#session.rebase(-left);
         // The view and the picture move with the drawing, so that they stay
         // where they were, and so does where a drag of the picture holds it.

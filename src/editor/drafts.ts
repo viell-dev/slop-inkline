@@ -765,7 +765,7 @@ export function resumable(
 }
 
 /** Whether two base layers, or none, are the same picture in the same place. */
-function sameLayer(
+export function sameLayer(
   a: BaseLayer | undefined,
   b: BaseLayer | undefined,
 ): boolean {
