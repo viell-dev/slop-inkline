@@ -4,6 +4,7 @@ import {
   alphaBounds,
   baseIsReduced,
   borderLightInk,
+  drawnAlpha,
   enlargeFactor,
   enlargedRegion,
   inkDefaults,
@@ -123,6 +124,23 @@ describe("shownBase", () => {
     expect(() =>
       shownBase(alphas(2, [1, 1]), alphas(1, [1]), alphas(2, [1, 1])),
     ).toThrow(RangeError);
+  });
+});
+
+describe("drawnAlpha", () => {
+  it("keeps a drawing's alpha, cropped to the pixels it leaves any on", () => {
+    const drawing = alphas(3, [0, 0, 0, 0, 9, 0, 0, 255, 1]);
+    expect(drawnAlpha(drawing)).toEqual({
+      alpha: Uint8ClampedArray.from([9, 0, 255, 1]),
+      width: 2,
+      height: 2,
+      left: 1,
+      top: 1,
+    });
+  });
+
+  it("finds nothing in a drawing that leaves nothing", () => {
+    expect(drawnAlpha(alphas(2, [0, 0, 0, 0]))).toBeUndefined();
   });
 });
 

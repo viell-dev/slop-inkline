@@ -476,6 +476,18 @@ must keep released files readable and looking the same, as
   the edges are mixed, and pictures with transparency starting by their opaque
   pixels, not the edges
   ([pixels.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/pixels.test.ts)).
+- In Obsidian, **Make ink** over an eraser stroke drawn first, over nothing,
+  previews and makes the picture's square whole, an eraser stroke drawn after it
+  erases it until undone, and the saved symbol holds the square alone, with no
+  strokes. Made over a pen, an eraser through the pen and the ink, and a pen and
+  an eraser after them that miss the ink, the ink keeps the last two as strokes
+  and draws the rest into its base layer, on whole pixels, within two levels of
+  the preview, the first pen still cut where the eraser ran; with no eraser
+  through it, it goes under the strokes as they are
+  ([make-ink.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/make-ink.e2e.ts),
+  [#744](https://github.com/viell-dev/slop-inkline/issues/744)). Unit tests pin
+  that a base layer previewed over the strokes is drawn after them
+  ([render.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/render.test.ts)).
 - A width typed in the brush's size field goes to the nearest on the scale, the
   larger of two as near, and one beyond the scale to its end; text that is not a
   number, and Esc, put the width back without closing the editor, and the

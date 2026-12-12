@@ -133,7 +133,7 @@ The base layer holds the
 | **Make ink**                          | Previews the picture's marks within the visible width and the saved image's height. Saving with the preview open applies it. |
 | **Threshold**                         | Sets which pixels become ink. Adjust while watching the preview.                                                             |
 | **Light ink**                         | Picks light marks from a darker or transparent background.                                                                   |
-| **Apply**                             | Replaces the base layer with the previewed ink while keeping strokes. **Undo** brings back the old layer.                    |
+| **Apply**                             | Replaces the base layer with the previewed ink, which earlier strokes don't erase. **Undo** brings back the old layer.       |
 | **Cancel**                            | Closes the preview and leaves the drawing as it was.                                                                         |
 
 The picture starts at its own pixel size or shrinks to fit. Inkline can align an

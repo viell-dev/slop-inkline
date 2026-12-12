@@ -19,6 +19,11 @@ even one a public release; earlier pre-releases carry a suffix such as
   save it, and looks the same
   ([#741](https://github.com/viell-dev/slop-inkline/issues/741),
   [#742](https://github.com/viell-dev/slop-inkline/issues/742)).
+- **Make ink** shows the ink it makes whole, as its preview does, where eraser
+  strokes drawn before it cross it. They had erased the new ink too. Inkline now
+  joins the strokes up to the last such eraser stroke into the new base layer,
+  so they look as they did; **Undo** brings them back as strokes
+  ([#744](https://github.com/viell-dev/slop-inkline/issues/744)).
 
 ## 1.4.0 - 2026-12-11
 
