@@ -77,10 +77,30 @@ export function shownBase(
     const at = index * 4 + 3;
     if (bare.data[at] !== drawn.data[at]) kept[index] = alone.data[at] ?? 0;
   }
-  const bounds = alphaBounds(kept, width);
+  return placedAlpha(kept, width);
+}
+
+/** The ink a drawing leaves: its alpha, cropped as {@link placedAlpha} does. */
+export function drawnAlpha(pixels: RgbaPixels): PlacedAlpha | undefined {
+  const alpha = new Uint8ClampedArray(pixels.width * pixels.height);
+  for (let index = 0; index < alpha.length; index++) {
+    alpha[index] = pixels.data[index * 4 + 3] ?? 0;
+  }
+  return placedAlpha(alpha, pixels.width);
+}
+
+/**
+ * `alpha`, one value per pixel of an image `width` pixels wide, cropped to the
+ * pixels above zero, with where they are in it; undefined when none is.
+ */
+export function placedAlpha(
+  alpha: Uint8ClampedArray,
+  width: number,
+): PlacedAlpha | undefined {
+  const bounds = alphaBounds(alpha, width);
   if (bounds === undefined) return undefined;
   return {
-    alpha: cropAlpha(kept, width, bounds),
+    alpha: cropAlpha(alpha, width, bounds),
     width: bounds.right - bounds.left,
     height: bounds.bottom - bounds.top,
     left: bounds.left,

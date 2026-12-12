@@ -26,11 +26,15 @@ stays out of the saved ink and drafts.
 1. Choose **Trace**, then **Make ink**. Adjust the **Threshold** slider until
    the marks you want are visible in the preview. Use **Light ink** for light
    marks on a dark background.
-2. Select **Apply**. The converted ink sits under your strokes as the _base
-   layer_. Use **Erase** to clean up stray marks if needed, then save. The saved
-   ink keeps the picture's marks only as its image shows them: not the marks you
-   erased, not those outside the saved image, and no finer than the image's own
-   pixels. The editor then goes on from the ink as saved.
+2. Select **Apply**. The converted ink becomes the _base layer_ and shows whole,
+   as in the preview: strokes you drew before stay as they looked, and only
+   strokes you draw afterwards erase it. If an earlier eraser stroke crosses the
+   new ink, Inkline joins the strokes up to the last such eraser stroke into the
+   base layer, within the saved image's height, and **Undo** brings them back as
+   strokes. Use **Erase** to clean up stray marks if needed, then save. The
+   saved ink keeps the picture's marks only as its image shows them: not the
+   marks you erased, not those outside the saved image, and no finer than the
+   image's own pixels. The editor then goes on from the ink as saved.
 
 ![The Make ink preview of a gate symbol cropped from an AI-generated illustration, with the Threshold slider, Light ink turned on, and the Apply button above it.](./screenshots/make-ink.png)<br>
 _The symbol is from an AI-generated illustration of an invented game._

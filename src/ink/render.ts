@@ -33,6 +33,12 @@ export interface DrawableBase {
   readonly width: number;
   readonly height: number;
   readonly image: OffscreenCanvas;
+  /**
+   * Whether it goes over the strokes rather than under them, as the ink
+   * being made of a picture is previewed over the strokes drawn before it,
+   * which do not erase it. A record's base layer never does.
+   */
+  readonly over?: boolean;
 }
 
 /** The subset of a 2D canvas context that drawing uses. */
@@ -62,7 +68,8 @@ export interface DrawingContext extends PathSink {
  * base layer is drawn first, scaled with smoothing; each stroke then fills
  * its outline, or the outlines around a polygon's pieces with the nonzero
  * rule, or a filled stroke its inside, a pen over what is there and an eraser
- * cutting it away.
+ * cutting it away. A base layer to go `over` the strokes is drawn after them,
+ * over what they leave.
  */
 export function drawInk(
   context: DrawingContext,
@@ -73,24 +80,32 @@ export function drawInk(
   context.save();
   context.translate(offsetX, 0);
   context.fillStyle = inkColor;
-  if (base !== undefined) {
-    context.globalCompositeOperation = "source-over";
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = "high";
-    context.drawImage(
-      base.image,
-      base.x / unitsPerPixel,
-      base.y / unitsPerPixel,
-      base.width / unitsPerPixel,
-      base.height / unitsPerPixel,
-    );
-  }
+  if (base?.over !== true) drawBase(context, base);
   for (const stroke of strokes) {
     context.globalCompositeOperation =
       stroke.tool === "pen" ? "source-over" : "destination-out";
     drawStroke(context, stroke);
   }
+  if (base?.over === true) drawBase(context, base);
   context.restore();
+}
+
+/** Draws a base layer over what is there, scaled with smoothing. */
+function drawBase(
+  context: DrawingContext,
+  base: DrawableBase | undefined,
+): void {
+  if (base === undefined) return;
+  context.globalCompositeOperation = "source-over";
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(
+    base.image,
+    base.x / unitsPerPixel,
+    base.y / unitsPerPixel,
+    base.width / unitsPerPixel,
+    base.height / unitsPerPixel,
+  );
 }
 
 /** Fills a stroke's outline, or its outlines, cut where it is cut. */

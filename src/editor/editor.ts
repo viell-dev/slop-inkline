@@ -794,13 +794,18 @@ export class InkEditor extends Component {
         if (open) this.#controls?.focusButton("apply");
         else this.#refocus();
       },
+      strokes: () => this.#session.document.strokes,
       useInk: (made) => {
-        // A stroke being drawn is committed first, so that Undo keeps it apart.
+        // A stroke being drawn is committed first, so that Undo keeps it apart,
+        // after the strokes the ink was made over.
         this.#session.end();
         this.#decoded.set(made.layer.png, made.drawable);
         const { strokes, base } = this.#session.document;
         this.#session.replace(
-          { strokes, base: made.layer },
+          {
+            strokes: [...made.strokes, ...strokes.slice(made.under)],
+            base: made.layer,
+          },
           this.#session.gridOrigin,
         );
         return base !== undefined;

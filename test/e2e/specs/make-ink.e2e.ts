@@ -1,7 +1,7 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { wheelFactor } from "../../../src/editor/picture-placement.ts";
-import { unitsPerPixel } from "../../../src/format/record.ts";
+import { unitsPerPixel, type Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
 import { clickTop } from "../support/dialogs.ts";
 import {
@@ -14,6 +14,8 @@ import {
   waitClosed,
 } from "../support/editing.ts";
 import {
+  chooseTool,
+  draw,
   editorOpen,
   markEditor,
   settledSurface,
@@ -39,6 +41,7 @@ import {
 import {
   createSymbol,
   recordOf,
+  savedAlpha,
   savedBase,
   symbolFiles,
   type PixelSize,
@@ -158,6 +161,30 @@ async function inkInPicture(
     Math.round(middle + (fx - 0.5) * side * factor),
     Math.round((top + fy * side) * factor),
   );
+}
+
+/**
+ * Erases across the middle of where a new symbol's square picture `side`
+ * pixels across first sits, from past one side to past the other.
+ */
+async function eraseThroughPicture(side: number): Promise<void> {
+  const { factor, middle, capTop } = await surfaceLayout();
+  const size = await browser.execute(() => {
+    const canvas = activeDocument.querySelector(
+      ".inkline-editor .inkline-surface",
+    );
+    if (canvas?.instanceOf(HTMLCanvasElement) !== true) {
+      throw new Error("no surface");
+    }
+    return { width: canvas.width, height: canvas.height };
+  });
+  const y = (((capTop + 144) / 2) * factor) / size.height;
+  await chooseTool("erase");
+  await draw([
+    [(middle - side * factor) / size.width, y],
+    [middle / size.width, y],
+    [(middle + side * factor) / size.width, y],
+  ]);
 }
 
 /** Whether the controls that make ink are showing. */
@@ -301,6 +328,193 @@ describe("The editor", function () {
       // The square, 20 of the picture's pixels, enlarged to 50 document pixels
       // and saved on the image's own.
       expectSize(await baseSize("001.ink.png"), [50, 50]);
+    });
+
+    it("makes ink whole over eraser strokes drawn before it, which later ones erase", async function () {
+      await insert();
+      const { capTop } = await surfaceLayout();
+      // Over nothing, where the picture's square will be.
+      await eraseThroughPicture(40);
+      await pasteMarked(...squareOn("white", "black"));
+      await browser.keys(["i"]);
+      // The preview and the ink made show the square whole.
+      await browser.waitUntil(async () => inkInPicture(0.5, 0.5, 40));
+      await browser.$('[data-inkline-button="apply"]').click();
+      await waitForStatus("Made ink of the picture");
+      expect(await inkInPicture(0.5, 0.5, 40)).toBe(true);
+      // An eraser stroke drawn after it erases it, until undone.
+      await eraseThroughPicture(40);
+      await browser.waitUntil(async () => !(await inkInPicture(0.5, 0.5, 40)));
+      await browser.keys(["Control", "z"]);
+      await browser.waitUntil(async () => inkInPicture(0.5, 0.5, 40));
+      await browser.keys(["Control", "Enter"]);
+      await waitClosed();
+      // The eraser stroke before is drawn into the ink, which cuts nothing.
+      expect(await strokeCount("001.ink.png")).toBe(0);
+      expectSize(await baseSize("001.ink.png"), [20, 20], [21, 21]);
+      const { alpha } = await savedAlpha([
+        // The square's middle, past the side bearing.
+        { x: 8 + 10, y: (capTop + 144) / 2 },
+      ]);
+      expect(alpha[0]).toBeGreaterThan(200);
+    });
+
+    it("draws the strokes before the ink into it as they look, up to the last eraser stroke that would cut it", async function () {
+      const result = await browser.execute(async () => {
+        const { canvas, render } = window.inklineTest;
+        // A square of ink, 100 to 120 across and 60 to 80 down.
+        const made = await canvas.baseFromInk(
+          {
+            alpha: new Uint8ClampedArray(20 * 20).fill(255),
+            width: 20,
+            height: 20,
+            x: 100,
+            y: 60,
+          },
+          1,
+        );
+        const line = (tool: Stroke["tool"], points: number[]): Stroke => ({
+          tool,
+          size: 128,
+          points: points.map((value) => value * 16),
+        });
+        const strokes = [
+          // A pen above the square, then an eraser through both, ...
+          line("pen", [50, 40, 150, 40]),
+          line("eraser", [110, 20, 110, 100]),
+          // ... a pen below it, and an eraser that misses it.
+          line("pen", [50, 90, 150, 90]),
+          line("eraser", [200, 20, 200, 100]),
+        ];
+        const joined = await canvas.inkOverStrokes(made, strokes);
+        // What the preview shows: the strokes, then the square over them.
+        const drawn = (
+          some: readonly Stroke[],
+          base: typeof made.drawable,
+        ): Uint8ClampedArray => {
+          const surface = new OffscreenCanvas(260, 192);
+          const context = surface.getContext("2d");
+          if (context === null) throw new Error("no context");
+          render.drawInk(context, some, base);
+          return context.getImageData(0, 0, 260, 192).data;
+        };
+        const shown = drawn(strokes, { ...made.drawable, over: true });
+        const now = drawn(joined.strokes, joined.drawable);
+        let worst = 0;
+        for (let at = 3; at < now.length; at += 4) {
+          worst = Math.max(worst, Math.abs((now[at] ?? 0) - (shown[at] ?? 0)));
+        }
+        const alpha = (x: number, y: number): number =>
+          now[(y * 260 + x) * 4 + 3] ?? 0;
+        // With only the eraser that misses it, the square goes under them.
+        const missed = await canvas.inkOverStrokes(made, [
+          strokes[0],
+          strokes[3],
+        ] as Stroke[]);
+        return {
+          under: joined.under,
+          kept:
+            joined.strokes.length === 2 &&
+            joined.strokes[0] === strokes[2] &&
+            joined.strokes[1] === strokes[3],
+          onPixels:
+            joined.layer.x % 16 === 0 &&
+            joined.layer.y % 16 === 0 &&
+            joined.layer.width % 16 === 0 &&
+            joined.layer.height % 16 === 0,
+          worst,
+          square: alpha(110, 70),
+          cut: alpha(110, 40),
+          pen: alpha(70, 40),
+          missedSame:
+            missed.layer === made.layer && missed.strokes.length === 2,
+        };
+      });
+      expect(result.under).toBe(4);
+      expect(result.kept).toBe(true);
+      expect(result.onPixels).toBe(true);
+      // The square whole where the eraser ran, the pen still cut there.
+      expect(result.square).toBe(255);
+      expect(result.cut).toBe(0);
+      expect(result.pen).toBeGreaterThan(200);
+      // As the preview showed it, but for the rounding of the order of draws.
+      expect(result.worst).toBeLessThanOrEqual(2);
+      expect(result.missedSame).toBe(true);
+    });
+
+    it("joins an eraser stroke that reaches the ink only past its points' reach, and only the strokes that leave ink", async function () {
+      const result = await browser.execute(async () => {
+        const { canvas, render } = window.inklineTest;
+        /** Ink of a rectangle from `x`, `y`, `width` by `height`. */
+        const rectangle = (x: number, y: number, width: number, height = 20) =>
+          canvas.baseFromInk(
+            {
+              alpha: new Uint8ClampedArray(width * height).fill(255),
+              width,
+              height,
+              x,
+              y,
+            },
+            1,
+          );
+        const line = (
+          tool: Stroke["tool"],
+          size: number,
+          points: number[],
+        ): Stroke => ({ tool, size: size * 16, points });
+        // A short eraser stroke 6 pixels wide, its points 3 pixels right of
+        // the ink's edge at 97, where its outline still reaches pixel 96.
+        const edge = line("eraser", 6, [1600, 1600, 1624, 1600]);
+        const made = await rectangle(80, 90, 17);
+        const joined = await canvas.inkOverStrokes(made, [edge]);
+        const drawn = (
+          some: readonly Stroke[],
+          base: typeof made.drawable,
+        ): Uint8ClampedArray => {
+          const surface = new OffscreenCanvas(140, 192);
+          const context = surface.getContext("2d");
+          if (context === null) throw new Error("no context");
+          render.drawInk(context, some, base);
+          return context.getImageData(0, 0, 140, 192).data;
+        };
+        const shown = drawn([edge], { ...made.drawable, over: true });
+        const now = drawn(joined.strokes, joined.drawable);
+        let worst = 0;
+        for (let at = 3; at < now.length; at += 4) {
+          worst = Math.max(worst, Math.abs((now[at] ?? 0) - (shown[at] ?? 0)));
+        }
+        // A dot erased far to the left, and an eraser stroke through a
+        // square 4200 pixels along: only the square is left to join.
+        const dot = line("pen", 16, [0, 1600]);
+        const through = line("eraser", 8, [67200, 1440, 67200, 1760]);
+        const far = await rectangle(4190, 90, 20);
+        const erased = await canvas.inkOverStrokes(far, [
+          dot,
+          line("eraser", 32, [0, 1600]),
+          through,
+        ]);
+        // The dot left, the two are wider than a base layer can be.
+        let refused = "";
+        try {
+          await canvas.inkOverStrokes(far, [dot, through]);
+        } catch (error) {
+          refused = error instanceof RangeError ? error.message : "other";
+        }
+        return {
+          edgeJoined: joined.strokes.length === 0 && joined.under === 1,
+          worst,
+          edgePixel: now[(99 * 140 + 96) * 4 + 3] ?? 0,
+          erasedStrokes: erased.strokes.length,
+          erasedWidth: erased.layer.width / 16,
+          refused,
+        };
+      });
+      expect(result.edgeJoined).toBe(true);
+      expect(result.edgePixel).toBe(255);
+      expect(result.worst).toBeLessThanOrEqual(2);
+      expect(result.erasedStrokes).toBe(0);
+      expect(result.erasedWidth).toBeLessThanOrEqual(22);
+      expect(result.refused).toContain("wider than a base layer can be");
     });
 
     it("makes ink of a picture at its own size from its own pixels", async function () {
