@@ -17,6 +17,7 @@ import {
   serializeRecord,
   type BaseLayer,
   type InkRecord,
+  type Stroke,
 } from "../format/record.ts";
 import { readText, writeText, type SymbolText } from "../format/text.ts";
 import { nextTask, type EditableInk, type UnusableInk } from "../ink/canvas.ts";
@@ -434,15 +435,17 @@ export class Keeping {
   #advancing = false;
   #saving: Promise<boolean> | undefined;
   /**
-   * While a save writes, its drawing's base layer, `from`, and the one the
-   * file is to hold in its place, `to`, which its drafts keep: one cut short
-   * then leaves a draft that lines up with whichever the file holds. The
-   * session takes `to` only once the write is done.
+   * While a save writes, its drawing's base layer, `from`, the one the file is
+   * to hold in its place, `to`, and the strokes saved over them, which its
+   * drafts keep `to` under ({@link #asWriting}): one cut short then leaves a
+   * draft that lines up with whichever the file holds. The session takes `to`
+   * only once the write is done.
    */
   #writing:
     | {
         readonly from: BaseLayer | undefined;
         readonly to: BaseLayer | undefined;
+        readonly strokes: readonly Stroke[];
       }
     | undefined;
   /**
@@ -1485,11 +1488,21 @@ export class Keeping {
 
   /**
    * `document` with the base layer that a save under way writes in place of
-   * the one it saves ({@link #writing}), while it still has that one.
+   * the one it saves ({@link #writing}), while it still has that one under the
+   * strokes saved, in order: the two give the same image under those strokes,
+   * and so under any drawn after them, as each draws over what is there. Under
+   * fewer, as once Undo takes back a stroke saved, the one written can lack
+   * what that stroke covered, so the draft keeps the drawing's own.
    */
   #asWriting(document: InkDocument): InkDocument {
     const writing = this.#writing;
-    if (writing === undefined || document.base !== writing.from) {
+    if (
+      writing === undefined ||
+      document.base !== writing.from ||
+      writing.strokes.some(
+        (stroke, index) => document.strokes[index] !== stroke,
+      )
+    ) {
       return document;
     }
     return writing.to === undefined
@@ -1562,7 +1575,11 @@ export class Keeping {
         } = await this.#codec.save(document, base, this.#carried);
         // The drafts kept from here on hold the base layer as the file is to.
         const kept = await this.#asWritten(document, record, left);
-        this.#writing = { from: document.base, to: kept.base };
+        this.#writing = {
+          from: document.base,
+          to: kept.base,
+          strokes: document.strokes,
+        };
         // Ready for the draft that goes with the write below, which can't pause.
         if (kept.base !== undefined) {
           await this.#options.drafts?.store.keepBase(kept.base.png, {

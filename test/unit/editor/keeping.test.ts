@@ -1952,6 +1952,39 @@ describe("Keeping a base layer as a save writes it", () => {
     expect(editing.session.document.base).toBe(layer);
   });
 
+  it("keeps the drawing's own in a draft kept during the write once a saved stroke is undone", async () => {
+    const store = new DraftStore(new MemoryStorage());
+    const written = { ...layer, width: 2 };
+    const editing = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store },
+      writesBase: written,
+      decode: (base) =>
+        Promise.resolve({ ...base, image: {} as OffscreenCanvas }),
+    });
+    openBase(editing);
+    editing.draw(30);
+    const kept: (Draft["base"] | undefined)[] = [];
+    editing.hooks.beforeWrite = () => {
+      // Over the strokes saved, the written layer gives the same image.
+      editing.draw(40);
+      kept.push(store.list()[0]?.base);
+      // Without the stroke saved over it, it can lack what that covered.
+      editing.session.undo();
+      editing.session.undo();
+      editing.keeping.keepDraft();
+      kept.push(store.list()[0]?.base);
+      return Promise.resolve();
+    };
+    await editing.keeping.saveOnly();
+    expect(kept).toEqual([
+      { kind: "kept", layer: written },
+      { kind: "kept", layer },
+    ]);
+    expect(editing.session.document.base).toBe(layer);
+    expect(store.list()[0]?.base).toEqual({ kind: "kept", layer });
+  });
+
   it("leaves the drawing and its draft as they were when the write fails", async () => {
     const store = new DraftStore(new MemoryStorage());
     const editing = await editor({
