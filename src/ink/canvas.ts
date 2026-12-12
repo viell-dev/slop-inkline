@@ -35,12 +35,15 @@ import { crop, lineBox, type Bounds } from "./geometry.ts";
 import { strokeBounds } from "./outline.ts";
 import {
   baseIsReduced,
+  drawnAlpha,
   greyInk,
   inkAlphaSliced,
   inkBounds,
   inkPixels,
   inkPixelsSliced,
   reduceBaseAlpha,
+  shownBase,
+  type PlacedAlpha,
   type RgbaPixels,
   type TracedInk,
 } from "./pixels.ts";
@@ -302,6 +305,150 @@ export async function baseFromInk(
     png,
   };
   return { layer, drawable: await drawableBase(layer) };
+}
+
+/** Ink made of a picture, put over the strokes it was made over. */
+export interface InkOverStrokes {
+  readonly layer: BaseLayer;
+  readonly drawable: DrawableBase;
+  /** How many strokes the drawing had, all under the ink. */
+  readonly under: number;
+  /** Those of them that stay strokes, drawn over the base layer. */
+  readonly strokes: readonly Stroke[];
+}
+
+/**
+ * Ink made of a picture, `made`, put over a drawing's `strokes` as its
+ * preview shows it: whole, as none of the strokes, all drawn before it, erase
+ * it, and with each stroke looking as it did. A base layer goes under every
+ * stroke, so where an eraser stroke would take any of the ink away, the
+ * strokes up to the last one that would are drawn, with the ink over them,
+ * into a new base layer, on the document's own pixels within the line box, as
+ * a save keeps it, and only those after them stay strokes. Otherwise the ink
+ * goes under the strokes as they are. Throws a `RangeError` when what the
+ * strokes drawn into the base layer leave makes it wider than one can be, or
+ * more bytes than one can hold.
+ */
+export async function inkOverStrokes(
+  made: { layer: BaseLayer; drawable: DrawableBase },
+  strokes: readonly Stroke[],
+): Promise<InkOverStrokes> {
+  const under = strokes.length;
+  const ink = await reducedBase(made.drawable, { pause: nextTask });
+  const last = await lastCutting(ink, strokes);
+  if (last === undefined) return { ...made, under, strokes };
+  const joined = strokes.slice(0, last + 1);
+  // What the strokes leave, measured a tile at a time, so that a stroke
+  // erased far away takes no room; a little more, as a pixel at an edge of
+  // the ink can depend on where on a canvas it is drawn.
+  const left = Math.floor(pixelsOf(ink.x));
+  const right = Math.ceil(pixelsOf(ink.x + ink.width));
+  const shown = measureInk({ strokes: joined }, undefined)?.ink;
+  const from = Math.min(left, (shown?.left ?? left) - joinMargin);
+  const to = Math.max(right, (shown?.right ?? right) + joinMargin);
+  tooWide(to - from - 2 * joinMargin);
+  const { context } = canvas(to - from, lineBox.height);
+  drawInk(context, joined, undefined, -from);
+  drawInk(context, [], ink, -from);
+  const placed = drawnAlpha(
+    context.getImageData(0, 0, to - from, lineBox.height),
+  );
+  if (placed === undefined) return { ...made, under, strokes };
+  tooWide(placed.width);
+  const layer = await placedLayer(placed, from);
+  if (layer.png.length > limits.baseBytes) {
+    throw new RangeError(
+      `with the strokes under it, the ink takes ${String(layer.png.length)} bytes, more than a base layer can hold (${String(limits.baseBytes)})`,
+    );
+  }
+  return {
+    layer,
+    drawable: await drawableBase(layer),
+    under,
+    strokes: strokes.slice(last + 1),
+  };
+}
+
+/** How far past the ink the strokes joined with it are measured to leave. */
+const joinMargin = 2;
+
+/**
+ * Throws a `RangeError` for ink joined with the strokes under it `width`
+ * pixels across, wider than a base layer can be.
+ */
+function tooWide(width: number): void {
+  if (width > limits.baseSize) {
+    throw new RangeError(
+      `with the strokes under it, the ink is ${String(width)} pixels across, wider than a base layer can be (${String(limits.baseSize)})`,
+    );
+  }
+}
+
+/** A place in units as pixels. */
+function pixelsOf(units: number): number {
+  return units / unitsPerPixel;
+}
+
+/**
+ * Which of `strokes` is the last eraser stroke to take any of `ink` away, on
+ * the document's own pixels, if any is.
+ */
+async function lastCutting(
+  ink: DrawableBase,
+  strokes: readonly Stroke[],
+): Promise<number | undefined> {
+  const left = Math.floor(pixelsOf(ink.x));
+  const right = Math.ceil(pixelsOf(ink.x + ink.width));
+  const { context } = canvas(right - left, lineBox.height);
+  const drawn = (over: readonly Stroke[]): Uint8ClampedArray => {
+    context.clearRect(0, 0, right - left, lineBox.height);
+    drawInk(context, over, ink, -left);
+    return context.getImageData(0, 0, right - left, lineBox.height).data;
+  };
+  const alone = drawn([]);
+  const breather = slicer(nextTask);
+  for (let index = strokes.length - 1; index >= 0; index--) {
+    const stroke = strokes[index];
+    if (stroke?.tool !== "eraser") continue;
+    // Within a pixel of its outline, as an edge pixel takes in some of it.
+    const bounds = strokeBounds(stroke);
+    if (
+      bounds === undefined ||
+      bounds.right < left - 1 ||
+      bounds.left > right + 1
+    ) {
+      continue;
+    }
+    const cut = drawn([stroke]);
+    for (let at = 3; at < cut.length; at += 4) {
+      if (cut[at] !== alone[at]) return index;
+    }
+    await breather();
+  }
+  return undefined;
+}
+
+/**
+ * A base layer of `placed`, on whole pixels from document x `left`, at one
+ * pixel of its image to each.
+ */
+async function placedLayer(
+  placed: PlacedAlpha,
+  left: number,
+): Promise<BaseLayer> {
+  const { width, height } = placed;
+  const png = await encodePixels({
+    width,
+    height,
+    data: inkPixels(width, height, placed.alpha),
+  });
+  return {
+    x: (left + placed.left) * unitsPerPixel,
+    y: placed.top * unitsPerPixel,
+    width: width * unitsPerPixel,
+    height: height * unitsPerPixel,
+    png,
+  };
 }
 
 /**
@@ -569,6 +716,36 @@ export function measureAdded(
   return { ink, origin };
 }
 
+/**
+ * The base layer to save with a record whose image is `drawn`, as drawn on
+ * `context` from `strokes` over `base`, `start` pixels from the canvas's left
+ * edge: what the image shows of it, as `shownBase` finds it, on the image's
+ * own pixels and cropped to them, or undefined when the image shows none of
+ * it. So the file keeps no finer copy of a picture than its image, nothing
+ * outside the image, and nothing the strokes erased or covered. The canvas is
+ * drawn on again for the base layer alone and the strokes alone, just as it
+ * was for the image, so that each of their pixels is the image's own.
+ */
+async function savedBase(
+  context: OffscreenCanvasRenderingContext2D,
+  strokes: readonly Stroke[],
+  base: DrawableBase,
+  start: number,
+  drawn: RgbaPixels,
+): Promise<BaseLayer | undefined> {
+  const { width, height } = drawn;
+  const redraw = (
+    some: readonly Stroke[],
+    under: DrawableBase | undefined,
+  ): RgbaPixels => {
+    context.clearRect(0, 0, context.canvas.width, context.canvas.height);
+    drawInk(context, some, under);
+    return context.getImageData(start, 0, width, height);
+  };
+  const shown = shownBase(redraw([], base), redraw(strokes, undefined), drawn);
+  return shown === undefined ? undefined : placedLayer(shown, 0);
+}
+
 /** How far past a trial crop to look for ink, in pixels. */
 const cropMargin = 64;
 
@@ -602,10 +779,11 @@ function drawnSpan(
 /**
  * Saves a document: crops it to its ink with a side bearing on each side,
  * draws the image from the cropped record itself, so that its pixels are what
- * the record draws, and writes both. `carried` chunks, from
- * {@link openInk}, are kept. Returns the file's bytes, its record, `left`,
- * the document x the image starts at, by which the record moved everything,
- * and the image's `width`.
+ * the record draws, and writes both. The record keeps the strokes, and of the
+ * base layer only what the image shows ({@link savedBase}), which draws the
+ * same pixels. `carried` chunks, from {@link openInk}, are kept. Returns the
+ * file's bytes, its record, `left`, the document x the image starts at, by
+ * which the record moved everything, and the image's `width`.
  *
  * The crop is confirmed in the record's own coordinates, so that saving a
  * file again unchanged gives the same record and the same pixels. The
@@ -653,13 +831,12 @@ export async function saveInk(
     const { context } = canvas(to - from, lineBox.height);
     // The strokes move, rather than the canvas's origin, so that a shape past
     // the image's edge has the same 32-bit coordinates wherever the crop lies.
-    drawInk(
-      context,
-      moveDocument(record, -from).strokes,
+    const strokes = moveDocument(record, -from).strokes;
+    const drawnBase =
       reduced === undefined
         ? undefined
-        : { ...reduced, x: reduced.x - (left + from) * unitsPerPixel },
-    );
+        : { ...reduced, x: reduced.x - (left + from) * unitsPerPixel };
+    drawInk(context, strokes, drawnBase);
     const next = crop(
       inkBounds(
         context.getImageData(-from, 0, width + cropMargin, lineBox.height),
@@ -669,14 +846,22 @@ export async function saveInk(
     // settled, which keeps the last crop: its pixels still match its record.
     if ((next.left === 0 && next.width === width) || attempt === 3) {
       const image = context.getImageData(-from, 0, width, lineBox.height);
+      const base =
+        drawnBase === undefined
+          ? undefined
+          : await savedBase(context, strokes, drawnBase, -from, image);
+      const saved: InkRecord =
+        base === undefined
+          ? { strokes: record.strokes }
+          : { strokes: record.strokes, base };
       greyInk(image.data);
       const bytes = await writeInkFile(
         await encodePixels(image),
-        record,
+        saved,
         carried,
         { pause: nextTask },
       );
-      return { bytes, record, left, width };
+      return { bytes, record: saved, left, width };
     }
     left += next.left;
     width = next.width;

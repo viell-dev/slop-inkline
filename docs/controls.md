@@ -113,9 +113,10 @@ and **Fit** wait until you release the pointer during a drag.
 The solid baseline shows where letters sit. The other lines mark the upper
 extent, the top of a capital H, the top of a lowercase x, and the lower extent.
 The dashed sides mark the crop, including its padding. Saving leaves 8 drawing
-pixels on each side, with a minimum image width of 48 pixels. Moving ink above
-or below the drawing area keeps it in the stored drawing. It won't show in the
-saved image unless you move it back into view.
+pixels on each side, with a minimum image width of 48 pixels. Moving strokes
+above or below the drawing area keeps them in the stored drawing. They won't
+show in the saved image unless you move them back into view. Ink made from a
+picture is saved only as far as the saved image shows it.
 
 ## Trace controls
 
@@ -132,7 +133,7 @@ The base layer holds the
 | **Make ink**                          | Previews the picture's marks within the visible width and the saved image's height. Saving with the preview open applies it. |
 | **Threshold**                         | Sets which pixels become ink. Adjust while watching the preview.                                                             |
 | **Light ink**                         | Picks light marks from a darker or transparent background.                                                                   |
-| **Apply**                             | Replaces the base layer with the previewed ink while keeping strokes. **Undo** brings back the old layer.                    |
+| **Apply**                             | Replaces the base layer with the previewed ink, which earlier strokes don't erase. **Undo** brings back the old layer.       |
 | **Cancel**                            | Closes the preview and leaves the drawing as it was.                                                                         |
 
 The picture starts at its own pixel size or shrinks to fit. Inkline can align an

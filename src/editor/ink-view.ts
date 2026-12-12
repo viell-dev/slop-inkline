@@ -206,13 +206,16 @@ export function toMeasureAlone(
 
 /**
  * The strokes that make `now` of `drawn`, if that is all that changed, so
- * that they can be drawn over what is there rather than everything again.
+ * that they can be drawn over what is there rather than everything again:
+ * never under a base layer that goes over them.
  */
 function strokesOver(
   drawn: Drawn | undefined,
   now: Drawn,
 ): readonly Stroke[] | undefined {
-  return drawn !== undefined && drawn.base === now.base
+  return drawn !== undefined &&
+    drawn.base === now.base &&
+    now.base?.over !== true
     ? addedStrokes(drawn.document, now.document)
     : undefined;
 }

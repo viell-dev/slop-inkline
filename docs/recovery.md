@@ -99,4 +99,5 @@ open it. See [Update](./install.md#update) for moving between versions.
 If Inkline opens an ink as a picture to draw over, its image becomes a base
 layer. You can draw or erase on it and save the result. Files from before 0.9.2,
 images created in another app, and PNGs stripped of stroke data can open this
-way.
+way. Saving keeps the picture only as the saved image shows it, so a picture
+larger than the image keeps no finer detail than the image has.

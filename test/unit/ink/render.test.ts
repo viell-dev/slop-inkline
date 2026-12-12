@@ -117,6 +117,35 @@ describe("drawInk", () => {
     ]);
   });
 
+  it("draws a base layer that goes over the strokes after them", () => {
+    const context = new RecordingContext();
+    const base: DrawableBase = {
+      x: 32,
+      y: -16,
+      width: 320,
+      height: 160,
+      image: {} as OffscreenCanvas,
+      over: true,
+    };
+    drawInk(context, [pen, eraser], base);
+    expect(context.calls).toEqual([
+      "save",
+      "translate 0 0",
+      "beginPath",
+      "moveTo",
+      "closePath",
+      `fill source-over ${inkColor}`,
+      "beginPath",
+      "moveTo",
+      "closePath",
+      `fill destination-out ${inkColor}`,
+      "drawImage 2 -1 20 10 smooth=true high",
+      "restore",
+    ]);
+    // Over what the strokes leave, which the eraser's cut does not reach.
+    expect(context.globalCompositeOperation).toBe("source-over");
+  });
+
   it("draws a cut stroke with its cut boxes clipped away, and only that one", () => {
     const context = new RecordingContext();
     // Down a 2 px brush from (1, 1) to (1, 3) px, cut at both ends.

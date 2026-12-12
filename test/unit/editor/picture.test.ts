@@ -76,6 +76,7 @@ function editor(
     focusAfterApply: (open) => {
       calls.push(`focusAfterApply ${String(open)}`);
     },
+    strokes: () => [],
     useInk: () => {
       throw new Error("no ink in unit tests");
     },

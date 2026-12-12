@@ -4,7 +4,14 @@
 // element: the editor shows the picture, routes the pointer, the wheel, pastes,
 // and drops to it, and makes the ink part of the drawing.
 
-import { baseFromInk, previewInk, readPixels } from "../ink/canvas.ts";
+import type { Stroke } from "../format/record.ts";
+import {
+  baseFromInk,
+  inkOverStrokes,
+  previewInk,
+  readPixels,
+  type InkOverStrokes,
+} from "../ink/canvas.ts";
 import type { InkDocument } from "../ink/document.ts";
 import { lineBox, type Bounds } from "../ink/geometry.ts";
 import {
@@ -47,8 +54,11 @@ export interface TracedPicture {
   readonly placement: Placement;
 }
 
-/** Ink made of the picture, to become the drawing's base layer. */
-export type MadeInk = Awaited<ReturnType<typeof baseFromInk>>;
+/**
+ * Ink made of the picture, to become the drawing's base layer, over the
+ * strokes it was made over ({@link inkOverStrokes}).
+ */
+export type MadeInk = InkOverStrokes;
 
 /** The first picture file that `data` holds, as pasted or dropped. */
 export function pictureIn(data: DataTransfer | null): File | undefined {
@@ -208,10 +218,13 @@ export interface TracingHost {
    * or on the drawing area.
    */
   focusAfterApply(open: boolean): void;
+  /** The drawing's strokes, which the ink made goes over. */
+  strokes(): readonly Stroke[];
   /**
-   * Makes `made` the drawing's base layer, in place of any it had, as one
-   * step that Undo takes back, with a stroke being drawn committed first.
-   * Returns whether the drawing had a base layer before.
+   * Makes `made` the drawing's base layer, in place of any it had, with the
+   * strokes it keeps over it, as one step that Undo takes back, with a stroke
+   * being drawn committed first, after them. Returns whether the drawing had a
+   * base layer before.
    */
   useInk(made: MadeInk): boolean;
   /** After a committed change: update the controls, the surface, the draft. */
@@ -677,8 +690,9 @@ export class PictureTracing {
 
   /**
    * While making ink, `document` with the picture's ink at the threshold as
-   * its base layer, as `view` shows it; otherwise undefined, and the surface
-   * shows the drawing as it is.
+   * its base layer, as `view` shows it, over its strokes, which Apply makes
+   * none of erase it; otherwise undefined, and the surface shows the drawing
+   * as it is.
    */
   preview(
     view: PictureView,
@@ -731,7 +745,7 @@ export class PictureTracing {
         part: area.part,
         threshold: converting.threshold,
         light: converting.light,
-        base: ink && previewInk(ink, place.scale),
+        base: ink && { ...previewInk(ink, place.scale), over: true },
         documents: new WeakMap(),
       };
       this.#inkShown = shown;
@@ -791,9 +805,11 @@ export class PictureTracing {
 
   /**
    * Makes the ink {@link applyInk} describes, from the picture at its own
-   * resolution, or finer where it is enlarged. If the threshold, Light ink,
-   * the picture, or the surface changed while the ink was encoded, it makes
-   * the ink again, so that what it makes is what the surface shows.
+   * resolution, or finer where it is enlarged, over the drawing's strokes as
+   * the preview shows it ({@link inkOverStrokes}). If the threshold, Light
+   * ink, the picture, the surface, or the strokes changed while the ink was
+   * encoded, it makes the ink again, so that what it makes is what the
+   * surface shows.
    */
   async #makeInk(): Promise<void> {
     for (;;) {
@@ -825,8 +841,12 @@ export class PictureTracing {
       }
       let made: MadeInk;
       this.#host.say("Making ink…", () => this.#applying !== undefined);
+      const strokes = this.#host.strokes();
       try {
-        made = await baseFromInk(ink, place.scale);
+        made = await inkOverStrokes(
+          await baseFromInk(ink, place.scale),
+          strokes,
+        );
       } catch (error) {
         const reason = message(error);
         this.#host.say(`No ink made: ${reason}`);
@@ -838,7 +858,8 @@ export class PictureTracing {
         converting.threshold !== threshold ||
         converting.light !== light ||
         this.#picture?.placement !== placement ||
-        !sameBounds(this.#inkRegion(view), region)
+        !sameBounds(this.#inkRegion(view), region) ||
+        this.#host.strokes() !== strokes
       ) {
         continue;
       }
