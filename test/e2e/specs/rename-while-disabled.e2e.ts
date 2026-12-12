@@ -332,40 +332,63 @@ describe("The editor", function () {
     }
 
     /**
-     * How the picture `after` compares with `before`, of the same size, pixel
-     * by pixel: how many of the pixels with ink in `before` keep it as they
-     * are, of how many, and how many hold ink they did not have in `before`.
+     * How the base layer of the file at `path` compares with the picture
+     * `before`, of the same size, pixel by pixel: how many of the pixels with
+     * ink in `before` keep it as they are, how many hold ink they did not have
+     * there, and how many lost theirs where the file's strokes leave them
+     * showing. A stroke covering one whole, or as good as, as rounding can
+     * take a faint one under it, leaves nothing of it showing.
      */
     async function compared(
-      after: string,
+      path: string,
       before: string,
-    ): Promise<{ kept: number; inked: number; other: number }> {
-      return browser.execute(
-        async (now, then) => {
-          const { canvas } = window.inklineTest;
-          const alpha = async (png: string): Promise<Uint8ClampedArray> => {
-            const bitmap = await canvas.decodePng(
-              Uint8Array.from(atob(png), (char) => char.charCodeAt(0)),
-            );
-            const { data } = canvas.readPixels(bitmap);
+    ): Promise<{ kept: number; other: number; uncovered: number }> {
+      return browser.executeObsidian(
+        async ({ app }, filePath, then) => {
+          const { canvas, inkFile, render } = window.inklineTest;
+          const file = app.vault.getFileByPath(filePath);
+          if (file === null) throw new Error(`no ${filePath}`);
+          const source = await inkFile.readInkFile(
+            new Uint8Array(await app.vault.readBinary(file)),
+          );
+          if (source.kind !== "record") throw new Error(source.kind);
+          const { strokes, base } = source.record;
+          if (base === undefined) throw new Error("no base layer");
+          const pixelsOf = async (png: Uint8Array) => {
+            const bitmap = await canvas.decodePng(png);
+            const pixels = canvas.readPixels(bitmap);
             bitmap.close();
-            return data;
+            return pixels;
           };
-          const [is, was] = await Promise.all([alpha(now), alpha(then)]);
-          if (is.length !== was.length) throw new Error("not one size");
+          const is = await pixelsOf(base.png);
+          const was = await pixelsOf(
+            Uint8Array.from(atob(then), (char) => char.charCodeAt(0)),
+          );
+          if (is.width !== was.width || is.height !== was.height) {
+            throw new Error("not one size");
+          }
+          // The strokes alone, over the pixels the base layer is drawn on, as
+          // a save puts it: one to one, on whole pixels.
+          const left = base.x / 16;
+          const top = base.y / 16;
+          const surface = new OffscreenCanvas(left + is.width, top + is.height);
+          const context = surface.getContext("2d");
+          if (context === null) throw new Error("no context");
+          render.drawInk(context, strokes, undefined);
+          const covered = context.getImageData(left, top, is.width, is.height);
           let kept = 0;
-          let inked = 0;
           let other = 0;
-          for (let at = 3; at < was.length; at += 4) {
-            const old = was[at] ?? 0;
-            const ink = is[at] ?? 0;
-            if (old > 0) inked++;
+          let uncovered = 0;
+          for (let at = 3; at < was.data.length; at += 4) {
+            const old = was.data[at] ?? 0;
+            const ink = is.data[at] ?? 0;
             if (ink > 0 && ink === old) kept++;
             else if (ink > 0) other++;
+            else if (old > 0 && (covered.data[at] ?? 0) < 250) uncovered++;
           }
-          return { kept, inked, other };
+          return { kept, other, uncovered };
         },
-        after,
+        path,
         before,
       );
     }
@@ -387,16 +410,17 @@ describe("The editor", function () {
       // The same picture, where the strokes put it: its place in the file goes
       // by how far left the drawing reaches, which the extra stroke changes. A
       // save keeps what the image shows of it, so the extra stroke takes away
-      // what it covers, and nothing else changes.
+      // what it covers, and nothing else goes or changes.
       const before = picture(base);
       const after = picture(restored.base);
       expect([after.width, after.height]).toEqual([
         before.width,
         before.height,
       ]);
-      const pixels = await compared(after.png, before.png);
+      const pixels = await compared(path, before.png);
       expect(pixels.other).toBe(0);
-      expect(pixels.kept).toBeGreaterThan(pixels.inked / 2);
+      expect(pixels.uncovered).toBe(0);
+      expect(pixels.kept).toBeGreaterThan(0);
       expect(await keptDrafts()).toEqual([]);
     }
 
