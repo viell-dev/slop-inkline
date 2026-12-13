@@ -180,7 +180,8 @@ export interface EditorOptions extends KeepingOptions {
   /**
    * Opens the editor for the next symbol, whose embed follows this one's,
    * once this one is saved and inserted, with this editor's tools; undefined
-   * where nothing follows, as for a symbol file opened from its menu.
+   * where no note takes one, as for a symbol file opened from its menu. A
+   * frame can start a new ink of its own instead ({@link EditorFrame.next}).
    */
   readonly next?: (tools: EditorTools) => void;
   /** The tools to start with, as the editor before this one left them. */
@@ -273,6 +274,14 @@ export interface EditorFrame {
   readonly staysOpen: boolean;
   /** Brings the frame forward and gives it the focus, as when asked again. */
   reveal(): void;
+  /**
+   * Starts a new ink in the frame in place of the ink the editor has just
+   * saved, with `tools`, as a page's Next does: the frame ends the editor,
+   * which has nothing unsaved left, and loads another. Undefined for a frame
+   * that closes on Next, as a modal does, where the editor's own
+   * {@link EditorOptions.next} says what follows.
+   */
+  readonly next?: (tools: EditorTools) => void;
   /**
    * Closes the frame as the ink's file was deleted, ending the editor, which
    * keeps what is unsaved as a draft. Undefined for a frame that stays open
@@ -465,7 +474,8 @@ export class InkEditor extends Component {
         labels: this.#options.buttonLabels ?? "icons",
         offers: {
           copyFrom: this.#options.copyFrom !== undefined,
-          next: this.#options.next !== undefined,
+          next:
+            this.#frame.next !== undefined || this.#options.next !== undefined,
         },
         idFor: (name) => `inkline-${name}-${draftId}`,
       },
@@ -1761,17 +1771,23 @@ export class InkEditor extends Component {
   }
 
   /**
-   * Saves, then opens the editor for the next symbol, whose embed follows
-   * this one's, with the same tools. As with Save and close, strokes drawn
-   * while the save ran keep this editor open instead.
+   * Saves, then goes on to a new ink with the same tools: in this editor's
+   * place, where the frame starts one, as a page does, or else in the editor
+   * for the next symbol, whose embed follows this one's. As with Save and
+   * close, strokes drawn while the save ran keep this editor open instead.
    */
   #saveAndNext(): void {
-    const next = this.#options.next;
-    if (next === undefined) return;
+    const { next: inFrame } = this.#frame;
+    const { next } = this.#options;
+    if (inFrame === undefined && next === undefined) return;
     void this.#keeping.saveAndNext(() => {
       const tools = this.handOver();
+      if (inFrame !== undefined) {
+        inFrame(tools);
+        return;
+      }
       this.#finish();
-      next(tools);
+      next?.(tools);
     });
   }
 

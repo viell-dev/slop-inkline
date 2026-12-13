@@ -71,7 +71,7 @@ on your keyboard.
 | I                              | Make ink              | Turn the picture being traced into ink.                                      |
 | Ctrl+Enter                     | Save                  | Save. In the quick editor, also close.                                       |
 | Ctrl+S                         |                       | Save and keep drawing.                                                       |
-| Ctrl+Shift+Enter               | Next                  | Save and insert the ink, then start a new one.                               |
+| Ctrl+Shift+Enter               | Next                  | Save the ink, then start a new one. An ink created to insert goes in first.  |
 | ?                              | Help                  | Open the quick reference.                                                    |
 | Esc                            |                       | Drop an unfinished shape or close the quick editor.                          |
 

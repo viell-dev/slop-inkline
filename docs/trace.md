@@ -41,9 +41,10 @@ stays out of the saved ink and drafts.
 ![The Make ink preview of a gate symbol cropped from an AI-generated illustration, with the Threshold slider, Light ink turned on, and the Apply button above it.](./screenshots/make-ink.png)<br>
 _The symbol is from an AI-generated illustration of an invented game._
 
-If you started from the insert trigger or **Inkline: Create and insert ink**,
-**Next** saves and inserts this ink and carries the reference picture into the
-next drawing. Move the picture to show the next symbol before tracing again.
+**Next** saves this ink and carries the reference picture into the next drawing.
+If you started from the insert trigger or **Inkline: Create and insert ink**, it
+also inserts this ink. Move the picture to show the next symbol before tracing
+again.
 
 See [Trace controls](./controls.md#trace-controls) for the conversion and
 cropping rules.

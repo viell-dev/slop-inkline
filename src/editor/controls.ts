@@ -87,7 +87,7 @@ export interface ControlOptions {
   readonly line: StatusLine;
   /** Whether the buttons show icons, text, or both. */
   readonly labels: ButtonLabels;
-  /** What the editor offers that only some editors do, as a new symbol's. */
+  /** What only some editors offer, as a new symbol's offers Copy from. */
   readonly offers: { readonly copyFrom: boolean; readonly next: boolean };
   /** Makes each id that the controls give an element its own, in the page. */
   readonly idFor: (name: string) => string;
@@ -486,7 +486,7 @@ export class EditorControls {
     );
   }
 
-  /** Whether the editor offers `control`, as a new symbol's offers Next. */
+  /** Whether the editor offers `control`, as a full editor offers Next. */
   #offers(control: Control): boolean {
     return control.needs === undefined || this.#options.offers[control.needs];
   }

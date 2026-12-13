@@ -1248,6 +1248,11 @@ export interface NewInkRequest {
   readonly first?: string;
   /** Whether `first` is the page's own, to go on with without asking. */
   readonly resume?: boolean;
+  /**
+   * Whether to start blank, offering no draft, as a page's Next does: the
+   * drafts stay for Recover drafts and the next new ink started afresh.
+   */
+  readonly fresh?: boolean;
   /** The tools to start with, as the editor before a move to a window left. */
   readonly tools?: EditorTools;
   /** Told once the first save has made the ink's file. */
@@ -1286,7 +1291,7 @@ export function newInkEditor(
   place: NewInkPlace,
   request: NewInkRequest = {},
 ): EditorOptions {
-  const { first, resume, tools, made } = request;
+  const { first, resume, fresh, tools, made } = request;
   let told = false;
   return standaloneOptions(host, {
     target: { kind: "new", note: place.note },
@@ -1295,12 +1300,15 @@ export function newInkEditor(
     ...(tools === undefined ? {} : { tools }),
     copyFrom: true,
     // A tab that goes on with its own draft takes that one or none, as other
-    // new inks started in the same place have drafts of the same target; a
-    // new one started afresh is offered the newest that no tab goes on with.
+    // new inks started in the same place have drafts of the same target, and
+    // one started blank takes none; a new one started afresh is offered the
+    // newest that no tab goes on with.
     drafts:
       first !== undefined && resume === true
         ? { first, resume, exact: true }
-        : { taken: host.tabDrafts },
+        : fresh === true
+          ? { exact: true }
+          : { taken: host.tabDrafts },
     made: (file) => {
       // Said once, as the first save makes the file: nothing else in either
       // editor says which folder it went in, and the quick editor closes as

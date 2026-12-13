@@ -6,7 +6,7 @@
 // which Recover drafts lists; the workspace's layout keeps each page's ink and
 // draft, so that it reopens where it was at startup. A page closes as its ink
 // is deleted. It can also hold a new ink, which it saves without inserting it
-// anywhere.
+// anywhere, and Next saves the ink and starts a new one in the same tab.
 
 import {
   ItemView,
@@ -20,7 +20,7 @@ import {
 import { InkEditor, type EditorOptions, type EditorTools } from "./editor.ts";
 import type { DraftStore } from "./drafts.ts";
 import type { EditorRequest, NewInkPlace, NewInkRequest } from "./opening.ts";
-import { inkNameAt } from "../vault/names.ts";
+import { inkNameAt, parentPath } from "../vault/names.ts";
 import { markNotice } from "../notices.ts";
 
 /** The page's view type, as Obsidian registers and restores it. */
@@ -47,6 +47,11 @@ export interface PageHost {
    * whether there was one.
    */
   readonly revealOther: (path: string, page: InkEditorPage) => boolean;
+  /**
+   * Told as the page, in `leaf`, shows another ink, or its new ink once made,
+   * for the file explorer to mark if it marks that tab's file.
+   */
+  readonly shown: (leaf: WorkspaceLeaf) => void;
   /** The vault's drafts. */
   readonly drafts: DraftStore;
   /** Aborts as Inkline unloads. */
@@ -179,7 +184,8 @@ export function closeUnloadedPages(
  * A page from {@link openNewPage} holds a new ink, which no note inserts,
  * until its first save makes the file; from then on, it is that ink's page.
  * Until then, the layout keeps where the ink goes, and the page's own draft,
- * which it goes on with as it reopens.
+ * which it goes on with as it reopens. Next saves the page's ink and makes
+ * the page a new ink's in its folder.
  */
 export class InkEditorPage extends ItemView {
   override navigation = false;
@@ -292,7 +298,7 @@ export class InkEditorPage extends ItemView {
     if (file !== undefined) {
       await this.#open(file, offer ?? draft, offer === undefined);
     } else if (place !== undefined) {
-      this.#openNew(place, draft);
+      this.#openNew(place, { first: draft });
     } else {
       this.#closeLater();
     }
@@ -382,17 +388,27 @@ export class InkEditorPage extends ItemView {
   }
 
   /**
-   * Loads an editor on a new ink that goes to `place`, going on with `first`,
-   * the page's own draft from before, if any, and starting with `tools`, as
-   * after a move to another window. A read still under way opens nothing.
+   * Loads an editor on a new ink that goes to `place`, starting as `start`
+   * says: going on with `first`, the page's own draft from before, if any, or
+   * offering no draft if `fresh`, as after Next; and with `tools`, as after a
+   * move to another window or Next. A read still under way opens nothing.
    */
-  #openNew(place: NewInkPlace, first?: string, tools?: EditorTools): void {
+  #openNew(
+    place: NewInkPlace,
+    start: {
+      readonly first?: string | undefined;
+      readonly tools?: EditorTools | undefined;
+      readonly fresh?: boolean;
+    } = {},
+  ): void {
+    const { first, tools, fresh } = start;
     this.#reads++;
     this.#reading = false;
     this.#load(
       this.#host.create(place, {
         ...(first === undefined ? {} : { first, resume: true }),
         ...(tools === undefined ? {} : { tools }),
+        ...(fresh === true ? { fresh } : {}),
         // The tab shows the ink's name, and the layout keeps its file.
         made: () => {
           this.#showState();
@@ -429,6 +445,9 @@ export class InkEditorPage extends ItemView {
           void workspace.revealLeaf(this.leaf);
           workspace.setActiveLeaf(this.leaf, { focus: true });
         },
+        next: (tools) => {
+          if (this.#editor === editor) this.#next(editor, tools);
+        },
         closeDeleted: () => {
           if (this.#editor !== editor) return;
           const { path } = editor;
@@ -459,6 +478,28 @@ export class InkEditorPage extends ItemView {
     if (this.#active()) editor.focus();
     // The layout keeps the editor's own draft from now on.
     this.#showState();
+  }
+
+  /**
+   * Starts a blank new ink in place of the one `editor` has just saved, with
+   * `tools`, as Next does: in that ink's folder, as from the note the page's
+   * own new ink was started in, if it was one, offering no draft. The tab
+   * stays, and the layout keeps where the new ink goes until its first save.
+   */
+  #next(editor: InkEditor, tools: EditorTools): void {
+    const { path } = editor;
+    const note = this.#place?.note ?? "";
+    // A save always gives the ink its file; without one, it goes where the
+    // page's new ink went.
+    const place: NewInkPlace =
+      path === undefined
+        ? (this.#place ?? { note })
+        : { note, folder: parentPath(path) };
+    this.#endEditor();
+    this.#path = undefined;
+    this.#place = place;
+    this.#draft = undefined;
+    this.#openNew(place, { tools, fresh: true });
   }
 
   /** Whether the page's tab is the active one. */
@@ -511,17 +552,21 @@ export class InkEditorPage extends ItemView {
     if (path !== undefined) {
       void this.#open(path, this.#draft, true, tools);
     } else if (this.#place !== undefined) {
-      this.#openNew(this.#place, this.#draft, tools);
+      this.#openNew(this.#place, { first: this.#draft, tools });
     }
   }
 
-  /** Shows the page's name in its tab, and has the layout keep its state. */
+  /**
+   * Shows the page's name in its tab, has the layout keep its state, and has
+   * the file explorer mark its ink, if it marks the page's tab's file.
+   */
   #showState(): void {
     if (this.#unloading) return;
     // Setting the same state again leaves the editor as it is, and has
     // Obsidian show the name again, which it offers no other way to do.
     void this.leaf.setViewState(this.leaf.getViewState());
     this.app.workspace.requestSaveLayout();
+    this.#host.shown(this.leaf);
   }
 
   /**

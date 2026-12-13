@@ -203,7 +203,7 @@ export const quickStart: {
         {
           actions: helpActions("next"),
           description:
-            "Save and insert the ink, then start another. Available when you create an ink to insert.",
+            "Save the ink, then start another. The full editor starts it in the same tab and folder. When you create an ink to insert, Next also inserts it.",
         },
         {
           title: "Readings and translations",

@@ -18,6 +18,7 @@ import {
   createSquare,
   createSymbol,
   recordOf,
+  symbolFiles,
 } from "../support/vault-files.ts";
 
 /** The full editor's view type. */
@@ -312,6 +313,66 @@ describe("The full editor", function () {
     await browser.waitUntil(
       async () => (await draftStrokes("one.ink.png")) === 3,
     );
+  });
+
+  it("saves its ink with Next, asking first for one used twice, and starts a new ink in its folder in the same tab", async function () {
+    await createSymbol("Signs/three.ink.png", [400]);
+    await browser.executeObsidian(async ({ app }) => {
+      await app.vault.create(
+        "Uses.md",
+        "One ![[three.ink.png]] and two ![[three.ink.png]].\n",
+      );
+    });
+    await browser.waitUntil(() =>
+      browser.executeObsidian(
+        ({ app }) =>
+          app.metadataCache.resolvedLinks["Uses.md"]?.[
+            "Signs/three.ink.png"
+          ] === 2,
+      ),
+    );
+    await openInk("Signs/three.ink.png");
+    const three = await page("three");
+    await drawIn("three", [
+      [0.6, 0.5],
+      [0.7, 0.5],
+    ]);
+    await browser.keys("e");
+    await browser.$(`${three} [data-inkline-button="next"]`).click();
+    await waitForTop("Replace");
+    expect(await topText()).toContain("Change three everywhere?");
+    expect(await topText()).toContain("three is used 2 times, in 1 note.");
+    // Nothing is written before the answer.
+    expect(await strokeCount("Signs/three.ink.png")).toBe(1);
+    await clickTop("Replace");
+    // The same tab, now on a new ink with the same tools, which goes in the
+    // folder of the one saved.
+    const blank = await page("");
+    expect(await strokeCount("Signs/three.ink.png")).toBe(2);
+    expect(await draftStrokes("Signs/three.ink.png")).toBe(-1);
+    const tab = await browser.executeObsidian(({ app }, type) => {
+      const leaves = app.workspace.getLeavesOfType(type);
+      return leaves.map((leaf) => ({
+        title: leaf.getDisplayText(),
+        state: leaf.getViewState().state ?? {},
+      }));
+    }, pageType);
+    expect(tab).toHaveLength(1);
+    expect(tab[0]?.title).toBe("New ink");
+    expect(tab[0]?.state).toMatchObject({ new: { note: "", folder: "Signs" } });
+    expect(await pressedIn("", "erase")).toBe("true");
+    expect(await browser.$(`${blank} .inkline-status`).getText()).toBe("");
+    await browser.keys("d");
+    await drawIn("", [
+      [0.3, 0.3],
+      [0.4, 0.6],
+    ]);
+    await browser.keys(["Control", "Enter"]);
+    await browser.waitUntil(async () =>
+      (await symbolFiles()).includes("Signs/001.ink.png"),
+    );
+    expect(await strokeCount("Signs/001.ink.png")).toBe(1);
+    expect(await strokeCount("Signs/three.ink.png")).toBe(2);
   });
 
   it("brings an ink open already forward, with its drawing and Undo", async function () {

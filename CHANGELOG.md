@@ -9,6 +9,26 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.4.2 - 2026-12-13
+
+This patch adds **Next** to the full editor. Inks saved in 1.4.2 still open in
+1.4.0 and 1.4.1.
+
+**To update**, use **Settings → Community plugins** in Obsidian. To update by
+hand, save open drawings and turn Inkline off. Extract `inkline-1.4.2.zip` from
+this release's assets outside your vault. Copy only `main.js`, `manifest.json`,
+and `styles.css` from its `inkline/` folder into your existing plugin folder,
+keeping `data.json`. Turn Inkline back on. See the
+[update instructions](https://viell-dev.github.io/slop-inkline/install#update).
+
+### Added
+
+- The full editor has **Next** (Ctrl+Shift+Enter, or Cmd+Shift+Enter on macOS).
+  It saves the ink and starts a blank one in the same tab, in the same folder,
+  with the same tools. It inserts nothing. Like **Save**, it asks **Change …
+  everywhere?** at the first save of a drawing change in that editor when the
+  ink is used more than once.
+
 ## 1.4.1 - 2026-12-12
 
 This patch fixes how Inkline converts and saves pictures. Inks saved in 1.4.1
