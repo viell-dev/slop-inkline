@@ -172,10 +172,11 @@ export interface KeepingOptions {
      */
     readonly resume?: boolean;
     /**
-     * Whether `first` is the only draft to offer, and none when it is gone:
-     * an earlier editor's own, which this one goes on with, for a symbol that
-     * other editors can have drafts of too, as new inks started in one place
-     * do. Another of them is theirs, and the editor opens empty instead.
+     * Whether `first` is the only draft to offer, and none when it is gone or
+     * not given: an earlier editor's own, which this one goes on with, for a
+     * symbol that other editors can have drafts of too, as new inks started in
+     * one place do. Another of them is theirs, and the editor opens empty
+     * instead, as a page's new ink after Next does.
      */
     readonly exact?: boolean;
     /**

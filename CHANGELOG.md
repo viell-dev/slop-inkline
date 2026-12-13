@@ -25,8 +25,9 @@ keeping `data.json`. Turn Inkline back on. See the
 
 - The full editor has **Next** (Ctrl+Shift+Enter, or Cmd+Shift+Enter on macOS).
   It saves the ink and starts a blank one in the same tab, in the same folder,
-  with the same tools. It inserts nothing. As with **Save**, it asks first
-  before changing an ink that notes use more than once.
+  with the same tools. It inserts nothing. Like **Save**, it asks **Change …
+  everywhere?** at the first save of a drawing change in that editor when the
+  ink is used more than once.
 
 ## 1.4.1 - 2026-12-12
 

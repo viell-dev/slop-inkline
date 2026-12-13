@@ -104,12 +104,19 @@ async function quickOpen(): Promise<boolean> {
   );
 }
 
-/** What the file at `path` holds as text, as on disk. */
+/**
+ * The text of the note open at `path`, as its editor has it: an ink inserted
+ * goes there at once, before Obsidian saves the note to its file.
+ */
 async function textOf(path: string): Promise<string> {
-  return browser.executeObsidian(
-    ({ app }, file) => app.vault.adapter.read(file),
-    path,
-  );
+  return browser.executeObsidian(({ app, obsidian }, file) => {
+    for (const { view } of app.workspace.getLeavesOfType("markdown")) {
+      if (view instanceof obsidian.MarkdownView && view.file?.path === file) {
+        return view.editor.getValue();
+      }
+    }
+    throw new Error(`${file} is not open`);
+  }, path);
 }
 
 /** The drafts kept for new inks started in `note`, by their strokes. */
@@ -438,6 +445,7 @@ describe("Create new ink", function () {
       "Chosen/001.ink.png",
       "Chosen/002.ink.png",
     ]);
+    expect(await textOf("Notes/Here.md")).toBe("Mark .\n");
     expect(await pressed("draw")).toBe("true");
     // Save keeps the last one's tab open, as that ink's.
     await draw(shortZigzag);
@@ -507,6 +515,42 @@ describe("Create new ink", function () {
     expect(await symbolFiles()).toEqual(["001.ink.png"]);
     expect(await strokeCount("001.ink.png")).toBe(1);
     expect(await storedDrafts()).toEqual([]);
+  });
+
+  it("starts the new ink after Next blank, leaving a closed tab's draft for the next new ink", async function () {
+    expect(await run("create-symbol")).toBe(true);
+    await waitForEditor();
+    await draw(shortZigzag);
+    await browser.waitUntil(async () => (await newInkDrafts("")).length === 1);
+    await browser.executeObsidian(({ app }, type) => {
+      for (const leaf of app.workspace.getLeavesOfType(type)) leaf.detach();
+    }, pageType);
+    await browser.waitUntil(async () => (await tabs()).length === 0);
+    // A full editor on an ink, which no note started: Next starts its new ink
+    // in no note too, where that draft was left.
+    await createSymbol("Signs/one.ink.png", [400]);
+    await browser.executeObsidian(async ({ app, plugins }) => {
+      const file = app.vault.getFileByPath("Signs/one.ink.png");
+      if (file === null) throw new Error("no Signs/one.ink.png");
+      await plugins.inkline.editSymbol(file, "tab");
+    });
+    await waitForEditor();
+    await draw(shortZigzag);
+    await markSurfaces();
+    await browser.keys(["Control", "Shift", "Enter"]);
+    await waitForBlank(1);
+    expect(await strokeCount("Signs/one.ink.png")).toBe(2);
+    expect(await tabState()).toMatchObject({
+      new: { note: "", folder: "Signs" },
+    });
+    // Long enough for a draft to have been offered.
+    await browser.pause(1000);
+    expect(await dialogOpen()).toBe(false);
+    expect(await newInkDrafts("")).toEqual([1]);
+    // The draft is no one's, and a new ink started afresh offers it back.
+    expect(await run("create-symbol")).toBe(true);
+    await clickTop("Restore");
+    await browser.waitUntil(async () => (await tabs()).length === 2);
   });
 
   it("opens a new ink's tab again at startup, going on with its draft, and as its ink's once saved", async function () {

@@ -218,6 +218,15 @@ export class OpenInkMark {
     markOpenInExplorers(this.#app, workspace.getActiveFile());
   }
 
+  /**
+   * Has the file explorer mark the file open in `leaf`, the active one,
+   * again, as its full editor goes on to a new ink with Next, or a new ink's
+   * first save makes its file, which no tab change tells.
+   */
+  refresh(leaf: WorkspaceLeaf): void {
+    if (!this.#unloaded.aborted) this.#markOpenFile(leaf);
+  }
+
   /** Whether `file` is the ink the file explorer marks as open. */
   marks(file: TFile): boolean {
     return file === this.#inkMarked;
