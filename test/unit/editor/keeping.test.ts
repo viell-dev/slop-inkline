@@ -1520,6 +1520,29 @@ describe("Keeping", () => {
     expect(editing.asked).toHaveLength(1);
   });
 
+  it("asks before Next changes a symbol used more than once everywhere, and goes on only once Replace is chosen", async () => {
+    const editing = await editor({
+      existing: { strokes: [stroke(10)] },
+      uses: { links: 3, notes: 2 },
+    });
+    editing.draw(30);
+    const advance = vi.fn();
+    const title = "Change one everywhere?";
+    const kept = editing.keeping.saveAndNext(advance);
+    expect(editing.asked.map((asking) => asking.title)).toEqual([title]);
+    editing.dismiss(title);
+    await kept;
+    expect(editing.said).toContain("Not saved: kept editing");
+    expect(editing.writes).toHaveLength(0);
+    expect(advance).not.toHaveBeenCalled();
+    const replaced = editing.keeping.saveAndNext(advance);
+    expect(editing.asked.map((asking) => asking.title)).toEqual([title, title]);
+    editing.answer(title, "Replace");
+    await replaced;
+    expect(editing.writes.length).toBeGreaterThan(0);
+    expect(advance).toHaveBeenCalledTimes(1);
+  });
+
   it("saves and goes on to the next symbol once, however often Next is asked", async () => {
     const editing = await editor({ existing: { strokes: [stroke(10)] } });
     editing.draw(30);

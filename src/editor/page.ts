@@ -6,7 +6,7 @@
 // which Recover drafts lists; the workspace's layout keeps each page's ink and
 // draft, so that it reopens where it was at startup. A page closes as its ink
 // is deleted. It can also hold a new ink, which it saves without inserting it
-// anywhere.
+// anywhere, and Next saves the ink and starts a new one in the same tab.
 
 import {
   ItemView,
@@ -20,7 +20,7 @@ import {
 import { InkEditor, type EditorOptions, type EditorTools } from "./editor.ts";
 import type { DraftStore } from "./drafts.ts";
 import type { EditorRequest, NewInkPlace, NewInkRequest } from "./opening.ts";
-import { inkNameAt } from "../vault/names.ts";
+import { inkNameAt, parentPath } from "../vault/names.ts";
 import { markNotice } from "../notices.ts";
 
 /** The page's view type, as Obsidian registers and restores it. */
@@ -179,7 +179,8 @@ export function closeUnloadedPages(
  * A page from {@link openNewPage} holds a new ink, which no note inserts,
  * until its first save makes the file; from then on, it is that ink's page.
  * Until then, the layout keeps where the ink goes, and the page's own draft,
- * which it goes on with as it reopens.
+ * which it goes on with as it reopens. Next saves the page's ink and makes
+ * the page a new ink's in its folder.
  */
 export class InkEditorPage extends ItemView {
   override navigation = false;
@@ -429,6 +430,9 @@ export class InkEditorPage extends ItemView {
           void workspace.revealLeaf(this.leaf);
           workspace.setActiveLeaf(this.leaf, { focus: true });
         },
+        next: (tools) => {
+          if (this.#editor === editor) this.#next(editor, tools);
+        },
         closeDeleted: () => {
           if (this.#editor !== editor) return;
           const { path } = editor;
@@ -459,6 +463,28 @@ export class InkEditorPage extends ItemView {
     if (this.#active()) editor.focus();
     // The layout keeps the editor's own draft from now on.
     this.#showState();
+  }
+
+  /**
+   * Starts a new ink in place of the one `editor` has just saved, with
+   * `tools`, as Next does: in that ink's folder, as from the note the page's
+   * own new ink was started in, if it was one. The tab stays, and the layout
+   * keeps where the new ink goes until its first save.
+   */
+  #next(editor: InkEditor, tools: EditorTools): void {
+    const { path } = editor;
+    const note = this.#place?.note ?? "";
+    // A save always gives the ink its file; without one, it goes where the
+    // page's new ink went.
+    const place: NewInkPlace =
+      path === undefined
+        ? (this.#place ?? { note })
+        : { note, folder: parentPath(path) };
+    this.#endEditor();
+    this.#path = undefined;
+    this.#place = place;
+    this.#draft = undefined;
+    this.#openNew(place, undefined, tools);
   }
 
   /** Whether the page's tab is the active one. */

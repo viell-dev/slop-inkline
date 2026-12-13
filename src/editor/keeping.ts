@@ -1403,16 +1403,18 @@ export class Keeping {
   }
 
   /**
-   * Saves, then calls `advance`, which opens the editor for the next symbol,
-   * whose embed follows this one's, with the same tools, and closes this one.
-   * As with Save and close, strokes drawn while the save ran keep this editor
-   * open instead.
+   * Saves, then calls `advance`, which starts the next ink with the same
+   * tools in this editor's place. As with Save and close, strokes drawn while
+   * the save ran keep this editor open instead, and as with Save, a symbol
+   * used more than once is changed everywhere only once Replace is chosen.
    */
   async saveAndNext(advance: () => void): Promise<void> {
     if (this.#advancing) return;
     this.#advancing = true;
     try {
+      if (!(await this.#mayReplace())) return;
       if (!(await this.#picture.applyBeforeSave())) return;
+      if (!(await this.#mayReplace())) return;
       if (!(await this.#save(() => void this.saveAndNext(advance)))) return;
       // Closed meanwhile, as by Save and close or by Inkline being disabled.
       if (this.#ended()) return;

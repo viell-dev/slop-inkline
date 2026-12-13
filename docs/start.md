@@ -77,6 +77,10 @@ When drawing to insert as you write, select **Next** instead of **Save** to
 insert this ink and start a blank drawing at the next position in the note. Use
 **Save** on the last one.
 
+In the full editor, **Next** saves the ink and starts a blank drawing in the
+same tab. The new ink goes in the same folder as the one you saved, and nothing
+is inserted.
+
 ## Choose where it starts or saves
 
 - To save in a specific folder, right-click that folder in the file explorer and

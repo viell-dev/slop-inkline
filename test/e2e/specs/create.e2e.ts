@@ -6,7 +6,14 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
 import { clickTop, topText, waitForTop } from "../support/dialogs.ts";
-import { strokeCount, waitClosed } from "../support/editing.ts";
+import {
+  brushSize,
+  nameField,
+  nothingDrawn,
+  pressed,
+  strokeCount,
+  waitClosed,
+} from "../support/editing.ts";
 import {
   draw,
   storedDrafts,
@@ -204,6 +211,34 @@ async function waitForTabStatus(index: number, text: string): Promise<void> {
   );
 }
 
+/**
+ * Marks the drawing areas open now, so that {@link waitForBlank} can tell the
+ * one Next loads apart: a page keeps its own element as its editor changes.
+ */
+async function markSurfaces(): Promise<void> {
+  await browser.execute(() => {
+    for (const surface of document.querySelectorAll(".inkline-surface")) {
+      surface.setAttribute("data-inkline-test-before", "");
+    }
+  });
+}
+
+/**
+ * Waits for the only full editor to hold a new ink after Next: `count` inks
+ * saved, and a drawing area that {@link markSurfaces} did not mark.
+ */
+async function waitForBlank(count: number): Promise<void> {
+  const fresh = ".inkline-surface:not([data-inkline-test-before])";
+  await browser.waitUntil(
+    async () =>
+      (await symbolFiles()).length === count &&
+      (await browser.$(fresh).isExisting()) &&
+      (await tabs()).join("|") === "New ink",
+    { timeoutMsg: `no new ink after ${String(count)} saved` },
+  );
+  await waitForEditor();
+}
+
 /** Whether a question, or any other dialog, is open. */
 async function dialogOpen(): Promise<boolean> {
   return browser.execute(() => document.querySelector(".modal") !== null);
@@ -363,6 +398,57 @@ describe("Create new ink", function () {
       "Signs/001.ink.png",
     ]);
     expect(await textOf("Notes/Here.md")).toBe("Mark .\n");
+  });
+
+  it("saves with Next and starts a blank new ink in the same tab and folder, with the same tools", async function () {
+    await setAttachmentFolder("./");
+    await openNote();
+    await browser.executeObsidian(async ({ plugins }) => {
+      await plugins.inkline.createInk({ folder: "Chosen" });
+    });
+    await waitForEditor();
+    await draw(shortZigzag);
+    await browser.keys(["e", "]"]);
+    await markSurfaces();
+    await browser.$('[data-inkline-button="next"]').click();
+    await waitForBlank(1);
+    expect(await symbolFiles()).toEqual(["Chosen/001.ink.png"]);
+    expect(await strokeCount("Chosen/001.ink.png")).toBe(1);
+    // The same tab, on a new ink that goes where the last one went, as the
+    // layout keeps it, with nothing in the note it was started from.
+    expect(await quickOpen()).toBe(false);
+    expect(await tabState()).toMatchObject({
+      new: { note: "Notes/Here.md", folder: "Chosen" },
+    });
+    expect(await tabState()).not.toHaveProperty("file");
+    expect(await textOf("Notes/Here.md")).toBe("Mark .\n");
+    expect((await nameField()).value).toBe("");
+    expect(await pressed("erase")).toBe("true");
+    expect(await brushSize()).toBe("12");
+    // Next with nothing drawn saves nothing, and says why.
+    await browser.keys(["Control", "Shift", "Enter"]);
+    await waitForStatus(nothingDrawn);
+    expect(await symbolFiles()).toEqual(["Chosen/001.ink.png"]);
+    await browser.keys(["d"]);
+    await draw(shortZigzag);
+    await markSurfaces();
+    await browser.keys(["Control", "Shift", "Enter"]);
+    await waitForBlank(2);
+    expect(await symbolFiles()).toEqual([
+      "Chosen/001.ink.png",
+      "Chosen/002.ink.png",
+    ]);
+    expect(await pressed("draw")).toBe("true");
+    // Save keeps the last one's tab open, as that ink's.
+    await draw(shortZigzag);
+    await browser.keys(["Control", "Enter"]);
+    await waitForStatus("Saved");
+    expect(await tabs()).toEqual(["003"]);
+    expect(await symbolFiles()).toEqual([
+      "Chosen/001.ink.png",
+      "Chosen/002.ink.png",
+      "Chosen/003.ink.png",
+    ]);
   });
 
   it("opens the quick editor as Default editor mode chooses, or as the command names, and saves without inserting", async function () {

@@ -9,6 +9,13 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Added
+
+- The full editor has **Next** (Ctrl+Shift+Enter, or Cmd+Shift+Enter on macOS).
+  It saves the ink and starts a blank one in the same tab, in the same folder,
+  with the same tools. It inserts nothing. As with **Save**, it asks first
+  before changing an ink that notes use more than once.
+
 ## 1.4.1 - 2026-12-12
 
 This patch fixes how Inkline converts and saves pictures. Inks saved in 1.4.1

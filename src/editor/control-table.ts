@@ -260,7 +260,10 @@ export interface Control {
    * placed.
    */
   readonly keysApart?: true;
-  /** What the editor needs to offer it, as only a new symbol's offers these. */
+  /**
+   * What the editor needs to offer it: Copy from is a new symbol's, and Next
+   * a full editor's or a new symbol's that a note inserts.
+   */
   readonly needs?: "copyFrom" | "next";
   /** Whether it is the one to press in its row, as Save and Apply are. */
   readonly cta?: true;
@@ -422,7 +425,7 @@ export const controls: readonly Control[] = [
     row: "general",
     group: "save",
     text: "Next",
-    description: "save and insert this ink, then start a new one",
+    description: "save this ink, then start a new one",
     keys: [chord("Enter", "Mod", "Shift")],
     anywhere: true,
     needs: "next",
