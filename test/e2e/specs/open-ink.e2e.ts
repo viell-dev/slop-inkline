@@ -898,7 +898,16 @@ describe("Opening an ink", function () {
           if (leaf === undefined) throw new Error("no file explorer");
           app.workspace.setActiveLeaf(leaf, { focus: true });
         });
-        await browser.pause(settleMs);
+        await browser.waitUntil(
+          () =>
+            browser.executeObsidian(
+              ({ app, obsidian }) =>
+                app.workspace
+                  .getActiveViewOfType(obsidian.View)
+                  ?.getViewType() === "file-explorer",
+            ),
+          { timeoutMsg: "the file explorer is not the active tab" },
+        );
         expect((await explorerMarks()).open).toEqual(["Next.ink.png"]);
       } finally {
         await letGo();
