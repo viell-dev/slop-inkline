@@ -3,7 +3,8 @@
 ## Recover drafts
 
 1. Reopen the ink. For a drawing you never saved, start another ink from the
-   same note or from the same place with no note open.
+   same note or from the same place with no note open. **Next** in a full editor
+   starts a blank ink and doesn't offer drafts.
 2. At **Restore the unsaved drawing?**, select **Restore** to continue. **Not
    now** keeps the draft for later. **Discard** deletes it.
 3. If the editor doesn't offer your draft, run **Inkline: Recover drafts**.

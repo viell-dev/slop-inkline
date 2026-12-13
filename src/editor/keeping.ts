@@ -172,10 +172,11 @@ export interface KeepingOptions {
      */
     readonly resume?: boolean;
     /**
-     * Whether `first` is the only draft to offer, and none when it is gone:
-     * an earlier editor's own, which this one goes on with, for a symbol that
-     * other editors can have drafts of too, as new inks started in one place
-     * do. Another of them is theirs, and the editor opens empty instead.
+     * Whether `first` is the only draft to offer, and none when it is gone or
+     * not given: an earlier editor's own, which this one goes on with, for a
+     * symbol that other editors can have drafts of too, as new inks started in
+     * one place do. Another of them is theirs, and the editor opens empty
+     * instead, as a page's new ink after Next does.
      */
     readonly exact?: boolean;
     /**
@@ -1403,16 +1404,18 @@ export class Keeping {
   }
 
   /**
-   * Saves, then calls `advance`, which opens the editor for the next symbol,
-   * whose embed follows this one's, with the same tools, and closes this one.
-   * As with Save and close, strokes drawn while the save ran keep this editor
-   * open instead.
+   * Saves, then calls `advance`, which starts the next ink with the same
+   * tools in this editor's place. As with Save and close, strokes drawn while
+   * the save ran keep this editor open instead, and as with Save, a symbol
+   * used more than once is changed everywhere only once Replace is chosen.
    */
   async saveAndNext(advance: () => void): Promise<void> {
     if (this.#advancing) return;
     this.#advancing = true;
     try {
+      if (!(await this.#mayReplace())) return;
       if (!(await this.#picture.applyBeforeSave())) return;
+      if (!(await this.#mayReplace())) return;
       if (!(await this.#save(() => void this.saveAndNext(advance)))) return;
       // Closed meanwhile, as by Save and close or by Inkline being disabled.
       if (this.#ended()) return;

@@ -6,18 +6,22 @@ does. The row above the drawing area changes with the selected tool.
 
 ## Name, save, and history
 
-| Control                       | What it does                                                                                                                                             |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ink name**                  | Names the file without the `.ink.png` extension. An empty name for a new ink uses the next free number, such as `001`.                                   |
-| **Readings and translations** | Opens the **Readings** and **Translations** fields. Reads **Readings…** in a narrow editor. **Next** keeps them open, and empty for the next ink.        |
-| **Help**                      | Opens the editor's quick reference and links to this guide. Esc returns focus to the drawing area.                                                       |
-| **Close**                     | Closes the quick editor. With unsaved changes, it [asks what to do](./recovery.md#closing-with-unsaved-changes).                                         |
-| **Save**                      | Saves and keeps a full editor open. Saves and closes a quick editor. The first save of an ink started for insertion also inserts it.                     |
-| **Next**                      | Saves, inserts, and starts the next ink. Available when creating an ink to insert. It keeps the tools, brush sizes, view options, and reference picture. |
-| **Undo**                      | Takes back a drawing change. While placing a shape, takes back its last edit.                                                                            |
-| **Redo**                      | Reapplies the change just undone.                                                                                                                        |
-| **Clear**                     | Clears the drawing, including any unfinished shape. One **Undo** brings both back.                                                                       |
-| **Copy from**                 | Copies another ink's drawing into a new ink. The other ink's name, readings, and translations aren't copied. **Undo** restores the previous drawing.     |
+| Control                       | What it does                                                                                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ink name**                  | Names the file without the `.ink.png` extension. An empty name for a new ink uses the next free number, such as `001`.                               |
+| **Readings and translations** | Opens the **Readings** and **Translations** fields. Reads **Readings…** in a narrow editor. **Next** keeps them open, and empty for the next ink.    |
+| **Help**                      | Opens the editor's quick reference and links to this guide. Esc returns focus to the drawing area.                                                   |
+| **Close**                     | Closes the quick editor. With unsaved changes, it [asks what to do](./recovery.md#closing-with-unsaved-changes).                                     |
+| **Save**                      | Saves and keeps a full editor open. Saves and closes a quick editor. The first save of an ink started for insertion also inserts it.                 |
+| **Next**                      | Saves and starts a new ink. An ink created to insert goes in first. It keeps the tools, brush sizes, view options, and reference picture.            |
+| **Undo**                      | Takes back a drawing change. While placing a shape, takes back its last edit.                                                                        |
+| **Redo**                      | Reapplies the change just undone.                                                                                                                    |
+| **Clear**                     | Clears the drawing, including any unfinished shape. One **Undo** brings both back.                                                                   |
+| **Copy from**                 | Copies another ink's drawing into a new ink. The other ink's name, readings, and translations aren't copied. **Undo** restores the previous drawing. |
+
+In a full editor, **Next** starts the new ink in the same tab and saves it in
+the same folder as the ink before it. The quick editor has **Next** only when
+creating an ink to insert.
 
 Ctrl+S (Cmd+S on macOS) saves without closing either editor. An empty new
 drawing stays open until it has strokes or ink from a picture. An existing ink

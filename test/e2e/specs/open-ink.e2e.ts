@@ -27,6 +27,8 @@ import {
   rightClick,
   type Point,
 } from "../support/pointer.ts";
+import { draw, waitForEditor } from "../support/editor.ts";
+import { hold, letGo, waitForHeld } from "../support/faults.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { setSetting } from "../support/settings.ts";
 import { startOver } from "../support/start-over.ts";
@@ -840,6 +842,85 @@ describe("Opening an ink", function () {
       expect(
         (await viewsSet()).filter((view) => view.type !== pageType),
       ).toEqual([]);
+    });
+
+    it("moves the mark off the ink Next saves, which a click opens again", async function () {
+      await createSymbol("Next.ink.png", [400]);
+      await open("Open.md", "live");
+      await click(await placeOf(await explorerItem("Next.ink.png")));
+      await browser.waitUntil(() => pageActive("Next.ink.png"));
+      await browser.waitUntil(async () =>
+        (await explorerMarks()).open.includes("Next.ink.png"),
+      );
+      await waitForEditor();
+      await draw([
+        [0.3, 0.3],
+        [0.4, 0.6],
+      ]);
+      await browser.keys(["Control", "Shift", "Enter"]);
+      // The new ink has no file yet: the explorer marks the note Obsidian
+      // holds open, as for any new ink's tab.
+      await browser.waitUntil(
+        async () => !(await explorerMarks()).open.includes("Next.ink.png"),
+        { timeoutMsg: "the ink saved is still marked after Next" },
+      );
+      expect((await explorerMarks()).open).toEqual(["Open.md"]);
+      await click(await placeOf(await explorerItem("Next.ink.png")));
+      await browser.waitUntil(() => pageActive("Next.ink.png"), {
+        timeoutMsg: "a click did not open the ink saved again",
+      });
+      await browser.waitUntil(async () =>
+        (await explorerMarks()).open.includes("Next.ink.png"),
+      );
+      // In a tab of its own, beside the blank one, which closes, so that the
+      // ink's editor is the only one to draw in.
+      await browser.executeObsidian(({ app }, type) => {
+        for (const leaf of app.workspace.getLeavesOfType(type)) {
+          if (leaf.getViewState().state?.file === undefined) leaf.detach();
+        }
+      }, pageType);
+      await browser.waitUntil(
+        async () => (await pages()).join("|") === "Next.ink.png",
+      );
+      // Again with the explorer the active tab as the save runs: it keeps the
+      // full editor's mark, which still moves off the ink as Next ends.
+      await waitForEditor();
+      await draw([
+        [0.5, 0.3],
+        [0.6, 0.6],
+      ]);
+      await hold("write", "Next.ink.png");
+      try {
+        await browser.keys(["Control", "Shift", "Enter"]);
+        await waitForHeld();
+        await browser.executeObsidian(({ app }) => {
+          const [leaf] = app.workspace.getLeavesOfType("file-explorer");
+          if (leaf === undefined) throw new Error("no file explorer");
+          app.workspace.setActiveLeaf(leaf, { focus: true });
+        });
+        await browser.waitUntil(
+          () =>
+            browser.executeObsidian(
+              ({ app, obsidian }) =>
+                app.workspace
+                  .getActiveViewOfType(obsidian.View)
+                  ?.getViewType() === "file-explorer",
+            ),
+          { timeoutMsg: "the file explorer is not the active tab" },
+        );
+        expect((await explorerMarks()).open).toEqual(["Next.ink.png"]);
+      } finally {
+        await letGo();
+      }
+      await browser.waitUntil(
+        async () => !(await explorerMarks()).open.includes("Next.ink.png"),
+        { timeoutMsg: "the ink saved is still marked after Next" },
+      );
+      expect((await explorerMarks()).open).toEqual(["Open.md"]);
+      await click(await placeOf(await explorerItem("Next.ink.png")));
+      await browser.waitUntil(() => pageActive("Next.ink.png"), {
+        timeoutMsg: "a click did not open the ink saved again",
+      });
     });
 
     it("moves the mark with the active tab, as for a note's", async function () {

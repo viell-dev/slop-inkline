@@ -403,6 +403,9 @@ export default class InklinePlugin extends Plugin {
           create: (place, request) => newInkEditor(this.#host, place, request),
           revealOther: (path, page) =>
             this.#revealEditor(path, page) !== undefined,
+          shown: (leaf) => {
+            this.#openInk.refresh(leaf);
+          },
           drafts: this.#host.drafts,
           unloaded: this.#lifetime.signal,
         }),

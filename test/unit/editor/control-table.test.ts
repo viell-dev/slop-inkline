@@ -265,7 +265,7 @@ describe("controls", () => {
     ]);
   });
 
-  it("lets the saving keys work while typing, and offers Copy from and Next only for a new symbol", () => {
+  it("lets the saving keys work while typing, and offers Copy from and Next only where the editor can", () => {
     expect(
       controls.filter((control) => control.anywhere).map(({ id }) => id),
     ).toEqual(["save", "next", "save-only"]);

@@ -91,7 +91,7 @@ const usual: Readonly<Record<string, string>> = {
   zoom: "Zoom: magnify the drawing up to twice its usual scale and double the grid density (Z)",
   fit: "Fit: center the drawing in the view (Shift+F)",
   save: `Save (${ctrl}+Enter)`,
-  next: `Next: save and insert this ink, then start a new one (${ctrl}+Shift+Enter)`,
+  next: `Next: save this ink, then start a new one (${ctrl}+Shift+Enter)`,
   move: "Move: drag the whole drawing or move it with the arrow buttons or keys. With Snap on, move it by whole grid cells (V)",
   draw: "Draw: add ink freehand (D)",
   erase: "Erase: take ink away freehand (E)",
