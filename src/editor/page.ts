@@ -48,8 +48,8 @@ export interface PageHost {
    */
   readonly revealOther: (path: string, page: InkEditorPage) => boolean;
   /**
-   * Told as the page, in `leaf`, the active tab, shows another ink, or its new
-   * ink once made, for the file explorer to mark.
+   * Told as the page, in `leaf`, shows another ink, or its new ink once made,
+   * for the file explorer to mark if it marks that tab's file.
    */
   readonly shown: (leaf: WorkspaceLeaf) => void;
   /** The vault's drafts. */
@@ -558,7 +558,7 @@ export class InkEditorPage extends ItemView {
 
   /**
    * Shows the page's name in its tab, has the layout keep its state, and has
-   * the file explorer mark its ink, if its tab is the active one.
+   * the file explorer mark its ink, if it marks the page's tab's file.
    */
   #showState(): void {
     if (this.#unloading) return;
@@ -566,7 +566,7 @@ export class InkEditorPage extends ItemView {
     // Obsidian show the name again, which it offers no other way to do.
     void this.leaf.setViewState(this.leaf.getViewState());
     this.app.workspace.requestSaveLayout();
-    if (this.#active()) this.#host.shown(this.leaf);
+    this.#host.shown(this.leaf);
   }
 
   /**

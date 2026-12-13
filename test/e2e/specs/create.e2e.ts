@@ -543,8 +543,7 @@ describe("Create new ink", function () {
     expect(await tabState()).toMatchObject({
       new: { note: "", folder: "Signs" },
     });
-    // Long enough for a draft to have been offered.
-    await browser.pause(1000);
+    // A draft of strokes alone is offered as the editor loads.
     expect(await dialogOpen()).toBe(false);
     expect(await newInkDrafts("")).toEqual([1]);
     // The draft is no one's, and a new ink started afresh offers it back.

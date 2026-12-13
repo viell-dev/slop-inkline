@@ -165,6 +165,12 @@ export class OpenInkMark {
    * Inkline had it mark, until the explorer marks another file.
    */
   #inkMarked: TFile | null = null;
+  /**
+   * The tab whose file the file explorer marks as open: the active one last
+   * outside the sidebars, other than an explorer, which keeps that mark as it
+   * becomes the active tab itself.
+   */
+  #markedTab: WorkspaceLeaf | null = null;
 
   constructor(
     app: App,
@@ -197,13 +203,17 @@ export class OpenInkMark {
     );
   }
 
-  /** Has the file explorer mark the file open in `leaf`, the active one. */
+  /**
+   * Has the file explorer mark the file open in `leaf`, the active one, or
+   * the tab whose file it marks.
+   */
   #markOpenFile(leaf: WorkspaceLeaf): void {
     const { workspace } = this.#app;
     const root = leaf.getRoot();
     if (root === workspace.leftSplit || root === workspace.rightSplit) return;
     const { view } = leaf;
     if (view.getViewType() === explorerViewType) return;
+    this.#markedTab = leaf;
     // A new ink not saved yet has no file to mark.
     const path = this.#inkPath(view);
     const ink = path === undefined ? null : this.#app.vault.getFileByPath(path);
@@ -219,12 +229,15 @@ export class OpenInkMark {
   }
 
   /**
-   * Has the file explorer mark the file open in `leaf`, the active one,
-   * again, as its full editor goes on to a new ink with Next, or a new ink's
-   * first save makes its file, which no tab change tells.
+   * Has the file explorer mark the file open in `leaf` again, if it marks
+   * that tab's, as when its full editor goes on to a new ink with Next, or a
+   * new ink's first save makes its file, which no tab change tells: even with
+   * an explorer the active tab since, which keeps that tab's mark.
    */
   refresh(leaf: WorkspaceLeaf): void {
-    if (!this.#unloaded.aborted) this.#markOpenFile(leaf);
+    if (!this.#unloaded.aborted && leaf === this.#markedTab) {
+      this.#markOpenFile(leaf);
+    }
   }
 
   /** Whether `file` is the ink the file explorer marks as open. */
