@@ -3,6 +3,13 @@
 In 1.4, the saved drawing is called an **ink**, and the character it depicts a
 **symbol**. This release adds full editor tabs alongside the quick editor.
 
+## Next in the full editor in 1.4.2
+
+The full editor now has **Next**, as the quick editor has when you draw to
+insert. It saves the ink and starts a blank one in the same tab, with the same
+tools. The new ink goes in the same folder, and nothing is inserted. See
+[Draw several in a row](./start.md#copy-several-in-one-pass).
+
 ## Picture fixes in 1.4.1
 
 Earlier eraser strokes no longer cut holes in the marks you convert with
