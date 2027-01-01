@@ -723,14 +723,9 @@ export function measureAdded(
 }
 
 /**
- * The base layer to save with a record whose image is `drawn`, as drawn on
- * `context` from `strokes` over `base`, `start` pixels from the canvas's left
- * edge: what the image shows of it, as `shownBase` finds it, on the image's
- * own pixels and cropped to them, or undefined when the image shows none of
- * it. So the file keeps no finer copy of a picture than its image, nothing
- * outside the image, and nothing the strokes erased or covered. The canvas is
- * drawn on again for the base layer alone and the strokes alone, just as it
- * was for the image, so that each of their pixels is the image's own.
+ * What the base layer shows on the saved image's grid, cropped to those
+ * pixels. When strokes are present, redraw the base alone and the strokes
+ * alone on the same canvas to find where the base makes a difference.
  */
 function savedBase(
   context: OffscreenCanvasRenderingContext2D,
@@ -739,6 +734,8 @@ function savedBase(
   start: number,
   drawn: RgbaPixels,
 ): PlacedAlpha | undefined {
+  // With no strokes, the saved image already shows the base layer alone.
+  if (strokes.length === 0) return drawnAlpha(drawn);
   const { width, height } = drawn;
   const redraw = (
     some: readonly Stroke[],
@@ -748,7 +745,6 @@ function savedBase(
     drawInk(context, some, under);
     return context.getImageData(start, 0, width, height);
   };
-  if (strokes.length === 0) return drawnAlpha(drawn);
   return shownBase(redraw([], base), redraw(strokes, undefined), drawn);
 }
 
@@ -1060,6 +1056,8 @@ export async function saveInk(
         drawnBase === undefined
           ? undefined
           : savedBase(context, strokes, drawnBase, -from, image);
+      // reducedBase returns the same object unless it resampled an axis.
+      // Keep the source grid only if it was one-to-one before reduction.
       const native =
         shown === undefined ||
         drawnBase === undefined ||

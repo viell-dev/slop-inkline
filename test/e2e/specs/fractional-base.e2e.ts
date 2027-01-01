@@ -195,6 +195,82 @@ describe("Saving a base layer on a fractional grid", function () {
       bytes: true,
     });
   });
+  it("keeps exactly the source pixels that reach ink at three fractional seams", async function () {
+    const { chromium, rows, repeats } = await browser.execute(async () => {
+      const { canvas } = window.inklineTest;
+      const width = 12;
+      const height = 10;
+      const { layer, drawable } = await canvas.baseFromInk(
+        {
+          x: 30.5,
+          y: 184.5,
+          width,
+          height,
+          alpha: new Uint8ClampedArray(width * height).fill(255),
+        },
+        1,
+      );
+      // Both strokes cut straight through the solid picture. The bottom
+      // image edge also crosses it, with source rows on both sides.
+      const strokes: Stroke[] = [
+        {
+          tool: "eraser",
+          kind: "fill",
+          points: [36, 180, 60, 180, 60, 200, 36, 200].map((p) => p * 16),
+        },
+        {
+          tool: "pen",
+          kind: "fill",
+          points: [20, 190, 33, 190, 33, 200, 20, 200].map((p) => p * 16),
+        },
+      ];
+      const first = await canvas.saveInk({ strokes, base: layer }, drawable);
+      const opened = await canvas.openInk(first.bytes);
+      if (opened.kind !== "editable" || opened.base === undefined)
+        throw new Error("no saved layer");
+      const {
+        data,
+        width: storedWidth,
+        height: storedHeight,
+      } = canvas.readPixels(opened.base.image);
+      const rows = Array.from({ length: storedHeight }, (_, y) =>
+        Array.from({ length: storedWidth }, (_, x) => {
+          const alpha = data[(y * storedWidth + x) * 4 + 3];
+          return alpha === 255 ? "#" : alpha === 0 ? "." : "?";
+        }).join(""),
+      );
+      const again = await canvas.saveInk(opened.document, opened.base);
+      return {
+        chromium: Number(/Chrome\/(\d+)/u.exec(navigator.userAgent)?.[1]),
+        rows,
+        repeats:
+          first.bytes.length === again.bytes.length &&
+          first.bytes.every((byte, i) => byte === again.bytes[i]),
+      };
+    });
+    // 120 rounds the placement. In 156 the next column or row of source
+    // pixels still contributes at the eraser, pen, and image seams.
+    const expected =
+      chromium === 120
+        ? [
+            ...Array.from({ length: 5 }, () => "#####......."),
+            "..###.......",
+            "..###.......",
+            "............",
+            "............",
+            "............",
+          ]
+        : [
+            ...Array.from({ length: 6 }, () => "######......"),
+            "..####......",
+            "..####......",
+            "............",
+            "............",
+          ];
+    expect(rows).toEqual(expected);
+    expect(repeats).toBe(true);
+  });
+
   it("clears a faint pixel only when its translated footprint shows nothing", async function () {
     const result = await browser.execute(async () => {
       const { canvas, pixels, png, render } = window.inklineTest;
