@@ -163,6 +163,56 @@ export function splitStroke(
   });
 }
 
+/**
+ * How far the points of a shape along one straight line may lie from it, in
+ * units, once each is rounded to whole units: a point moves by up to half the
+ * root of two, and so does the line between two others. It is under a tenth of
+ * a pixel, so a fill this thin would hardly show.
+ */
+const straightTolerance = 1.5;
+
+/**
+ * Whether `points`, a shape's in units, `x, y` each, enclose any area for a
+ * fill: three or more, not all on one line, to {@link straightTolerance}. A
+ * fill of fewer is none that a file can hold, and one of points along a line
+ * shows nothing.
+ */
+export function enclosesArea(points: readonly number[]): boolean {
+  // Of points along a line, the one farthest from any is at an end of it.
+  const from = farthestFrom(points, 0);
+  const to = farthestFrom(points, from);
+  const x = points[from] ?? 0;
+  const y = points[from + 1] ?? 0;
+  const dx = (points[to] ?? 0) - x;
+  const dy = (points[to + 1] ?? 0) - y;
+  const beside = straightTolerance * Math.hypot(dx, dy);
+  for (let index = 0; index + 1 < points.length; index += 2) {
+    const across =
+      dx * ((points[index + 1] ?? 0) - y) - dy * ((points[index] ?? 0) - x);
+    if (Math.abs(across) > beside) return true;
+  }
+  return false;
+}
+
+/**
+ * The index of the `x` of the point of `points`, `x, y` each, that is farthest
+ * from the one at `from`, or `from` itself if none is anywhere else.
+ */
+function farthestFrom(points: readonly number[], from: number): number {
+  const x = points[from] ?? 0;
+  const y = points[from + 1] ?? 0;
+  let farthest = from;
+  let most = 0;
+  for (let index = 0; index + 1 < points.length; index += 2) {
+    const away = Math.hypot(
+      (points[index] ?? 0) - x,
+      (points[index + 1] ?? 0) - y,
+    );
+    if (away > most) [farthest, most] = [index, away];
+  }
+  return farthest;
+}
+
 /** What undo and redo step through: the drawing, and where its grid lies. */
 interface SessionState {
   readonly document: InkDocument;
@@ -220,6 +270,11 @@ function between(from: InputPoint, to: InputPoint, along: number): InputPoint {
   };
 }
 
+/** A polygon's corners `points`, and the first again, which closes it. */
+function closedOnFirst(points: readonly number[]): number[] {
+  return [...points, ...points.slice(0, 2)];
+}
+
 /** Neither end of a stroke is cut, as for a polygon. */
 const uncut = { start: false, end: false } as const;
 
@@ -233,7 +288,7 @@ export type Shape = "free" | "ellipse" | "rectangle" | "polygon" | "path";
 /**
  * What gives the line of a shape across the box from one point to another, in
  * document pixels: with `equal`, the box is made square, as Shift makes it,
- * and the line is `width` wide.
+ * and the line is `width` wide, or 0 for the edge of a fill alone.
  */
 type BoxLineOf = (
   from: InputPoint,
@@ -343,12 +398,8 @@ export class DrawingSession {
     | undefined;
   tool: Tool = "pen";
   #shape: Shape = "free";
-  /**
-   * Whether an ellipse, a rectangle, or a polygon closed on its first corner is
-   * drawn filled, as it is drawn and placed: its line at the brush's width, as
-   * without fill, and everything inside it.
-   */
-  fill = false;
+  #fill = false;
+  #fillOnly = false;
   /**
    * The brush width, in drawing pixels, that the pen or the eraser draws
    * with; the editor sets it for the tool chosen, as tools.ts says.
@@ -367,6 +418,43 @@ export class DrawingSession {
   set shape(shape: Shape) {
     if (shape !== this.#shape) this.#dropped = undefined;
     this.#shape = shape;
+  }
+
+  /**
+   * Whether an ellipse, a rectangle, or a polygon or a path closed on its first
+   * point is drawn filled, as it is drawn and placed: its line at the brush's
+   * width, as without fill, and everything inside it; or with {@link fillOnly}
+   * on, its fill alone.
+   */
+  get fill(): boolean {
+    return this.#fill;
+  }
+
+  set fill(fill: boolean) {
+    if (fill === this.#fill) return;
+    this.#fill = fill;
+    this.#placeAgain();
+  }
+
+  /**
+   * Whether {@link fill} draws a shape as its fill alone: exactly the area
+   * within its points, or within the box dragged, with nothing along them, so
+   * that the brush has no part in it. A polygon or a path left open is then
+   * the area through the points it has, as a fill has no open form.
+   */
+  get fillOnly(): boolean {
+    return this.#fillOnly;
+  }
+
+  set fillOnly(fillOnly: boolean) {
+    if (fillOnly === this.#fillOnly) return;
+    this.#fillOnly = fillOnly;
+    this.#placeAgain();
+  }
+
+  /** Whether the shape chosen is drawn as its fill alone, as its toggles say. */
+  get fillsAlone(): boolean {
+    return this.fill && this.fillOnly && this.shape !== "free";
   }
 
   /**
@@ -494,12 +582,8 @@ export class DrawingSession {
 
   /**
    * Turns snapping on or off, and places again at once what the pointer is
-   * placing, from where it last was, so that what shows is what a release there
-   * would leave: the drawing being dragged with Move, the corner of an
-   * ellipse's or a rectangle's box, the end of a straight part, and a path's
-   * next point or what a press on it drags. Nothing is added: a freehand
-   * stroke's end goes to the grid only as it is let go, and a polygon's next
-   * corner and an eraser's sweep are worked out afresh each time they show.
+   * placing, as {@link #placeAgain} says, or the drawing being dragged with
+   * Move.
    */
   set snap(snap: boolean) {
     if (snap === this.#snap) return;
@@ -508,6 +592,19 @@ export class DrawingSession {
       this.#placeDrag(this.#drag);
       return;
     }
+    this.#placeAgain();
+  }
+
+  /**
+   * Places again what the pointer is placing, from where it last was, as Snap
+   * or the fill changes, so that what shows is what a release there would
+   * leave: the corner of an ellipse's or a rectangle's box, the end of a
+   * straight part, and a path's next point or what a press on it drags.
+   * Nothing is added: a freehand stroke's end goes to the grid only as it is
+   * let go, and a polygon's next corner and an eraser's sweep are worked out
+   * afresh each time they show.
+   */
+  #placeAgain(): void {
     const active = this.#active;
     if (active?.path !== undefined) {
       if (this.#next !== undefined) {
@@ -658,29 +755,52 @@ export class DrawingSession {
       const { nodes, closed } = active.path.shown;
       return this.#pathStrokes(active, nodes, closed);
     }
+    if (active.polygon) {
+      const { points, closed } = this.#shownPolygon(active);
+      return this.#strokes({ ...active, points }, uncut, closed && this.fill);
+    }
+    if (active.sweep) return this.#ending(active, this.#at);
+    return this.#strokes(
+      active,
+      { start: active.onGrid, end: false },
+      this.#corner !== undefined && this.fill,
+      { start: this.#straightStart ? undefined : this.#path() },
+    ).flatMap((stroke) => splitStroke(stroke, this.#joins));
+  }
+
+  /**
+   * The points of the shape being drawn as its fill alone, in units, while
+   * they enclose no area, so that {@link activeStrokes} has nothing of it: for
+   * the drawing area to show where it is. Undefined for anything else.
+   */
+  get emptyShape(): readonly number[] | undefined {
+    const active = this.#active;
+    if (active === undefined || !this.#leavesFill(active)) return undefined;
+    let { points }: { readonly points: readonly number[] } = active;
+    if (active.polygon) ({ points } = this.#shownPolygon(active));
+    if (active.path !== undefined) {
+      const { nodes, closed } = active.path.shown;
+      points = this.#pathCurves(active, nodes, closed).whole;
+    }
+    return enclosesArea(points) ? undefined : points;
+  }
+
+  /**
+   * The corners of the polygon `active` as a click where the pointer is would
+   * leave them: with the next one there; or closed, on its first corner; or
+   * ended, on its last. Those it has, until the pointer is known to be
+   * anywhere.
+   */
+  #shownPolygon(active: ActiveStroke): { points: number[]; closed: boolean } {
+    const points = [...active.points];
     const next = this.#next;
-    if (!active.polygon || next === undefined) {
-      if (active.sweep) return this.#ending(active, this.#at);
-      return this.#strokes(
-        active,
-        { start: active.onGrid, end: false },
-        this.#corner !== undefined && this.fill,
-        { start: this.#straightStart ? undefined : this.#path() },
-      ).flatMap((stroke) => splitStroke(stroke, this.#joins));
+    const landing =
+      next === undefined ? undefined : this.#landing(active, next);
+    if (next !== undefined && landing === undefined) {
+      this.#record({ ...active, points }, this.#snapped(next));
     }
-    // A polygon shows what a click where the pointer is would make: a side
-    // to its next corner; or closed, on its first corner; or ended, on its
-    // last.
-    const landing = this.#landing(active, next);
-    if (landing === "first") {
-      const closed = { ...active, points: [...active.points] };
-      closed.points.push(active.points[0] ?? 0, active.points[1] ?? 0);
-      return this.#strokes(closed, uncut, this.fill);
-    }
-    if (landing === "last") return [this.#stroke(active, uncut)];
-    const shown = { ...active, points: [...active.points] };
-    this.#record(shown, this.#snapped(next));
-    return [this.#stroke(shown, uncut)];
+    if (landing !== "first") return { points, closed: false };
+    return { points: closedOnFirst(points), closed: true };
   }
 
   /**
@@ -772,6 +892,8 @@ export class DrawingSession {
    * three points to enclose any, filled inside: the fill and then the line
    * round it, which keeps the brush's width, so that a filled shape has the
    * outer edge of the same shape unfilled. They are a single step of Undo.
+   * A shape drawn as its fill alone is that, closed or not, as {@link #area}
+   * says.
    */
   #strokes(
     active: ActiveStroke,
@@ -782,26 +904,38 @@ export class DrawingSession {
       readonly end?: readonly number[] | undefined;
     },
   ): Stroke[] {
+    if (this.#leavesFill(active)) return this.#area(active.tool, active.points);
     const line = this.#stroke(active, ends, paths);
     if (!fill || active.points.length < 6) return [line];
     const { tool } = active;
     return [{ tool, points: [...active.points], kind: "fill" }, line];
   }
 
+  /** Whether `active` is a shape that leaves its fill alone. */
+  #leavesFill(active: ActiveStroke): boolean {
+    const { polygon, boxLine, path } = active;
+    const shape = polygon || boxLine !== undefined || path !== undefined;
+    return shape && this.fill && this.fillOnly;
+  }
+
   /**
-   * What a path through `nodes` leaves, `closed` or not: a stroke without a
-   * kind along each part between two corners, as {@link pathParts} gives them,
-   * so that it draws as the pen would along each part, with round ends that
-   * join them at the corners. Closed, it is filled with Fill on, as
-   * {@link #strokes} fills a shape: a fill round the whole path, then its
-   * strokes. Open, its ends that Snap put on the grid are cut with Flat ends
-   * and Snap on, as a freehand stroke's are, measured along the whole path.
+   * A shape's fill alone: one stroke, the area within its points, the last
+   * joined back to the first. None where they enclose no area.
    */
-  #pathStrokes(
+  #area(tool: Tool, points: readonly number[]): Stroke[] {
+    if (!enclosesArea(points)) return [];
+    return [{ tool, points: [...points], kind: "fill" }];
+  }
+
+  /**
+   * The points along a path through `nodes`, `closed` or not: of each part
+   * between two corners, as {@link pathParts} gives them, and of the whole.
+   */
+  #pathCurves(
     active: ActiveStroke,
     nodes: readonly PathNode[],
     closed: boolean,
-  ): Stroke[] {
+  ): { readonly parts: ActiveStroke[]; readonly whole: number[] } {
     const parts = pathParts(nodes, closed, curveSpacing).map((part) => {
       const curve: ActiveStroke = { ...active, points: [], path: undefined };
       for (const point of part) this.#record(curve, point);
@@ -812,6 +946,27 @@ export class DrawingSession {
     const whole = parts.flatMap(({ points }, index) =>
       index === 0 ? points : points.slice(2),
     );
+    return { parts, whole };
+  }
+
+  /**
+   * What a path through `nodes` leaves, `closed` or not: a stroke without a
+   * kind along each part between two corners, as {@link pathParts} gives them,
+   * so that it draws as the pen would along each part, with round ends that
+   * join them at the corners. Closed, it is filled with Fill on, as
+   * {@link #strokes} fills a shape: a fill round the whole path, then its
+   * strokes. Open, its ends that Snap put on the grid are cut with Flat ends
+   * and Snap on, as a freehand stroke's are, measured along the whole path.
+   * As its fill alone, it is the area within the whole path, as
+   * {@link #area} says.
+   */
+  #pathStrokes(
+    active: ActiveStroke,
+    nodes: readonly PathNode[],
+    closed: boolean,
+  ): Stroke[] {
+    const { parts, whole } = this.#pathCurves(active, nodes, closed);
+    if (this.#leavesFill(active)) return this.#area(active.tool, whole);
     const flat = this.flatEnds && this.snap && !closed;
     const last = parts.length - 1;
     const lines = parts.map((part, index) =>
@@ -836,10 +991,19 @@ export class DrawingSession {
   /**
    * How near a release must be to a polygon's first corner to close it there,
    * in document pixels: within the brush's circle, or {@link closingReachMin}
-   * for a smaller brush. A press on a path's first point is as near.
+   * for a smaller brush, or for a fill alone, which has none. A press on a
+   * path's first point is as near.
    */
   #closingReach(active: ActiveStroke): number {
-    return Math.max(active.size / unitsPerPixel / 2, closingReachMin);
+    return Math.max(this.#lineWidth(active) / 2, closingReachMin);
+  }
+
+  /**
+   * How wide the line that `active` draws is, in document pixels: its brush's
+   * width, or 0 for a shape that leaves its fill alone.
+   */
+  #lineWidth(active: ActiveStroke): number {
+    return this.#leavesFill(active) ? 0 : active.size / unitsPerPixel;
   }
 
   /**
@@ -1098,7 +1262,7 @@ export class DrawingSession {
 
   /**
    * Makes `active` the line of its shape across the box from `from` to `to`,
-   * at its brush's width, as {@link boxLines} gives it.
+   * as wide as {@link #lineWidth} says, as {@link boxLines} gives it.
    */
   #layBox(
     active: ActiveStroke,
@@ -1106,7 +1270,7 @@ export class DrawingSession {
     to: InputPoint,
     equal: boolean,
   ): void {
-    const line = active.boxLine?.(from, to, equal, active.size / unitsPerPixel);
+    const line = active.boxLine?.(from, to, equal, this.#lineWidth(active));
     if (line === undefined) return;
     active.points.length = 0;
     active.points.push(...line.points);
@@ -1192,27 +1356,28 @@ export class DrawingSession {
    *
    * The drawing being dragged with Move stays where it shows, as
    * {@link endDrag} leaves it, as when a save ends what the pointer is doing.
+   *
+   * Returns whether it left all it ended: false for a shape drawn as its fill
+   * alone that encloses no area, which leaves no ink. A polygon or a path is
+   * then dropped, as {@link drop} drops it, for {@link undo} to bring back.
    */
-  end(release?: InputPoint): void {
+  end(release?: InputPoint): boolean {
     if (this.#drag !== undefined) {
       this.endDrag();
-      return;
+      return true;
     }
     const placed = this.#active;
     if (placed?.polygon === true) {
-      if (release === undefined) this.#commit(this.#placedInk(placed));
-      else this.#place(placed, release);
-      return;
+      return release === undefined
+        ? this.#commit(this.#placedInk(placed))
+        : this.#place(placed, release);
     }
     const path = placed?.path;
     if (placed !== undefined && path !== undefined) {
-      if (release === undefined) {
-        this.#commit(this.#placedInk(placed));
-        return;
-      }
+      if (release === undefined) return this.#commit(this.#placedInk(placed));
       this.#next = release;
       path.release(this.#pathPointer(release), this.#reach(placed));
-      return;
+      return true;
     }
     if (placed?.sweep === true && release !== undefined) {
       // As the point itself, which the grid places, not as it is saved.
@@ -1239,6 +1404,7 @@ export class DrawingSession {
       });
     }
     this.#takeNextGrid();
+    return placed === undefined || strokes.length > 0;
   }
 
   /**
@@ -1257,24 +1423,26 @@ export class DrawingSession {
    * Places a polygon's corner where a press is released: on its first
    * corner, once it has three, closing it; on its last, ending it there, but
    * for the press that started it; anywhere else, adding a corner there.
+   * Returns false if it ended with no ink to leave, as {@link #commit} does.
    */
-  #place(active: ActiveStroke, release: InputPoint): void {
+  #place(active: ActiveStroke, release: InputPoint): boolean {
     const starting = this.#starting;
     this.#starting = false;
     this.#next = release;
     const landing = this.#landing(active, release);
     if (landing === "first") {
-      active.points.push(active.points[0] ?? 0, active.points[1] ?? 0);
-      this.#commit(this.#strokes(active, uncut, this.fill));
-      return;
+      const points = closedOnFirst(active.points);
+      return this.#commit(
+        this.#strokes({ ...active, points }, uncut, this.fill),
+      );
     }
     if (landing === "last") {
-      if (!starting) this.#commit(this.#strokes(active, uncut, false));
-      return;
+      return starting || this.#commit(this.#placedInk(active));
     }
     const count = active.points.length;
     this.#record(active, this.#snapped(release));
     if (active.points.length > count) this.#snaps.push(this.snap);
+    return true;
   }
 
   /**
@@ -1327,8 +1495,15 @@ export class DrawingSession {
     return away <= reach ? away : Infinity;
   }
 
-  /** Commits a polygon or a path being placed as one undoable step. */
-  #commit(strokes: readonly Stroke[]): void {
+  /**
+   * Commits a polygon or a path being placed as one undoable step, or drops it
+   * where it leaves no ink. Returns whether it left any.
+   */
+  #commit(strokes: readonly Stroke[]): boolean {
+    if (strokes.length === 0) {
+      this.drop();
+      return false;
+    }
     this.#active = undefined;
     this.#next = undefined;
     this.#starting = false;
@@ -1338,6 +1513,7 @@ export class DrawingSession {
       strokes: [...this.document.strokes, ...strokes],
     });
     this.#takeNextGrid();
+    return true;
   }
 
   /**

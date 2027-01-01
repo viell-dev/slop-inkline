@@ -242,31 +242,31 @@ must keep released files readable and looking the same, as
 - The tool column holds one chosen tool, beside the drawing area, and the
   settings row above it starts with that tool's name and shows its own buttons
   and no others: Up, Down, Left, and Right for Move, the brush size for Draw,
-  Erase, and the shapes, each shape's own Toggle erase and Toggle fill, Finish
-  path for Path, and Trace's picture buttons, with the picture's arrows in a row
-  below while **Move picture** is on, and Make ink's row below while it is open.
-  The brush size's field and slider show the width of the brush the tool chosen
-  draws with. The status line and the hint below the drawing area take turns,
-  and the hint is not announced. Under each of Icons only, Icons and text, and
-  Text only, every button keeps its name and tooltip, shows its icon or name as
-  chosen, and stays inside an editor 420 pixels wide, its rows wrapping. In a
-  window 420 pixels wide and as tall, every tool can still be scrolled to and
-  chosen. Under each, in both themes, **Help** and the close button are squares
-  of a button's height, alike in look and on hover, in line with the header, the
-  close button at the content's end; **Save** and **Next** form a two-by-two
-  grid of equal squares with them under Icons only, line up on the end edge when
-  showing names, and keep **Save** under the close button's column when editing
-  an existing ink without **Next**; **Readings and translations** has the other
-  buttons' height and text size, is as square as **Help** under Icons only, and
-  looks pressed while its fields are open; the editor's margin is the same at
-  its end as at its start and top; and the size field has room for the widest
-  width's two digits and no more, in its middle. In both editors, with the
-  button's text shown, it is **Readings…** at every width from 1000 pixels down
-  to 220 in the full editor and 280 in the quick one, where **Readings and
-  translations** would make the button wider than the name field, and the whole
-  text at every other, the same as the editor narrows and widens, from the first
-  frame at each width, and after the interface's font grows; the name and
-  tooltip stay whole, and the header keeps its height
+  Erase, and the shapes, each shape's own Toggle erase, Toggle fill, and Fill
+  only, Finish path for Path, and Trace's picture buttons, with the picture's
+  arrows in a row below while **Move picture** is on, and Make ink's row below
+  while it is open. The brush size's field and slider show the width of the
+  brush the tool chosen draws with. The status line and the hint below the
+  drawing area take turns, and the hint is not announced. Under each of Icons
+  only, Icons and text, and Text only, every button keeps its name and tooltip,
+  shows its icon or name as chosen, and stays inside an editor 420 pixels wide,
+  its rows wrapping. In a window 420 pixels wide and as tall, every tool can
+  still be scrolled to and chosen. Under each, in both themes, **Help** and the
+  close button are squares of a button's height, alike in look and on hover, in
+  line with the header, the close button at the content's end; **Save** and
+  **Next** form a two-by-two grid of equal squares with them under Icons only,
+  line up on the end edge when showing names, and keep **Save** under the close
+  button's column when editing an existing ink without **Next**; **Readings and
+  translations** has the other buttons' height and text size, is as square as
+  **Help** under Icons only, and looks pressed while its fields are open; the
+  editor's margin is the same at its end as at its start and top; and the size
+  field has room for the widest width's two digits and no more, in its middle.
+  In both editors, with the button's text shown, it is **Readings…** at every
+  width from 1000 pixels down to 220 in the full editor and 280 in the quick
+  one, where **Readings and translations** would make the button wider than the
+  name field, and the whole text at every other, the same as the editor narrows
+  and widens, from the first frame at each width, and after the interface's font
+  grows; the name and tooltip stay whole, and the header keeps its height
   ([buttons.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/buttons.e2e.ts)).
   Which tool draws what, with which brush, is pinned in
   [tools.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/tools.test.ts).
@@ -552,6 +552,24 @@ must keep released files readable and looking the same, as
   unfilled as one step, and that a reopened drawing's grid goes by the shape as
   if unfilled
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
+- With **Fill only** on, a **Rectangle** dragged between grid dots is the same
+  ink at every brush width, as it showed while it was dragged, and in the saved
+  symbol it ends on the dots to within an eighth of a pixel on every side.
+  One-cell squares in a checkerboard meet only at their corners: every pixel
+  wholly within a square is inked, and every one wholly within a gap is bare.
+  Opened again, the grid lines up with them. With **Toggle erase**, a box is cut
+  out to the dots. An ellipse and a polygon about to close show what is kept.
+  The pointer is a cross and **Size** is off. A shape with no area shows as a
+  thin line, leaves no ink, and says so, on a save in a notice, and Undo brings
+  a polygon back. A polygon being placed is kept in the draft and restored, and
+  **Next** keeps the switch on
+  ([#533](https://github.com/viell-dev/slop-inkline/issues/533))
+  ([fill-only.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/fill-only.e2e.ts)).
+  Unit tests check each shape, with the pen and the eraser, at every brush
+  width: the one fill it is saved as, that an ellipse keeps within a fraction of
+  a pixel of a true one at every size, each step of placing and ending, and that
+  switching it while a shape is placed changes the whole shape
+  ([fill-only.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/fill-only.test.ts)).
 - An unfilled circle from **Ellipse** one and a half brush widths across, at
   widths 6, 11, and 24, and one of 90 drawing pixels at 24, each leave a hole in
   the saved symbol within 0.6 of a pixel of the box less the brush's width, both

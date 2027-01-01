@@ -455,15 +455,17 @@ table lists detectable rows and columns.
   px text, at the vault's Ink size. At 100%, the 192 px picture is 1.5 times the
   text size tall.
 - `Tool` is the tool chosen, with `filled` or `erasing` for a shape whose Toggle
-  fill or Toggle erase is on. In JSON these are `tool`, the name of its button,
-  `fill`, and `erasing`. `brush` is the width in the Size field, or null for a
-  tool with no brush.
+  fill or Toggle erase is on, and `fill only` in place of `filled` for one whose
+  Fill only is on too. In JSON these are `tool`, the name of its button, `fill`,
+  `fillOnly`, and `erasing`. `brush` is the width in the Size field, or null for
+  a tool with no brush and for a shape with Fill only on.
 - `Flat ends` is on, off, or unavailable for the current tool: `true`, `false`,
   and `null` for `flatEnds` in JSON.
 - `Centres letter` and `Centres line` (`centres`) are the rows half the current
-  brush's width inside the guide span. To make a vertical letter-height stroke
-  with round ends, draw from the first `letter` y to the second at the same x.
-  Measure the saved result to check its actual extent.
+  brush's width inside the guide span, or the guides themselves with no brush.
+  To make a vertical letter-height stroke with round ends, draw from the first
+  `letter` y to the second at the same x. Measure the saved result to check its
+  actual extent.
 - The rows under `Brush` (`brushes`) give each width that Size goes through, in
   drawing pixels, with how wide it is in the drawing area (`screen`), as a share
   of the ink's height when the ink is letter-sized and when it is line-sized

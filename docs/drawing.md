@@ -26,7 +26,8 @@ the opposite corner.
 
 Choose **Rectangle**. Drag from one corner to the opposite corner. Its corners
 are sharp, and the middle of its line runs along the sides you drag. With
-**Snap** on, a rectangle lines up with strokes drawn through the same dots.
+**Snap** on, a rectangle lines up with strokes drawn through the same dots. To
+end its ink on the dots instead, see [Fill a shape](#fill-a-shape).
 
 ### Polygons
 
@@ -35,7 +36,8 @@ the shape. To leave it open, click the last corner again or press Enter.
 
 A click closes the shape anywhere within the brush's circle of its first corner.
 It ends the shape only within a few pixels of its last corner, so you can place
-short sides with any brush.
+short sides with any brush. With **Fill only** on, which has no brush, it also
+closes the shape only within a few pixels of its first corner.
 
 ### Paths
 
@@ -46,10 +48,34 @@ short sides with any brush.
    A click closes or ends a path as near to those points as it does a polygon.
 3. Select **Finish path** or press Enter again to turn the path into ink.
 
-### Fill or erase with a shape
+### Fill a shape
 
-Turn on **Toggle fill** before finishing a closed shape to make it solid. Turn
-on **Toggle erase** to cut the same shape out of existing ink.
+Choose how an ellipse, a rectangle, or a closed polygon or path is filled before
+you finish it:
+
+- **Its line:** leave **Toggle fill** off. The middle of the line runs along the
+  sides, so it reaches half a brush width past them.
+- **Its line, filled:** turn on **Toggle fill**. The shape is solid, and its
+  outer edge is the line's. On the grid, it lines up with strokes drawn through
+  the same dots.
+- **The inside alone:** turn on **Toggle fill**, then **Fill only**. The ink
+  ends exactly at the corners you place or the box you drag, with no line along
+  them, so **Size** makes no difference. On the grid, it lines up with the cells
+  between the dots, as the squares of a checkerboard do.
+
+With **Fill only** on, a cross replaces the brush circle. A polygon or path you
+end without closing it is filled across the gap. A shape that encloses no area,
+such as one with two corners, shows as a thin line and leaves no ink.
+
+Two shapes drawn or erased with **Fill only** that share a side can leave a
+faint line where they meet. It shows in the editor and at a large **Ink size**,
+and hardly at all in regular text. To avoid it, draw touching cells as one
+shape, or let the shapes overlap.
+
+### Erase with a shape
+
+Turn on **Toggle erase** to cut a shape out of existing ink. It removes exactly
+what the same shape would draw: its line, its line filled, or its inside alone.
 
 ## Move the drawing
 

@@ -202,6 +202,7 @@ for (const editor of editors) {
       await press("o", "ellipse", true);
       await browser.keys("o");
       await press(["Shift", "b"], "fill", true);
+      await press(["Shift", "o"], "fill-only", true);
       await press(["Shift", "e"], "erasing", true);
       expect(await pressed("ellipse")).toBe("true");
       // Each shape keeps its own toggles.
@@ -210,8 +211,10 @@ for (const editor of editors) {
       expect(await pressed("erasing")).toBe("false");
       await press("o", "ellipse", true);
       expect(await pressed("fill")).toBe("true");
+      expect(await pressed("fill-only")).toBe("true");
       expect(await pressed("erasing")).toBe("true");
       await press(["Shift", "e"], "erasing", false);
+      await press(["Shift", "o"], "fill-only", false);
       await press(["Shift", "b"], "fill", false);
       // A tool with no shape says that its toggles are a shape's.
       await press("d", "draw", true);

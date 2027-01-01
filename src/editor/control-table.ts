@@ -40,6 +40,7 @@ export interface EditorCommands {
   /** Makes a path being placed or adjusted ink, with the points it has. */
   finishPath(): void;
   toggleFill(): void;
+  toggleFillOnly(): void;
   /** Sets the brush width of the tool chosen, in drawing pixels. */
   setSize(width: number): void;
   /** Sets the next width on the scale, `thicker` or thinner. */
@@ -596,6 +597,18 @@ export const controls: readonly Control[] = [
     },
   },
   {
+    id: "fill-only",
+    row: "settings",
+    tools: shapes,
+    text: "Fill only",
+    description:
+      "while on, Toggle fill draws just the inside of this shape, exactly within its points or its box, with no line along them, whatever the Size. Works with Toggle fill on; each shape keeps its own",
+    keys: [chord("o", "Shift")],
+    run: (editor) => {
+      editor.toggleFillOnly();
+    },
+  },
+  {
     id: "finish",
     row: "settings",
     tools: ["path"],
@@ -808,6 +821,12 @@ export const controls: readonly Control[] = [
 export const guidesIcon = "inkline-dotted-line";
 
 /**
+ * The icon that a solid square is registered under, for Fill only, as
+ * Obsidian's set has only outlined ones; controls.ts registers it too.
+ */
+export const fillOnlyIcon = "inkline-solid-square";
+
+/**
  * The icon of each button that has one, by the button's id: a control's, or
  * `readings` for the header's Readings and translations, which text-toggle.ts
  * makes. The row that Make ink opens keeps its words, as its buttons answer a
@@ -842,6 +861,7 @@ export const buttonIcons: Readonly<Record<string, string>> = {
   "move-right": "arrow-right",
   erasing: "eraser",
   fill: "paint-bucket",
+  "fill-only": fillOnlyIcon,
   finish: "check",
   choose: "image-plus",
   "move-picture": "move",
@@ -955,7 +975,10 @@ export interface RowsShown {
 export interface ButtonStates extends RowsShown {
   /** Each switch's button, by id, and whether it is pressed. */
   readonly pressed: Readonly<Record<string, boolean>>;
-  /** Each button that can be turned off, by id, and whether it is. */
+  /**
+   * Each button that can be turned off, by id, and `size` for the brush size,
+   * and whether it is.
+   */
   readonly disabled: Readonly<Record<string, boolean>>;
   /**
    * Each button of the settings rows, by id, and `size` for the brush size,
@@ -976,21 +999,24 @@ export interface ButtonStates extends RowsShown {
  * Which of the editor's buttons are pressed, which are turned off, and which
  * of the settings rows' show, from what it holds: one tool is pressed, the
  * one chosen, and its row shows its own settings, which for a shape are its
- * toggles; Snap is for the grid while it shows, and Flat ends for strokes
- * that can end flat; Finish path is for a path being placed or adjusted; the
- * picture's buttons need a picture; Undo is on while there is a step or a
- * corner to take back; Move's arrows need something to move, and not while
- * making ink; the picture's arrows show while Move picture is on in Trace;
- * and Save and Next wait for a save. The hint says what the tool is for, or
- * what is done with the picture.
+ * toggles; Fill only is for a shape filled, whose Size then does nothing; Snap
+ * is for the grid while it shows, and Flat ends for strokes that can end flat;
+ * Finish path is for a path being placed or adjusted; the picture's buttons
+ * need a picture; Undo is on while there is a step or a corner to take back;
+ * Move's arrows need something to move, and not while making ink; the
+ * picture's arrows show while Move picture is on in Trace; and Save and Next
+ * wait for a save. The hint says what the tool is for, or what is done with
+ * the picture.
  */
 export function buttonStates(state: ButtonInputs): ButtonStates {
   const { tool, converting } = state;
   const making = converting !== undefined;
   const toggles = isShapeTool(tool) ? state.shapes[tool] : undefined;
+  const fillsAlone = toggles?.fill === true && toggles.fillOnly;
   const pressed: Record<string, boolean> = {
     erasing: toggles?.erase === true,
     fill: toggles?.fill === true,
+    "fill-only": fillsAlone,
     "move-picture": state.moving,
     ink: state.inkOpen,
     light: converting?.light === true,
@@ -1014,6 +1040,8 @@ export function buttonStates(state: ButtonInputs): ButtonStates {
   return {
     pressed,
     disabled: {
+      size: fillsAlone,
+      "fill-only": toggles?.fill !== true,
       finish: !state.placingPath,
       "move-picture": noPicture,
       "picture-larger": noPicture,

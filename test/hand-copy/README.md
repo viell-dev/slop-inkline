@@ -313,9 +313,9 @@ the same.
      (scissors), **Zoom** (a magnifying glass), and **Fit** (four corners); and
      at the right end, **Save** (a disk) and **Next** (an arrow).
    - The row below that begins with the name of the tool in use and holds its
-     settings: the brush's **Size**, for a shape **Toggle erase** (an eraser)
-     and **Toggle fill** (a paint bucket), and for a path **Finish path** (a
-     check mark).
+     settings: the brush's **Size**, for a shape **Toggle erase** (an eraser),
+     **Toggle fill** (a paint bucket), and **Fill only** (a solid square), and
+     for a path **Finish path** (a check mark).
    - The column at the left of the drawing holds the tools, from the top:
      **Move** (an arrowhead), **Draw** (a pencil), **Erase** (an eraser),
      **Ellipse** (a circle), **Rectangle** (a rectangle), **Polygon** (a
@@ -368,11 +368,11 @@ the same.
      sizes seldom want the same brush, since a `line` copy is nearly twice as
      tall: set the brush of the size you will draw most, and change it in the
      editor for the other. The weight of a solid block chooses no brush: such a
-     script is drawn with filled shapes, which want the thinnest brush at both
-     sizes, as step 4 says.
+     script is drawn with shapes that **Fill only** fills, which no brush draws,
+     as step 4 says.
    - **Shared brush size**: whether all the tools use one brush. Leave it on,
-     unless the script wants one width for its lines and another for its filled
-     shapes or for what is cut out of them.
+     unless the script wants one width for its lines and another for the line of
+     its shapes or for what is cut out of them.
    - **Grid size**: how many cells span the x-height, from 2 to 10. More cells
      suit a script of many small parts.
    - **Guides**: which of the font's lines show. The grid's rows pass through
@@ -553,9 +553,10 @@ hand draws, saves, and changes the label again only once a look has been seen.
 A stroke is as wide as its brush, so a stroke drawn along a guide reaches half a
 brush past it. `session.ts geometry copy` gives, for the brush in use, the
 center lines that put the ink's outer edge on the guides for `letter` and for
-`line`. Run it again after you change the brush. A shape drawn with a shape
-tool, filled or not, reaches half its brush past its corners as well, so the
-same center lines hold for the corners you click.
+`line`. Run it again after you change the brush. A shape's line, filled or not,
+reaches half its brush past its corners as well, so the same center lines hold
+for the corners you click. With **Fill only** on, a shape ends exactly at its
+corners, so they go on the guides themselves, as `geometry` then says.
 
 **Draw**, stroke by stroke:
 
@@ -600,8 +601,9 @@ an enlarged look, and then press `"here"`.
 **Tools.** Use what the editor offers, as someone who has read `docs/drawing.md`
 and `docs/controls.md` would: the brush's widths, Shift for straight lines, the
 grid, Snap, Flat ends, Zoom, the shape tools, the Path tool, Toggle fill
-(`Shift+B`, with a shape tool chosen) for solid shapes, Erase to cut a gap,
-Clear (`Mod+Delete`) to start the drawing again. Say which you chose for a
+(`Shift+B`, with a shape tool chosen) for solid shapes, Fill only (`Shift+O`,
+with Toggle fill on) for solid shapes that end at their corners, Erase to cut a
+gap, Clear (`Mod+Delete`) to start the drawing again. Say which you chose for a
 symbol, and why.
 
 - The column beside the drawing holds one chosen tool. **Draw** (`D`) and
@@ -609,11 +611,12 @@ symbol, and why.
   **Polygon** (`L`), and **Path** (`P`) draw their shapes. A tool stays chosen,
   after its shape is drawn and through Next, until you choose another. A stroke
   sent while Polygon is chosen is not a stroke: its two ends become corners of a
-  polygon. Each shape keeps its own Toggle fill and Toggle erase (`Shift+E`), in
-  the row above the drawing; with Toggle erase on, the shape takes ink away. The
-  row names the tool, and the `Tool` line of `geometry --table` does too, as
-  `draw` or `polygon, filled`. Before a freehand stroke that follows a shape,
-  press `D` or `E`, and see in the look that the stroke came out as one.
+  polygon. Each shape keeps its own Toggle fill, Fill only, and Toggle erase
+  (`Shift+E`), in the row above the drawing; with Toggle erase on, the shape
+  takes ink away. The row names the tool, and the `Tool` line of
+  `geometry --table` does too, as `draw`, `polygon, filled`, or
+  `polygon, fill only`. Before a freehand stroke that follows a shape, press `D`
+  or `E`, and see in the look that the stroke came out as one.
 - **Rectangle** draws a rectangle with level and upright sides in one drag from
   a corner to the opposite one, and Shift makes it a square. The middle of its
   line goes along the sides dragged.
@@ -628,8 +631,10 @@ symbol, and why.
 - A solid shape filled by scribbling with Draw must be checked in an enlarged
   look for slivers left open.
 - A part broader than the thickest brush is a filled shape, not a stroke: choose
-  a shape tool, turn Toggle fill on, and take the thinnest brush, so that the
-  shape reaches least past the corners you click.
+  a shape tool, and turn on Toggle fill and Fill only, so that the shape ends at
+  the corners you click. Its size then does nothing, and the pointer is a small
+  cross. Draw parts that touch as one shape, or let them overlap: two such
+  shapes that share a side can show a faint line there.
 - The hand goes straight from each point of a stroke to the next. Give a curve a
   point every 10 to 15 pixels: with fewer it comes out with corners.
 - A fast stroke rounds a sharp corner, however many points it passes through.
@@ -640,9 +645,10 @@ symbol, and why.
   open, whatever the brush, so no side can be shorter than that. A click close
   to its first corner closes it. Close is within the brush's circle, and for a
   thin brush a little more: in the editor without Zoom, 6 pixels with a brush of
-  6 or 8, about 8 with 11, 12 with 16, and 18 with 24. While a side still
-  follows the pointer in a look, the shape is not finished; when none does
-  before you meant to finish, it ended early.
+  6 or 8, about 8 with 11, 12 with 16, and 18 with 24. With Fill only on it is
+  6, whatever the brush. While a side still follows the pointer in a look, the
+  shape is not finished; when none does before you meant to finish, it ended
+  early.
 
 **On the grid.** The grid (`G`) is a guide: nothing goes on it until **Snap**
 (`S`) is on too. Snap then puts each point placed on the nearest dot: a stroke's
@@ -675,19 +681,21 @@ go to either. The corners of one shape can share a look when each aims at a dot.
 
 A stroke's round end passes its dot by half a brush. **Flat ends** (`F`) stops
 an end that Snap put on a dot flush with the row through it. It cuts along rows
-only: the ends of a level stroke stay round. Shapes are never cut, so a polygon
-still reaches half a brush past its corners.
+only: the ends of a level stroke stay round. Shapes are never cut, so a
+polygon's line still reaches half a brush past its corners. Fill only leaves the
+line out, so a shape's corners on dots fill exactly the cells between them.
 
 **From one attempt to the next.** An editor opened from the note starts over:
-the grid and Snap off, Draw chosen, every shape's Toggle fill and Toggle erase
-off, and the brush at the width of the settings. **Next** (`Mod+Shift+Enter`)
-saves the ink, puts it in the note, and opens an editor for the following one
-that keeps the grid, Snap, Flat ends, the tool chosen, each shape's toggles,
-Zoom, and the brush's width: after an attempt that ended with Erase, press `D`
-before you draw. So a switch that is not as you left it was most likely reset by
-an editor opened from the note, or pressed twice. Read the hand's log before you
-report it as a fault of Inkline. When the following attempt wants the same
-tools, end with Next, and begin the following attempt in the same command:
+the grid and Snap off, Draw chosen, every shape's Toggle fill, Fill only, and
+Toggle erase off, and the brush at the width of the settings. **Next**
+(`Mod+Shift+Enter`) saves the ink, puts it in the note, and opens an editor for
+the following one that keeps the grid, Snap, Flat ends, the tool chosen, each
+shape's toggles, Zoom, and the brush's width: after an attempt that ended with
+Erase, press `D` before you draw. So a switch that is not as you left it was
+most likely reset by an editor opened from the note, or pressed twice. Read the
+hand's log before you report it as a fault of Inkline. When the following
+attempt wants the same tools, end with Next, and begin the following attempt in
+the same command:
 
 ```json
 [

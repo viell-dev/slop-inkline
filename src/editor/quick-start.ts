@@ -92,6 +92,11 @@ export const quickStart: {
             "Draw a solid ellipse, rectangle, closed polygon, or closed path.",
         },
         {
+          actions: helpActions("fill-only"),
+          description:
+            "With Toggle fill on, leave out the shape’s line, so its edges lie on the points you place.",
+        },
+        {
           actions: helpActions("erasing"),
           description: "Use the shape to remove ink.",
         },

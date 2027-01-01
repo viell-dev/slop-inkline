@@ -149,8 +149,12 @@ export interface Geometry {
   tool: string | null;
   /** The toggles of the shape tool chosen. */
   fill: boolean;
+  fillOnly: boolean;
   erasing: boolean;
-  /** The width in the Size field, or null for a tool with no brush. */
+  /**
+   * The width in the Size field, or null where no brush draws: for a tool with
+   * none, and for a shape that is a fill alone.
+   */
   brush: number | null;
   flatEnds: boolean | null;
   brushes: Brush[];
@@ -159,7 +163,7 @@ export interface Geometry {
   noteSizes: NoteSize[];
   grid: { on: boolean; size: unknown; rows: number[]; columns: number[] };
   centres: { letter: Centres | null; line: Centres | null };
-  /** The size is the Size field, which a tool with no brush does without. */
+  /** The size is the Size field, or null where no brush draws. */
   controls: { name: Control; size: Control | null; buttons: Control[] };
 }
 
@@ -287,7 +291,9 @@ function geometry({
     ".inkline-size .inkline-size-field",
   );
   const size =
-    sizeField !== null && sizeField.getClientRects().length > 0
+    sizeField !== null &&
+    !sizeField.disabled &&
+    sizeField.getClientRects().length > 0
       ? sizeField
       : null;
   const brush = size === null ? null : Number(size.value);
@@ -325,6 +331,7 @@ function geometry({
         "trace",
       ].find(pressed) ?? null,
     fill: pressed("fill"),
+    fillOnly: pressed("fill-only"),
     erasing: pressed("erasing"),
     brush,
     flatEnds: flatEnds && !flatEnds.disabled ? pressed("flat-ends") : null,
@@ -396,7 +403,7 @@ export function geometryTable(g: Geometry): string {
     `Zoom           ${g.zoom ? "on" : "off"}, scale ${n(g.scale)}`,
     `Tool           ${[
       g.tool ?? "none",
-      ...(g.fill ? ["filled"] : []),
+      ...(g.fillOnly ? ["fill only"] : g.fill ? ["filled"] : []),
       ...(g.erasing ? ["erasing"] : []),
       g.brush === null ? "no brush" : `brush ${String(g.brush)}`,
     ].join(", ")}`,

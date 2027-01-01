@@ -33,21 +33,22 @@ under your pointer keep their height during a drag.
 
 ## Tools and brush size
 
-| Control                               | What it does                                                                                                                                                        |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Move**                              | Drags the whole drawing in whole drawing pixels, or in whole grid cells while snapping. Esc during a drag puts it back. One **Undo** reverses the drag.             |
-| **Up**, **Down**, **Left**, **Right** | Nudge the drawing by one drawing pixel or one grid cell. Repeated nudges can be undone together. **Up** and **Down** have shortcuts in other tools too.             |
-| **Draw**                              | Adds ink along the pointer's path. Hold Shift to draw a straight segment.                                                                                           |
-| **Erase**                             | Removes ink under the brush. Hold Shift to erase a straight segment.                                                                                                |
-| **Size**                              | Changes the brush width in drawing pixels. Use the field, its list, or the slider.                                                                                  |
-| **Ellipse**                           | Draws an ellipse in the box you drag. Shift uses the longer side for a circle's diameter.                                                                           |
-| **Rectangle**                         | Draws a rectangle with sharp corners from the corner you press to the opposite one. Shift uses the longer side for a square.                                        |
-| **Polygon**                           | Places straight sides with sharp corners. Click the last corner again or press Enter to end an open polygon. Click its first corner to close it.                    |
-| **Path**                              | Places a curve. Drag to add a smooth point, or click to add a corner. Drag a handle to change its direction and length. Drag it back to its point to make a corner. |
-| **Finish path**                       | Turns the current path into ink. An ended or closed path stays adjustable until you finish it.                                                                      |
-| **Toggle erase**                      | Makes the current shape tool remove ink. Each shape tool remembers its own choice.                                                                                  |
-| **Toggle fill**                       | Fills an ellipse, a rectangle, or a closed polygon or path. The fill includes the outline, so it reaches half a brush width past the shape's sides.                 |
-| **Trace**                             | Shows the controls for positioning and converting a reference picture.                                                                                              |
+| Control                               | What it does                                                                                                                                                           |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Move**                              | Drags the whole drawing in whole drawing pixels, or in whole grid cells while snapping. Esc during a drag puts it back. One **Undo** reverses the drag.                |
+| **Up**, **Down**, **Left**, **Right** | Nudge the drawing by one drawing pixel or one grid cell. Repeated nudges can be undone together. **Up** and **Down** have shortcuts in other tools too.                |
+| **Draw**                              | Adds ink along the pointer's path. Hold Shift to draw a straight segment.                                                                                              |
+| **Erase**                             | Removes ink under the brush. Hold Shift to erase a straight segment.                                                                                                   |
+| **Size**                              | Changes the brush width in drawing pixels. Use the field, its list, or the slider. Off while **Fill only** is on.                                                      |
+| **Ellipse**                           | Draws an ellipse in the box you drag. Shift uses the longer side for a circle's diameter.                                                                              |
+| **Rectangle**                         | Draws a rectangle with sharp corners from the corner you press to the opposite one. Shift uses the longer side for a square.                                           |
+| **Polygon**                           | Places straight sides with sharp corners. Click the last corner again or press Enter to end an open polygon. Click its first corner to close it.                       |
+| **Path**                              | Places a curve. Drag to add a smooth point, or click to add a corner. Drag a handle to change its direction and length. Drag it back to its point to make a corner.    |
+| **Finish path**                       | Turns the current path into ink. An ended or closed path stays adjustable until you finish it.                                                                         |
+| **Toggle erase**                      | Makes the current shape tool remove ink. Each shape tool remembers its own choice.                                                                                     |
+| **Toggle fill**                       | Fills an ellipse, a rectangle, or a closed polygon or path. The fill includes the outline, so it reaches half a brush width past the shape's sides.                    |
+| **Fill only**                         | With **Toggle fill** on, fills just the inside, exactly to the shape's sides, with no line along them. **Size** is then off. Each shape tool remembers its own choice. |
+| **Trace**                             | Shows the controls for positioning and converting a reference picture.                                                                                                 |
 
 The brush widths are 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24 drawing
 pixels. Click or tab into the **Size** field to select the current width. Type a
@@ -63,7 +64,8 @@ stroke. Its points and handles are available only before that step.
 
 At 100% **Ink size** and 16-pixel text, 8 drawing pixels show as one screen
 pixel in a note. A brush of 11 looks close to regular text. The brush circle and
-center dot change color to stay visible and are left out of the stored ink.
+center dot change color to stay visible and are left out of the stored ink. With
+**Fill only** on, no brush draws, and the pointer is a cross.
 
 ## Grid and guides
 
