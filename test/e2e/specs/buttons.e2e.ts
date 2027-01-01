@@ -1391,6 +1391,44 @@ async function watchedTexts(): Promise<unknown> {
   );
 }
 
+/**
+ * Turns the wheel over the middle of the editor until `tool`'s button shows
+ * whole, with nothing over any of its sides, and fails if it never does.
+ */
+async function wheelToTool(tool: string): Promise<void> {
+  for (let turn = 0; turn < 40; turn += 1) {
+    const { shows, x, y, down } = await browser.execute((id) => {
+      const button = activeDocument.querySelector(
+        `.inkline-tools [data-inkline-button="${id}"]`,
+      );
+      if (button === null) throw new Error(`no ${id}`);
+      const { left, right, top, bottom } = button.getBoundingClientRect();
+      const middle = { x: (left + right) / 2, y: (top + bottom) / 2 };
+      const sides: [number, number][] = [
+        [left + 2, middle.y],
+        [right - 2, middle.y],
+        [middle.x, top + 2],
+        [middle.x, bottom - 2],
+      ];
+      return {
+        shows: sides.every(([across, along]) =>
+          button.contains(activeDocument.elementFromPoint(across, along)),
+        ),
+        x: Math.round(window.innerWidth / 2),
+        y: Math.round(window.innerHeight / 2),
+        down: middle.y > window.innerHeight / 2,
+      };
+    }, tool);
+    if (shows) return;
+    await browser
+      .action("wheel")
+      .scroll({ x, y, deltaX: 0, deltaY: down ? 40 : -40 })
+      .perform();
+    await framesDrawn();
+  }
+  throw new Error(`the wheel never brought ${tool} whole into view`);
+}
+
 describe("Editor buttons", function () {
   /** The theme classes the body had, to restore after each test. */
   let theme: string[] = [];
@@ -1876,35 +1914,26 @@ describe("Editor buttons", function () {
       await openEditor();
       try {
         await setWindowSize({ width: 420, height: 420 });
-        // From the last to the first, scrolling to each as a wheel would.
         for (const tool of tools.toReversed()) {
+          await wheelToTool(tool);
           await chooseTool(tool);
-          const column = await edgesOf(".inkline-tools");
-          const main = await edgesOf(".inkline-main");
-          // Each name lies whole inside its button, in the column beside
-          // the drawing, which keeps some width.
-          const button = await browser.execute((id) => {
-            const found = activeDocument.querySelector(
+          // Each name lies whole inside its button, in the column beside the
+          // drawing, which keeps some width.
+          const overflow = await browser.execute((id) => {
+            const button = activeDocument.querySelector(
               `.inkline-tools [data-inkline-button="${id}"]`,
             );
-            if (found === null) throw new Error(`no ${id}`);
-            const { left, right, top, bottom } = found.getBoundingClientRect();
-            return {
-              inside:
-                left >= 0 &&
-                top >= 0 &&
-                right <= window.innerWidth &&
-                bottom <= window.innerHeight,
-              overflow: found.scrollWidth - found.clientWidth,
-            };
+            if (button === null) throw new Error(`no ${id}`);
+            return button.scrollWidth - button.clientWidth;
           }, tool);
-          expect([tool, button.inside]).toEqual([tool, true]);
-          expect(button.overflow).toBeLessThanOrEqual(0);
+          expect([tool, overflow]).toEqual([tool, 0]);
+          const column = await edgesOf(".inkline-tools");
+          const main = await edgesOf(".inkline-main");
           expect(column.right).toBeLessThanOrEqual(main.left);
           expect(main.right - main.left).toBeGreaterThan(100);
         }
         await saveScreenshot(`buttons-small-window-${choice}-first`);
-        await chooseTool("trace");
+        await wheelToTool("trace");
         await saveScreenshot(`buttons-small-window-${choice}-last`);
       } finally {
         await restoreWindow();
