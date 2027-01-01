@@ -13,7 +13,9 @@ import {
   chooseTool,
   draw,
   markEditor,
+  surface,
   toggleErase,
+  waitForEditor,
   waitForNext,
 } from "../support/editor.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
@@ -99,6 +101,7 @@ describe("The brush's size field", function () {
     ] as const) {
       await typeBrushSize(text, end);
       await waitForWidth(width, `typing ${text}`);
+      if (end === "Enter") expect(await surface().isFocused()).toBe(true);
       // The slider follows it.
       expect(await slider()).toBe(String(brushWidths.indexOf(Number(width))));
     }
@@ -116,6 +119,7 @@ describe("The brush's size field", function () {
     ] as const) {
       await typeBrushSize(text, end);
       await waitForWidth("15", `typing ${JSON.stringify(text)}`);
+      if (end === "Enter") expect(await surface().isFocused()).toBe(true);
     }
     // Esc put the width back rather than closing the editor.
     expect(await browser.$(".inkline-editor").isExisting()).toBe(true);
@@ -176,6 +180,56 @@ describe("The brush's size field", function () {
     await browser.$(".menu").waitForExist({ reverse: true });
     expect(await fieldFocused()).toBe(true);
   });
+});
+
+describe("Focus in the brush's size field", function () {
+  beforeEach(async function () {
+    await startOver();
+  });
+
+  for (const editor of ["quick", "full"]) {
+    it(`selects the width on focus and returns to drawing on Enter in the ${editor} editor`, async function () {
+      if (editor === "quick") {
+        await insert();
+      } else {
+        await browser.executeObsidianCommand("inkline:create-symbol-in-tab");
+        await waitForEditor();
+      }
+      const field = browser.$(".inkline-editor .inkline-size-field");
+      await field.click();
+      await browser.keys(["1", "4"]);
+      const typed = await brushSize();
+      await browser.keys(["Enter"]);
+      const width = await brushSize();
+      const drawingFocused = await surface().isFocused();
+      await browser.keys(["e"]);
+      expect({
+        typed,
+        width,
+        drawingFocused,
+        erase: await pressed("erase"),
+      }).toEqual({
+        typed: "14",
+        width: "14",
+        drawingFocused: true,
+        erase: "true",
+      });
+
+      await browser.$(".inkline-editor .inkline-size label").click();
+      await browser.keys(["Tab"]);
+      expect(await browser.$(".inkline-size-list").isFocused()).toBe(true);
+      await browser.keys(["Shift", "Tab"]);
+      expect(await fieldFocused()).toBe(true);
+      await saveScreenshot(`brush-size-focused-${editor}`);
+      await browser.keys(["9"]);
+      expect(await brushSize()).toBe("9");
+
+      // A click at the left of the focused field puts the caret before the 9.
+      await field.click({ x: -8 });
+      await browser.keys(["4"]);
+      expect(await brushSize()).toBe("49");
+    });
+  }
 });
 
 /** The width the size field shows once `tool` is chosen. */

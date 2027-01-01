@@ -349,13 +349,20 @@ export class Hand {
     await pause(150);
   }
 
+  /**
+   * Puts the picture at `file` on the system clipboard, by the browser's own
+   * clipboard: Electron's is gone from the page in Obsidian 1.16.2's installer.
+   */
   async clipboard(file: string): Promise<void> {
     await this.#page.evaluate(
-      ({ file }: { file: string }) => {
-        const { clipboard, nativeImage } = window.require("electron");
+      async ({ file }: { file: string }) => {
+        const { nativeImage } = window.require("electron");
         const image = nativeImage.createFromPath(file);
         if (image.isEmpty()) throw new Error(`no picture at ${file}`);
-        clipboard.writeImage(image);
+        const png = new Blob([image.toPNG()], { type: "image/png" });
+        await navigator.clipboard.write([
+          new ClipboardItem({ "image/png": png }),
+        ]);
       },
       { file },
     );

@@ -181,11 +181,11 @@ shows none; the copy prints the same way.
 
 - In the export window, Inkline's Markdown post-processor returns a promise for
   the symbols in what Obsidian gives it: the note's text, and each section of a
-  note it embeds. Obsidian 1.13.4 and 1.15.1 print once every post-processor's
-  promise has resolved, and 200 ms more. The promise resolves once each symbol
-  shows its copy or keeps its mask, or once no copy has got any further for 10
-  seconds: an export that keeps the main window busy can take longer than that,
-  and a read that never ends holds the export no longer.
+  note it embeds. Obsidian 1.13.4, 1.15.1, and 1.16.2 print once every
+  post-processor's promise has resolved, and 200 ms more. The promise resolves
+  once each symbol shows its copy or keeps its mask, or once no copy has got any
+  further for 10 seconds: an export that keeps the main window busy can take
+  longer than that, and a read that never ends holds the export no longer.
 - The copy is made from the ink file, read from the vault, at the file's own
   size, in the image's computed `color` as it prints: Inkline reads it with the
   page's media queries for print in force and those for the screen out of it,

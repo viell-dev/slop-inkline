@@ -637,7 +637,8 @@ describe("Where a trigger is code", function () {
     const differ = await browser.executeObsidian(
       async ({ app, obsidian }, cases) => {
         const found: string[] = [];
-        for (const [name, { note, code, hidden }] of cases) {
+        const before116 = !obsidian.requireApiVersion("1.16.0");
+        for (const [name, { note, code, hidden, from116 }] of cases) {
           const shown = activeDocument.body.createDiv();
           const component = new obsidian.Component();
           component.load();
@@ -653,20 +654,22 @@ describe("Where a trigger is code", function () {
               shown,
               NodeFilter.SHOW_TEXT,
             );
-            let rendered: boolean | undefined;
+            // Where Obsidian shows nothing, no text holds HERE.
+            let rendered = "nothing";
             for (
               let at = walker.nextNode();
               at !== null;
               at = walker.nextNode()
             ) {
               if (at.textContent?.includes("HERE") === true) {
-                rendered = at.parentElement?.closest("code") != null;
+                rendered =
+                  at.parentElement?.closest("code") == null ? "text" : "code";
                 break;
               }
             }
-            // Where Obsidian shows nothing, no text holds HERE.
-            if (rendered !== (hidden === true ? undefined : code)) {
-              found.push(`${name}: Obsidian renders ${String(rendered)}`);
+            const usual = hidden === true ? "nothing" : code ? "code" : "text";
+            if (rendered !== (before116 ? usual : (from116 ?? usual))) {
+              found.push(`${name}: Obsidian renders ${rendered}`);
             }
           } finally {
             component.unload();
