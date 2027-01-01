@@ -17,6 +17,9 @@ even one a public release; earlier pre-releases carry a suffix such as
   double-click and Enter still end the shape, and a click within the brush's
   circle of the first corner or point still closes it
   ([#542](https://github.com/viell-dev/slop-inkline/issues/542)).
+- Checking a large base layer when opening an ink uses less memory.
+- The **Threshold** preview responds faster on large pictures.
+- **Apply** in **Make ink** is faster when the drawing has no eraser strokes.
 
 ### Fixed
 

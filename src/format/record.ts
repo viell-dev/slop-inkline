@@ -9,7 +9,7 @@ import {
   finishedSliced,
   firstDamaged,
   imageHeader,
-  inflate,
+  inflateEach,
   pngSignature,
   readChunks,
   slicer,
@@ -466,7 +466,8 @@ const lastFilterType = 4;
  * it does not, for a PNG {@link basePngProblem} passes. The format settles this
  * rather than a browser's decoder, as those differ: Chromium 120 draws rows that
  * are missing as empty, and Chromium 120 and 150 both pass a wrong Adler-32.
- * It costs what decoding the image does, at most 64 MiB of rows.
+ * It checks the filter byte at each row's start as the rows inflate, without
+ * keeping the pixels.
  */
 export async function baseImageProblem(
   png: Uint8Array,
@@ -486,18 +487,31 @@ export async function baseImageProblem(
   }
   const rowBytes = 1 + 4 * width;
   const size = height * rowBytes;
-  let rows: Uint8Array;
+  // The next row's first byte, and whether one so far was no filter's.
+  const rows = { next: 0, badFilter: false };
+  let length: number;
   try {
-    rows = await inflate(data, { limit: size, pause });
+    length = await inflateEach(
+      data,
+      (part, offset) => {
+        if (rows.badFilter) return;
+        const end = offset + part.length;
+        for (; rows.next < end; rows.next += rowBytes) {
+          if ((part[rows.next - offset] ?? 0) > lastFilterType) {
+            rows.badFilter = true;
+            return;
+          }
+        }
+      },
+      { limit: size, pause },
+    );
   } catch (error) {
     return `base.png's image data is not one whole stream: ${String(error)}`;
   }
-  if (rows.length !== size) return "base.png's image data stops short";
-  for (let row = 0; row < size; row += rowBytes) {
-    if ((rows[row] ?? 0) > lastFilterType) {
-      return "base.png has a row with an undefined filter type";
-    }
-  }
+  // Check the whole stream before reporting a bad filter, as for a short
+  // image or a wrong checksum whose earlier rows also have a bad filter.
+  if (length !== size) return "base.png's image data stops short";
+  if (rows.badFilter) return "base.png has a row with an undefined filter type";
   return undefined;
 }
 

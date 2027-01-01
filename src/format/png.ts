@@ -478,9 +478,10 @@ export interface StreamOptions extends Pausing {
 async function transform(
   bytes: Uint8Array,
   stream: CompressionStream | DecompressionStream,
-  { limit = Infinity, onInput, pause }: StreamOptions,
-): Promise<Uint8Array> {
-  const breather = slicer(pause);
+  { limit = Infinity, onInput }: Omit<StreamOptions, "pause">,
+  breather: () => Promise<void>,
+  take: (chunk: Uint8Array, offset: number) => void,
+): Promise<number> {
   let consumed = 0;
   // The input is handed over a slice at a time, only as the stream asks for
   // more, which it does only once its output has been read: stopping reading
@@ -505,18 +506,35 @@ async function transform(
     { highWaterMark: 0 },
   );
   const reader = input.pipeThrough(stream).getReader();
-  const parts: Uint8Array[] = [];
   let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > limit) {
-      await reader.cancel();
-      throw new PngError(`data expands beyond ${String(limit)} bytes`);
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return total;
+      const end = total + value.length;
+      if (end > limit) {
+        throw new PngError(`data expands beyond ${String(limit)} bytes`);
+      }
+      take(value, total);
+      total = end;
     }
-    parts.push(value);
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
   }
+}
+
+/** Collects a stream's output for callers that need to keep all its bytes. */
+async function bufferedTransform(
+  bytes: Uint8Array,
+  stream: CompressionStream | DecompressionStream,
+  options: StreamOptions,
+): Promise<Uint8Array> {
+  const breather = slicer(options.pause);
+  const parts: Uint8Array[] = [];
+  const total = await transform(bytes, stream, options, breather, (part) => {
+    parts.push(part);
+  });
   const output = new Uint8Array(total);
   let filled = 0;
   for (const part of parts) {
@@ -532,7 +550,7 @@ export function deflate(
   bytes: Uint8Array,
   options: Pausing = {},
 ): Promise<Uint8Array> {
-  return transform(bytes, new CompressionStream("deflate"), options);
+  return bufferedTransform(bytes, new CompressionStream("deflate"), options);
 }
 
 /**
@@ -542,14 +560,33 @@ export function deflate(
  */
 export function inflate(
   bytes: Uint8Array,
-  { limit = maxInflatedBytes, onInput, pause }: StreamOptions = {},
+  options: StreamOptions = {},
 ): Promise<Uint8Array> {
-  return transform(bytes, new DecompressionStream("deflate"), {
-    limit,
-    pause,
-    ...(onInput === undefined ? {} : { onInput }),
+  return bufferedTransform(bytes, new DecompressionStream("deflate"), {
+    ...options,
+    limit: options.limit ?? maxInflatedBytes,
   });
 }
+
+/**
+ * As {@link inflate}, handing each chunk to `take` with its output offset.
+ * Returns the total output size. The caller only needs to keep the bytes it
+ * uses, and the same limit and slicing apply as for a buffered read.
+ */
+export function inflateEach(
+  bytes: Uint8Array,
+  take: (chunk: Uint8Array, offset: number) => void,
+  options: StreamOptions = {},
+): Promise<number> {
+  return transform(
+    bytes,
+    new DecompressionStream("deflate"),
+    { ...options, limit: options.limit ?? maxInflatedBytes },
+    slicer(options.pause),
+    take,
+  );
+}
+
 /** The predictor of PNG's Paeth filter, from the bytes left, up, and up-left. */
 function paeth(left: number, up: number, upLeft: number): number {
   const estimate = left + up - upLeft;

@@ -62,32 +62,58 @@ describe("The file format in Obsidian's renderer", function () {
   });
 
   it("stops inflating within a few slices of the limit", async function () {
-    const result = await browser.execute(async () => {
+    const results = await browser.execute(async () => {
       const { png } = window.inklineTest;
       // 64 MiB of zeros, about 64 KiB compressed.
       const compressed = await png.deflate(new Uint8Array(64 * 1024 * 1024));
-      let consumed = 0;
-      try {
-        await png.inflate(compressed, {
-          limit: 1024 * 1024,
-          onInput: (bytes) => (consumed = bytes),
-        });
-        return { refused: false, consumed, length: compressed.length };
-      } catch (error) {
-        return {
-          refused: true,
+      const results = [];
+      for (const buffered of [true, false]) {
+        let consumed = 0;
+        let written = 0;
+        let message = "";
+        // The streaming check leaves room for at least one output chunk
+        // before refusal, so it can also check what reached the consumer.
+        const limit = (buffered ? 1 : 2) * 1024 * 1024;
+        const options = {
+          limit,
+          onInput: (bytes: number) => (consumed = bytes),
+        };
+        try {
+          if (buffered) await png.inflate(compressed, options);
+          else {
+            await png.inflateEach(
+              compressed,
+              (chunk, offset) => {
+                if (offset !== written) throw new Error("output skipped bytes");
+                written += chunk.length;
+              },
+              options,
+            );
+          }
+        } catch (error) {
+          message = String(error);
+        }
+        results.push({
           consumed,
           length: compressed.length,
-          message: String(error),
-        };
+          limit,
+          message,
+          written,
+        });
       }
+      return results;
     });
-    expect(result.refused).toBe(true);
-    expect(result.message).toContain("data expands beyond 1048576 bytes");
-    // A 1 KiB slice of zeros inflates to about 1 MiB, so the limit is passed
-    // within a few slices.
-    expect(result.consumed).toBeLessThanOrEqual(4 * 1024);
-    expect(result.length).toBeGreaterThan(32 * 1024);
+    for (const result of results) {
+      expect(result.message).toContain(
+        `data expands beyond ${String(result.limit)} bytes`,
+      );
+      // A 1 KiB slice of zeros inflates to about 1 MiB, so the limit is passed
+      // within a few slices.
+      expect(result.consumed).toBeLessThanOrEqual(4 * 1024);
+      expect(result.length).toBeGreaterThan(32 * 1024);
+    }
+    expect(results[1]?.written).toBeGreaterThan(0);
+    expect(results[1]?.written).toBeLessThanOrEqual(2 * 1024 * 1024);
   });
 
   for (const name of Object.keys(goldenFiles)) {

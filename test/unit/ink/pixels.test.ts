@@ -554,6 +554,35 @@ describe("alphaBounds and cropAlpha", () => {
     expect(alphaBounds(new Uint8ClampedArray(6), 3)).toBeUndefined();
   });
 
+  it("matches scanning each pixel, including empty rows and the image edges", () => {
+    let seed = 41;
+    for (const width of [1, 3, 10, 61]) {
+      for (const density of [0, 1, 16, 127, 256]) {
+        const height = 13;
+        const alpha = Uint8ClampedArray.from({ length: width * height }, () => {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          return seed >>> 24 < density ? 1 + (seed % 255) : 0;
+        });
+        const points = [];
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            if (alpha[y * width + x] !== 0) points.push({ x, y });
+          }
+        }
+        expect(alphaBounds(alpha, width)).toEqual(
+          points.length === 0
+            ? undefined
+            : {
+                left: Math.min(...points.map(({ x }) => x)),
+                right: 1 + Math.max(...points.map(({ x }) => x)),
+                top: Math.min(...points.map(({ y }) => y)),
+                bottom: 1 + Math.max(...points.map(({ y }) => y)),
+              },
+        );
+      }
+    }
+  });
+
   it("crops to a rectangle", () => {
     expect([
       ...cropAlpha(alpha, 4, { left: 1, top: 1, right: 3, bottom: 3 }),

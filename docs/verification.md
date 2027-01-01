@@ -466,7 +466,11 @@ must keep released files readable and looking the same, as
   it moves away from the ink, and no edge is softer than the contrast there
   alone would make it
   ([threshold-ramp.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/threshold-ramp.test.ts)).
-  A square cropped close, covering four fifths of an opaque picture, starts with
+  Preparing a picture region for repeated slider changes gives the same
+  positions, bounds, and alpha as recounting tones on each change, including
+  finer samples and pictures with transparency. With only pen strokes, Apply
+  keeps the original base and strokes without reading back the base pixels. A
+  square cropped close, covering four fifths of an opaque picture, starts with
   the square as the ink, dark on light and light on dark
   ([make-ink.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/make-ink.e2e.ts)).
   Unit tests pin the start by the edges of the part shown: for the pictures of
@@ -1467,6 +1471,12 @@ also counts the other tasks that run all through a read, compares what it finds
 with the plain steps, its pixels with one whole draw, and holds a read up to act
 meanwhile: asking again, another window, a change to the file, closing, and
 drawing while **Copy from** or **Reload** reads.
+
+The base image check finds undefined row filters even when those rows arrive
+later in the decompressed data. In Chromium, both streaming and buffered reads
+stop taking input within a few slices of the output limit
+([ink-file.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/format/ink-file.test.ts),
+[format.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/format.e2e.ts)).
 
 ### A release is what was tested
 
