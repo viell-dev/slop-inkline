@@ -1,8 +1,7 @@
 // The points an ellipse is saved through: the corners of a closed polygon of
 // short sides, close enough to the ellipse to look round, or for one too flat or
 // too small for that, those of a smooth stroke. An ellipse's line and its fill
-// share them. Plain geometry with no canvas, so
-// that unit tests can check it.
+// share them. Plain geometry with no canvas, so that unit tests can check it.
 
 import { toUnits } from "../ink/document.ts";
 import type { InputPoint } from "./pointer.ts";
@@ -55,8 +54,8 @@ export interface EllipseLine {
  * ends: a very flat ellipse; or if it is shorter than half the brush, when the
  * outline of a smooth stroke round it would be a dot, a straight line along
  * it. All this goes by the box and the brush alone, and not by how the points
- * happen to round, so that a box dragged larger becomes a polygon once, and does
- * not go back and forth (#774).
+ * happen to round, so that a box dragged larger becomes a polygon once, and
+ * does not go back and forth (#774).
  */
 export function ellipseLine(
   from: InputPoint,
