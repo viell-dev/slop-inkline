@@ -313,7 +313,7 @@ the same.
      (scissors), **Zoom** (a magnifying glass), and **Fit** (four corners); and
      at the right end, **Save** (a disk) and **Next** (an arrow).
    - The row below that begins with the name of the tool in use and holds its
-     settings: the brush's **Size**, for a shape **Toggle erase** (an eraser)
+     settings: the brush's **Size**, for a shape **Toggle erase** (an eraser),
      **Toggle fill** (a paint bucket), and **Fill only** (a solid square), and
      for a path **Finish path** (a check mark).
    - The column at the left of the drawing holds the tools, from the top:

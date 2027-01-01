@@ -66,7 +66,7 @@ export function addEditorIcons(): void {
   );
 }
 
-/** Removes the icon that {@link addEditorIcons} registered. */
+/** Removes the icons that {@link addEditorIcons} registered. */
 export function removeEditorIcons(): void {
   removeIcon(guidesIcon);
   removeIcon(fillOnlyIcon);
