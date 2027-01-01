@@ -32,10 +32,10 @@ stays out of the saved ink and drafts.
    new ink, Inkline joins the strokes up to the last such eraser stroke into the
    base layer, within the saved image's height, and **Undo** brings them back as
    strokes. Use **Erase** to clean up stray marks if needed, then save. The
-   saved ink keeps the picture's marks only as its image shows them: not the
-   marks you erased, not those outside the saved image, and no finer than the
-   image's own pixels. The editor then shows the saved picture, so fine edges
-   can look softer, especially with **Zoom**. See
+   saved ink keeps only the picture's marks that show in its image, at the
+   image's resolution or lower. If the first save scales the picture down, fine
+   edges can look softer with **Zoom**. Later moves and saves keep the converted
+   pixels that still show. See
    [limits on moving and joining picture ink](./limits.md#files-and-sizes).
 
 ![The Make ink preview of a gate symbol cropped from an AI-generated illustration, with the Threshold slider, Light ink turned on, and the Apply button above it.](./screenshots/make-ink.png)<br>
