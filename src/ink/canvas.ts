@@ -748,6 +748,7 @@ function savedBase(
     drawInk(context, some, under);
     return context.getImageData(start, 0, width, height);
   };
+  if (strokes.length === 0) return drawnAlpha(drawn);
   return shownBase(redraw([], base), redraw(strokes, undefined), drawn);
 }
 
