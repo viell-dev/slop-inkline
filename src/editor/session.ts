@@ -268,11 +268,11 @@ export type Shape = "free" | "ellipse" | "polygon" | "path";
 const curveSpacing = maxGap / 2;
 
 /**
- * How near a release must be to a polygon's first or last corner, in
- * document pixels, to close or end it there, when it is not on the grid: the
- * brush's radius, or this if that is smaller.
+ * How near a release must be to a polygon's first corner, in document pixels,
+ * to close it there, when it is not on the grid: the brush's radius, or this
+ * if that is smaller.
  */
-const cornerReachMin = 4;
+const closingReachMin = 4;
 
 export class DrawingSession {
   readonly #history: History<SessionState>;
@@ -380,12 +380,12 @@ export class DrawingSession {
 
   /**
    * How near a press must be to the mark of a path's point, other than its
-   * first or last, or of a handle's end, to take hold of it, in document
-   * pixels: about as near as the mark is drawn, which the editor sets as the
-   * drawing area's scale changes, since the marks keep their size on the
-   * screen.
+   * first, or of a handle's end, to take hold of it, in document pixels: about
+   * as near as the mark is drawn, which the editor sets as the drawing area's
+   * scale changes, since the marks keep their size on the screen. A polygon's
+   * last corner is as near, though it has no mark: see {@link #endingReach}.
    */
-  markReach = cornerReachMin;
+  markReach = closingReachMin;
   /**
    * Whether points go to the grid, as the editor's Grid and Snap both on say:
    * every point the pointer places, a stroke's start and end, the end of a
@@ -676,14 +676,13 @@ export class DrawingSession {
     // A polygon shows what a click where the pointer is would make: a side
     // to its next corner; or closed, on its first corner; or ended, on its
     // last.
-    if (this.#closes(active, next)) {
+    const landing = this.#landing(active, next);
+    if (landing === "first") {
       const closed = { ...active, points: [...active.points] };
       closed.points.push(active.points[0] ?? 0, active.points[1] ?? 0);
       return this.#strokes(closed, uncut, this.fill);
     }
-    if (this.#near(active, next, active.points.length - 2)) {
-      return [this.#stroke(active, uncut)];
-    }
+    if (landing === "last") return [this.#stroke(active, uncut)];
     const shown = { ...active, points: [...active.points] };
     this.#record(shown, this.#snapped(next));
     return [this.#stroke(shown, uncut)];
@@ -844,23 +843,33 @@ export class DrawingSession {
   }
 
   /**
-   * How near a release must be to a polygon's first or last corner to close
-   * or end it there, in document pixels: within the brush's circle, or
-   * {@link cornerReachMin} for a smaller brush. A press on a path's first or
-   * last point is as near.
+   * How near a release must be to a polygon's first corner to close it there,
+   * in document pixels: within the brush's circle, or {@link closingReachMin}
+   * for a smaller brush. A press on a path's first point is as near.
    */
-  #cornerReach(active: ActiveStroke): number {
-    return Math.max(active.size / unitsPerPixel / 2, cornerReachMin);
+  #closingReach(active: ActiveStroke): number {
+    return Math.max(active.size / unitsPerPixel / 2, closingReachMin);
+  }
+
+  /**
+   * How near a release must be to a polygon's last corner to end it there, in
+   * document pixels: a few pixels on the screen, as a double-click can move,
+   * whatever the brush, since no side can be shorter (#542). That is as
+   * {@link markReach} says, but never farther than closing takes, so that a
+   * thin brush still places the shortest sides in a small window.
+   */
+  #endingReach(active: ActiveStroke): number {
+    return Math.min(this.markReach, this.#closingReach(active));
   }
 
   /**
    * How near a press must be to a point or handle of the path being placed
-   * to take hold of it, as {@link PathReach} says: to the first and last
-   * points, as to a polygon's; to the others, and to the handles' ends, as
+   * to take hold of it, as {@link PathReach} says: to the first point, as to
+   * a polygon's first corner; to the others, and to the handles' ends, as
    * {@link markReach} says.
    */
   #reach(active: ActiveStroke): PathReach {
-    return { ends: this.#cornerReach(active), marks: this.markReach };
+    return { first: this.#closingReach(active), marks: this.markReach };
   }
 
   /**
@@ -1252,47 +1261,69 @@ export class DrawingSession {
     const starting = this.#starting;
     this.#starting = false;
     this.#next = release;
-    if (this.#closes(active, release)) {
+    const landing = this.#landing(active, release);
+    if (landing === "first") {
       active.points.push(active.points[0] ?? 0, active.points[1] ?? 0);
       this.#commit(this.#strokes(active, uncut, this.fill));
       return;
     }
-    const count = active.points.length;
-    if (this.#near(active, release, count - 2)) {
+    if (landing === "last") {
       if (!starting) this.#commit(this.#strokes(active, uncut, false));
       return;
     }
+    const count = active.points.length;
     this.#record(active, this.#snapped(release));
     if (active.points.length > count) this.#snaps.push(this.snap);
   }
 
   /**
-   * Whether a polygon with corners `active` closes at `pointer`, on its first
-   * corner.
+   * Which corner of the polygon `active` a click at `pointer` lands on, if
+   * either: its first, which closes it, once it has three, or its last, which
+   * ends it. On both, as where they are close together, it is the nearer.
    */
-  #closes(active: ActiveStroke, pointer: InputPoint): boolean {
-    return active.points.length >= 6 && this.#near(active, pointer, 0);
+  #landing(
+    active: ActiveStroke,
+    pointer: InputPoint,
+  ): "first" | "last" | undefined {
+    const { points } = active;
+    const first =
+      points.length >= 6
+        ? this.#cornerAway(active, pointer, 0, this.#closingReach(active))
+        : Infinity;
+    const last = this.#cornerAway(
+      active,
+      pointer,
+      points.length - 2,
+      this.#endingReach(active),
+    );
+    if (first === Infinity && last === Infinity) return undefined;
+    return first <= last ? "first" : "last";
   }
 
   /**
-   * Whether `pointer` is on a polygon's corner whose `x` is at `index` in its
-   * points: snapping to that point, while snapping, for a corner that Snap
-   * put on the grid, or else within the brush's radius of it.
+   * How far `pointer` is from a polygon's corner whose `x` is at `index` in
+   * its points, or Infinity if it is not on it: on a corner that Snap put on
+   * the grid, while snapping, where it snaps to it, and on any other within
+   * `reach`.
    */
-  #near(active: ActiveStroke, pointer: InputPoint, index: number): boolean {
+  #cornerAway(
+    active: ActiveStroke,
+    pointer: InputPoint,
+    index: number,
+    reach: number,
+  ): number {
     const x = active.points[index];
     const y = active.points[index + 1];
-    if (x === undefined || y === undefined) return false;
+    if (x === undefined || y === undefined) return Infinity;
+    const away = Math.hypot(
+      pointer.x - x / unitsPerPixel,
+      pointer.y - y / unitsPerPixel,
+    );
     if (this.snap && this.#snaps[index / 2] === true) {
       const at = this.#snapped(pointer);
-      return toUnits(at.x) === x && toUnits(at.y) === y;
+      return toUnits(at.x) === x && toUnits(at.y) === y ? away : Infinity;
     }
-    return (
-      Math.hypot(
-        pointer.x - x / unitsPerPixel,
-        pointer.y - y / unitsPerPixel,
-      ) <= this.#cornerReach(active)
-    );
+    return away <= reach ? away : Infinity;
   }
 
   /** Commits a polygon or a path being placed as one undoable step. */

@@ -3645,19 +3645,93 @@ describe("DrawingSession's polygons", () => {
     expect(session.document.strokes[0]?.points).toEqual([160, 320, 640, 320]);
   });
 
-  it("reaches the brush's radius off the grid to close or end, and no farther", () => {
+  it("closes within the brush's radius of the first corner off the grid, and no farther", () => {
     const session = sessionOf(emptyDocument);
     session.shape = "polygon";
     // M is 12 px wide, so 6 px reaches; a corner 7 px away is a new one.
     click(session, 10, 20);
     click(session, 40, 20);
-    click(session, 47, 20);
+    click(session, 40, 50);
+    click(session, 10, 27);
     expect(session.placing).toBe(true);
-    click(session, 47, 26);
+    click(session, 16, 20);
     expect(session.placing).toBe(false);
     expect(session.document.strokes[0]?.points).toEqual([
-      160, 320, 640, 320, 752, 320,
+      160, 320, 640, 320, 640, 800, 160, 432, 160, 320,
     ]);
+  });
+
+  it("places a side shorter than the brush's radius, and ends only as near as a mark (#542)", () => {
+    for (const width of brushWidths) {
+      const session = sessionOf(emptyDocument);
+      session.shape = "polygon";
+      session.width = width;
+      session.markReach = 4;
+      // A step of 5 px, at the start of the shape and in the middle of it.
+      click(session, 10, 20);
+      click(session, 15, 20);
+      click(session, 60, 20);
+      session.extend([{ x: 60, y: 25 }]);
+      const sides = [160, 320, 240, 320, 960, 320, 960, 400];
+      expect(drawn(session)?.points, String(width)).toEqual(sides);
+      click(session, 60, 25);
+      expect(session.placing, String(width)).toBe(true);
+      // Hovering 4 px from the last corner shows it ended, as a click does.
+      session.extend([{ x: 64, y: 25 }]);
+      expect(drawn(session)?.points, String(width)).toEqual(sides);
+      click(session, 64, 25);
+      expect(session.placing, String(width)).toBe(false);
+      expect(session.document.strokes[0]?.points).toEqual(sides);
+    }
+  });
+
+  it("ends as near on the screen whatever the scale, but never farther than it closes", () => {
+    /** Whether a click `away` from the last corner ends the polygon. */
+    const ends = (width: number, markReach: number, away: number): boolean => {
+      const session = sessionOf(emptyDocument);
+      session.shape = "polygon";
+      session.width = width;
+      session.markReach = markReach;
+      click(session, 10, 20);
+      click(session, 60, 20);
+      click(session, 60, 20 + away);
+      return !session.placing;
+    };
+    // At 3 CSS px to a document pixel, and at 1, the marks reach 2 and 6 px.
+    expect(ends(24, 2, 2)).toBe(true);
+    expect(ends(24, 2, 2.5)).toBe(false);
+    expect(ends(24, 6, 6)).toBe(true);
+    expect(ends(24, 6, 6.5)).toBe(false);
+    // The thinnest brush closes within 4 px, and ends no farther away.
+    expect(ends(6, 6, 4)).toBe(true);
+    expect(ends(6, 6, 4.5)).toBe(false);
+  });
+
+  it("goes by the nearer corner where a click is on both the first and the last", () => {
+    /** The points left by a click at `x`, with corners at 0 and 8 on a row. */
+    const leftBy = (x: number): readonly number[] | undefined => {
+      const session = sessionOf(emptyDocument);
+      session.shape = "polygon";
+      session.width = 24;
+      session.markReach = 4;
+      click(session, 0, 20);
+      click(session, 40, 20);
+      // Within the brush's radius, 12 px, of the first corner.
+      click(session, 8, 20);
+      expect(session.placing).toBe(true);
+      session.extend([{ x, y: 20 }]);
+      const shown = drawn(session)?.points;
+      click(session, x, 20);
+      expect(session.placing).toBe(false);
+      const left = session.document.strokes[0]?.points;
+      expect(shown).toEqual(left);
+      return left;
+    };
+    const open = [0, 320, 640, 320, 128, 320];
+    expect(leftBy(8)).toEqual(open);
+    expect(leftBy(5)).toEqual(open);
+    expect(leftBy(4)).toEqual([...open, 0, 320]);
+    expect(leftBy(1)).toEqual([...open, 0, 320]);
   });
 
   it("snaps corners to the grid and is never cut, even with Flat ends on", () => {
@@ -3822,7 +3896,7 @@ describe("DrawingSession's polygons", () => {
     expect(drawn(session)?.points.slice(-2)).toEqual([256, 256]);
   });
 
-  it("reaches a corner placed off the grid by the brush's radius, Snap on or off", () => {
+  it("reaches a corner placed off the grid by how near it is, Snap on or off", () => {
     // Off the grid, no click snaps to such a corner, so only reach can.
     const session = sessionOf(emptyDocument);
     session.shape = "polygon";
@@ -4025,6 +4099,32 @@ describe("DrawingSession's paths", () => {
     }
     session.undo();
     expect(session.document.strokes).toEqual([]);
+  });
+
+  it("places a point nearer the last than the brush's radius, and ends as near as its mark (#542)", () => {
+    const session = sessionOf(emptyDocument);
+    session.shape = "path";
+    session.width = 24;
+    session.markReach = 4;
+    click(session, 10, 20);
+    click(session, 15, 20);
+    click(session, 60, 20);
+    click(session, 60, 25);
+    expect(session.pathState).toBe("placing");
+    const nodes = [
+      { x: 10, y: 20 },
+      { x: 15, y: 20 },
+      { x: 60, y: 20 },
+      { x: 60, y: 25 },
+    ];
+    expect(session.pathMarks?.nodes).toMatchObject(nodes);
+    click(session, 60, 29);
+    expect(session.pathState).toBe("ended");
+    expect(session.pathMarks?.nodes).toHaveLength(4);
+    // The first point still closes it within the brush's radius.
+    session.undoCorner();
+    click(session, 10, 32);
+    expect(session.pathState).toBe("closed");
   });
 
   it("draws the curve at the brush's width at every size, its sides along it", () => {
