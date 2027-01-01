@@ -1,6 +1,7 @@
 // Synthetic notes, each with HERE where a trigger would be typed, and whether
 // Obsidian renders that place as code, as Reading view and MarkdownRenderer
-// both showed in Obsidian 1.13.4 and 1.15.0. The unit tests check that
+// both showed in Obsidian 1.13.4 and 1.15.0, and where that changed in 1.16,
+// as MarkdownRenderer showed in 1.16.2. The unit tests check that
 // src/notes/code.ts finds the same, and test/e2e/specs/suggest.e2e.ts that
 // Obsidian still renders each case so.
 
@@ -19,6 +20,12 @@ export interface CodeCase {
    * does not read.
    */
   readonly limit?: string;
+  /**
+   * What Obsidian shows at the place from 1.16 on, where that differs: a
+   * table's lines may be indented differently from its header there. The check
+   * reads tables as the versions before do, as src/notes/code.ts says.
+   */
+  readonly from116?: "code" | "text" | "nothing";
 }
 
 /** Why the check lists nothing in an HTML block, where Obsidian shows text. */
@@ -2006,6 +2013,12 @@ export const codeCases: Readonly<Record<string, CodeCase>> = {
   "a header after a space": {
     note: " | a |\n| - |\n| `b | HERE` |",
     code: true,
+    from116: "nothing",
+  },
+  "a header after a space, over a cell for each column": {
+    note: " | a | b |\n| - | - |\n| `c | HERE` |",
+    code: true,
+    from116: "text",
   },
   "a heading with | in a table": {
     note: "| a |\n| - |\n# x | `HERE` |",
@@ -2022,6 +2035,17 @@ export const codeCases: Readonly<Record<string, CodeCase>> = {
   "a table, then a line indented 4": {
     note: "| a |\n| - |\n    | `b | HERE` |",
     code: true,
+    from116: "nothing",
+  },
+  "a table, then a line indented 4 with a cell for each column": {
+    note: "| a | b |\n| - | - |\n    | c | HERE |",
+    code: true,
+    from116: "text",
+  },
+  "a table, then a line indented 2 with a span in its last cell": {
+    note: "| a | b |\n| - | - |\n  | ` | `HERE` |",
+    code: false,
+    from116: "code",
   },
   "a table without outer pipes, then a row with them": {
     note: "a | b\n- | -\n| `c | HERE` |",
@@ -2030,6 +2054,7 @@ export const codeCases: Readonly<Record<string, CodeCase>> = {
   "a table, then a line indented by a tab": {
     note: "| a |\n| - |\n\t| `b | HERE` |",
     code: true,
+    from116: "nothing",
   },
   // Items numbered 0 to 9 with a `.`, whose later lines lose a column more
   // than their text is indented when that is an odd number of columns.
