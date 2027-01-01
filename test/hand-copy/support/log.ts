@@ -281,9 +281,9 @@ export interface Placed {
 
 /**
  * Whether the input between two of the editor's states finished a polygon,
- * an ellipse, a rectangle, or a path, and what is kept of the polygon after it. Extra
- * points mean a polygon is still being placed; releasing again on its last
- * point commits the same points, and closing adds the first point.
+ * an ellipse, a rectangle, or a path, and what is kept of the polygon after it.
+ * Extra points mean a polygon is still being placed; releasing again on its
+ * last point commits the same points, and closing adds the first point.
  */
 export function finishedShape(
   action: Action,

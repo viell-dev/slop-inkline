@@ -636,14 +636,13 @@ symbol, and why.
   Polygon keeps the corner.
 - The hand's wobble moves each click as it moves a stroke, so the sides of a
   polygon tilt a little unless Snap puts its corners on the grid.
-- A click close to a polygon's last corner ends the shape there, left open, and
-  one close to its first corner closes it. Close is within the brush's circle,
-  and for a thin brush a little more: in the editor without Zoom, 6 pixels with
-  a brush of 6 or 8, about 8 with 11, 12 with 16, and 18 with 24. No side of a
-  polygon can be shorter than that: a step of 8 pixels cannot be clicked with
-  11, and can with 6. While a side still follows the pointer in a look, the
-  shape is not finished; when none does before you meant to finish, it ended
-  early.
+- A click within 6 pixels of a polygon's last corner ends the shape there, left
+  open, whatever the brush, so no side can be shorter than that. A click close
+  to its first corner closes it. Close is within the brush's circle, and for a
+  thin brush a little more: in the editor without Zoom, 6 pixels with a brush of
+  6 or 8, about 8 with 11, 12 with 16, and 18 with 24. While a side still
+  follows the pointer in a look, the shape is not finished; when none does
+  before you meant to finish, it ended early.
 
 **On the grid.** The grid (`G`) is a guide: nothing goes on it until **Snap**
 (`S`) is on too. Snap then puts each point placed on the nearest dot: a stroke's
