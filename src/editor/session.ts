@@ -1666,14 +1666,21 @@ export class DrawingSession {
   /**
    * Puts `written` in place of `document` wherever the session holds it, to
    * undo to, redo, or as the drawing, as no step of its own: the same drawing
-   * as a save wrote it, whose base layer draws the same, so that what the
-   * session keeps lines up with the file. {@link markSaved} records it saved.
+   * as a save wrote it, with only the base layer and strokes it kept, so that
+   * the session keeps the drawing the file holds. {@link markSaved} records
+   * it saved.
    */
   adopt(document: InkDocument, written: InkDocument): void {
     if (written === document) return;
-    this.#history.map((state) =>
-      state.document === document ? { ...state, document: written } : state,
-    );
+    this.#history.map((state) => {
+      if (state.document !== document) return state;
+      const gridOrigin =
+        state.gridOrigin ??
+        (written.strokes === document.strokes
+          ? undefined
+          : gridOriginOf(document, 0, this.#period, this.grid));
+      return { document: written, gridOrigin };
+    });
   }
 
   /** Records `document` as saved, so that it is no longer dirty. */

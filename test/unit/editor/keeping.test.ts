@@ -303,6 +303,7 @@ interface Setup {
   readonly decode?: InkCodec["drawableBase"];
   /** The base layer a save writes, in place of the drawing's own. */
   readonly writesBase?: InkDocument["base"];
+  readonly trimsErasers?: boolean;
   /** The host's write, in place of one that writes over `disk` at once. */
   readonly write?: (disk: SymbolOnDisk) => KeepingOptions["write"];
   /** The name a new symbol is offered under, which its field starts with. */
@@ -348,14 +349,18 @@ async function editor(setup: Setup = {}) {
   const fields = setup.fields;
   const codec: InkCodec = {
     async save(drawing, _base, carried) {
-      const made = recordFromDocument(drawing, 0);
-      const { writesBase } = setup;
+      const { writesBase, trimsErasers } = setup;
+      const keptStrokes = trimsErasers
+        ? drawing.strokes.filter(({ tool }) => tool !== "eraser")
+        : drawing.strokes;
+      const made = recordFromDocument({ ...drawing, strokes: keptStrokes }, 0);
       const record =
         writesBase === undefined ? made : { ...made, base: writesBase };
       return {
         bytes: await writeInkFile(pixels, record, carried),
         record,
         left: 0,
+        keptStrokes,
       };
     },
     open: openInk,
@@ -687,6 +692,116 @@ describe("Keeping", () => {
     expect(store.list().map(({ id }) => id)).toEqual([editing.keeping.draftId]);
     await editing.keeping.saveOnly();
     expect(store.list()).toEqual([]);
+  });
+
+  it("adopts trimmed strokes only on a successful write and leaves earlier Undo states intact", async () => {
+    const store = new DraftStore(new MemoryStorage());
+    const editing = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store },
+      trimsErasers: true,
+    });
+    const { session, keeping } = editing;
+    session.tool = "eraser";
+    editing.draw(70);
+    const earlier = session.document;
+    session.tool = "pen";
+    editing.draw(30);
+    const untrimmed = session.document;
+    const trimmed = untrimmed.strokes.filter(({ tool }) => tool === "pen");
+    const writing = gate();
+    const reached = gate();
+    editing.hooks.beforeWrite = async () => {
+      reached.open();
+      await writing.wait;
+      throw new Error("the disk is full");
+    };
+    const saving = keeping.saveOnly();
+    await reached.wait;
+    expect(session.document).toBe(untrimmed);
+    expect(session.dirty).toBe(true);
+    expect(store.list()[0]?.strokes).toEqual(trimmed);
+    writing.open();
+    await saving;
+    expect(session.document).toBe(untrimmed);
+    expect(session.dirty).toBe(true);
+    expect(store.list()[0]?.strokes).toEqual(untrimmed.strokes);
+
+    delete editing.hooks.beforeWrite;
+    await keeping.saveOnly();
+    expect(session.document.strokes).toEqual(trimmed);
+    expect(session.dirty).toBe(false);
+    expect(store.list()).toEqual([]);
+    const written = editing.disk.bytes;
+    await keeping.saveOnly();
+    expect(editing.disk.bytes).toEqual(written);
+    session.undo();
+    expect(session.document.strokes).toEqual(earlier.strokes);
+    expect(session.dirty).toBe(true);
+    session.redo();
+    expect(session.document.strokes).toEqual(trimmed);
+    expect(session.dirty).toBe(false);
+  });
+
+  it("recovers strokes added during a trim, and recognizes a draft if the write reached disk", async () => {
+    const storage = new MemoryStorage();
+    const store = new DraftStore(storage);
+    const editing = await editor({
+      existing: { strokes: [stroke(10)] },
+      drafts: { store },
+      trimsErasers: true,
+    });
+    const { session, keeping } = editing;
+    session.tool = "eraser";
+    editing.draw(70);
+    session.tool = "pen";
+    editing.draw(30);
+    const writing = gate();
+    const reached = gate();
+    editing.hooks.beforeWrite = async () => {
+      reached.open();
+      await writing.wait;
+    };
+
+    const saving = keeping.saveOnly();
+    await reached.wait;
+    const [snapshot] = store.list();
+    if (snapshot === undefined) throw new Error("no draft");
+    editing.draw(55);
+    const [pending] = store.list();
+    if (pending === undefined) throw new Error("no draft of the extra stroke");
+    expect(pending.strokes.slice(0, -1)).toEqual(snapshot.strokes);
+    const added = session.document.strokes.at(-1);
+    expect(pending.strokes.at(-1)).toEqual(added);
+    writing.open();
+    await saving;
+    expect(session.dirty).toBe(true);
+    const written = editing.disk.bytes;
+    if (written === undefined) throw new Error("no file");
+    const opened = await openInk(written);
+    if (opened.kind !== "editable") throw new Error(opened.kind);
+
+    const interrupted = new DraftStore(new MemoryStorage());
+    expect(interrupted.put(pending)).toBe(true);
+    const recovered = await editor({
+      existing: opened.document,
+      drafts: { store: interrupted },
+    });
+    await recovered.keeping.offerDraft();
+    recovered.answer("Restore the unsaved drawing?", "Restore");
+    expect(recovered.session.document.strokes).toEqual(pending.strokes);
+
+    // In a crash at the same point with no added stroke, the draft and file
+    // would hold the same drawing. The normal draft offer discards that copy.
+    const matching = new DraftStore(new MemoryStorage());
+    expect(matching.put(snapshot)).toBe(true);
+    const reopened = await editor({
+      existing: opened.document,
+      drafts: { store: matching },
+    });
+    await reopened.keeping.offerDraft();
+    expect(reopened.asked).toEqual([]);
+    expect(matching.list()).toEqual([]);
   });
 
   it("keeps a path being placed, or waiting with its adjustments, in its draft as the ink it would be, which a restart offers back as ink", async () => {

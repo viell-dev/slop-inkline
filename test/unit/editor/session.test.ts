@@ -391,6 +391,19 @@ describe("DrawingSession", () => {
     expect(session.document.strokes).toHaveLength(0);
   });
 
+  it("keeps the open grid when an omitted eraser would have moved it on reopening", () => {
+    const pen: Stroke = { tool: "pen", size: 192, points: [1024, 1024] };
+    const eraser = sweptStroke("eraser", 192, [1664, 1536]);
+    const document = { strokes: [pen, eraser] };
+    const written = { strokes: [pen] };
+    const session = sessionOf(document);
+    const origin = session.gridOrigin;
+    expect(sessionOf(written).gridOrigin).not.toBe(origin);
+    session.adopt(document, written);
+    session.markSaved(written);
+    expect(session.gridOrigin).toBe(origin);
+  });
+
   it("counts a stroke being drawn as unsaved", () => {
     const session = sessionOf(emptyDocument);
     session.begin({ x: 0, y: 0 });

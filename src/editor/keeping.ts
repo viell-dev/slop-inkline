@@ -277,7 +277,12 @@ export interface InkCodec {
     document: InkDocument,
     base: DrawableBase | undefined,
     carried: readonly CarriedChunk[],
-  ): Promise<{ bytes: Uint8Array; record: InkRecord; left: number }>;
+  ): Promise<{
+    bytes: Uint8Array;
+    record: InkRecord;
+    left: number;
+    keptStrokes: readonly Stroke[];
+  }>;
   open(bytes: Uint8Array): Promise<EditableInk | UnusableInk>;
   drawableBase(layer: BaseLayer): Promise<DrawableBase>;
 }
@@ -454,19 +459,12 @@ export class Keeping {
   #advancing = false;
   #saving: Promise<boolean> | undefined;
   /**
-   * While a save writes, its drawing's base layer, `from`, the one the file is
-   * to hold in its place, `to`, and the strokes saved over them, which its
-   * drafts keep `to` under ({@link #asWriting}): one cut short then leaves a
-   * draft that lines up with whichever the file holds. The session takes `to`
-   * only once the write is done.
+   * While a save writes, drafts use its replacement drawing for the part
+   * they share with it ({@link #asWriting}). The session adopts the
+   * replacement once the write succeeds.
    */
   #writing:
-    | {
-        readonly from: BaseLayer | undefined;
-        readonly to: BaseLayer | undefined;
-        readonly strokes: readonly Stroke[];
-      }
-    | undefined;
+    { readonly from: InkDocument; readonly to: InkDocument } | undefined;
   /**
    * Set when retired: nothing more is saved or written as a draft, but for
    * {@link #settleDraft} once a save that was running then ends.
@@ -1571,49 +1569,51 @@ export class Keeping {
   }
 
   /**
-   * `document` with the base layer that a save under way writes in place of
-   * the one it saves ({@link #writing}), while it still has that one under the
-   * strokes saved, in order: the two give the same image under those strokes,
-   * and so under any drawn after them, as each draws over what is there. Under
-   * fewer, as once Undo takes back a stroke saved, the one written can lack
-   * what that stroke covered, so the draft keeps the drawing's own.
+   * A draft kept during a write uses the saved strokes and base if its
+   * drawing still begins with the entire saved snapshot. Strokes added since
+   * that snapshot go over the same ink. A draft after Undo or another edit
+   * to the snapshot keeps its own drawing, so it can recover the ink then
+   * uncovered. If a write is interrupted after it reaches disk, the saved
+   * part of the draft matches the file, including its trimmed strokes.
    */
   #asWriting(document: InkDocument): InkDocument {
     const writing = this.#writing;
+    if (writing === undefined || writing.from === writing.to) return document;
+    const { from, to } = writing;
+    if (document === from) return to;
     if (
-      writing === undefined ||
-      document.base !== writing.from ||
-      writing.strokes.some(
-        (stroke, index) => document.strokes[index] !== stroke,
-      )
+      document.base !== from.base ||
+      from.strokes.some((stroke, index) => document.strokes[index] !== stroke)
     ) {
       return document;
     }
-    return writing.to === undefined
-      ? { strokes: document.strokes }
-      : { strokes: document.strokes, base: writing.to };
+    return {
+      ...to,
+      strokes: [...to.strokes, ...document.strokes.slice(from.strokes.length)],
+    };
   }
 
   /**
-   * `document` as a save of it wrote `record`, `left` pixels across from it:
-   * with the base layer the record holds, which keeps only what the image
-   * shows of the one the document has, placed back where the document puts
-   * it, or with none. The document itself when its base layer stayed as it
-   * was. A new base layer is decoded for drawing before it is returned.
+   * The strokes and base layer the record holds, placed back in the editor's
+   * coordinates. The retained strokes keep their identity in the history.
+   * A new base layer is decoded for drawing before it is returned.
    */
   async #asWritten(
     document: InkDocument,
     record: InkRecord,
     left: number,
+    strokes: readonly Stroke[],
   ): Promise<InkDocument> {
     const base =
       record.base === undefined
         ? undefined
         : moveDocument({ strokes: [], base: record.base }, left).base;
-    if (sameLayer(base, document.base)) return document;
-    if (base === undefined) return { strokes: document.strokes };
+    if (sameLayer(base, document.base)) {
+      return strokes === document.strokes ? document : { ...document, strokes };
+    }
+    if (base === undefined) return { strokes };
     this.#decoded.set(base.png, await this.#codec.drawableBase(base));
-    return { strokes: document.strokes, base };
+    return { strokes, base };
   }
 
   /**
@@ -1659,14 +1659,10 @@ export class Keeping {
           bytes: inked,
           record,
           left,
+          keptStrokes,
         } = await this.#codec.save(document, base, this.#carried);
-        // The drafts kept from here on hold the base layer as the file is to.
-        const kept = await this.#asWritten(document, record, left);
-        this.#writing = {
-          from: document.base,
-          to: kept.base,
-          strokes: document.strokes,
-        };
+        const kept = await this.#asWritten(document, record, left, keptStrokes);
+        this.#writing = { from: document, to: kept };
         // Ready for the draft that goes with the write below, which can't pause.
         if (kept.base !== undefined) {
           await this.#options.drafts?.store.keepBase(kept.base.png, {
