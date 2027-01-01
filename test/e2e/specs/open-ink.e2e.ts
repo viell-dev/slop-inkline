@@ -1160,7 +1160,15 @@ describe("Opening an ink", function () {
       );
       expect(await activeView()).toEqual({ type: "image", file: "photo.png" });
       expect(await pages()).toEqual([]);
-      // In the note's tab, whose Back goes to the note.
+      // In the note's tab, whose Back goes to the note. Obsidian shows the
+      // picture before it has finished opening it, and until then Back only
+      // says that the tab is busy.
+      await browser.waitUntil(async () =>
+        browser.executeObsidian(({ app }) => {
+          const leaf = app.workspace.getMostRecentLeaf();
+          return leaf !== null && Reflect.get(leaf, "working") !== true;
+        }),
+      );
       await browser.executeObsidian(async ({ app }) => {
         const history: unknown = Reflect.get(
           app.workspace.getMostRecentLeaf() ?? {},
