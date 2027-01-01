@@ -199,6 +199,7 @@ describe("controls", () => {
     expect(settings("draw")).toEqual([]);
     expect(settings("erase")).toEqual([]);
     expect(settings("ellipse")).toEqual(["erasing", "fill"]);
+    expect(settings("rectangle")).toEqual(["erasing", "fill"]);
     expect(settings("polygon")).toEqual(["erasing", "fill"]);
     expect(settings("path")).toEqual(["erasing", "fill", "finish"]);
     expect(settings("trace")).toEqual([
@@ -229,6 +230,7 @@ describe("controls", () => {
       "Draw",
       "Erase",
       "Ellipse",
+      "Rectangle",
       "Polygon",
       "Path",
       "Trace",
@@ -425,6 +427,7 @@ describe("buttonStates", () => {
         draw: true,
         erase: false,
         ellipse: false,
+        rectangle: false,
         polygon: false,
         path: false,
         trace: false,
@@ -498,6 +501,7 @@ describe("buttonStates", () => {
     expect(shown("draw")).toEqual(["size"]);
     expect(shown("erase")).toEqual(["size"]);
     expect(shown("ellipse")).toEqual(["size", "erasing", "fill"]);
+    expect(shown("rectangle")).toEqual(["size", "erasing", "fill"]);
     expect(shown("polygon")).toEqual(["size", "erasing", "fill"]);
     expect(shown("path")).toEqual(["size", "erasing", "fill", "finish"]);
     expect(shown("trace")).toEqual([
@@ -591,6 +595,7 @@ describe("buttonStates", () => {
       "draw",
       "erase",
       "ellipse",
+      "rectangle",
       "polygon",
       "path",
     ] as const) {
@@ -794,6 +799,7 @@ describe("the editor's keys", () => {
       draw: "D",
       erase: "E",
       ellipse: "O",
+      rectangle: "R",
       polygon: "L",
       path: "P",
       trace: "T",

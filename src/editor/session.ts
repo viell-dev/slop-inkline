@@ -10,6 +10,7 @@ import {
   type InkDocument,
 } from "../ink/document.ts";
 import { History } from "../ink/history.ts";
+import type { BoxLine } from "./box.ts";
 import { defaultBrushWidth } from "./brushes.ts";
 import { ellipseLine } from "./ellipse.ts";
 import {
@@ -30,6 +31,7 @@ import {
   type PathState,
 } from "./path.ts";
 import type { InputPoint } from "./pointer.ts";
+import { rectangleLine } from "./rectangle.ts";
 import { sweptStroke } from "./sweep.ts";
 
 /**
@@ -187,8 +189,13 @@ interface ActiveStroke {
   /** Whether it is a polygon, whose points are the corners placed so far. */
   readonly polygon: boolean;
   /**
-   * For an ellipse, whether its points are now the corners of a closed polygon,
-   * as {@link ellipseLine} says; false for anything else.
+   * For a shape dragged across a box, what gives its line there; undefined for
+   * anything else.
+   */
+  readonly boxLine: BoxLineOf | undefined;
+  /**
+   * For a shape dragged across a box, whether its points are now a polygon's
+   * corners, as {@link BoxLine} says; false for anything else.
    */
   sided: boolean;
   /**
@@ -217,11 +224,29 @@ function between(from: InputPoint, to: InputPoint, along: number): InputPoint {
 const uncut = { start: false, end: false } as const;
 
 /**
- * What the pointer draws on the drawing area: a stroke as it goes, an
- * ellipse across the box dragged, a polygon with a corner at each click, or a
- * path, a curve placed by its points.
+ * What the pointer draws on the drawing area: a stroke as it goes, an ellipse
+ * or a rectangle across the box dragged, a polygon with a corner at each
+ * click, or a path, a curve placed by its points.
  */
-export type Shape = "free" | "ellipse" | "polygon" | "path";
+export type Shape = "free" | "ellipse" | "rectangle" | "polygon" | "path";
+
+/**
+ * What gives the line of a shape across the box from one point to another, in
+ * document pixels: with `equal`, the box is made square, as Shift makes it,
+ * and the line is `width` wide.
+ */
+type BoxLineOf = (
+  from: InputPoint,
+  to: InputPoint,
+  equal: boolean,
+  width: number,
+) => BoxLine;
+
+/** The shapes dragged across a box, and what gives each one's line. */
+const boxLines: Readonly<Partial<Record<Shape, BoxLineOf>>> = {
+  ellipse: ellipseLine,
+  rectangle: rectangleLine,
+};
 
 /**
  * How far apart the points along a path's curve are saved, at most, in
@@ -266,10 +291,13 @@ export class DrawingSession {
    * as {@link splitStroke} says.
    */
   #joins: number[] = [];
-  /** Where an ellipse being drawn started: one corner of its box. */
+  /** Where an ellipse or a rectangle being drawn started: a corner of its box. */
   #corner: InputPoint | undefined;
-  /** Whether the ellipse being drawn is a circle, as Shift makes it. */
-  #circle = false;
+  /**
+   * Whether the box of the ellipse or rectangle being drawn is square, as
+   * Shift makes it, for a circle or a square.
+   */
+  #equal = false;
   /**
    * Whether the pointer has moved since the press: an eraser's sweep that has
    * not is the brush's circle at the point the press placed, however Shift
@@ -316,8 +344,8 @@ export class DrawingSession {
   tool: Tool = "pen";
   #shape: Shape = "free";
   /**
-   * Whether an ellipse, or a polygon closed on its first corner, is drawn
-   * filled, as it is drawn and placed: its line at the brush's width, as
+   * Whether an ellipse, a rectangle, or a polygon closed on its first corner
+   * is drawn filled, as it is drawn and placed: its line at the brush's width, as
    * without fill, and everything inside it.
    */
   fill = false;
@@ -352,8 +380,8 @@ export class DrawingSession {
   /**
    * Whether points go to the grid, as the editor's Grid and Snap both on say:
    * every point the pointer places, a stroke's start and end, the end of a
-   * straight part, an ellipse's corners, a polygon's corners, and a path's
-   * points and handles' ends, goes to the grid point nearest it, and Move's
+   * straight part, the corners of an ellipse's or a rectangle's box, a
+   * polygon's corners, and a path's points and handles' ends, goes to the grid point nearest it, and Move's
    * drag, and Up and Down ({@link moveStep}), go by whole cells. Shift has
    * nothing to do with it.
    */
@@ -361,8 +389,8 @@ export class DrawingSession {
   /**
    * Whether strokes drawn as the pointer goes from now on stop flush with the
    * row through an end that Snap put on the grid, rather than rounding past
-   * it. Shapes never do: an ellipse has no ends, and a polygon keeps its
-   * square ones.
+   * it. Shapes never do: an ellipse and a rectangle have no ends, and a
+   * polygon keeps its square ones.
    */
   flatEnds = false;
   #grid: Grid = plainGrid;
@@ -463,8 +491,8 @@ export class DrawingSession {
   /**
    * Turns snapping on or off, and places again at once what the pointer is
    * placing, from where it last was, so that what shows is what a release
-   * there would leave: the drawing being dragged with Move, an ellipse's
-   * corner, the end of a straight part, and a path's next point or what a
+   * there would leave: the drawing being dragged with Move, the corner of an
+   * ellipse's or a rectangle's box, the end of a straight part, and a path's next point or what a
    * press on it drags. Nothing is added: a freehand stroke's end goes to the
    * grid only as it is let go, and a polygon's next corner and an eraser's
    * sweep are worked out afresh each time they show.
@@ -485,7 +513,7 @@ export class DrawingSession {
     }
     const at = this.#at;
     if (active === undefined || active.polygon || at === undefined) return;
-    if (this.#corner !== undefined) this.#drawEllipse(active, this.#corner, at);
+    if (this.#corner !== undefined) this.#drawBox(active, this.#corner, at);
     else if (this.#anchor !== undefined) {
       this.#drawSegment(active, this.#anchor, at);
     }
@@ -682,8 +710,8 @@ export class DrawingSession {
    * - Snap: whether it is on, and the grid point it puts the end on, from a
    *   grid that one laid out while drawing replaces only at the end;
    * - Flat ends, and whether the start is on the grid, as the stroke began;
-   * - for an ellipse, its first corner, whether Shift made it a circle at
-   *   the last move, and Fill.
+   * - for an ellipse or a rectangle, its box's first corner, whether Shift
+   *   made the box square at the last move, and Fill.
    *
    * With Snap on, the end goes to the grid point nearest the release, or
    * without a release to the grid point nearest the last point; a straight
@@ -700,7 +728,7 @@ export class DrawingSession {
     const onGrid = this.snap;
     const corner = this.#corner;
     const anchor = this.#anchor;
-    const straight = corner === undefined ? anchor !== undefined : this.#circle;
+    const straight = corner === undefined ? anchor !== undefined : this.#equal;
     const end = onGrid ? (release ?? this.#last) : release;
     const ended = { ...active, points: [...active.points] };
     // A sweep is the circle where the press put it until the pointer moves.
@@ -708,7 +736,7 @@ export class DrawingSession {
     if (end !== undefined && !still) {
       const placed = onGrid ? this.#snapped(end) : end;
       if (corner !== undefined) {
-        this.#layEllipse(ended, corner, placed, straight);
+        this.#layBox(ended, corner, placed, straight);
       } else if (anchor === undefined) {
         this.#append(ended, this.#last, placed);
       } else {
@@ -863,10 +891,10 @@ export class DrawingSession {
   }
 
   /**
-   * Starts a stroke with the current brush, an ellipse with one corner of its
-   * box here, a polygon with its first corner here, or a path with its first
+   * Starts a stroke with the current brush, an ellipse or a rectangle with one
+   * corner of its box here, a polygon with its first corner here, or a path with its first
    * point here, on the grid while snapping, with Shift down as `shift` says.
-   * An ellipse is a closed loop, with no ends to cut. While a polygon is being
+   * An ellipse and a rectangle are closed, with no ends to cut. While a polygon is being
    * placed, a press only moves where its next corner would go, which its
    * release places; while a path is, a press takes hold of a point or a
    * handle's end, or places a point, as {@link PathPlacer} says. Returns whether the press
@@ -891,7 +919,7 @@ export class DrawingSession {
       this.#beginPath(point);
       return true;
     }
-    const ellipse = this.shape === "ellipse";
+    const boxLine = boxLines[this.shape];
     const polygon = this.shape === "polygon";
     const flat = this.flatEnds && this.shape === "free";
     const onGrid = this.snap;
@@ -903,6 +931,7 @@ export class DrawingSession {
       flat,
       onGrid: onGrid && flat,
       polygon,
+      boxLine,
       sided: false,
       path: undefined,
       sweep:
@@ -913,8 +942,8 @@ export class DrawingSession {
     this.#last = undefined;
     this.#anchor = undefined;
     this.#joins = [];
-    this.#corner = ellipse ? start : undefined;
-    this.#circle = false;
+    this.#corner = boxLine === undefined ? undefined : start;
+    this.#equal = false;
     this.#starting = polygon;
     this.#snaps = polygon ? [onGrid] : [];
     // No place yet, so that the stroke's first point is never taken for a
@@ -953,6 +982,7 @@ export class DrawingSession {
       flat: false,
       onGrid: false,
       polygon: false,
+      boxLine: undefined,
       sided: false,
       path: undefined,
       sweep: false,
@@ -970,8 +1000,8 @@ export class DrawingSession {
    * latest point, which goes to the grid while snapping; what it drew before
    * stays as it is, and so does the segment once Shift is up. Each straight
    * part starts and ends a part of the stroke that is saved as a stroke of
-   * its own, as {@link #ending} says. An ellipse is a circle while Shift is
-   * down.
+   * its own, as {@link #ending} says. An ellipse is a circle, and a
+   * rectangle a square, while Shift is down.
    */
   extend(points: readonly InputPoint[], shift = false): void {
     const active = this.#active;
@@ -993,8 +1023,8 @@ export class DrawingSession {
     if (corner !== undefined) {
       const latest = points.at(-1);
       if (latest === undefined) return;
-      this.#circle = shift;
-      this.#drawEllipse(active, corner, latest);
+      this.#equal = shift;
+      this.#drawBox(active, corner, latest);
       this.#last = latest;
       this.#at = latest;
       return;
@@ -1051,36 +1081,32 @@ export class DrawingSession {
   }
 
   /**
-   * Draws the ellipse being drawn again across its box, from `corner` to
-   * `latest`, which Snap puts on the grid. While Shift makes it a circle, the
-   * circle is as wide as the box's longer side, from that corner, so its far
-   * corner need not be on the grid: the font's grid divides the space between
-   * two of its lines into cells of their own, so its rows are not always as
-   * far apart as its columns, nor as one another.
+   * Draws the ellipse or rectangle being drawn again across its box, from
+   * `corner` to `latest`, which Snap puts on the grid. While Shift makes it a
+   * circle or a square, that is as wide as the box's longer side, from that
+   * corner, so its far corner need not be on the grid: the font's grid divides
+   * the space between two of its lines into cells of their own, so its rows
+   * are not always as far apart as its columns, nor as one another.
    */
-  #drawEllipse(
-    active: ActiveStroke,
-    corner: InputPoint,
-    latest: InputPoint,
-  ): void {
-    this.#layEllipse(active, corner, this.#snapped(latest), this.#circle);
+  #drawBox(active: ActiveStroke, corner: InputPoint, latest: InputPoint): void {
+    this.#layBox(active, corner, this.#snapped(latest), this.#equal);
   }
 
   /**
-   * Makes `active` the line of the ellipse across the box from `from` to `to`,
-   * at its brush's width, as {@link ellipseLine} gives it.
+   * Makes `active` the line of its shape across the box from `from` to `to`,
+   * at its brush's width, as {@link boxLines} gives it.
    */
-  #layEllipse(
+  #layBox(
     active: ActiveStroke,
     from: InputPoint,
     to: InputPoint,
-    circle: boolean,
+    equal: boolean,
   ): void {
-    const width = active.size / unitsPerPixel;
-    const { points, polygon } = ellipseLine(from, to, circle, width);
+    const line = active.boxLine?.(from, to, equal, active.size / unitsPerPixel);
+    if (line === undefined) return;
     active.points.length = 0;
-    active.points.push(...points);
-    active.sided = polygon;
+    active.points.push(...line.points);
+    active.sided = line.polygon;
   }
 
   /**

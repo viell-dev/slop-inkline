@@ -314,9 +314,16 @@ function geometry({
     zoom: pressed("zoom"),
     moving: pressed("move-picture"),
     tool:
-      ["move", "draw", "erase", "ellipse", "polygon", "path", "trace"].find(
-        pressed,
-      ) ?? null,
+      [
+        "move",
+        "draw",
+        "erase",
+        "ellipse",
+        "rectangle",
+        "polygon",
+        "path",
+        "trace",
+      ].find(pressed) ?? null,
     fill: pressed("fill"),
     erasing: pressed("erasing"),
     brush,

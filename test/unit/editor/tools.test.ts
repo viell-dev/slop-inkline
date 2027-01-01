@@ -19,12 +19,14 @@ describe("editorTools", () => {
       "draw",
       "erase",
       "ellipse",
+      "rectangle",
       "polygon",
       "path",
       "trace",
     ]);
     expect(editorTools.filter(isShapeTool)).toEqual([
       "ellipse",
+      "rectangle",
       "polygon",
       "path",
     ]);
@@ -58,6 +60,11 @@ describe("drawingOf", () => {
       shape: "ellipse",
       fill: true,
     });
+    expect(drawingOf("rectangle", shapes)).toEqual({
+      tool: "pen",
+      shape: "rectangle",
+      fill: false,
+    });
     expect(drawingOf("polygon", shapes)).toEqual({
       tool: "pen",
       shape: "polygon",
@@ -79,6 +86,7 @@ describe("isBrushTool", () => {
       "draw",
       "erase",
       "ellipse",
+      "rectangle",
       "polygon",
       "path",
     ]);
@@ -91,6 +99,7 @@ describe("brush widths", () => {
     draw: 6,
     erase: 24,
     ellipse: 12,
+    rectangle: 10,
     polygon: 9,
     path: 16,
   };
@@ -100,6 +109,7 @@ describe("brush widths", () => {
       draw: 11,
       erase: 11,
       ellipse: 11,
+      rectangle: 11,
       polygon: 11,
       path: 11,
     });
@@ -141,6 +151,7 @@ describe("withToggles", () => {
     const shapes = withToggles(startingShapes, "polygon", { erase: true });
     expect(shapes).toEqual({
       ellipse: { erase: false, fill: false },
+      rectangle: { erase: false, fill: false },
       polygon: { erase: true, fill: false },
       path: { erase: false, fill: false },
     });

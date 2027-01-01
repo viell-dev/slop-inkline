@@ -63,6 +63,10 @@ export const quickStart: {
           description: "Drag from corner to corner. Hold Shift for a circle.",
         },
         {
+          actions: helpActions("rectangle"),
+          description: "Drag from corner to corner. Hold Shift for a square.",
+        },
+        {
           actions: helpActions("polygon"),
           description:
             "Click each corner. Click the first corner again to close the shape or the last to leave it open.",
@@ -84,7 +88,8 @@ export const quickStart: {
         },
         {
           actions: helpActions("fill"),
-          description: "Draw a solid ellipse, closed polygon, or closed path.",
+          description:
+            "Draw a solid ellipse, rectangle, closed polygon, or closed path.",
         },
         {
           actions: helpActions("erasing"),

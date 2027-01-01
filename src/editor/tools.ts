@@ -9,8 +9,7 @@ import type { Tool } from "../format/record.ts";
 import type { Shape } from "./session.ts";
 
 /** A tool in the editor's tool column, in the column's order. */
-export type EditorTool =
-  "move" | "draw" | "erase" | "ellipse" | "polygon" | "path" | "trace";
+export type EditorTool = "move" | "draw" | "erase" | ShapeTool | "trace";
 
 /** The tools, in the column's order, from the top. */
 export const editorTools: readonly EditorTool[] = [
@@ -18,17 +17,18 @@ export const editorTools: readonly EditorTool[] = [
   "draw",
   "erase",
   "ellipse",
+  "rectangle",
   "polygon",
   "path",
   "trace",
 ];
 
 /** A tool that draws a shape, with toggles of its own. */
-export type ShapeTool = "ellipse" | "polygon" | "path";
+export type ShapeTool = Exclude<Shape, "free">;
 
 /** Whether `tool` draws a shape. */
 export function isShapeTool(tool: EditorTool): tool is ShapeTool {
-  return tool === "ellipse" || tool === "polygon" || tool === "path";
+  return tool in startingShapes;
 }
 
 /** A shape's own toggles: whether it erases, and whether it is filled. */
@@ -43,6 +43,7 @@ export type ShapeSettings = Readonly<Record<ShapeTool, ShapeToggles>>;
 /** The shapes' toggles in a new editor: each draws, and none is filled. */
 export const startingShapes: ShapeSettings = {
   ellipse: { erase: false, fill: false },
+  rectangle: { erase: false, fill: false },
   polygon: { erase: false, fill: false },
   path: { erase: false, fill: false },
 };
@@ -70,6 +71,7 @@ export function drawingOf(
     case "erase":
       return { tool: "eraser", shape: "free", fill: false };
     case "ellipse":
+    case "rectangle":
     case "polygon":
     case "path": {
       const { erase, fill } = shapes[tool];
@@ -101,6 +103,7 @@ export function sameWidths(width: number): BrushWidths {
     draw: width,
     erase: width,
     ellipse: width,
+    rectangle: width,
     polygon: width,
     path: width,
   };
