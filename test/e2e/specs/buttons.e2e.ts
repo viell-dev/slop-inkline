@@ -1870,11 +1870,11 @@ describe("Editor buttons", function () {
     expect(await text()).toBe("Readings and translations");
   });
 
-  it("keeps every tool in reach in a small window", async function () {
-    try {
-      for (const choice of ["icons", "both", "text"] as const) {
-        await storeLabels(choice);
-        await openEditor();
+  for (const choice of ["icons", "both", "text"] as const) {
+    it(`keeps every tool in reach in a small window: ${choice}`, async function () {
+      await storeLabels(choice);
+      await openEditor();
+      try {
         await setWindowSize({ width: 420, height: 420 });
         // From the last to the first, scrolling to each as a wheel would.
         for (const tool of tools.toReversed()) {
@@ -1898,7 +1898,7 @@ describe("Editor buttons", function () {
               overflow: found.scrollWidth - found.clientWidth,
             };
           }, tool);
-          expect([choice, tool, button.inside]).toEqual([choice, tool, true]);
+          expect([tool, button.inside]).toEqual([tool, true]);
           expect(button.overflow).toBeLessThanOrEqual(0);
           expect(column.right).toBeLessThanOrEqual(main.left);
           expect(main.right - main.left).toBeGreaterThan(100);
@@ -1906,13 +1906,11 @@ describe("Editor buttons", function () {
         await saveScreenshot(`buttons-small-window-${choice}-first`);
         await chooseTool("trace");
         await saveScreenshot(`buttons-small-window-${choice}-last`);
+      } finally {
         await restoreWindow();
-        await closeEditor();
       }
-    } finally {
-      await restoreWindow();
-    }
-  });
+    });
+  }
 
   for (const choice of ["icons", "both", "text"] as const) {
     it(`keeps every button in a narrow editor in the dark theme, wrapping its rows: ${choice}`, async function () {
