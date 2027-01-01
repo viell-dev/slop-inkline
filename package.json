@@ -50,21 +50,28 @@
     "webdriverio": "10.2.0"
   },
   "overrides": {
+    "@wdio/config": {
+      "glob@^14.0.2": "15.0.21"
+    },
+    "cheerio": {
+      "parse5@^7.0.0": "8.1.1",
+      "parse5@^7.3.0": "8.1.1"
+    },
     "cheerio-select": {
       "css-what@^6.1.0": "8.1.0"
     },
     "eslint-plugin-n": {
-      "minimatch@^9.0.5": "11.0.10"
+      "minimatch@^9.0.5": "11.0.33"
     },
     "mocha": {
-      "glob@^13.0.0": "14.0.6",
-      "minimatch@^10.2.2": "11.0.10"
+      "glob@^13.0.0": "15.0.21",
+      "minimatch@^10.2.2": "11.0.33"
     },
     "readdir-glob": {
-      "minimatch@^10.2.2": "11.0.10"
+      "minimatch@^10.2.2": "11.0.33"
     },
     "wdio-obsidian-service": {
-      "tar@^7.5.3": "8.0.4"
+      "tar@^7.5.3": "8.2.4"
     }
   },
   "allowScripts": {
