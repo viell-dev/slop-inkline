@@ -71,8 +71,8 @@ jobs:
         # together miss or repeat a spec file.
         shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
-    # The unsharded suite took 28 to 30 minutes on main by 2026-11-16; a shard
-    # should take about 8.5. A limit is a hang's ceiling, not a target.
+    # A shard took 12 to 14.5 minutes on main by 2026-12-21. A limit is a
+    # hang's ceiling, not a target.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -173,8 +173,11 @@ jobs:
     name: e2e in Docker
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # The same suite, with the image's build before it.
-    timeout-minutes: 45
+    # The whole suite in one job, with the image's build before it: 34 minutes
+    # with its 79 spec files of 2026-12-07, and about 47 with the 91 of
+    # 2026-12-21, whose last file a limit of 45 cut off. A hang's ceiling, as
+    # for the shards, with room for the suite to grow.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
