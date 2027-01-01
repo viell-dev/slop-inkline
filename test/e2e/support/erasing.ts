@@ -569,7 +569,6 @@ export async function analyse(
                 "eraser",
                 wantedDiameter * 16,
                 units,
-                sweep.turnTolerance,
               ),
             ]),
             frame.alpha,

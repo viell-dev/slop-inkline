@@ -109,9 +109,8 @@ function expectSteady(numbers: Awaited<ReturnType<typeof erase>>["numbers"]) {
   // two drawings of one shape differ, from rounding to whole units, but never
   // by half its ink. At the brush's own circle, which moves, it can more.
   expect(numbers.riseBehind).toBeLessThan(128);
-  // A provisional segment can restore ink along its edge. Measure that
-  // strip rather than counting a zoomed-in edge pixel as a whole pixel.
-  expect(numbers.restoredFarthest).toBeLessThanOrEqual(7 / 8);
+  // Measure each restored pixel's centre from the exact sweep edge.
+  expect(numbers.restoredFarthest).toBeLessThanOrEqual(7 / 16);
   expect(numbers.frames).toBeGreaterThan(20);
 }
 
@@ -140,11 +139,11 @@ describe("The eraser", function () {
     expectSteady((await erase("inner-arc", "24", true)).numbers);
   });
 
-  it("takes away exactly its brush's width across an edge", async function () {
+  it("keeps the brush's width within tolerance across an edge", async function () {
     expectSteady((await erase("across", "12", false)).numbers);
   });
 
-  it("takes away exactly its brush's width where it turns back", async function () {
+  it("keeps the brush's width within tolerance where it turns back", async function () {
     expectSteady((await erase("turning back", "18", false)).numbers);
   });
 

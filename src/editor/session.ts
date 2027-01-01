@@ -1047,7 +1047,7 @@ export class DrawingSession {
       return { tool, size, points: [...active.points], kind: "polygon" };
     }
     if (active.sweep !== undefined) {
-      return sweptStroke(tool, size, active.points, active.sweep.turnTolerance);
+      return sweptStroke(tool, size, active.points);
     }
     const reach = Math.max(2 * active.size, toUnits(this.grid.spacing));
     const cut = gridCuts(active.points, reach, ends, {

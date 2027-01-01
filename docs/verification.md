@@ -768,13 +768,14 @@ must keep released files readable and looking the same, as
   pixel. The release and a redraw of the kept stroke do too. Ink that the loop
   surrounds stays, and the scrub removes the ink where its passes meet. A pixel
   that drops to 64 of 255 or less and returns to 192 or more must be within
-  seven eighths of a pixel of the sweep edge. The eraser leaves no ink more than
-  a pixel inside the sweep and removes none more than a pixel outside
+  seven sixteenths of a pixel of the sweep edge. The eraser leaves no ink more
+  than a pixel inside the sweep and removes none more than a pixel outside
   ([eraser-sweep.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/eraser-sweep.e2e.ts),
   [#341](https://github.com/viell-dev/slop-inkline/issues/341)). Unit tests
   compare the simplified sweep with the exact brush sweep in both directions,
-  across seeded turn-backs. They check exact ends, bounded runs, point counts,
-  and that any ink returned as points arrive is near the edge
+  across seeded jittered scrubs, and test a separate way that turns straight
+  back. They check exact ends, bounded runs, point counts, and that any ink
+  returned as points arrive is near the edge
   ([sweep.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/sweep.test.ts)).
   Others check that a seeded run of strokes keeps whole units; that an eraser
   stroke drawn freehand is a fill from its first point on, never cut, unless it

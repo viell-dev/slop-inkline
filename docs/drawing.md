@@ -17,9 +17,8 @@ and how to get a square grid.
 
 ## Erase freehand
 
-The editor saves the sweep you see as you erase. New freehand eraser strokes
-store fewer points by following your movement with short straight segments. The
-edge of the erase can shift slightly as you drag.
+What you see while erasing is what is saved. Just behind the eraser, the edge
+can move by less than a pixel as you drag freehand.
 
 ## Draw a shape
 

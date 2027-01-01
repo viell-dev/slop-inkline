@@ -1,7 +1,7 @@
-// A freehand eraser's sweep, saved as a fill (#341). The brush follows a
-// simplified way both while erasing and when committed. That keeps the
-// outline small while staying close to the area the pointer swept. An
-// eraser whose ends can be cut stays a smooth stroke.
+// A freehand eraser is saved as a fill (#341). A smooth stroke's outline is
+// recalculated as reports arrive and can restore ink behind the brush. The
+// fill follows the area swept by a round brush, with a simplified path
+// shared by preview and save. An eraser whose ends can be cut stays smooth.
 
 import type { Stroke, Tool } from "../format/record.ts";
 
@@ -17,6 +17,12 @@ export const sweepRun = 64;
 /** How far a simplified segment can lie from its reports, in units. */
 const pathTolerance = 4;
 
+/** Chord depth at caps and taps, in units: one sixteenth of a pixel. */
+const capTolerance = 1;
+
+/** Chord depth at turns, in units: one eighth of a pixel. */
+const turnTolerance = 2;
+
 /**
  * Simplifies a freehand way as reports arrive. Its last segment is provisional:
  * every report it represents must project onto that segment and lie within
@@ -27,12 +33,12 @@ const pathTolerance = 4;
 export class SweepWay {
   readonly #run: Point[] = [];
   readonly #points: number[];
-  #straightParts = false;
 
   constructor(points: number[]) {
     this.#points = points;
   }
 
+  /** Adds one pointer position in units, fixing the last turn if needed. */
   add(x: number, y: number): void {
     const points = this.#points;
     if (points.at(-2) === x && points.at(-1) === y) return;
@@ -70,15 +76,9 @@ export class SweepWay {
     points.push(x, y);
   }
 
-  /** Keep the original arc spacing for turns in a sweep with Shift parts. */
-  get turnTolerance(): number {
-    return this.#straightParts ? arcTolerance : freehandArcTolerance;
-  }
-
   /** Ends the provisional segment where a Shift segment begins or ends. */
   fixEnd(): void {
     this.#run.length = 0;
-    this.#straightParts = true;
   }
 
   /** Moves the pending reports when the editor moves its stroke points. */
@@ -88,15 +88,6 @@ export class SweepWay {
     });
   }
 }
-
-/**
- * The chord tolerance at caps, taps and Shift turns, in units: one
- * sixteenth of a pixel.
- */
-export const arcTolerance = 1;
-
-/** Chord tolerance at turns in an entirely freehand sweep, in units. */
-const freehandArcTolerance = 2;
 
 /**
  * Whether `point` lies on the straight line from `from` to `to`, between
@@ -176,11 +167,7 @@ export function sweepPath(points: readonly number[]): Point[] {
  * it can leave a hairline that one edge covered and the other did not take
  * back.
  */
-export function sweepOutline(
-  path: readonly Point[],
-  radius: number,
-  turnTolerance = arcTolerance,
-): Point[] {
+export function sweepOutline(path: readonly Point[], radius: number): Point[] {
   const moves = path
     .slice(1)
     .map((to, index): Point => [
@@ -194,16 +181,15 @@ export function sweepOutline(
   const first = path[0];
   const last = path.at(-1);
   if (first === undefined || last === undefined) return [];
-  // Sample each arc at the angles of a regular polygon inscribed in its
-  // circle. Caps and Shift turns keep the original spacing. At wholly
-  // freehand turns, the wider spacing saves points at a small edge cost.
+  // Sample at the angles of an inscribed regular polygon. Keep caps and
+  // taps within one unit of the circle. Two units at turns save points
+  // along the brush's path, especially when scrubbing back and forth.
   const arcStep = (tolerance: number): number => {
     const largest = 2 * Math.acos(Math.max(-1, 1 - tolerance / radius));
     return (2 * Math.PI) / Math.ceil((2 * Math.PI) / largest);
   };
-  const endStep = arcStep(arcTolerance);
-  const turnStep =
-    turnTolerance === arcTolerance ? endStep : arcStep(turnTolerance);
+  const endStep = arcStep(capTolerance);
+  const turnStep = arcStep(turnTolerance);
   const outline: Point[] = [];
   const push = (point: Point): void => {
     outline.push(point);
@@ -390,11 +376,10 @@ export function sweptStroke(
   tool: Tool,
   size: number,
   way: readonly number[],
-  turnTolerance = arcTolerance,
 ): Stroke {
   return {
     tool,
     kind: "fill",
-    points: flattened(sweepOutline(sweepPath(way), size / 2, turnTolerance)),
+    points: flattened(sweepOutline(sweepPath(way), size / 2)),
   };
 }

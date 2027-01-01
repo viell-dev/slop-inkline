@@ -679,6 +679,71 @@ describe("DrawingSession", () => {
     ]);
   });
 
+  it("erases the far end of a freehand sweep that turns straight back", () => {
+    const session = sessionOf(emptyDocument);
+    session.tool = "eraser";
+    session.snap = false;
+    session.width = 6;
+    session.begin({ x: 30, y: 80 });
+    session.extend([
+      { x: 38, y: 80 },
+      { x: 34, y: 80 },
+    ]);
+    session.end();
+    const [stroke] = session.document.strokes;
+    expect(stroke?.kind).toBe("fill");
+    expect(covers(stroke?.points ?? [], 38 * 16, 80 * 16)).toBe(true);
+    expect(stroke?.points.slice(-2)).toEqual([34 * 16, 80 * 16]);
+  });
+
+  it("keeps a Shift segment's end when the eraser goes on freehand", () => {
+    const session = sessionOf(emptyDocument);
+    session.tool = "eraser";
+    session.snap = false;
+    session.width = 6;
+    session.begin({ x: 20, y: 80 });
+    session.extend([{ x: 22.5, y: 80 + 1 / 16 }]);
+    session.extend([{ x: 25, y: 80 }], true);
+    session.extend([{ x: 30, y: 83.75 }]);
+    session.end();
+    expect(session.document.strokes).toEqual([
+      sweptStroke("eraser", 96, [320, 1280, 360, 1281, 400, 1280, 480, 1340]),
+    ]);
+  });
+
+  it("stays within the exact sweep's edge band after rebasing a provisional segment", () => {
+    const session = sessionOf(emptyDocument);
+    session.tool = "eraser";
+    session.snap = false;
+    session.width = 6;
+    session.begin({ x: 20, y: 80 });
+    session.extend([{ x: 25, y: 80 + 15 / 16 }]);
+    session.rebase(-10);
+    session.extend([{ x: 30, y: 81.25 }]);
+    session.end();
+    const [stroke] = session.document.strokes;
+    const exact: Corners = [
+      [160, 1280],
+      [240, 1295],
+      [480, 1300],
+    ];
+    const outline = stroke?.points ?? [];
+    // The rebased turn covers this sample. Dropping the turn leaves it
+    // over seven units outside the shortened sweep.
+    expect(awayFromLines(240, 1341.5, exact)).toBeLessThan(48);
+    expect(covers(outline, 240, 1341.5)).toBe(true);
+    let disagreements = 0;
+    for (let y = 1224.25; y < 1360; y += 3.5) {
+      for (let x = 104.25; x < 540; x += 3.5) {
+        const edge = awayFromLines(x, y, exact) - 48;
+        if (Math.abs(edge) > 7 && covers(outline, x, y) !== edge < 0) {
+          disagreements++;
+        }
+      }
+    }
+    expect(disagreements).toBe(0);
+  });
+
   it("commits the eraser preview at every prefix of a scrub with a straight part", () => {
     const way = Array.from({ length: 42 }, (_, at) => ({
       x: 30 + (at < 23 ? at : 46 - at),
