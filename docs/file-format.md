@@ -789,8 +789,10 @@ a pixel of the ellipse itself before they are rounded to whole units, through
 the four corners of the rectangle's box, through the polygon's corners, or
 through the points along the whole path. A polygon or path that was not closed
 is filled as if it were, as the last point of a fill joins its first. A shape
-whose points all lie within a unit and a half of one line, as rounding can leave
-those of a straight one, encloses no area and is not saved.
+that encloses no area is not saved: one whose points all lie within a unit and a
+half of the line between its two ends, as rounding can leave those of a straight
+one. One end is the point farthest from its first, and the other the point
+farthest from that.
 
 The ends of an ellipse bend in a circle whose radius is half its shorter side
 squared, over its longer side. Where that is less than a sixteenth of the
