@@ -15,6 +15,11 @@
 See [Grid and guides](./controls.md#grid-and-guides) for the rules for each tool
 and how to get a square grid.
 
+## Erase freehand
+
+What you see while erasing is what is saved. Just behind the eraser, the edge
+can move by less than a pixel as you drag freehand.
+
 ## Draw a shape
 
 ### Ellipses and circles

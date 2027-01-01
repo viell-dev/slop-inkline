@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { gridOriginOf } from "../../../src/editor/grid.ts";
 import type { Stroke } from "../../../src/format/record.ts";
 import {
-  arcTolerance,
   sweepOutline,
   sweepPath,
   sweepRun,
   sweptStroke,
+  SweepWay,
   type Point,
 } from "../../../src/editor/sweep.ts";
 
@@ -71,19 +71,37 @@ function distanceToWay(points: readonly number[], point: Point): number {
   return nearest;
 }
 
+/** Two units at caps and sides, three on the outside of an interior turn. */
+function withinOutlineBand(
+  turns: readonly Point[],
+  x: number,
+  y: number,
+  distance: number,
+  radius: number,
+): boolean {
+  const edge = Math.abs(distance - radius);
+  // One unit of rounding in addition to the depth of a chord.
+  return (
+    edge <= 2 ||
+    (edge <= 3 &&
+      turns.some(([cx, cy]) => Math.hypot(x - cx, y - cy) <= distance + 1e-8))
+  );
+}
+
 /**
  * Where a stroke's fill disagrees with the exact sweep of a round brush of
  * `size` units along `points`, at samples every few units over its box, more
- * than `band` units from the sweep's edge: the chords of circles, and
- * rounding to whole units, each move the edge by up to one.
+ * than `band` units from the sweep's edge. Without a simplified-path band,
+ * allow only the depth of the chords and rounding, with coarser turns.
  */
 function disagreements(
   stroke: Stroke,
   size: number,
   points: readonly number[],
-  band = arcTolerance + 1,
+  band?: number,
 ): { wrong: number; samples: number } {
   const polygon = cornersOf(stroke);
+  const turns = band === undefined ? sweepPath(points).slice(1, -1) : [];
   const xs = points.filter((_, index) => index % 2 === 0);
   const ys = points.filter((_, index) => index % 2 === 1);
   const reach = size / 2 + 8;
@@ -101,10 +119,16 @@ function disagreements(
   // has no width: a renderer covers none of it.
   for (let y = top + 0.2913; y <= bottom; y += stepY) {
     for (let x = left + 0.1371; x <= right; x += stepX) {
-      const edge = distanceToWay(points, [x, y]) - size / 2;
-      if (Math.abs(edge) <= band) continue;
+      const distance = distanceToWay(points, [x, y]);
+      const radius = size / 2;
+      if (
+        band === undefined
+          ? withinOutlineBand(turns, x, y, distance, radius)
+          : Math.abs(distance - radius) <= band
+      )
+        continue;
       samples++;
-      if ((winding(polygon, [x, y]) !== 0) !== edge < 0) wrong++;
+      if ((winding(polygon, [x, y]) !== 0) !== distance < radius) wrong++;
     }
   }
   return { wrong, samples };
@@ -163,7 +187,7 @@ const ways: Record<string, readonly number[]> = {
 describe("sweptStroke", () => {
   for (const [name, points] of Object.entries(ways)) {
     for (const size of [96, 384]) {
-      it(`fills exactly what a brush of ${String(size)} units sweeps along ${name}`, () => {
+      it(`fills within the outline band of what a brush of ${String(size)} units sweeps along ${name}`, () => {
         const stroke = sweptStroke("eraser", size, points);
         expect(stroke.kind).toBe("fill");
         const { wrong, samples } = disagreements(stroke, size, points);
@@ -176,7 +200,7 @@ describe("sweptStroke", () => {
   // These check what is swept, not how fast: each took up to a second alone
   // and up to 4.9 under load, near Vitest's default of five (#362).
   for (const seed of [7, 11, 13, 17]) {
-    it(`fills exactly what a brush sweeps along a random walk, seed ${String(seed)}`, () => {
+    it(`fills within the outline band of what a brush sweeps along a random walk, seed ${String(seed)}`, () => {
       const points = walk(seed, 120, 90);
       const size = 96 + (seed % 4) * 96;
       const { wrong, samples } = disagreements(
@@ -275,9 +299,8 @@ describe("sweptStroke", () => {
 
   // This checks what is swept, not how fast: it took 0.6 seconds alone and
   // up to 3.5 under load (#362).
-  it("never takes back what it swept as the way goes on", () => {
-    // A sample a shape covers stays covered as each later point is added,
-    // but by its edge, where rounding to whole units can move it a little.
+  it("only gives back ink within the outline band as the exact way goes on", () => {
+    // Chords and rounding can change as the cap becomes a turn.
     for (const seed of [3, 5]) {
       const points = walk(seed, 40, 60);
       const size = 192;
@@ -288,6 +311,7 @@ describe("sweptStroke", () => {
       const shapes = prefixes.map((prefix) =>
         cornersOf(sweptStroke("eraser", size, prefix)),
       );
+      const turns = prefixes.map((prefix) => sweepPath(prefix).slice(1, -1));
       const xs = points.filter((_, index) => index % 2 === 0);
       const ys = points.filter((_, index) => index % 2 === 1);
       let checked = 0;
@@ -305,9 +329,10 @@ describe("sweptStroke", () => {
           shapes.forEach((shape, index) => {
             const now = winding(shape, [x, y]) !== 0;
             if (before && !now) {
-              const edge =
-                distanceToWay(prefixes[index] ?? [], [x, y]) - size / 2;
-              expect(Math.abs(edge)).toBeLessThanOrEqual(arcTolerance + 1);
+              const distance = distanceToWay(prefixes[index] ?? [], [x, y]);
+              expect(
+                withinOutlineBand(turns[index] ?? [], x, y, distance, size / 2),
+              ).toBe(true);
             }
             before = now;
             checked++;
@@ -317,6 +342,132 @@ describe("sweptStroke", () => {
       expect(checked).toBeGreaterThan(10_000);
     }
   }, 30_000);
+});
+
+describe("SweepWay", () => {
+  /** Three jittered passes in alternating directions. */
+  function scrub(seed: number): number[] {
+    let state = seed;
+    return curve(130, (step) => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      const at = step % 44;
+      const along = Math.floor(step / 44) % 2 === 0 ? at : 43 - at;
+      return [
+        along * 7 + ((state >>> 28) % 4),
+        Math.floor(step / 44) * 72 +
+          Math.sin(along / 11) * 12 +
+          ((state >>> 24) % 12) -
+          6,
+      ];
+    });
+  }
+
+  it.each([
+    [4, [0, 0, 128, 0]],
+    [5, [0, 0, 64, 5, 128, 0]],
+  ])(
+    "holds the quarter-pixel corridor at %i units off-line",
+    (height, expected) => {
+      const points: number[] = [];
+      const way = new SweepWay(points);
+      way.add(0, 0);
+      way.add(64, height);
+      way.add(128, 0);
+      expect(points).toEqual(expected);
+    },
+  );
+
+  it.each([
+    ["short of its start", 64],
+    ["past its start", -160],
+  ])("keeps the tip of a way that turns straight back, %s", (_, x) => {
+    const points: number[] = [];
+    const way = new SweepWay(points);
+    way.add(0, 0);
+    way.add(128, 0);
+    way.add(x, 0);
+    expect(points).toEqual([0, 0, 128, 0, x, 0]);
+  });
+
+  it.each([4, 17, 26, 91])(
+    "stays within seven units of both edges of an exact sweep, seed %i",
+    (seed) => {
+      const precise = scrub(seed);
+      const points: number[] = [];
+      const way = new SweepWay(points);
+      for (let at = 0; at + 1 < precise.length; at += 2) {
+        way.add(precise[at] ?? 0, precise[at + 1] ?? 0);
+      }
+      expect(points.slice(0, 2)).toEqual(precise.slice(0, 2));
+      expect(points.slice(-2)).toEqual(precise.slice(-2));
+
+      // Four units for the way, two for the chords, and one for rounding.
+      // Compare both directions: ink that should have been taken, and ink
+      // taken where it should have stayed.
+      const size = 96;
+      const saved = sweptStroke("eraser", size, points);
+      const { wrong, samples } = disagreements(saved, size, precise, 7);
+      expect(wrong).toBe(0);
+      expect(samples).toBeGreaterThan(500);
+      expect(saved.points.slice(0, 2)).toEqual(precise.slice(-2));
+      expect(saved.points.slice(-2)).toEqual(precise.slice(-2));
+      expect(saved.points.length).toBeLessThan(
+        sweptStroke("eraser", size, precise).points.length * 0.9,
+      );
+    },
+  );
+
+  it("only gives back ink along the edge during a jittered scrub", () => {
+    const precise = scrub(31);
+    const points: number[] = [];
+    const way = new SweepWay(points);
+    const size = 96;
+    const sampled: Point[] = [];
+    for (let y = -50.2; y <= 193; y += 6.7) {
+      for (let x = -49.3; x <= 355; x += 6.3) sampled.push([x, y]);
+    }
+    const erased = new Set<Point>();
+    let checked = 0;
+    for (let at = 0; at + 1 < precise.length; at += 2) {
+      way.add(precise[at] ?? 0, precise[at + 1] ?? 0);
+      const shape = cornersOf(sweptStroke("eraser", size, points));
+      const reported = precise.slice(0, at + 2);
+      for (const point of sampled) {
+        if (winding(shape, point) !== 0) erased.add(point);
+        else if (erased.has(point)) {
+          // A later region covers the exact prefix up to seven units inside
+          // its edge. An earlier one could extend seven units past that edge.
+          expect(
+            Math.abs(distanceToWay(reported, point) - size / 2),
+          ).toBeLessThanOrEqual(7);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it("continues the same corridor when the editor moves its origin", () => {
+    const points: number[] = [];
+    const way = new SweepWay(points);
+    way.add(0, 0);
+    way.add(24, 1);
+    points[0] = 160;
+    points[2] = 184;
+    way.moveAcross(160);
+    way.add(208, 0);
+    expect(points).toEqual([160, 0, 208, 0]);
+  });
+
+  it("keeps a long, finely sampled line in bounded runs", () => {
+    const points: number[] = [];
+    const way = new SweepWay(points);
+    for (let step = 0; step < 20_001; step++) {
+      way.add(step * 6, step % 2);
+    }
+    expect(points.length / 2).toBe(Math.ceil(20_000 / sweepRun) + 1);
+    expect(points.slice(-2)).toEqual([120_000, 0]);
+  });
 });
 
 describe("sweepPath", () => {
@@ -386,6 +537,19 @@ describe("sweepPath", () => {
 });
 
 describe("sweepOutline", () => {
+  it("keeps the rounded outside of a reversal within three units", () => {
+    const polygon = cornersOf(
+      sweptStroke("eraser", 384, [0, 0, 480, 0, 160, 0]),
+    );
+    for (let angle = -Math.PI / 2 + 0.01; angle < Math.PI / 2; angle += 0.02) {
+      const sample: Point = [
+        480 + 189 * Math.cos(angle),
+        189 * Math.sin(angle),
+      ];
+      expect(winding(polygon, sample), String(angle)).not.toBe(0);
+    }
+  });
+
   it("is a circle for a way of one point", () => {
     const outline = sweepOutline([[100, 100]], 48);
     expect(winding(outline, [100, 100])).not.toBe(0);

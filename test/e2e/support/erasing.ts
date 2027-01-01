@@ -300,7 +300,7 @@ export interface Analysis {
   /**
    * The frames that differ from a redraw of the eraser's points so far, and
    * their pixels: for a smooth stroke, as its saved points go; for an area,
-   * the area of the points the pointer reported so far.
+   * the sweep of the simplified path through the reports so far.
    */
   unmatched: number;
   mismatchedPixels: number;
@@ -355,6 +355,8 @@ export interface Analysis {
   redrawChanged: number;
   /** Pixels shown erased in some frame and inked after the release. */
   restored: number;
+  /** Farthest restored pixel centre from the exact sweep's edge, in pixels. */
+  restoredFarthest: number;
   /** Ink left more than 1 px inside the round brush's exact sweep. */
   missing: number;
   /** Ink erased more than 1 px outside it. */
@@ -512,6 +514,7 @@ export async function analyse(
         releaseChanged: 0,
         redrawChanged: differing(finalAlpha, redraw(strokes)),
         restored: 0,
+        restoredFarthest: 0,
         missing: 0,
         extra: 0,
         worstFrame: -1,
@@ -521,6 +524,9 @@ export async function analyse(
       const least = new Uint8Array(before);
       let worst = 0;
       let at = 0;
+      const units: number[] = [];
+      const sweep = new window.inklineTest.sweep.SweepWay(units);
+      let replayed = 0;
       for (let f = 1; f < frames.length; f++) {
         const frame = frames[f];
         const previous = frames[f - 1];
@@ -551,10 +557,11 @@ export async function analyse(
           if (mismatched > 0) result.unmatched += 1;
           result.mismatchedPixels += mismatched;
         } else if (compare) {
-          // The editor records the points the pointer reported, in units.
-          const units = way
-            .slice(0, reported)
-            .flatMap(([x, y]) => [Math.round(x * 16), Math.round(y * 16)]);
+          while (replayed < reported) {
+            const [x, y] = way[replayed] ?? [0, 0];
+            sweep.add(Math.round(x * 16), Math.round(y * 16));
+            replayed++;
+          }
           const mismatched = differing(
             redraw([
               ...strokes.slice(0, -1),
@@ -672,8 +679,14 @@ export async function analyse(
         if (Math.abs(now - (last[index] ?? 0)) > 2) result.releaseChanged += 1;
         const inked = (before[index] ?? 0) >= 192;
         if (!inked) continue;
-        if ((least[index] ?? 255) <= 64 && now >= 192) result.restored += 1;
         const d = away[index] ?? Infinity;
+        if ((least[index] ?? 255) <= 64 && now >= 192) {
+          result.restored += 1;
+          result.restoredFarthest = Math.max(
+            result.restoredFarthest,
+            Math.abs(d - r),
+          );
+        }
         if (d < r - 1 && now >= 128) result.missing += 1;
         if (d > r + 1 && now < 128) result.extra += 1;
       }
