@@ -1,7 +1,7 @@
 // The points an ellipse is saved through: the corners of a closed polygon of
-// short sides, close enough to the ellipse to look round, or for a very flat
-// ellipse, whose ends turn too tightly for that, those of a smooth stroke. An
-// ellipse's line and its fill share them. Plain geometry with no canvas, so
+// short sides, close enough to the ellipse to look round, or for one too flat or
+// too small for that, those of a smooth stroke. An ellipse's line and its fill
+// share them. Plain geometry with no canvas, so
 // that unit tests can check it.
 
 import { toUnits } from "../ink/document.ts";
@@ -17,11 +17,13 @@ import type { InputPoint } from "./pointer.ts";
 export const ellipseTolerance = 1 / 16;
 
 /**
- * How far past the line's outer edge a polygon's corner may reach once its
- * points are rounded, in document pixels. Rounding turns short sides, most at
- * the ends of a flat ellipse, where a corner then comes to a point.
+ * How tightly an ellipse's ends may bend for it to be a polygon: the radius
+ * they bend in, over half the brush's width. At an eighth, rounding its
+ * corners to units leaves each within two thirds of a pixel of the line's edge,
+ * and most within a quarter. The tighter the ends, the shorter their sides, and
+ * the more rounding turns them, until a corner comes to a point.
  */
-export const cornerOverreach = 1 / 4;
+const tightestEnds = 1 / 8;
 
 /** How far apart a smooth ellipse's points are on average, in document pixels. */
 const smoothSpacing = 1;
@@ -35,8 +37,8 @@ export interface EllipseLine {
   readonly points: number[];
   /**
    * Whether they are a polygon's corners; else the line is a smooth stroke
-   * through them, as it is for a box with no width or no height, which is a
-   * straight line or a dot.
+   * through them, which for a box with no width or no height is a straight
+   * line or a dot.
    */
   readonly polygon: boolean;
 }
@@ -48,9 +50,13 @@ export interface EllipseLine {
  *
  * It is a polygon, whose line keeps its width all the way round and its hole
  * however small (#527), where a smooth stroke's outline drops points that lie
- * close together, as they do along the inside of a small ring. A very flat
- * ellipse stays a smooth stroke, with round ends: its polygon would take more
- * points than that, or come to a point past the line's edge once rounded.
+ * close together, as they do along the inside of a small ring. One whose ends
+ * bend tighter than {@link tightestEnds} says is a smooth stroke, with round
+ * ends: a very flat ellipse; or if it is shorter than half the brush, when the
+ * outline of a smooth stroke round it would be a dot, a straight line along
+ * it. All this goes by the box and the brush alone, and not by how the points
+ * happen to round, so that a box dragged larger becomes a polygon once, and does
+ * not go back and forth (#774).
  */
 export function ellipseLine(
   from: InputPoint,
@@ -67,19 +73,28 @@ export function ellipseLine(
   }
   const rx = Math.abs(dx) / 2;
   const ry = Math.abs(dy) / 2;
-  if (rx === 0 || ry === 0) {
-    const end = { x: from.x + dx, y: from.y + dy };
-    return { points: inUnits([from, end]), polygon: false };
+  const long = Math.max(rx, ry);
+  const short = Math.min(rx, ry);
+  const half = width / 2;
+  if (short > 0 && short ** 2 / long >= tightestEnds * half) {
+    const sides = polygonSides(rx, ry, half);
+    return { points: aroundBox(from, dx, dy, sides), polygon: true };
   }
-  const smooth = smoothSides(rx, ry);
-  const sides = polygonSides(rx, ry, width / 2);
-  if (sides <= smooth) {
-    const points = aroundBox(from, dx, dy, sides);
-    if (overreach(points, width / 2) <= cornerOverreach) {
-      return { points, polygon: true };
-    }
+  if (short > 0 && 2 * long > half) {
+    const sides = smoothSides(rx, ry);
+    return { points: aroundBox(from, dx, dy, sides), polygon: false };
   }
-  return { points: aroundBox(from, dx, dy, smooth), polygon: false };
+  const line =
+    rx < ry
+      ? [
+          { x: from.x + dx / 2, y: from.y },
+          { x: from.x + dx / 2, y: from.y + dy },
+        ]
+      : [
+          { x: from.x, y: from.y + dy / 2 },
+          { x: from.x + dx, y: from.y + dy / 2 },
+        ];
+  return { points: inUnits(line), polygon: false };
 }
 
 /**
@@ -153,28 +168,4 @@ function inUnits(points: readonly InputPoint[]): number[] {
     if (units.at(-2) !== x || units.at(-1) !== y) units.push(x, y);
   }
   return units;
-}
-
-/**
- * How far the sharpest corner of the closed polygon through `points`, in
- * units, reaches past the outer edge of a line reaching `half` to each side,
- * in document pixels: to where its sides' edges meet, or infinitely far for a
- * side that doubles back, and for points that rounding left no polygon of.
- */
-function overreach(points: readonly number[], half: number): number {
-  const last = points.length - 2;
-  // Three corners, and the first again.
-  if (last < 6) return Infinity;
-  let least = 1;
-  for (let at = 0; at < last; at += 2) {
-    const before = at === 0 ? last - 2 : at - 2;
-    const inX = (points[at] ?? 0) - (points[before] ?? 0);
-    const inY = (points[at + 1] ?? 0) - (points[before + 1] ?? 0);
-    const outX = (points[at + 2] ?? 0) - (points[at] ?? 0);
-    const outY = (points[at + 3] ?? 0) - (points[at + 1] ?? 0);
-    const lengths = Math.hypot(inX, inY) * Math.hypot(outX, outY);
-    least = Math.min(least, (inX * outX + inY * outY) / lengths);
-  }
-  // The cosine of half the turn, from that of the turn.
-  return half * (1 / Math.sqrt(Math.max(0, 1 + least) / 2) - 1);
 }

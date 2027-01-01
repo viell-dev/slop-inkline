@@ -63,8 +63,9 @@ function fit(points: readonly number[]): {
 /** A stroke of the saved symbol, and the hole its image shows in it. */
 interface Ring {
   readonly kind: string | undefined;
-  /** How wide the box it was dragged across is, less its line's width. */
-  readonly expected: number;
+  /** The brush's width, and how wide the box it was dragged across is. */
+  readonly width: number;
+  readonly size: number;
   /** How much of its image is bare, across and down from the box's middle. */
   readonly across: number;
   readonly down: number;
@@ -107,7 +108,8 @@ async function savedRings(): Promise<Ring[]> {
       };
       return {
         kind: stroke.kind,
-        expected: (right - left - stroke.size) / 16,
+        width: stroke.size / 16,
+        size: (right - left) / 16,
         across: bare(1, 0) + bare(-1, 0),
         down: bare(0, 1) + bare(0, -1),
       };
@@ -248,9 +250,15 @@ describe("Ellipse", function () {
     const saved = await savedRings();
     console.log("Rings", JSON.stringify(saved));
     expect(saved).toHaveLength(rings.length);
-    for (const { kind, expected, across, down } of saved) {
+    for (const [
+      index,
+      { kind, width, size, across, down },
+    ] of saved.entries()) {
       expect(kind).toBe("polygon");
-      expect(expected).toBeGreaterThan(2);
+      // The ring meant, to the pixel of the screen that the pointer goes by.
+      expect(width).toBe(rings[index]?.width);
+      expect(Math.abs(size - (rings[index]?.size ?? 0))).toBeLessThan(1);
+      const expected = size - width;
       expect(Math.abs(across - expected)).toBeLessThan(0.6);
       expect(Math.abs(down - expected)).toBeLessThan(0.6);
     }

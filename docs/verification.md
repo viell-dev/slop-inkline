@@ -540,8 +540,11 @@ must keep released files readable and looking the same, as
   ([ellipse.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/ellipse.e2e.ts)).
   Unit tests check, at every brush width, that an ellipse's line lies within
   about a sixth of a pixel of half the brush to each side of the ellipse, for
-  rings from a pixel wider than the brush, and that no corner of a flat one
-  reaches more than about a quarter of a pixel past its edge
+  rings from a pixel wider than the brush; that no corner of a flat one reaches
+  more than two thirds of a pixel past its edge; and that, as a box is dragged
+  larger, its ellipse changes from a smooth stroke to a polygon at one size,
+  where the edges the drag leaves still move less than 3.25 pixels, and less
+  than half a pixel at any size after
   ([ellipse.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/ellipse.test.ts)).
 - A polygon's corner, at nine turns from 25° to 165° and with each of the brush
   widths 6, 12, 18, and 24, drawn as saving draws it and as the editor shows it
