@@ -25,6 +25,9 @@ even one a public release; earlier pre-releases carry a suffix such as
   save could start again and replace an ink used more than once without asking.
   Now it asks first
   ([#761](https://github.com/viell-dev/slop-inkline/issues/761)).
+- When you restore a draft in a note and its interrupted save had made a file,
+  the empty name field now says that it keeps that file's name, rather than
+  taking the next number.
 
 ## 1.4.2 - 2026-12-13
 

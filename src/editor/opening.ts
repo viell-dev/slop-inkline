@@ -261,6 +261,21 @@ async function waitForOwnPart(app: App, claim: Claim): Promise<void> {
 }
 
 /**
+ * What leaving the name empty does while a new symbol's save has `claim` to
+ * take over, as the name field says it: keeps the name of that file, which
+ * follows a rename. The save takes the file only if {@link claimedFile} finds it
+ * unchanged, and makes the next number otherwise, so the field says so.
+ * Undefined without a claim.
+ */
+function unnamedWith(claim: Claim | undefined): string | undefined {
+  if (claim === undefined) return undefined;
+  const kept = symbolStem(lastPart(claim.file?.path ?? claim.path));
+  return kept === undefined
+    ? undefined
+    : `to keep the name ${kept} if its file is unchanged`;
+}
+
+/**
  * The claimed file, with a fingerprint of what it holds and the same of its
  * drawing, as `drawingOf` gives it, if it holds what was last written there, or
  * what it held before a write that may not have happened: one that an
@@ -486,6 +501,7 @@ function newSymbol(
   new InkEditorModal(app, {
     title: "New ink",
     ...(offered === undefined ? {} : { startingName: offered }),
+    unnamed: () => unnamedWith(claim),
     document: emptyDocument,
     center: newCenter,
     ...startingOptions(host, tools),
@@ -1416,19 +1432,9 @@ function standaloneOptions(host: EditorHost, spec: Standalone): EditorOptions {
   };
   return {
     title: "New ink",
-    // A field left empty keeps the name of the file it writes over, which is
-    // claimed only once the draft is restored, and follows a rename. The save
-    // takes that file only if `claimedFile` finds it unchanged, and makes the
-    // next number otherwise, so the field says so. Once a save has made or
-    // taken the file, the field shows the file's own name instead.
-    unnamed: () => {
-      if (claim === undefined) return undefined;
-      const path = claim.file?.path ?? claim.path;
-      const kept = symbolStem(lastPart(path));
-      return kept === undefined
-        ? undefined
-        : `to keep the name ${kept} if its file is unchanged`;
-    },
+    // Claimed only once the draft is restored. Once a save has made or taken
+    // the file, the field shows the file's own name instead.
+    unnamed: () => unnamedWith(claim),
     document: emptyDocument,
     center: newCenter,
     ...startingOptions(host, spec.tools),

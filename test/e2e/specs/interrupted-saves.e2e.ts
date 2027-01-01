@@ -12,6 +12,7 @@ import {
   editFile,
   inklineOn,
   insert,
+  nameField,
   nameSymbol,
   nothingDrawn,
   strokeCount,
@@ -310,6 +311,9 @@ describe("The editor", function () {
     const before = await bytesOfFile("001.ink.png");
     const note = await noteText();
     await restoreAndDraw();
+    expect((await nameField()).placeholder).toBe(
+      "New ink: name it, or leave it to keep the name 001 if its file is unchanged",
+    );
     await browser.keys(["Control", "Enter"]);
     await waitForTop("Replace");
     expect(await topText()).toContain("Change 001 everywhere?");
