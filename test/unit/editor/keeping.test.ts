@@ -282,7 +282,8 @@ interface Setup {
   readonly existing?: InkDocument;
   /** The readings and translations its file holds with that drawing. */
   readonly text?: Partial<SymbolText>;
-  readonly uses?: SymbolUses;
+  /** How notes use the symbol, or what says so at each look. */
+  readonly uses?: SymbolUses | (() => SymbolUses);
   readonly drafts?: {
     readonly store: DraftStore;
     /** The symbol its draft is for, which is otherwise its file. */
@@ -473,7 +474,9 @@ async function editor(setup: Setup = {}) {
       return true;
     },
     ...(setup.write === undefined ? {} : { write: setup.write(disk) }),
-    ...(uses === undefined ? {} : { uses: () => uses }),
+    ...(uses === undefined
+      ? {}
+      : { uses: typeof uses === "function" ? uses : () => uses }),
     // A new symbol's file is made by its first save. An existing symbol's can
     // be deleted, which leaves the editor its path.
     file: () =>
@@ -1520,6 +1523,41 @@ describe("Keeping", () => {
     expect(editing.asked).toHaveLength(1);
   });
 
+  it.each(["text", "drawing"] as const)(
+    "asks about a stroke drawn while Save waited, when a change to the file's %s starts that save again",
+    async (what) => {
+      const first = { strokes: [stroke(10)] };
+      const editing = await editor({
+        existing: first,
+        uses: { links: 3, notes: 2 },
+      });
+      // Only the name is to save, which asks nothing, until the stroke.
+      editing.nameField.value = "two";
+      let changed: Uint8Array | undefined;
+      editing.hooks.beforeCheck = async () => {
+        editing.draw(30);
+        changed =
+          what === "text"
+            ? await fileOf(first, { reading: ["ka"] })
+            : await fileOf({ strokes: [stroke(50)] });
+        editing.disk.bytes = changed;
+      };
+      await editing.keeping.saveOnly();
+      if (what === "drawing") editing.answer(changedOnDisk, "Keep mine");
+      const title = "Change one everywhere?";
+      await vi.waitFor(() => {
+        expect(editing.asked.at(-1)?.title).toBe(title);
+      });
+      expect(editing.writes).toHaveLength(0);
+      expect(editing.disk.bytes).toBe(changed);
+      editing.answer(title, "Replace");
+      await vi.waitFor(() => {
+        expect(editing.writes).toHaveLength(1);
+      });
+      expect((await heldBy(editing.disk.bytes)).strokes).toBe(2);
+    },
+  );
+
   it("asks before Next changes a symbol used more than once everywhere, and goes on only once Replace is chosen", async () => {
     const editing = await editor({
       existing: { strokes: [stroke(10)] },
@@ -2522,13 +2560,17 @@ interface ClaimedFile {
   /** What it holds: another drawing than the editor's, unless given. */
   readonly bytes?: Uint8Array;
   uses: SymbolUses;
+  /** Whether it changed, so that a save leaves it and makes another. */
+  changed?: boolean;
+  /** Runs once the file is the symbol's and a save is to write it. */
+  beforeWrite?: () => void;
 }
 
 /**
  * An editor of a new symbol with a stroke drawn, whose first save takes over
  * `claimed`, as the host's does once a draft that names it is restored: it
  * tells how notes use the file, and only then makes it the symbol's. `reading`
- * runs as the host reads it.
+ * runs as the host reads it. The uses are also the symbol's once it has a file.
  */
 async function takingOver(
   claimed: ClaimedFile,
@@ -2536,18 +2578,27 @@ async function takingOver(
 ) {
   const bytes = claimed.bytes ?? (await fileOf({ strokes: [stroke(10)] }));
   const store = new DraftStore(new MemoryStorage());
+  let made = false;
   const editing = await editor({
     drafts: { store, target: () => ({ kind: "new", note: "Editor.md" }) },
+    uses: () => (made ? claimed.uses : { links: 0, notes: 0 }),
     write:
       (disk) =>
       async (saved, _record, _keep, holds, _name, check, _wait, takes) => {
-        if (disk.bytes === undefined) {
+        if (!made && claimed.changed === true) {
+          made = true;
+          disk.bytes = saved;
+          return true;
+        }
+        if (!made) {
           const drawing = await drawingOf(bytes);
           reading();
           takes({ name: "one", drawing, uses: claimed.uses });
+          made = true;
           disk.bytes = bytes;
           holds(await fingerprintOf(bytes));
         }
+        claimed.beforeWrite?.();
         await check();
         disk.bytes = saved;
         return true;
@@ -2642,6 +2693,71 @@ describe("Taking over the file that an interrupted first save made", () => {
     await editing.keeping.saveOnly();
     expect(editing.asked).toEqual([]);
     expect(editing.said.at(-1)).toBe("Saved");
+  });
+
+  it("asks by what the file holds after a save that took it over failed, though undone to the empty drawing it opened with", async () => {
+    const claimed: ClaimedFile = {
+      uses: { links: 1, notes: 1 },
+      beforeWrite: () => {
+        throw new Error("the disk is gone");
+      },
+    };
+    const editing = await takingOver(claimed);
+    await editing.keeping.saveOnly();
+    expect(editing.said.at(-1)).toBe("Not saved: the disk is gone");
+    const held = editing.disk.bytes;
+    delete claimed.beforeWrite;
+    claimed.uses = twice;
+    while (editing.session.undo()) editing.keeping.keepDraft();
+    expect(editing.session.dirty).toBe(false);
+    await editing.keeping.saveOnly();
+    // By the file's own name, as the editor still has none.
+    expect(editing.asked.map((asking) => asking.title)).toEqual([title]);
+    expect(editing.disk.bytes).toBe(held);
+    editing.dismiss(title);
+  });
+
+  it("asks nothing as it finishes a save that failed with the drawing the file holds", async () => {
+    const first = await takingOver({ uses: { links: 0, notes: 0 } });
+    await first.keeping.saveOnly();
+    const { bytes } = first.disk;
+    if (bytes === undefined) throw new Error("no file");
+    const claimed: ClaimedFile = {
+      uses: twice,
+      bytes,
+      beforeWrite: () => {
+        throw new Error("the disk is gone");
+      },
+    };
+    const editing = await takingOver(claimed);
+    await editing.keeping.saveOnly();
+    delete claimed.beforeWrite;
+    await editing.keeping.saveOnly();
+    expect(editing.asked).toEqual([]);
+    expect(editing.said.at(-1)).toBe("Saved");
+  });
+
+  it("asks again about a file made instead of one that changed after Replace was chosen for it", async () => {
+    const claimed: ClaimedFile = { uses: twice };
+    const editing = await takingOver(claimed);
+    await editing.keeping.saveOnly();
+    claimed.changed = true;
+    editing.answer(title, "Replace");
+    await vi.waitFor(() => {
+      expect(editing.said.at(-1)).toBe("Saved");
+    });
+    const made = editing.disk.bytes;
+    editing.draw(70);
+    const saving = editing.keeping.saveOnly();
+    expect(editing.asked).toHaveLength(2);
+    expect(editing.disk.bytes).toBe(made);
+    editing.answer(title, "Replace");
+    await saving;
+    // Chosen for this one, it holds for the rest of the editor.
+    editing.draw(90);
+    await editing.keeping.saveOnly();
+    expect(editing.asked).toHaveLength(2);
+    expect((await heldBy(editing.disk.bytes)).strokes).toBe(4);
   });
 
   it("asks nothing and writes nothing once the editor retired while the file was read", async () => {

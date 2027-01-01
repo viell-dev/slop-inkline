@@ -98,6 +98,16 @@ export class FileWatch {
   }
 
   /**
+   * Whether the file known is a whole save, as opened, reloaded, or written by
+   * a save that ended. Otherwise the file holds something else than the drawing
+   * the editor last opened or saved: what an interrupted first save made, while
+   * this editor's first save is still to end, or what a save left that failed.
+   */
+  get whole(): boolean {
+    return this.#whole;
+  }
+
+  /**
    * A number that changes whenever the file known does, so that a read begun
    * before can be told from one begun after.
    */

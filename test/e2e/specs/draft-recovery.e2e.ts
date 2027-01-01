@@ -16,6 +16,7 @@ import {
   insert,
   nameField,
   nameSymbol,
+  nothingDrawn,
   strokeCount,
   waitClosed,
   zigzag,
@@ -1016,6 +1017,26 @@ describe("Draft recovery", function () {
     expect(await symbolFiles()).toEqual(["001.ink.png"]);
     expect(await strokeCount("001.ink.png")).toBe(2);
     expect(await draftCount()).toBe(0);
+  });
+
+  it("leaves that file to a later save while the name typed is refused, though the drawing is undone", async function () {
+    await newDraftWithItsFile();
+    await embedTheFile(2);
+    await createSymbol("taken.ink.png");
+    await restart();
+    const before = await bytesOfFile("001.ink.png");
+    await browser.executeObsidianCommand("inkline:recover-drafts");
+    await listedRows();
+    await openListed();
+    await nameSymbol("taken");
+    await browser.keys(["Control", "s"]);
+    await waitForStatus("already has an ink named taken");
+    await browser.$('[data-inkline-button="undo"]').click();
+    await nameSymbol("001");
+    await browser.keys(["Control", "s"]);
+    await waitForStatus(nothingDrawn);
+    expect(await bytesOfFile("001.ink.png")).toEqual(before);
+    expect(await symbolFiles()).toEqual(["001.ink.png", "taken.ink.png"]);
   });
 
   it("leaves the file a new symbol's first save made once it changed, and saves another beside it", async function () {

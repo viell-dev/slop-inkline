@@ -12,6 +12,8 @@ import {
   editFile,
   inklineOn,
   insert,
+  nameSymbol,
+  nothingDrawn,
   strokeCount,
   waitClosed,
   zigzag,
@@ -374,6 +376,32 @@ describe("The editor", function () {
     await browser.keys(["Escape"]);
     await waitClosed();
     expect(await symbolFiles()).toEqual(["001.ink.png"]);
+  });
+
+  it("takes over no claimed file while the name typed is refused, so that undoing the restore cannot empty it", async function () {
+    await interruptInsertion();
+    await embedTheFile(2);
+    await createSymbol("taken.ink.png");
+    const before = await bytesOfFile("001.ink.png");
+    await browser.executeObsidianCommand("inkline:insert-symbol");
+    await clickTop("Restore");
+    await waitForEditor();
+    await nameSymbol("taken");
+    await browser.keys(["Control", "s"]);
+    await waitForStatus("already has an ink named taken");
+    await browser.$('[data-inkline-button="undo"]').click();
+    await nameSymbol("001");
+    await browser.keys(["Control", "s"]);
+    await waitForStatus(nothingDrawn);
+    expect(await bytesOfFile("001.ink.png")).toEqual(before);
+    expect(await symbolFiles()).toEqual(["001.ink.png", "taken.ink.png"]);
+    // The drawing back, the save finishes as if it had not been refused.
+    await browser.$('[data-inkline-button="redo"]').click();
+    await browser.keys(["Control", "Enter"]);
+    await waitClosed();
+    expect(await strokeCount("001.ink.png")).toBe(1);
+    expect(await symbolFiles()).toEqual(["001.ink.png", "taken.ink.png"]);
+    expect((await noteText()).split("![[001.ink.png]]")).toHaveLength(2);
   });
 
   it("makes another file without asking when a claimed file used more than once has changed", async function () {

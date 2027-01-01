@@ -18,7 +18,12 @@ even one a public release; earlier pre-releases carry a suffix such as
 - When the first save of a new ink made its file but was interrupted, saving the
   restored draft could replace that file without asking, even if your notes used
   it more than once. Now Inkline asks **Change … everywhere?** first if the
-  drawing changed. **Keep editing** leaves the file and the draft as they are
+  drawing differs from the file's. **Keep editing** leaves the file and your
+  notes as they are, and keeps your unsaved work
+  ([#761](https://github.com/viell-dev/slop-inkline/issues/761)).
+- If you drew while **Save** waited and the ink's file changed meanwhile, the
+  save could start again and replace an ink used more than once without asking.
+  Now it asks first
   ([#761](https://github.com/viell-dev/slop-inkline/issues/761)).
 
 ## 1.4.2 - 2026-12-13

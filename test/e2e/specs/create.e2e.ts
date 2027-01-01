@@ -710,14 +710,13 @@ describe("Create new ink", function () {
     await waitForTabStatus(0, "Not saved: kept editing");
     expect(await strokeCount("001.ink.png")).toBe(1);
     expect(await newInkDrafts("Editor.md")).toEqual([2]);
+    await markSurfaces();
     await browser.$(next).click();
     await clickTop("Replace");
     // The same tab goes on to a blank ink.
-    await browser.waitUntil(
-      async () => (await strokeCount("001.ink.png")) === 2,
-    );
-    await browser.waitUntil(async () => (await tabs()).join() === "New ink");
+    await waitForBlank(1);
     expect(await symbolFiles()).toEqual(["001.ink.png"]);
+    expect(await strokeCount("001.ink.png")).toBe(2);
     expect(await newInkDrafts("Editor.md")).toEqual([]);
     await browser.executeObsidian(({ app }, type) => {
       for (const leaf of app.workspace.getLeavesOfType(type)) leaf.detach();

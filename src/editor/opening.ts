@@ -292,21 +292,25 @@ async function claimedFile(
 /**
  * The claimed file for a new symbol's save to take over as its own, as
  * {@link claimedFile} finds it, or undefined when the save is to make a file of
- * its own. `takes` is told how notes use the file, counted as it is found
+ * its own. Throws, before anything is taken, if the file cannot have the name
+ * `typed`. `takes` is then told how notes use the file, counted as it is found
  * unchanged, and throws to ask first. Throws as well while a part of the
  * claim's own is still to be listed, as {@link waitForOwnPart} says.
  */
 async function takeClaimed(
-  app: App,
+  host: EditorHost,
   claim: Claim,
+  typed: string,
   takes: (found: TakenFile) => void,
 ): Promise<{ file: TFile; fingerprint: string } | undefined> {
+  const { app } = host;
   const found = await claimedFile(app, claim);
   if (found === undefined) {
     await waitForOwnPart(app, claim);
     return undefined;
   }
   const { file, fingerprint, drawing } = found;
+  renamingOf(host, file, chosen(typed, file));
   takes({ name: inkName(file), drawing, uses: usesOf(app, file.path) });
   return { file, fingerprint };
 }
@@ -589,7 +593,7 @@ function newSymbol(
       let named = true;
       const fingerprint = await fingerprintOf(bytes);
       if (made === undefined && claim !== undefined) {
-        const taken = await takeClaimed(app, claim, takes);
+        const taken = await takeClaimed(host, claim, typed, takes);
         if (taken !== undefined) {
           made = { ...taken, previous: undefined };
           adopted = true;
@@ -1465,7 +1469,7 @@ function standaloneOptions(host: EditorHost, spec: Standalone): EditorOptions {
     ) => {
       stillAlive(host.unloaded);
       if (made === undefined && claim !== undefined) {
-        const found = await takeClaimed(app, claim, takes);
+        const found = await takeClaimed(host, claim, typed, takes);
         if (found !== undefined) {
           own(found.file);
           holds(found.fingerprint);
