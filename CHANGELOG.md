@@ -38,17 +38,18 @@ tools. If you try them, please say how it went in the
 ### Added
 
 - **Rectangle** (R), beside **Ellipse**, draws a rectangle with sharp corners as
-  you drag from one corner to the other. Hold Shift for a square. With **Snap**
-  on, its corners go on the grid, and its sides line up with strokes drawn
-  through the same dots. Like the other shapes, it has its own **Toggle fill**
-  and **Toggle erase**. Inks with rectangles open in every version from 1.0.0
+  you drag from one corner to the other. With **Snap** on, its corners go on the
+  grid, and its sides line up with strokes drawn through the same dots. Hold
+  Shift for a square, whose far corner can fall between dots unless the grid's
+  cells are square. Like the other shapes, it has its own **Toggle fill** and
+  **Toggle erase**. Inks with rectangles open in every version from 1.0.0
   ([#550](https://github.com/viell-dev/slop-inkline/issues/550)).
 - **Fill only** (Shift+O), beside **Toggle fill**, fills a shape without its
   line. The ink ends exactly at the corners you place or the box you drag,
-  whatever the brush size, so with **Snap** on it fills the cells between the
-  dots, as for a checkerboard. It works with **Ellipse**, **Rectangle**,
-  **Polygon**, and **Path**, to draw or to erase, and each keeps its own. Inks
-  that use it open in every version from 1.0.0
+  whatever the brush size, so with **Snap** on a rectangle fills the cells
+  between the dots, as for a checkerboard. It works with **Ellipse**,
+  **Rectangle**, **Polygon**, and **Path**, to draw or to erase, and each keeps
+  its own. Inks that use it open in every version from 1.0.0
   ([#533](https://github.com/viell-dev/slop-inkline/issues/533)).
 
 ### Changed

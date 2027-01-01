@@ -46,3 +46,10 @@ save, however often you do it. Before, its edges grew soft. See
 
 Freehand eraser strokes take less room in an ink, and strokes that erase nothing
 can be left out when you save. The image looks the same.
+
+## Updating
+
+Existing inks, drafts, settings, and command hotkeys carry over. See
+[Update](./install.md#update) and the [full changelog][changelog].
+
+[changelog]: https://github.com/viell-dev/slop-inkline/blob/main/CHANGELOG.md

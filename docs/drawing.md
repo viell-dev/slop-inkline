@@ -34,6 +34,10 @@ are sharp, and the middle of its line runs along the sides you drag. With
 **Snap** on, a rectangle lines up with strokes drawn through the same dots. To
 end its ink on the dots instead, see [Fill a shape](#fill-a-shape).
 
+A square has equal sides, so its far corner can fall between dots, as the grid's
+rows and columns can be spaced differently. To draw squares that stay on the
+dots, [make the grid's cells square](./controls.md#grid-and-guides).
+
 ### Polygons
 
 Choose **Polygon** and click each corner. Click the first corner again to close
