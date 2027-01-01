@@ -334,6 +334,7 @@ export async function inkOverStrokes(
   strokes: readonly Stroke[],
 ): Promise<InkOverStrokes> {
   const under = strokes.length;
+  // Only an eraser can cut the ink, so without one there is nothing to check.
   if (!strokes.some((stroke) => stroke.tool === "eraser")) {
     return { ...made, under, strokes };
   }

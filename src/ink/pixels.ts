@@ -1085,6 +1085,12 @@ export function traceInk(
   return part && traceRegion(part, place, threshold, light);
 }
 
+/** The ink of one part of a picture at a threshold, dark on light or `light`. */
+export type RegionTrace = (
+  threshold: number,
+  light: boolean,
+) => TracedInk | undefined;
+
 /**
  * The ink of `part` of a picture at `place`, as {@link traceInk} finds it.
  * `edge` is the threshold's ramp in a black and white picture.
@@ -1100,16 +1106,18 @@ export function traceRegion(
 }
 
 /**
- * Traces successive thresholds for one part of a picture. An opaque picture's
- * ramp uses the same tone counts each time. A picture with transparency
- * keeps the whole ramp: its own alpha limits its edges, and its colors mean
- * little where that is low.
+ * Traces successive thresholds for one part of a picture, as
+ * {@link traceRegion} does for one. An opaque picture's ramp is
+ * {@link thresholdRamp}'s, from tones counted once, as the whole ramp would span
+ * most of the levels between a dim picture's ground and its ink, and leave their
+ * edges as soft as they were. A picture with transparency keeps the whole ramp:
+ * its own alpha limits its edges, and its colours mean little where that is low.
  */
 export function prepareRegionTrace(
   part: Region,
   place: PicturePlace,
   edge = thresholdEdge,
-): (threshold: number, light: boolean) => TracedInk | undefined {
+): RegionTrace {
   const own = part.alpha;
   const counts =
     own === undefined ? valueCounts(part.tones ?? part.values) : undefined;

@@ -478,7 +478,7 @@ export interface StreamOptions extends Pausing {
 async function transform(
   bytes: Uint8Array,
   stream: CompressionStream | DecompressionStream,
-  { limit = Infinity, onInput }: StreamOptions,
+  { limit = Infinity, onInput }: Omit<StreamOptions, "pause">,
   breather: () => Promise<void>,
   take: (chunk: Uint8Array, offset: number) => void,
 ): Promise<number> {

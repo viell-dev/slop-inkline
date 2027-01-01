@@ -29,6 +29,7 @@ import {
   type Luminance,
   type PicturePlace,
   type Region,
+  type RegionTrace,
 } from "../ink/pixels.ts";
 import type { DrawableBase } from "../ink/render.ts";
 import { message } from "../notices.ts";
@@ -106,7 +107,7 @@ interface PartShown {
   /** Undefined when no part of the picture is there. */
   readonly part: Region | undefined;
   /** The trace of these pixels, which still uses their counts at a new threshold. */
-  readonly trace: ReturnType<typeof prepareRegionTrace> | undefined;
+  readonly trace: RegionTrace | undefined;
 }
 
 /**

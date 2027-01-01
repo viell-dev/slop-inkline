@@ -487,6 +487,7 @@ export async function baseImageProblem(
   }
   const rowBytes = 1 + 4 * width;
   const size = height * rowBytes;
+  // The next row's first byte, and whether one so far was no filter's.
   const rows = { next: 0, badFilter: false };
   let length: number;
   try {
