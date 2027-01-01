@@ -291,7 +291,7 @@ export class DrawingSession {
    * as {@link splitStroke} says.
    */
   #joins: number[] = [];
-  /** Where an ellipse or a rectangle being drawn started: a corner of its box. */
+  /** Where an ellipse or a rectangle being drawn started, a box's corner. */
   #corner: InputPoint | undefined;
   /**
    * Whether the box of the ellipse or rectangle being drawn is square, as
@@ -344,8 +344,8 @@ export class DrawingSession {
   tool: Tool = "pen";
   #shape: Shape = "free";
   /**
-   * Whether an ellipse, a rectangle, or a polygon closed on its first corner
-   * is drawn filled, as it is drawn and placed: its line at the brush's width, as
+   * Whether an ellipse, a rectangle, or a polygon closed on its first corner is
+   * drawn filled, as it is drawn and placed: its line at the brush's width, as
    * without fill, and everything inside it.
    */
   fill = false;
@@ -381,9 +381,9 @@ export class DrawingSession {
    * Whether points go to the grid, as the editor's Grid and Snap both on say:
    * every point the pointer places, a stroke's start and end, the end of a
    * straight part, the corners of an ellipse's or a rectangle's box, a
-   * polygon's corners, and a path's points and handles' ends, goes to the grid point nearest it, and Move's
-   * drag, and Up and Down ({@link moveStep}), go by whole cells. Shift has
-   * nothing to do with it.
+   * polygon's corners, and a path's points and handles' ends, goes to the grid
+   * point nearest it, and Move's drag, and Up and Down ({@link moveStep}), go
+   * by whole cells. Shift has nothing to do with it.
    */
   #snap = false;
   /**
@@ -490,12 +490,12 @@ export class DrawingSession {
 
   /**
    * Turns snapping on or off, and places again at once what the pointer is
-   * placing, from where it last was, so that what shows is what a release
-   * there would leave: the drawing being dragged with Move, the corner of an
-   * ellipse's or a rectangle's box, the end of a straight part, and a path's next point or what a
-   * press on it drags. Nothing is added: a freehand stroke's end goes to the
-   * grid only as it is let go, and a polygon's next corner and an eraser's
-   * sweep are worked out afresh each time they show.
+   * placing, from where it last was, so that what shows is what a release there
+   * would leave: the drawing being dragged with Move, the corner of an
+   * ellipse's or a rectangle's box, the end of a straight part, and a path's
+   * next point or what a press on it drags. Nothing is added: a freehand
+   * stroke's end goes to the grid only as it is let go, and a polygon's next
+   * corner and an eraser's sweep are worked out afresh each time they show.
    */
   set snap(snap: boolean) {
     if (snap === this.#snap) return;
@@ -892,14 +892,14 @@ export class DrawingSession {
 
   /**
    * Starts a stroke with the current brush, an ellipse or a rectangle with one
-   * corner of its box here, a polygon with its first corner here, or a path with its first
-   * point here, on the grid while snapping, with Shift down as `shift` says.
-   * An ellipse and a rectangle are closed, with no ends to cut. While a polygon is being
-   * placed, a press only moves where its next corner would go, which its
-   * release places; while a path is, a press takes hold of a point or a
-   * handle's end, or places a point, as {@link PathPlacer} says. Returns whether the press
-   * does anything: not for one that takes hold of nothing on a path that has
-   * ended and waits to be made ink.
+   * corner of its box here, a polygon with its first corner here, or a path
+   * with its first point here, on the grid while snapping, with Shift down as
+   * `shift` says. An ellipse and a rectangle are closed, with no ends to cut.
+   * While a polygon is being placed, a press only moves where its next corner
+   * would go, which its release places; while a path is, a press takes hold of
+   * a point or a handle's end, or places a point, as {@link PathPlacer} says.
+   * Returns whether the press does anything: not for one that takes hold of
+   * nothing on a path that has ended and waits to be made ink.
    */
   begin(point: InputPoint, shift = false): boolean {
     this.#shiftNow = shift;
