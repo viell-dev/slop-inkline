@@ -112,8 +112,7 @@ async function build(): Promise<Build> {
     const found = registered.find(
       (suggest) =>
         typeof suggest === "object" &&
-        suggest !== null &&
-        suggest.constructor.name === "SymbolSuggest",
+        suggest?.constructor.name === "SymbolSuggest",
     );
     const search: unknown =
       typeof found === "object" && found !== null
@@ -181,8 +180,7 @@ async function searches(): Promise<Record<string, number>> {
     const found = registered.find(
       (suggest) =>
         typeof suggest === "object" &&
-        suggest !== null &&
-        suggest.constructor.name === "SymbolSuggest",
+        suggest?.constructor.name === "SymbolSuggest",
     );
     const search: unknown =
       typeof found === "object" && found !== null
