@@ -533,6 +533,16 @@ must keep released files readable and looking the same, as
   unfilled as one step, and that a reopened drawing's grid goes by the shape as
   if unfilled
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
+- An unfilled circle from **Ellipse** one and a half brush widths across, at
+  widths 6, 11, and 24, and one of 90 drawing pixels at 24, each leave a hole in
+  the saved symbol within 0.6 of a pixel of the box less the brush's width, both
+  ways ([#527](https://github.com/viell-dev/slop-inkline/issues/527))
+  ([ellipse.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/ellipse.e2e.ts)).
+  Unit tests check, at every brush width, that an ellipse's line lies within
+  about a sixth of a pixel of half the brush to each side of the ellipse, for
+  rings from a pixel wider than the brush, and that no corner of a flat one
+  reaches more than about a quarter of a pixel past its edge
+  ([ellipse.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/ellipse.test.ts)).
 - A polygon's corner, at nine turns from 25° to 165° and with each of the brush
   widths 6, 12, 18, and 24, drawn as saving draws it and as the editor shows it
   enlarged, has every pixel that lies wholly inside its shape fully inked: no

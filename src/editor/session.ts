@@ -11,6 +11,7 @@ import {
 } from "../ink/document.ts";
 import { History } from "../ink/history.ts";
 import { defaultBrushWidth } from "./brushes.ts";
+import { ellipseLine } from "./ellipse.ts";
 import {
   gridCuts,
   gridOriginOf,
@@ -186,6 +187,11 @@ interface ActiveStroke {
   /** Whether it is a polygon, whose points are the corners placed so far. */
   readonly polygon: boolean;
   /**
+   * For an ellipse, whether its points are now the corners of a closed polygon,
+   * as {@link ellipseLine} says; false for anything else.
+   */
+  sided: boolean;
+  /**
    * For a path, its points and handles as they are placed; its points here
    * stay empty, as its stroke is made from the curve through them.
    */
@@ -207,49 +213,6 @@ function between(from: InputPoint, to: InputPoint, along: number): InputPoint {
   };
 }
 
-/**
- * The points of an ellipse drawn across the box from `from` to `to`, in
- * document pixels: a closed loop, clockwise, no more than {@link maxGap}
- * apart, from the side of the box `from` is on and back to it. That side's x
- * is `from`'s, a grid column's when the drag started on the grid, so that the
- * grid a drawing's stroke ends suggest, as when it is opened again, stays
- * where it was. With `circle`, the box is made square towards `to`, as wide
- * and as tall as its longer side. A box with no width or no height gives the
- * line or the point it is.
- */
-export function ellipsePoints(
-  from: InputPoint,
-  to: InputPoint,
-  circle: boolean,
-): InputPoint[] {
-  let dx = to.x - from.x;
-  let dy = to.y - from.y;
-  if (circle) {
-    const side = Math.max(Math.abs(dx), Math.abs(dy));
-    dx = dx < 0 ? -side : side;
-    dy = dy < 0 ? -side : side;
-  }
-  const rx = Math.abs(dx) / 2;
-  const ry = Math.abs(dy) / 2;
-  if (rx === 0 && ry === 0) return [from];
-  if (rx === 0 || ry === 0) return [from, { x: from.x + dx, y: from.y + dy }];
-  const cx = from.x + dx / 2;
-  const cy = from.y + dy / 2;
-  // Ramanujan's approximation of the perimeter. Points at even angles lie at
-  // most π/2 times the mean distance apart, so half the gap leaves room. A
-  // count in fours puts points on the box's four sides, so that an ellipse
-  // drawn on the grid touches its lines.
-  const h = ((rx - ry) / (rx + ry)) ** 2;
-  const perimeter =
-    Math.PI * (rx + ry) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
-  const count = 4 * Math.max(4, Math.ceil(perimeter / (maxGap / 2) / 4));
-  const start = dx < 0 ? 0 : Math.PI;
-  return Array.from({ length: count + 1 }, (_, step) => {
-    const angle = start + (2 * Math.PI * step) / count;
-    return { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) };
-  });
-}
-
 /** Neither end of a stroke is cut, as for a polygon. */
 const uncut = { start: false, end: false } as const;
 
@@ -262,8 +225,8 @@ export type Shape = "free" | "ellipse" | "polygon" | "path";
 
 /**
  * How far apart the points along a path's curve are saved, at most, in
- * document pixels: as an ellipse's are, close enough that the smoothing of
- * {@link Stroke}s without a kind keeps to the curve.
+ * document pixels: close enough that the smoothing of {@link Stroke}s without
+ * a kind keeps to the curve.
  */
 const curveSpacing = maxGap / 2;
 
@@ -745,10 +708,7 @@ export class DrawingSession {
     if (end !== undefined && !still) {
       const placed = onGrid ? this.#snapped(end) : end;
       if (corner !== undefined) {
-        ended.points.length = 0;
-        for (const point of ellipsePoints(corner, placed, straight)) {
-          this.#record(ended, point);
-        }
+        this.#layEllipse(ended, corner, placed, straight);
       } else if (anchor === undefined) {
         this.#append(ended, this.#last, placed);
       } else {
@@ -798,13 +758,12 @@ export class DrawingSession {
 
   /**
    * What a path through `nodes` leaves, `closed` or not: a stroke without a
-   * kind, as an ellipse is, along each part between two corners, as
-   * {@link pathParts} gives them, so that it draws as the pen would along
-   * each part, with round ends that join them at the corners. Closed, it is
-   * filled with Fill on, as {@link #strokes} fills a shape: a fill round the
-   * whole path, then its strokes. Open, its ends that Snap put on the grid are
-   * cut with Flat ends and Snap on, as a freehand stroke's are, measured
-   * along the whole path.
+   * kind along each part between two corners, as {@link pathParts} gives them,
+   * so that it draws as the pen would along each part, with round ends that
+   * join them at the corners. Closed, it is filled with Fill on, as
+   * {@link #strokes} fills a shape: a fill round the whole path, then its
+   * strokes. Open, its ends that Snap put on the grid are cut with Flat ends
+   * and Snap on, as a freehand stroke's are, measured along the whole path.
    */
   #pathStrokes(
     active: ActiveStroke,
@@ -890,7 +849,7 @@ export class DrawingSession {
     } = {},
   ): Stroke {
     const { tool, size } = active;
-    if (active.polygon) {
+    if (active.polygon || active.sided) {
       return { tool, size, points: [...active.points], kind: "polygon" };
     }
     if (active.sweep) return sweptStroke(tool, size, active.points);
@@ -944,6 +903,7 @@ export class DrawingSession {
       flat,
       onGrid: onGrid && flat,
       polygon,
+      sided: false,
       path: undefined,
       sweep:
         this.tool === "eraser" &&
@@ -993,6 +953,7 @@ export class DrawingSession {
       flat: false,
       onGrid: false,
       polygon: false,
+      sided: false,
       path: undefined,
       sweep: false,
     };
@@ -1102,14 +1063,24 @@ export class DrawingSession {
     corner: InputPoint,
     latest: InputPoint,
   ): void {
+    this.#layEllipse(active, corner, this.#snapped(latest), this.#circle);
+  }
+
+  /**
+   * Makes `active` the line of the ellipse across the box from `from` to `to`,
+   * at its brush's width, as {@link ellipseLine} gives it.
+   */
+  #layEllipse(
+    active: ActiveStroke,
+    from: InputPoint,
+    to: InputPoint,
+    circle: boolean,
+  ): void {
+    const width = active.size / unitsPerPixel;
+    const { points, polygon } = ellipseLine(from, to, circle, width);
     active.points.length = 0;
-    for (const point of ellipsePoints(
-      corner,
-      this.#snapped(latest),
-      this.#circle,
-    )) {
-      this.#record(active, point);
-    }
+    active.points.push(...points);
+    active.sided = polygon;
   }
 
   /**

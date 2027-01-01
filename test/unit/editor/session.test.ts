@@ -16,8 +16,6 @@ import type { InputPoint } from "../../../src/editor/pointer.ts";
 import {
   DrawingSession,
   dragOffset,
-  ellipsePoints,
-  maxGap,
   splitStroke,
 } from "../../../src/editor/session.ts";
 import { sweptStroke } from "../../../src/editor/sweep.ts";
@@ -2441,7 +2439,7 @@ describe("DrawingSession's cuts", () => {
     expect(session.document.strokes).toEqual(shown);
   });
 
-  it("keeps a pen's stroke, and an eraser's shapes, as they were", () => {
+  it("keeps a pen's stroke smooth, and an eraser's ellipse a line", () => {
     const session = sessionOf(emptyDocument);
     session.begin({ x: 10, y: 50 });
     session.extend([{ x: 30, y: 60 }]);
@@ -2455,8 +2453,8 @@ describe("DrawingSession's cuts", () => {
     expect(session.document.strokes[1]).toMatchObject({
       tool: "eraser",
       size: 192,
+      kind: "polygon",
     });
-    expect(session.document.strokes[1]).not.toHaveProperty("kind");
   });
 
   it("draws an eraser's straight line with Shift as the area along it", () => {
@@ -3045,65 +3043,6 @@ describe("DrawingSession's cuts", () => {
   });
 });
 
-describe("ellipsePoints", () => {
-  it("goes round the box once from the side it starts on, no more than maxGap apart", () => {
-    const points = ellipsePoints({ x: 10, y: 20 }, { x: 70, y: 40 }, false);
-    expect(points[0]?.x).toBeCloseTo(10);
-    expect(points[0]?.y).toBeCloseTo(30);
-    const last = points.at(-1);
-    expect(last?.x).toBeCloseTo(10);
-    expect(last?.y).toBeCloseTo(30);
-    // Clockwise on screen: up from the left side.
-    expect(points[1]?.y).toBeLessThan(30);
-    // Dragged leftwards, it starts on the right side, where the drag began.
-    const leftwards = ellipsePoints({ x: 70, y: 20 }, { x: 10, y: 40 }, false);
-    expect(leftwards[0]?.x).toBeCloseTo(70);
-    expect(leftwards.at(-1)?.x).toBeCloseTo(70);
-    const xs = points.map((point) => point.x);
-    const ys = points.map((point) => point.y);
-    expect(Math.min(...xs)).toBeCloseTo(10);
-    expect(Math.max(...xs)).toBeCloseTo(70);
-    expect(Math.min(...ys)).toBeCloseTo(20);
-    expect(Math.max(...ys)).toBeCloseTo(40);
-    for (let index = 1; index < points.length; index++) {
-      const a = points[index - 1];
-      const b = points[index];
-      if (a === undefined || b === undefined) throw new Error("no point");
-      expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeLessThanOrEqual(maxGap);
-    }
-  });
-
-  it("keeps a long, thin ellipse's points within maxGap", () => {
-    const points = ellipsePoints({ x: 0, y: 0 }, { x: 400, y: 4 }, false);
-    for (let index = 1; index < points.length; index++) {
-      const a = points[index - 1];
-      const b = points[index];
-      if (a === undefined || b === undefined) throw new Error("no point");
-      expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeLessThanOrEqual(maxGap);
-    }
-  });
-
-  it("makes a circle as wide as the box's longer side, towards the pointer", () => {
-    const points = ellipsePoints({ x: 50, y: 50 }, { x: 20, y: 90 }, true);
-    const xs = points.map((point) => point.x);
-    const ys = points.map((point) => point.y);
-    expect(Math.min(...xs)).toBeCloseTo(10);
-    expect(Math.max(...xs)).toBeCloseTo(50);
-    expect(Math.min(...ys)).toBeCloseTo(50);
-    expect(Math.max(...ys)).toBeCloseTo(90);
-  });
-
-  it("gives a point or a line for a box without area", () => {
-    expect(ellipsePoints({ x: 5, y: 5 }, { x: 5, y: 5 }, false)).toEqual([
-      { x: 5, y: 5 },
-    ]);
-    expect(ellipsePoints({ x: 5, y: 5 }, { x: 25, y: 5 }, false)).toEqual([
-      { x: 5, y: 5 },
-      { x: 25, y: 5 },
-    ]);
-  });
-});
-
 describe("DrawingSession's ellipses", () => {
   it("draws an ellipse across the box dragged, as one undoable stroke", () => {
     const session = sessionOf(emptyDocument);
@@ -3332,13 +3271,13 @@ describe("DrawingSession's fill", () => {
     session.extend([{ x: 70, y: 40 }]);
     expect(session.activeStrokes.map(({ kind }) => kind)).toEqual([
       "fill",
-      undefined,
+      "polygon",
     ]);
     session.end({ x: 70, y: 40 });
     expect(session.document.strokes.map(({ kind }) => kind)).toEqual([
       undefined,
       "fill",
-      undefined,
+      "polygon",
     ]);
     // A tap draws a dot, with nothing inside to fill.
     session.begin({ x: 5, y: 5 });
@@ -3492,7 +3431,7 @@ describe("DrawingSession's fill", () => {
       })),
     ).toEqual([
       { tool: "eraser", size: undefined, kind: "fill" },
-      { tool: "eraser", size: 384, kind: undefined },
+      { tool: "eraser", size: 384, kind: "polygon" },
       { tool: "eraser", size: undefined, kind: "fill" },
       { tool: "eraser", size: 384, kind: "polygon" },
     ]);

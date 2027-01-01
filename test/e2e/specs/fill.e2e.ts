@@ -293,7 +293,7 @@ describe("Fill", function () {
     const to = [0.6, 0.75] as const;
     await drag(from, to);
     const [unfilled] = await draftStrokes(1);
-    expect(unfilled).not.toHaveProperty("kind");
+    expect(unfilled?.kind).toBe("polygon");
     expect(await keep("ellipse unfilled")).toBeGreaterThan(0);
     await browser.keys(["Control", "z"]);
     await draftStrokes(0);
@@ -346,7 +346,7 @@ describe("Fill", function () {
     await drag(from, to);
     const [, , ring] = await draftStrokes(3);
     expect(ring?.tool).toBe("eraser");
-    expect(ring).not.toHaveProperty("kind");
+    expect(ring?.kind).toBe("polygon");
     await keep("hole unfilled");
     await browser.keys(["Control", "z"]);
     await draftStrokes(2);

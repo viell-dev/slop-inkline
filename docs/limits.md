@@ -56,9 +56,6 @@
 - Filled shapes extend half a brush width past the shape's sides. Use a thin
   brush for a tight fit on the grid
   ([#533](https://github.com/viell-dev/slop-inkline/issues/533)).
-- An unfilled ellipse about one and a half brush widths across can have no hole.
-  Use a thinner brush for a small ring
-  ([#527](https://github.com/viell-dev/slop-inkline/issues/527)).
 - Clicking within half a brush width of a polygon's first corner, or a path's
   first point, closes the shape instead of placing another there. Use a thinner
   brush or snap the two corners to different grid points

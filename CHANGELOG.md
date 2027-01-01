@@ -37,6 +37,12 @@ even one a public release; earlier pre-releases carry a suffix such as
 - When you restore a draft in a note and its interrupted save had made a file,
   the empty name field now says that it keeps that file's name, rather than
   taking the next number.
+- A small unfilled circle or oval drawn with **Ellipse** keeps its hole. Before,
+  the hole came out too small, misshapen, or closed when the shape was less than
+  about twice the brush width across. Ellipses in saved inks stay as they are.
+  To open up a closed ring, draw it again. Inks with the new ellipses open in
+  every version from 1.0.0
+  ([#527](https://github.com/viell-dev/slop-inkline/issues/527)).
 
 ## 1.4.2 - 2026-12-13
 

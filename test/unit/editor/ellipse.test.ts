@@ -1,0 +1,189 @@
+import { describe, expect, it } from "vitest";
+import { brushWidths } from "../../../src/editor/brushes.ts";
+import {
+  cornerOverreach,
+  ellipseLine,
+  ellipseTolerance,
+} from "../../../src/editor/ellipse.ts";
+import { unitsPerPixel, type Stroke } from "../../../src/format/record.ts";
+import {
+  strokeBounds,
+  strokeShape,
+  type Outline,
+} from "../../../src/ink/outline.ts";
+
+/** The points of an ellipse's line, in pixels. */
+function pairs(points: readonly number[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (let at = 0; at + 1 < points.length; at += 2) {
+    out.push([
+      (points[at] ?? 0) / unitsPerPixel,
+      (points[at + 1] ?? 0) / unitsPerPixel,
+    ]);
+  }
+  return out;
+}
+
+/** The box that points lie in, in pixels. */
+function boxOf(points: readonly number[]): number[] {
+  const xs = pairs(points).map(([x]) => x);
+  const ys = pairs(points).map(([, y]) => y);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+/** An ellipse `across` by `down` from (40, 40), unfilled, `width` wide. */
+function ellipse(
+  across: number,
+  down: number,
+  width: number,
+): { stroke: Stroke; polygon: boolean } {
+  const { points, polygon } = ellipseLine(
+    { x: 40, y: 40 },
+    { x: 40 + across, y: 40 + down },
+    false,
+    width,
+  );
+  const line = { tool: "pen" as const, size: width * unitsPerPixel, points };
+  return {
+    stroke: polygon ? { ...line, kind: "polygon" } : line,
+    polygon,
+  };
+}
+
+/** Whether a point is in one of a polygon stroke's pieces, which are convex. */
+function inked(pieces: readonly Outline[], x: number, y: number): boolean {
+  return pieces.some((piece) =>
+    piece.every(([x0, y0], index) => {
+      const [x1, y1] = piece[(index + 1) % piece.length] ?? [x0, y0];
+      return (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0) >= 0;
+    }),
+  );
+}
+
+describe("ellipseLine", () => {
+  it("goes round the box once, clockwise, from the side the drag started on", () => {
+    const right = ellipseLine({ x: 10, y: 20 }, { x: 70, y: 40 }, false, 11);
+    expect(right.polygon).toBe(true);
+    expect(boxOf(right.points)).toEqual([10, 20, 70, 40]);
+    expect(right.points.slice(0, 2)).toEqual([160, 480]);
+    expect(right.points.slice(-2)).toEqual([160, 480]);
+    // Clockwise on screen: up from the left side.
+    expect(right.points[3]).toBeLessThan(480);
+    // Dragged leftwards, it starts on the right side, where the drag began.
+    const left = ellipseLine({ x: 70, y: 20 }, { x: 10, y: 40 }, false, 11);
+    expect(boxOf(left.points)).toEqual([10, 20, 70, 40]);
+    expect(left.points.slice(0, 2)).toEqual([1120, 480]);
+    expect(left.points.slice(-2)).toEqual([1120, 480]);
+  });
+
+  it("makes a circle as wide as the box's longer side, towards the pointer", () => {
+    const { points } = ellipseLine({ x: 50, y: 50 }, { x: 20, y: 90 }, true, 6);
+    expect(boxOf(points)).toEqual([10, 50, 50, 90]);
+  });
+
+  it("gives a smooth stroke's dot or straight line for a box without area", () => {
+    const at = { x: 5, y: 5 };
+    expect(ellipseLine(at, at, false, 11)).toEqual({
+      points: [80, 80],
+      polygon: false,
+    });
+    expect(ellipseLine(at, { x: 25, y: 5 }, false, 11)).toEqual({
+      points: [80, 80, 400, 80],
+      polygon: false,
+    });
+  });
+
+  it("keeps the line its width all the way round, and its hole, however small the ring (#527)", () => {
+    // Off the ellipse by the tolerance, by rounding, and by what rounding
+    // turns a corner; each less than this together.
+    const slack = ellipseTolerance + 0.1;
+    for (const width of brushWidths) {
+      const half = width / 2;
+      for (const [across, down] of [
+        [width + 1, width + 1],
+        [width + 4, width + 4],
+        [1.5 * width, 1.5 * width],
+        [1.5 * width, 2.5 * width],
+        [3 * width, 2 * width],
+        [180, 150],
+      ] as const) {
+        const { stroke, polygon } = ellipse(across, down, width);
+        const shape = strokeShape(stroke);
+        const what = `${String(across)} by ${String(down)} at ${String(width)}`;
+        expect(polygon, what).toBe(true);
+        if (shape.kind !== "pieces") throw new Error("no polygon");
+        const [cx, cy] = [40 + across / 2, 40 + down / 2];
+        const [rx, ry] = [across / 2, down / 2];
+        const around = Array.from({ length: 720 }, (_, step) => {
+          const angle = (step * Math.PI) / 360;
+          return [cx + rx * Math.cos(angle), cy + ry * Math.sin(angle)];
+        });
+        /** How far a point is from the ellipse, within a hundredth or so. */
+        const away = (x: number, y: number): number =>
+          Math.min(
+            ...around.map(([ex = 0, ey = 0]) => Math.hypot(x - ex, y - ey)),
+          );
+        for (let step = 0; step < 90; step++) {
+          const angle = ((step + 0.37) * Math.PI) / 45;
+          // Out from the ellipse along its normal, and in.
+          const length = Math.hypot(ry * Math.cos(angle), rx * Math.sin(angle));
+          const nx = (ry * Math.cos(angle)) / length;
+          const ny = (rx * Math.sin(angle)) / length;
+          const place = (out: number): [number, number] => [
+            cx + rx * Math.cos(angle) + nx * out,
+            cy + ry * Math.sin(angle) + ny * out,
+          ];
+          for (const out of [half - slack, slack - half, 0]) {
+            expect(inked(shape.pieces, ...place(out)), what).toBe(true);
+          }
+          expect(inked(shape.pieces, ...place(half + slack)), what).toBe(false);
+          // In the hole, unless the line's other side is there.
+          const inside = place(-half - slack);
+          if (away(...inside) >= half + slack - 0.02) {
+            expect(inked(shape.pieces, ...inside), what).toBe(false);
+          }
+        }
+        expect(inked(shape.pieces, cx, cy), what).toBe(false);
+      }
+    }
+  });
+
+  it("takes fewer points than a smooth stroke's, about one a pixel", () => {
+    for (const width of brushWidths) {
+      for (let size = width + 1; size <= 200; size += 7) {
+        const { stroke } = ellipse(size, size, width);
+        expect(stroke.points.length / 2).toBeLessThan(Math.PI * size);
+      }
+    }
+    const count = (size: number, width: number): number =>
+      ellipse(size, size, width).stroke.points.length / 2;
+    expect([count(16, 11), count(40, 11), count(120, 11)]).toEqual([
+      29, 41, 73,
+    ]);
+  });
+
+  it("never lets a corner come to a point past the line's edge, however flat the ellipse", () => {
+    let [polygons, smooth] = [0, 0];
+    for (const width of brushWidths) {
+      for (const across of [3, 20, 61.3, 140, 400.7]) {
+        for (let down = 1 / 16; down < 40; down = down * 1.3 + 1 / 16) {
+          const { stroke, polygon } = ellipse(across, down, width);
+          if (!polygon) {
+            smooth++;
+            continue;
+          }
+          polygons++;
+          const bounds = strokeBounds(stroke);
+          if (bounds === undefined) throw new Error("no ink");
+          const reach = width / 2 + cornerOverreach + 1 / unitsPerPixel;
+          expect(40 - bounds.left).toBeLessThanOrEqual(reach);
+          expect(40 - bounds.top).toBeLessThanOrEqual(reach);
+          expect(bounds.right - 40 - across).toBeLessThanOrEqual(reach);
+          expect(bounds.bottom - 40 - down).toBeLessThanOrEqual(reach);
+        }
+      }
+    }
+    expect(polygons).toBeGreaterThan(100);
+    expect(smooth).toBeGreaterThan(100);
+  });
+});
