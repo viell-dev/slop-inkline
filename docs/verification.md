@@ -544,6 +544,18 @@ must keep released files readable and looking the same, as
   often as the pieces the format defines cover it, share no edge, and add no
   corner, on corners on one line too
   ([outline.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/outline.test.ts)).
+- With the widest brush, a polygon takes sides 8 pixels of the screen long, and
+  two clicks 3 pixels apart end it, as a double-click of a hand that moves, with
+  the drawing area at its smallest and largest, with Zoom and without; a click
+  within the brush's circle of its first corner still closes it
+  ([#542](https://github.com/viell-dev/slop-inkline/issues/542))
+  ([polygon.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/polygon.e2e.ts)).
+  A path does the same in the view an editor opens with
+  ([path.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/path.e2e.ts)).
+  Unit tests pin it at every brush width, that the polygon shown is the one a
+  click there leaves, and that a click near both the first and the last corner
+  goes by the nearer
+  ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
 - A polygon being placed is in the draft as the open shape its corners make, as
   Save would make it; Esc drops it, and Undo brings it back, kept in the draft
   again; Clear drops it with the drawing, and one Undo brings back both

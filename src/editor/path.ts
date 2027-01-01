@@ -211,11 +211,15 @@ export interface PathPointer {
  */
 export interface PathReach {
   /**
-   * To the first and last points, which a click closes or ends the path on:
-   * as near as to a polygon's first and last corners.
+   * To the first point, which a click closes the path on, once it has
+   * another: as near as to a polygon's first corner.
    */
-  readonly ends: number;
-  /** To any other point, and to a handle's end: as near as their marks. */
+  readonly first: number;
+  /**
+   * To any other point, and to a handle's end: as near as their marks. A
+   * click ends the path on its last point no farther away, so that the next
+   * can be placed close to it (#542).
+   */
   readonly marks: number;
 }
 
@@ -313,7 +317,7 @@ export class PathPlacer {
   #dragging = false;
   /** Where the pointer last was, and how near counts as on a point. */
   #pointer: PathPointer | undefined;
-  #reach: PathReach = { ends: 0, marks: 0 };
+  #reach: PathReach = { first: 0, marks: 0 };
 
   /** Starts a path with its first point, at a press. */
   constructor(pointer: PathPointer, reach: PathReach) {
@@ -590,17 +594,18 @@ export class PathPlacer {
     };
     const nodes = this.#nodes;
     const last = nodes.length - 1;
-    const { ends, marks } = this.#reach;
+    const { first, marks } = this.#reach;
     const order = last > 0 ? [0, last] : [0];
     for (let index = 1; index < last; index++) order.push(index);
     for (const index of order) {
       const node = nodes[index];
       if (node === undefined) continue;
-      const end = index === 0 || index === last;
+      // The only point is the last too, where a click ends the path.
+      const closes = index === 0 && last > 0;
       consider(
         { kind: "point", index },
         this.#pointAway(node, pointer),
-        end ? Math.max(ends, marks) : marks,
+        closes ? Math.max(first, marks) : marks,
       );
     }
     for (const [index, node] of nodes.entries()) {

@@ -26,12 +26,17 @@ the opposite corner.
 Choose **Polygon** and click each corner. Click the first corner again to close
 the shape. To leave it open, click the last corner again or press Enter.
 
+A click closes the shape anywhere within the brush's circle of its first corner.
+It ends the shape only within a few pixels of its last corner, so you can place
+short sides with any brush.
+
 ### Paths
 
 1. Choose **Path**. Click for a corner. Press and drag in the direction the
    curve should go for a smooth point.
 2. Click the first point to close the path. To leave it open, click the last
    point again or press Enter. Drag points or their handles to adjust the curve.
+   A click closes or ends a path as near to those points as it does a polygon.
 3. Select **Finish path** or press Enter again to turn the path into ink.
 
 ### Fill or erase with a shape

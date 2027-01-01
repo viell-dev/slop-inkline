@@ -23,7 +23,7 @@ function snapped(x: number, y: number, gx: number, gy: number): PathPointer {
 }
 
 /** As near to every point and handle's end, unless a test says. */
-const reach: PathReach = { ends: 6, marks: 6 };
+const reach: PathReach = { first: 6, marks: 6 };
 
 /** A path with a click at each point, after the first press's release. */
 function clicked(...points: readonly (readonly [number, number])[]) {
@@ -521,21 +521,26 @@ describe("PathPlacer", () => {
     expect(placer.marks.target).toBeUndefined();
   });
 
-  it("reaches the first and last points as near as the brush, and the others and the handles as near as their marks", () => {
-    const placer = new PathPlacer(at(10, 10), { ends: 12, marks: 4 });
+  it("reaches the first point as near as the brush, and the last, the others, and the handles as near as their marks", () => {
+    const placer = new PathPlacer(at(10, 10), { first: 12, marks: 4 });
     placer.release(at(10, 10));
+    // While it is the only point, a click on it ends the path, as on a last
+    // point, so it is reached as near as one.
+    placer.move(at(15, 10));
+    expect(placer.marks.target).toBeUndefined();
     drag(placer, [50, 10], [70, 10]);
     placer.press(at(90, 10), reach);
     placer.release(at(90, 10));
     // From here on, the reach of a brush 24 pixels wide, and of marks 4
     // pixels from their middle.
-    placer.move(at(90, 10), { ends: 12, marks: 4 });
+    placer.move(at(90, 10), { first: 12, marks: 4 });
     const target = (x: number) => {
       placer.move(at(x, 10));
       return placer.marks.target;
     };
     expect(target(20)).toEqual({ kind: "point", index: 0 });
-    expect(target(80)).toEqual({ kind: "point", index: 2 });
+    expect(target(85)).toBeUndefined();
+    expect(target(87)).toEqual({ kind: "point", index: 2 });
     // The handle's end the curve comes in by, at 30: beyond its mark's reach,
     // as the second point at 50 is.
     expect(target(36)).toBeUndefined();

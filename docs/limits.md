@@ -59,9 +59,9 @@
 - An unfilled ellipse about one and a half brush widths across can have no hole.
   Use a thinner brush for a small ring
   ([#527](https://github.com/viell-dev/slop-inkline/issues/527)).
-- Clicking close to a polygon's first or last corner can close or end it instead
-  of placing a short side. Use a thinner brush or snap the two corners to
-  different grid points
+- Clicking within half a brush width of a polygon's first corner, or a path's
+  first point, closes the shape instead of placing another there. Use a thinner
+  brush or snap the two corners to different grid points
   ([#542](https://github.com/viell-dev/slop-inkline/issues/542)).
 
 ## Symbols in a line of text
