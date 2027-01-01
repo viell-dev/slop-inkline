@@ -194,11 +194,9 @@ export function sweepOutline(
   const first = path[0];
   const last = path.at(-1);
   if (first === undefined || last === undefined) return [];
-  // The circle's corners lie at whole steps of one turn about its centre,
-  // each step no larger than arcTolerance allows, whichever part of the
-  // circle an arc follows. So where the way goes on from what was its end,
-  // the corners its half circle had that stay on the outline stay exactly
-  // where they were, rounded alike: the edge does not move.
+  // Sample each arc at the angles of a regular polygon inscribed in its
+  // circle. Caps and Shift turns keep the original spacing. At wholly
+  // freehand turns, the wider spacing saves points at a small edge cost.
   const arcStep = (tolerance: number): number => {
     const largest = 2 * Math.acos(Math.max(-1, 1 - tolerance / radius));
     return (2 * Math.PI) / Math.ceil((2 * Math.PI) / largest);

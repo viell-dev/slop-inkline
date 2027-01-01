@@ -766,10 +766,10 @@ must keep released files readable and looking the same, as
   round a loop, and in touching scrub passes. With Zoom off and on, every
   recorded frame matches a redraw of the simplified sweep to within 2 of 255 per
   pixel. The release and a redraw of the kept stroke do too. Ink that the loop
-  surrounds stays, and the scrub removes the ink where its passes meet. Any
-  restored pixel is within seven eighths of a pixel of the sweep edge. The
-  eraser leaves no ink more than a pixel inside the sweep and removes none more
-  than a pixel outside
+  surrounds stays, and the scrub removes the ink where its passes meet. A pixel
+  that drops to 64 of 255 or less and returns to 192 or more must be within
+  seven eighths of a pixel of the sweep edge. The eraser leaves no ink more than
+  a pixel inside the sweep and removes none more than a pixel outside
   ([eraser-sweep.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/eraser-sweep.e2e.ts),
   [#341](https://github.com/viell-dev/slop-inkline/issues/341)). Unit tests
   compare the simplified sweep with the exact brush sweep in both directions,
