@@ -3,7 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  alphaBounds,
+  cropAlpha,
   enlargedRegion,
+  prepareRegionTrace,
   thresholdAlpha,
   thresholdContrast,
   thresholdEdge,
@@ -14,6 +17,62 @@ import {
   type Region,
 } from "../../../src/ink/pixels.ts";
 import { dimH } from "../../support/dim-picture.ts";
+
+/** The original per-threshold trace, which recounts tones every time. */
+function uncachedTrace(
+  part: Region,
+  place: PicturePlace,
+  threshold: number,
+  light: boolean,
+  edge: number,
+) {
+  const own = part.alpha;
+  const ramp =
+    own === undefined
+      ? thresholdRamp(part.tones ?? part.values, threshold, edge)
+      : edge;
+  const alpha = thresholdAlpha(part.values, threshold, light, ramp);
+  if (own !== undefined) {
+    for (let index = 0; index < alpha.length; index++) {
+      alpha[index] = Math.round(
+        ((alpha[index] ?? 0) * (own[index] ?? 0)) / 255,
+      );
+    }
+  }
+  const bounds = alphaBounds(alpha, part.width);
+  if (bounds === undefined) return undefined;
+  return {
+    alpha: cropAlpha(alpha, part.width, bounds),
+    width: bounds.right - bounds.left,
+    height: bounds.bottom - bounds.top,
+    x: place.x + (part.left + bounds.left) * place.scale,
+    y: place.y + (part.top + bounds.top) * place.scale,
+  };
+}
+
+it("traces consecutive thresholds exactly as recounting tones on each change", () => {
+  const part = {
+    values: Uint8ClampedArray.from({ length: 60 }, (_, i) => (37 * i) % 256),
+    width: 10,
+    height: 6,
+    left: 3,
+    top: 5,
+  };
+  const tones = Uint8ClampedArray.of(32, 32, 32, 171, 192, 201);
+  const alpha = Uint8ClampedArray.from(part.values, (value) => 255 - value);
+  const place = { x: 7.5, y: -2.25, scale: 0.75 };
+  for (const region of [part, { ...part, tones }, { ...part, alpha, tones }]) {
+    const edge = 13;
+    const trace = prepareRegionTrace(region, place, edge);
+    for (const light of [false, true]) {
+      for (const threshold of thresholds) {
+        expect(trace(threshold, light)).toEqual(
+          uncachedTrace(region, place, threshold, light, edge),
+        );
+      }
+    }
+  }
+});
 
 const side = 96;
 

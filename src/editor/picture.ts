@@ -22,6 +22,7 @@ import {
   previewShrink,
   regionValues,
   shrinkLuminance,
+  prepareRegionTrace,
   thresholdEdge,
   thresholdRange,
   traceRegion,
@@ -104,8 +105,8 @@ interface PartShown {
   readonly place: PicturePlace;
   /** Undefined when no part of the picture is there. */
   readonly part: Region | undefined;
-  /** The threshold's ramp for those pixels. */
-  readonly edge: number;
+  /** The trace of these pixels, which still uses their counts at a new threshold. */
+  readonly trace: ReturnType<typeof prepareRegionTrace> | undefined;
 }
 
 /**
@@ -721,10 +722,16 @@ export class PictureTracing {
         region,
         shrink,
       );
-      area = { placement: picture.placement, region, place, part, edge };
+      area = {
+        placement: picture.placement,
+        region,
+        place,
+        part,
+        trace: part && prepareRegionTrace(part, place, edge),
+      };
       this.#partShown = area;
     }
-    const { place, edge } = area;
+    const { place } = area;
     let shown = this.#inkShown;
     if (
       shown === undefined ||
@@ -732,15 +739,7 @@ export class PictureTracing {
       shown.threshold !== converting.threshold ||
       shown.light !== converting.light
     ) {
-      const ink =
-        area.part &&
-        traceRegion(
-          area.part,
-          place,
-          converting.threshold,
-          converting.light,
-          edge,
-        );
+      const ink = area.trace?.(converting.threshold, converting.light);
       shown = {
         part: area.part,
         threshold: converting.threshold,

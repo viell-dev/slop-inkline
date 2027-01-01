@@ -461,7 +461,11 @@ export function thresholdRamp(
   threshold: number,
   edge: number,
 ): number {
-  const counts = valueCounts(values);
+  return rampOf(valueCounts(values), threshold, edge);
+}
+
+/** {@link thresholdRamp} of tones already counted. */
+function rampOf(counts: Uint32Array, threshold: number, edge: number): number {
   const own = (edge * contrastOf(counts, threshold)) / 255;
   const reach = Math.ceil(own / rampStep);
   let ramp = own;
@@ -1078,13 +1082,8 @@ export function traceInk(
 }
 
 /**
- * The ink of `part` of a picture at `place`, as {@link traceInk} finds it:
- * for a threshold changing while the part stays the same. `edge` is the
- * threshold's ramp in a picture of black and white. An opaque picture's ramp
- * is {@link thresholdRamp}'s, as the whole ramp would span most of the levels
- * between a dim picture's ground and its ink, and leave their edges as soft as
- * they were. A picture with transparency keeps the whole ramp: its own alpha
- * limits its edges, and its colours mean little where that is low.
+ * The ink of `part` of a picture at `place`, as {@link traceInk} finds it.
+ * `edge` is the threshold's ramp in a black and white picture.
  */
 export function traceRegion(
   part: Region,
@@ -1093,27 +1092,43 @@ export function traceRegion(
   light: boolean,
   edge = thresholdEdge,
 ): TracedInk | undefined {
+  return prepareRegionTrace(part, place, edge)(threshold, light);
+}
+
+/**
+ * Traces successive thresholds for one part of a picture. An opaque picture's
+ * ramp uses the same tone counts each time. A picture with transparency
+ * keeps the whole ramp: its own alpha limits its edges, and its colors mean
+ * little where that is low.
+ */
+export function prepareRegionTrace(
+  part: Region,
+  place: PicturePlace,
+  edge = thresholdEdge,
+): (threshold: number, light: boolean) => TracedInk | undefined {
   const own = part.alpha;
-  const ramp =
-    own === undefined
-      ? thresholdRamp(part.tones ?? part.values, threshold, edge)
-      : edge;
-  const alpha = thresholdAlpha(part.values, threshold, light, ramp);
-  if (own !== undefined) {
-    for (let index = 0; index < alpha.length; index++) {
-      alpha[index] = Math.round(
-        ((alpha[index] ?? 0) * (own[index] ?? 0)) / 255,
-      );
+  const counts =
+    own === undefined ? valueCounts(part.tones ?? part.values) : undefined;
+
+  return (threshold, light) => {
+    const ramp = counts === undefined ? edge : rampOf(counts, threshold, edge);
+    const alpha = thresholdAlpha(part.values, threshold, light, ramp);
+    if (own !== undefined) {
+      for (let index = 0; index < alpha.length; index++) {
+        alpha[index] = Math.round(
+          ((alpha[index] ?? 0) * (own[index] ?? 0)) / 255,
+        );
+      }
     }
-  }
-  const bounds = alphaBounds(alpha, part.width);
-  if (bounds === undefined) return undefined;
-  const { scale } = place;
-  return {
-    alpha: cropAlpha(alpha, part.width, bounds),
-    width: bounds.right - bounds.left,
-    height: bounds.bottom - bounds.top,
-    x: place.x + (part.left + bounds.left) * scale,
-    y: place.y + (part.top + bounds.top) * scale,
+    const bounds = alphaBounds(alpha, part.width);
+    if (bounds === undefined) return undefined;
+    const { scale } = place;
+    return {
+      alpha: cropAlpha(alpha, part.width, bounds),
+      width: bounds.right - bounds.left,
+      height: bounds.bottom - bounds.top,
+      x: place.x + (part.left + bounds.left) * scale,
+      y: place.y + (part.top + bounds.top) * scale,
+    };
   };
 }

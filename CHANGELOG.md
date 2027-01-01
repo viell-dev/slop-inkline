@@ -18,6 +18,7 @@ even one a public release; earlier pre-releases carry a suffix such as
   circle of the first corner or point still closes it
   ([#542](https://github.com/viell-dev/slop-inkline/issues/542)).
 - Checking a large base layer when opening an ink uses less memory.
+- The **Threshold** preview responds faster on large pictures.
 
 ### Fixed
 

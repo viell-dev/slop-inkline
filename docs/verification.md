@@ -466,8 +466,11 @@ must keep released files readable and looking the same, as
   it moves away from the ink, and no edge is softer than the contrast there
   alone would make it
   ([threshold-ramp.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/threshold-ramp.test.ts)).
-  A square cropped close, covering four fifths of an opaque picture, starts with
-  the square as the ink, dark on light and light on dark
+  Preparing a picture region for repeated slider changes gives the same
+  positions, bounds, and alpha as recounting tones on each change, including
+  finer samples and pictures with transparency. A square cropped close, covering
+  four fifths of an opaque picture, starts with the square as the ink, dark on
+  light and light on dark
   ([make-ink.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/make-ink.e2e.ts)).
   Unit tests pin the start by the edges of the part shown: for the pictures of
   [#535](https://github.com/viell-dev/slop-inkline/issues/535), margins of a
