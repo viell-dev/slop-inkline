@@ -25,6 +25,7 @@ import {
   waitForStatus,
 } from "../support/editor.ts";
 import { openAtMarker } from "../support/notes.ts";
+import { doubleClick, inWindow } from "../support/pointer.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { startOver } from "../support/start-over.ts";
 import { recordOf, savedAlpha } from "../support/vault-files.ts";
@@ -359,6 +360,28 @@ describe("Path", function () {
   beforeEach(async function () {
     await startOver();
     await colourMarks();
+  });
+
+  it("places a point within the brush's circle of the last, and ends at a double-click that moves (#542)", async function () {
+    await openPath();
+    await click([0.3, 0.3]);
+    // 8 pixels of the screen down, where the brush's circle reaches 12 of the
+    // drawing's from the point before.
+    const { height } = await settledSurface();
+    await click([0.3, 0.3 + 8 / height], [0.6, 0.3]);
+    await waitForMarks([0.3, 0.3], [0.6, 0.3]);
+    await draftStrokes(2);
+    const last = await inWindow(0.6, 0.7);
+    await doubleClick(last, false, { x: last.x + 3, y: last.y });
+    await waitForStatus(waiting("ended"));
+    await saveScreenshot("path-short-part", browser.$(".inkline-editor"));
+    await browser.keys("Enter");
+    await waitForFinish(false);
+    // Three parts, one from each point to the next.
+    const first = pixels((await draftStrokes(3))[0]);
+    const long = (first.at(-1)?.y ?? 0) - (first[0]?.y ?? 0);
+    const { scale } = await areaShown();
+    expect(Math.abs(long - 8 / scale)).toBeLessThan(1);
   });
 
   it("places a curve by its points, shows its controls until it is ink, and saves one stroke along it", async function () {

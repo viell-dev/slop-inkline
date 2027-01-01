@@ -224,9 +224,14 @@ export async function tops(): Promise<{ type: string; top: number }[]> {
  * The clicks stay 50 ms apart once the window has answered the first, as with
  * WebDriver: a person's second click comes later than at once, and a callout
  * in Live Preview has shown its text by then. With `mod`, both clicks hold
- * Mod, as the protocol's modifiers say: Cmd on macOS, and Ctrl elsewhere.
+ * Mod, as the protocol's modifiers say: Cmd on macOS, and Ctrl elsewhere. The
+ * second click is at `second`, for a hand that moves between the two.
  */
-export async function doubleClick(point: Point, mod = false): Promise<void> {
+export async function doubleClick(
+  point: Point,
+  mod = false,
+  second = point,
+): Promise<void> {
   const modifiers = !mod ? 0 : process.platform === "darwin" ? 4 : 2;
   await browser
     .action("pointer", { parameters: { pointerType: "mouse" } })
@@ -234,11 +239,12 @@ export async function doubleClick(point: Point, mod = false): Promise<void> {
     .perform();
   for (const clickCount of [1, 2]) {
     if (clickCount === 2) await browser.pause(50);
+    const { x, y } = clickCount === 2 ? second : point;
     for (const type of ["mousePressed", "mouseReleased"]) {
       await browser.sendCommand("Input.dispatchMouseEvent", {
         type,
-        x: point.x,
-        y: point.y,
+        x,
+        y,
         button: "left",
         buttons: type === "mousePressed" ? 1 : 0,
         clickCount,

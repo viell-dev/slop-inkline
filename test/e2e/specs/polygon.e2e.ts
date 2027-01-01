@@ -2,6 +2,7 @@ import { browser, expect } from "@wdio/globals";
 import type { PolygonStroke, Stroke } from "../../../src/format/record.ts";
 import { loadModules } from "../support/browser.ts";
 import { clickTop, waitForTop } from "../support/dialogs.ts";
+import { areaShown } from "../support/drawing-area.ts";
 import {
   pressed,
   save,
@@ -18,6 +19,13 @@ import {
   waitForStatus,
 } from "../support/editor.ts";
 import { openAtMarker } from "../support/notes.ts";
+import { doubleClick, inWindow, type Point } from "../support/pointer.ts";
+import {
+  restoreWindow,
+  scrollToDrawing,
+  setWindowHeight,
+  tooShort,
+} from "../support/room.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { startOver } from "../support/start-over.ts";
 import { recordOf } from "../support/vault-files.ts";
@@ -48,6 +56,28 @@ async function draftStrokes(
   );
   const [draft] = await storedDrafts();
   return draft?.strokes ?? [];
+}
+
+/** Clicks at `at` in the window, as a mouse that is moved there first. */
+async function clickAt(at: Point): Promise<void> {
+  await browser
+    .action("pointer", { parameters: { pointerType: "mouse" } })
+    .move({ origin: "viewport", ...at, duration: 20 })
+    .down()
+    .up()
+    .perform();
+}
+
+/** Each corner of a stroke less the one before it, in drawing pixels. */
+function sidesOf(points: readonly number[]): { x: number; y: number }[] {
+  const sides: { x: number; y: number }[] = [];
+  for (let at = 2; at + 1 < points.length; at += 2) {
+    sides.push({
+      x: ((points[at] ?? 0) - (points[at - 2] ?? 0)) / 16,
+      y: ((points[at + 1] ?? 0) - (points[at - 1] ?? 0)) / 16,
+    });
+  }
+  return sides;
 }
 
 async function savedStrokes(): Promise<Stroke[]> {
@@ -131,6 +161,9 @@ describe("Polygon", function () {
   });
   beforeEach(async function () {
     await startOver();
+  });
+  afterEach(async function () {
+    await restoreWindow();
   });
   it("closes a rectangle on its first corner, with sharp corners in the saved image", async function () {
     await openPolygon(true);
@@ -262,6 +295,64 @@ describe("Polygon", function () {
     console.log("Legs", JSON.stringify(ink));
     expect(ink.redrawn).toBe(0);
   });
+
+  for (const [room, height, zoom, scale] of [
+    ["a short window", tooShort.usual, false, 1],
+    ["a tall window", 1400, false, 1.5],
+    ["a short window, with Zoom", tooShort.magnified, true, 2],
+    ["a tall window, with Zoom", 1400, true, 3],
+  ] as const) {
+    it(`places short sides with the widest brush, and ends at a double-click that moves, in ${room} (#542)`, async function () {
+      await openPolygon(false);
+      await setWindowHeight(height);
+      if (zoom) await browser.keys("z");
+      await settledSurface();
+      await scrollToDrawing();
+      expect((await areaShown()).scale).toBeCloseTo(scale, 2);
+      // A step 8 pixels of the screen long at the start and at the end, well
+      // within the brush's circle, whose radius is 12 of the drawing's.
+      const step = 8;
+      const start = await inWindow(0.3, 0.3);
+      const end = await inWindow(0.6, 0.3);
+      const corners = [
+        start,
+        { x: start.x + step, y: start.y },
+        end,
+        { x: end.x, y: end.y + step },
+      ];
+      for (const corner of corners) await clickAt(corner);
+      // Two clicks at a last corner, the second 3 pixels from the first.
+      const last = await inWindow(0.5, 0.8);
+      const placing = await draftStrokes(1);
+      expect(placing[0]?.points).toHaveLength(2 * corners.length);
+      await saveScreenshot(
+        `polygon-short-sides-${String(scale)}`,
+        browser.$(".inkline-editor"),
+      );
+      await doubleClick(last, false, { x: last.x + 3, y: last.y });
+      // It has ended: the next clicks make a shape of their own, which closes
+      // within the brush's circle of its first corner, 9 of the drawing's
+      // pixels away.
+      const second = await inWindow(0.35, 0.5);
+      await clickAt(second);
+      await clickAt(await inWindow(0.65, 0.5));
+      await clickAt(await inWindow(0.65, 0.8));
+      await clickAt({ x: second.x + Math.round(9 * scale), y: second.y });
+      await browser.waitUntil(
+        async () => (await storedDrafts())[0]?.strokes[1]?.points.length === 8,
+        { timeoutMsg: "the second shape did not close on its first corner" },
+      );
+      const [open, closed] = await draftStrokes(2);
+      expect(open?.kind).toBe("polygon");
+      expect(open?.points).toHaveLength(2 * (corners.length + 1));
+      const [first, , third] = sidesOf(open?.points ?? []);
+      expect(first?.x).toBeCloseTo(step / scale, 0);
+      expect(first?.y).toBeCloseTo(0, 0);
+      expect(third?.x).toBeCloseTo(0, 0);
+      expect(third?.y).toBeCloseTo(step / scale, 0);
+      expect(closed?.points.slice(-2)).toEqual(closed?.points.slice(0, 2));
+    });
+  }
 
   it("shows an eraser shape while it is placed, and nothing of it after", async function () {
     await openPolygon(false);

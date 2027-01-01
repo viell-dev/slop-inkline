@@ -9,6 +9,15 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Changed
+
+- **Polygon** and **Path** can place short sides with a thick brush. Before, a
+  click anywhere within the brush's circle of the last corner or point ended the
+  shape. Now only a click within a few pixels of it does, whatever the brush. A
+  double-click and Enter still end the shape, and a click within the brush's
+  circle of the first corner or point still closes it
+  ([#542](https://github.com/viell-dev/slop-inkline/issues/542)).
+
 ### Fixed
 
 - In Obsidian 1.16, **Edit ink** is first again in the **More options** menu of
