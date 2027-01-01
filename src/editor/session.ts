@@ -164,21 +164,53 @@ export function splitStroke(
 }
 
 /**
+ * How far the points of a shape along one straight line may lie from it, in
+ * units, once each is rounded to whole units: a point moves by up to half the
+ * root of two, and so does the line between two others. It is under a tenth of
+ * a pixel, so a fill this thin would hardly show.
+ */
+const straightTolerance = 1.5;
+
+/**
  * Whether `points`, a shape's in units, `x, y` each, enclose any area for a
- * fill: three or more, not all on one line. A fill of fewer is none that a
- * file can hold, and one of points along a line shows nothing.
+ * fill: three or more, not all on one line, to {@link straightTolerance}. A
+ * fill of fewer is none that a file can hold, and one of points along a line
+ * shows nothing.
  */
 export function enclosesArea(points: readonly number[]): boolean {
-  const [x = 0, y = 0] = points;
-  let along: { readonly dx: number; readonly dy: number } | undefined;
-  for (let index = 2; index + 1 < points.length; index += 2) {
-    const dx = (points[index] ?? 0) - x;
-    const dy = (points[index + 1] ?? 0) - y;
-    if (dx === 0 && dy === 0) continue;
-    along ??= { dx, dy };
-    if (along.dx * dy !== along.dy * dx) return true;
+  // Of points along a line, the one farthest from any is at an end of it.
+  const from = farthestFrom(points, 0);
+  const to = farthestFrom(points, from);
+  const x = points[from] ?? 0;
+  const y = points[from + 1] ?? 0;
+  const dx = (points[to] ?? 0) - x;
+  const dy = (points[to + 1] ?? 0) - y;
+  const beside = straightTolerance * Math.hypot(dx, dy);
+  for (let index = 0; index + 1 < points.length; index += 2) {
+    const across =
+      dx * ((points[index + 1] ?? 0) - y) - dy * ((points[index] ?? 0) - x);
+    if (Math.abs(across) > beside) return true;
   }
   return false;
+}
+
+/**
+ * The index of the `x` of the point of `points`, `x, y` each, that is farthest
+ * from the one at `from`, or `from` itself if none is anywhere else.
+ */
+function farthestFrom(points: readonly number[], from: number): number {
+  const x = points[from] ?? 0;
+  const y = points[from + 1] ?? 0;
+  let farthest = from;
+  let most = 0;
+  for (let index = 0; index + 1 < points.length; index += 2) {
+    const away = Math.hypot(
+      (points[index] ?? 0) - x,
+      (points[index + 1] ?? 0) - y,
+    );
+    if (away > most) [farthest, most] = [index, away];
+  }
+  return farthest;
 }
 
 /** What undo and redo step through: the drawing, and where its grid lies. */

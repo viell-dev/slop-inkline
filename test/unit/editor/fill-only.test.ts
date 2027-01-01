@@ -93,9 +93,26 @@ describe("enclosesArea", () => {
     expect(enclosesArea([5, 5, 9, 9])).toBe(false);
     expect(enclosesArea([5, 5, 9, 9, 5, 5])).toBe(false);
     expect(enclosesArea([5, 5, 7, 6, 9, 7, 1, 3])).toBe(false);
-    expect(enclosesArea([5, 5, 5, 5, 9, 5, 5, 6])).toBe(true);
+    expect(enclosesArea([5, 5, 5, 5, 9, 5, 5, 9])).toBe(true);
     // A bow tie, whose two halves go round opposite ways.
     expect(enclosesArea([0, 0, 10, 0, 0, 10, 10, 10])).toBe(true);
+  });
+
+  it("is not for points that rounding to units put beside their line", () => {
+    for (let degrees = 0; degrees < 360; degrees += 7) {
+      const angle = (degrees * Math.PI) / 180;
+      // Started in the middle, so that its ends are none of its first points.
+      const points = [0, 90.3, -71.7, 13.1, -40.9].flatMap((along) => [
+        toUnits(50.3 + along * Math.cos(angle)),
+        toUnits(60.7 + along * Math.sin(angle)),
+      ]);
+      expect({ degrees, area: enclosesArea(points) }).toEqual({
+        degrees,
+        area: false,
+      });
+    }
+    // An eighth of a pixel high, which is more than rounding can do.
+    expect(enclosesArea([0, 0, 900, 0, 450, 2])).toBe(true);
   });
 });
 
@@ -240,6 +257,17 @@ describe("a polygon or path placed with Fill only", () => {
       });
     }
 
+    it(`is the same fill whatever the brush, for a ${shape}`, () => {
+      const fills = brushWidths.map((width) => {
+        const session = filling(shape, { width });
+        click(session, ...corners);
+        session.end();
+        return session.document.strokes;
+      });
+      for (const fill of fills) expect(fill).toEqual(fills[0]);
+      expect(fills[0]).toMatchObject([{ tool: "pen", kind: "fill" }]);
+    });
+
     it(`fills the points placed when a ${shape} ends open, by a click on its last or without one, and all of it when it closes`, () => {
       const clicked = filling(shape);
       click(clicked, ...corners);
@@ -285,9 +313,20 @@ describe("a polygon or path placed with Fill only", () => {
           [90, 40],
           [60, 40],
         ],
+        // Slanted, where rounding to units puts points beside their line.
+        [
+          [32, 48],
+          [96, 80],
+        ],
+        [
+          [32, 48],
+          [53.33, 61.31],
+          [74.66, 74.62],
+        ],
       ] as const) {
         const session = filling(shape);
         click(session, ...points);
+        expect(session.emptyShape).toBeDefined();
         expect(session.placedStrokes).toEqual([]);
         expect(session.end()).toBe(false);
         expect(session.placing).toBe(false);
@@ -296,7 +335,7 @@ describe("a polygon or path placed with Fill only", () => {
         expect(session.undo()).toBe(true);
         expect(session.placing).toBe(true);
         // It goes on from where it was.
-        click(session, [60, 90], [20, 110]);
+        click(session, [60, 120], [20, 110]);
         session.end();
         expect(session.document.strokes).toHaveLength(1);
       }
