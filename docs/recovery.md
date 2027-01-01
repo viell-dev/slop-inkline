@@ -27,7 +27,8 @@ problem it names, and save again.
   **Save** to save and close, **Discard** to drop the draft, or **Keep drawing**
   to go back. If you haven't already approved replacing an ink used more than
   once, a drawing change instead asks **Save the changes to …?** and offers
-  **Replace**.
+  **Replace**. For a restored draft whose first save was interrupted, that is a
+  second question, **Change … everywhere?**, after you choose **Save**.
 - Closing a full editor tab keeps unsaved changes as a draft without asking.
   Obsidian restores full editor tabs left open at shutdown. They also restore
   their own drafts, asking first if the drawing on disk changed.
@@ -87,8 +88,11 @@ the strokes come back. If the original file still exists, it stays in place.
 **Open as new ink** opens the drawing without an insertion point. Save and
 insert it from your note afterward. If the first save of a new ink created a
 file before it was interrupted, saving the draft can finish that file as long as
-it hasn't changed. If Inkline was off when you renamed a file, give it its old
-name to restore the draft on that ink.
+it hasn't changed. If your notes use the file more than once and your drawing
+differs from it, Inkline asks **Change … everywhere?** first. **Keep editing**
+leaves the file and your notes as they are, and keeps your unsaved work. If
+Inkline was off when you renamed a file, give it its old name to restore the
+draft on that ink.
 
 ## Drafts from a newer version
 

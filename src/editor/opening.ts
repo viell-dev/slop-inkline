@@ -33,6 +33,7 @@ import type {
   SymbolCopy,
   SymbolUses,
 } from "./editor.ts";
+import type { TakenFile } from "./keeping.ts";
 import { InkEditorModal } from "./modal.ts";
 import { newCenter } from "./ink-view.ts";
 import type { InsertionPoint } from "../notes/insertion.ts";
@@ -162,6 +163,9 @@ function usesOf(app: App, path: string): SymbolUses {
   return { links, notes };
 }
 
+/** The uses of a new symbol that has no file yet. */
+const noUses: SymbolUses = { links: 0, notes: 0 };
+
 /**
  * Makes a new symbol's file, at the path `pathFor` finds for it under `name`,
  * as {@link newSymbolPath} or {@link symbolPathIn} does, and returns it.
@@ -257,15 +261,33 @@ async function waitForOwnPart(app: App, claim: Claim): Promise<void> {
 }
 
 /**
- * The claimed file and a fingerprint of what it holds, if that is what was
- * last written there, or what it held before a write that may not have
- * happened: one that an interrupted first save made, unchanged since. A file
- * that changes while it is read is left alone.
+ * What leaving the name empty does while a new symbol's save has `claim` to
+ * take over, as the name field says it: keeps the name of that file, which
+ * follows a rename. The save takes the file only if {@link claimedFile} finds it
+ * unchanged, and makes the next number otherwise, so the field says so.
+ * Undefined without a claim.
+ */
+function unnamedWith(claim: Claim | undefined): string | undefined {
+  if (claim === undefined) return undefined;
+  const kept = symbolStem(lastPart(claim.file?.path ?? claim.path));
+  return kept === undefined
+    ? undefined
+    : `to keep the name ${kept} if its file is unchanged`;
+}
+
+/**
+ * The claimed file, with a fingerprint of what it holds and the same of its
+ * drawing, as `drawingOf` gives it, if it holds what was last written there, or
+ * what it held before a write that may not have happened: one that an
+ * interrupted first save made, unchanged since. A file that changes while it is
+ * read is left alone.
  */
 async function claimedFile(
   app: App,
   claim: Claim,
-): Promise<{ file: TFile; fingerprint: string } | undefined> {
+): Promise<
+  { file: TFile; fingerprint: string; drawing: string | undefined } | undefined
+> {
   const file = claim.file ?? app.vault.getFileByPath(claim.path);
   if (file === null || !present(app.vault, file)) return undefined;
   const { mtime, size } = file.stat;
@@ -274,11 +296,38 @@ async function claimedFile(
   if (fingerprint !== claim.fingerprint && fingerprint !== claim.previous) {
     return undefined;
   }
+  const drawing = await drawingOf(bytes);
   return present(app.vault, file) &&
     file.stat.mtime === mtime &&
     file.stat.size === size
-    ? { file, fingerprint }
+    ? { file, fingerprint, drawing }
     : undefined;
+}
+
+/**
+ * The claimed file for a new symbol's save to take over as its own, as
+ * {@link claimedFile} finds it, or undefined when the save is to make a file of
+ * its own. Throws, before anything is taken, if the file cannot have the name
+ * `typed`. `takes` is then told how notes use the file, counted as it is found
+ * unchanged, and throws to ask first. Throws as well while a part of the
+ * claim's own is still to be listed, as {@link waitForOwnPart} says.
+ */
+async function takeClaimed(
+  host: EditorHost,
+  claim: Claim,
+  typed: string,
+  takes: (found: TakenFile) => void,
+): Promise<{ file: TFile; fingerprint: string } | undefined> {
+  const { app } = host;
+  const found = await claimedFile(app, claim);
+  if (found === undefined) {
+    await waitForOwnPart(app, claim);
+    return undefined;
+  }
+  const { file, fingerprint, drawing } = found;
+  renamingOf(host, file, chosen(typed, file));
+  takes({ name: inkName(file), drawing, uses: usesOf(app, file.path) });
+  return { file, fingerprint };
 }
 
 /**
@@ -452,6 +501,7 @@ function newSymbol(
   new InkEditorModal(app, {
     title: "New ink",
     ...(offered === undefined ? {} : { startingName: offered }),
+    unnamed: () => unnamedWith(claim),
     document: emptyDocument,
     center: newCenter,
     ...startingOptions(host, tools),
@@ -530,12 +580,23 @@ function newSymbol(
     },
     copyFrom: (closed) => copySymbol(host, closed),
     file: () => made && host.writes.symbolFile(made.file.path),
+    // A file taken over can be in other notes already.
+    uses: () => (made === undefined ? noUses : usesOf(app, made.file.path)),
     // Until the embed is inserted, the draft is kept before each write, so
     // that it names the file and the bytes even after a crash. If storage
     // refuses it, the write goes ahead: the file then holds the drawing.
     // The editor learns what the file holds as soon as it is adopted or
     // written, so that a later failure leaves it still compared.
-    write: async (bytes, _record, keepDraft, holds, typed, check, wait) => {
+    write: async (
+      bytes,
+      _record,
+      keepDraft,
+      holds,
+      typed,
+      check,
+      wait,
+      takes,
+    ) => {
       stillAlive(host.unloaded);
       // Checked before anything is written, so that a refused name leaves
       // the vault as it was.
@@ -548,14 +609,12 @@ function newSymbol(
       let named = true;
       const fingerprint = await fingerprintOf(bytes);
       if (made === undefined && claim !== undefined) {
-        const claimed = await claimedFile(app, claim);
-        if (claimed !== undefined) {
-          made = { ...claimed, previous: undefined };
+        const taken = await takeClaimed(host, claim, typed, takes);
+        if (taken !== undefined) {
+          made = { ...taken, previous: undefined };
           adopted = true;
-          holds(claimed.fingerprint);
+          holds(taken.fingerprint);
           renaming = renamingOf(host, made.file, name);
-        } else {
-          await waitForOwnPart(app, claim);
         }
       }
       stillAlive(host.unloaded);
@@ -1373,19 +1432,9 @@ function standaloneOptions(host: EditorHost, spec: Standalone): EditorOptions {
   };
   return {
     title: "New ink",
-    // A field left empty keeps the name of the file it writes over, which is
-    // claimed only once the draft is restored, and follows a rename. The save
-    // takes that file only if `claimedFile` finds it unchanged, and makes the
-    // next number otherwise, so the field says so. Once a save has made or
-    // taken the file, the field shows the file's own name instead.
-    unnamed: () => {
-      if (claim === undefined) return undefined;
-      const path = claim.file?.path ?? claim.path;
-      const kept = symbolStem(lastPart(path));
-      return kept === undefined
-        ? undefined
-        : `to keep the name ${kept} if its file is unchanged`;
-    },
+    // Claimed only once the draft is restored. Once a save has made or taken
+    // the file, the field shows the file's own name instead.
+    unnamed: () => unnamedWith(claim),
     document: emptyDocument,
     center: newCenter,
     ...startingOptions(host, spec.tools),
@@ -1413,15 +1462,21 @@ function standaloneOptions(host: EditorHost, spec: Standalone): EditorOptions {
     // Once made, other notes can use the ink while the editor stays open, as
     // the full editor's does, so saving a changed drawing asks first as an
     // existing ink's editor does. The file follows renames.
-    uses: () =>
-      made === undefined ? { links: 0, notes: 0 } : usesOf(app, made.path),
-    write: async (bytes, _record, keepDraft, holds, typed, check, wait) => {
+    uses: () => (made === undefined ? noUses : usesOf(app, made.path)),
+    write: async (
+      bytes,
+      _record,
+      keepDraft,
+      holds,
+      typed,
+      check,
+      wait,
+      takes,
+    ) => {
       stillAlive(host.unloaded);
       if (made === undefined && claim !== undefined) {
-        const found = await claimedFile(app, claim);
-        if (found === undefined) {
-          await waitForOwnPart(app, claim);
-        } else {
+        const found = await takeClaimed(host, claim, typed, takes);
+        if (found !== undefined) {
           own(found.file);
           holds(found.fingerprint);
           // The draft is the file's from now on, with what it holds, kept
