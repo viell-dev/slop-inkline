@@ -41,10 +41,11 @@ even one a public release; earlier pre-releases carry a suffix such as
   the hole came out too small, misshapen, or closed when the shape was less than
   about twice the brush width across. The outside is also even now, filled or
   not. Before, it was up to a pixel too small all round except where the drag
-  started. An oval more than about eight times as long as it is wide is still
-  drawn the old way. Ellipses in saved inks stay as they are. To open up a
-  closed ring, draw it again. Inks with the new ellipses open in every version
-  from 1.0.0 ([#527](https://github.com/viell-dev/slop-inkline/issues/527)).
+  started. An oval can still be drawn the old way if it is narrower than the
+  brush, or very flat: more than eight times as long as it is wide. Ellipses in
+  saved inks stay as they are. To open up a closed ring, draw it again. Inks
+  with the new ellipses open in every version from 1.0.0
+  ([#527](https://github.com/viell-dev/slop-inkline/issues/527)).
 
 ## 1.4.2 - 2026-12-13
 

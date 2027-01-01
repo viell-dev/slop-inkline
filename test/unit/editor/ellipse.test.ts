@@ -240,7 +240,36 @@ describe("ellipseLine", () => {
     }
   });
 
-  it("becomes a polygon at one size as a box grows, with little change to the edges left still (#774)", () => {
+  it("moves the edges a drag leaves still under 2.5 pixels in a box wider than the brush, even where it changes back and forth (#774)", () => {
+    let changes = 0;
+    for (const width of brushWidths) {
+      let most = { moved: 0, across: 0, down: 0 };
+      // Only one over eight times as long as it is wide is a smooth stroke.
+      for (const degrees of [6, 82, 83, 84]) {
+        const slope = (degrees * Math.PI) / 180;
+        let before: ReturnType<typeof edgesOff> | undefined;
+        for (let length = width; length <= 260; length++) {
+          const across = Math.round(length * Math.cos(slope));
+          const down = Math.round(length * Math.sin(slope));
+          if (Math.min(across, down) <= width) continue;
+          const now = edgesOff(across, down, width);
+          before ??= now;
+          const moved = Math.max(
+            Math.abs(now.left - before.left),
+            Math.abs(now.top - before.top),
+          );
+          if (moved > most.moved) most = { moved, across, down };
+          if (now.polygon !== before.polygon) changes++;
+          before = now;
+        }
+      }
+      const what = `${String(most.across)} by ${String(most.down)} at ${String(width)}`;
+      expect(most.moved, what).toBeLessThan(2.5);
+    }
+    expect(changes).toBeGreaterThan(brushWidths.length);
+  });
+
+  it("becomes a polygon at one size as a box's shorter side grows, with little change to the edges left still (#774)", () => {
     for (const width of brushWidths) {
       // A circle growing from its top left, and boxes growing down.
       for (const across of [

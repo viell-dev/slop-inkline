@@ -541,10 +541,13 @@ must keep released files readable and looking the same, as
   Unit tests check, at every brush width, that an ellipse's line lies within
   about a sixth of a pixel of half the brush to each side of the ellipse, for
   rings from a pixel wider than the brush; that no corner of a flat one reaches
-  more than two thirds of a pixel past its edge; and that, as a box is dragged
-  larger, its ellipse changes from a smooth stroke to a polygon at one size,
+  more than two thirds of a pixel past its edge; that, as a box's shorter side
+  grows, its ellipse changes from a smooth stroke to a polygon at one size,
   where the edges the drag leaves still move less than 3.25 pixels, and less
-  than half a pixel at any size after
+  than half a pixel at any size after; and that those edges move less than 2.5
+  pixels at each step of a slanted drag that changes a flat ellipse back and
+  forth, once its box is wider than the brush both ways. In a narrower box no
+  test bounds how far such a drag moves them
   ([ellipse.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/ellipse.test.ts)).
 - A polygon's corner, at nine turns from 25° to 165° and with each of the brush
   widths 6, 12, 18, and 24, drawn as saving draws it and as the editor shows it

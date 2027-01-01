@@ -53,9 +53,15 @@ export interface EllipseLine {
  * bend tighter than {@link tightestEnds} says is a smooth stroke, with round
  * ends: a very flat ellipse; or if it is shorter than half the brush, when the
  * outline of a smooth stroke round it would be a dot, a straight line along
- * it. All this goes by the box and the brush alone, and not by how the points
- * happen to round, so that a box dragged larger becomes a polygon once, and
- * does not go back and forth (#774).
+ * it.
+ *
+ * All this goes by the box and the brush alone, and not by how the points
+ * happen to round, so that a box whose shorter side grows becomes a polygon
+ * once. A drag that grows both sides can still go back and forth, as first one
+ * and then the other is a pixel longer. That shows while the box is about as
+ * narrow as the brush or narrower, where a smooth stroke falls short of its
+ * ends. In one wider than the brush both ways, the edges that the drag leaves
+ * still move less than two and a half pixels then (#774).
  */
 export function ellipseLine(
   from: InputPoint,
