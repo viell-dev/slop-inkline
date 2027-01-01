@@ -9,6 +9,11 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Fixed
+
+- In Obsidian 1.16, **Edit ink** is first again in the **More options** menu of
+  an ink open as a picture. It had moved to the bottom.
+
 ## 1.4.2 - 2026-12-13
 
 This patch adds **Next** to the full editor. Inks saved in 1.4.2 still open in

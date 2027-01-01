@@ -678,7 +678,8 @@ describe("Opening an ink", function () {
       );
       startsWithInkItems(await menuWith());
       await closeMenu();
-      // Its More options menu, which names `close` first.
+      // Its More options menu, whose first section is `close` before Obsidian
+      // 1.16, and `title` from it on.
       await click(
         await placeOf(
           '.workspace-leaf.mod-active .view-actions [aria-label="More options"]',

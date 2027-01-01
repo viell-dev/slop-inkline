@@ -79,7 +79,13 @@
 // - A table starts at a paragraph's first line, when it and the next line hold
 //   a `|` after their first character, start with one alike, and the next
 //   line is of cells of `-` and `:`, any number of them. Its rows go on while
-//   they hold such a `|` and start like its first line.
+//   they hold such a `|` and start like its first line. From 1.16, Obsidian
+//   compares how lines start after any indentation, so one indented more or
+//   less than the header can be a table's there. These functions read such a
+//   table as the versions before do, on every version: only a table whose
+//   lines are indented unevenly reads otherwise, and following both rules would
+//   take the version into every reading here. So in a row indented four columns
+//   or more, which shows as a row from 1.16, a place counts as code.
 //
 // src/notes/inline.ts reads a paragraph's text for code spans as Obsidian
 // does.

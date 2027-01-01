@@ -336,8 +336,8 @@ describe("The editor", function () {
       await waitForStatus("only a picture can be traced over");
       await dropFile("image/png", "not a PNG");
       await waitForStatus("Inkline cannot read this picture");
-      await browser.execute(() => {
-        window.inklineTest.pictures.copyText("not a picture");
+      await browser.execute(async () => {
+        await window.inklineTest.pictures.copyText("not a picture");
       });
       await browser.keys(["Control", "v"]);
       await waitForStatus("The clipboard holds no picture to trace over");

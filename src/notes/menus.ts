@@ -7,6 +7,7 @@ import {
   Component,
   Menu,
   parseLinktext,
+  requireApiVersion,
   TFile,
   TFolder,
   type App,
@@ -24,19 +25,22 @@ import type { EditorMode } from "../settings.ts";
  * A menu orders its items by section: first the sections it names, in its
  * order, then any other, in the order their first items came. The menus
  * Obsidian builds for a file or a link name `title` first, which holds on the
- * desktop at most a label naming the file; a tab's More options menu names
- * `close` first, which holds nothing on the desktop. Those names are what
- * their open menus show in `data-section`, as Obsidian's API suggests reading
- * them, in Obsidian 1.13.4 and 1.15.1. A menu that Inkline builds names none,
- * and takes the ink's items before any other, so they come first there too.
- * A callout's and a table's menus in Live Preview name neither section, and
- * take them last. Adding them before Obsidian adds its own doesn't help:
- * asking for the event's menu prevents the event's default, and a table then
- * adds none of its items, while a callout's menu puts its named sections first
- * whatever came before (#694).
+ * desktop at most a label naming the file. A tab's More options menu does so
+ * from Obsidian 1.16; before, it named `close` first, which holds nothing on
+ * the desktop, and no `title`, while 1.16 names `close` last. Those names are
+ * what their open menus show in `data-section`, as Obsidian's API suggests
+ * reading them, in Obsidian 1.13.4, 1.15.1 and 1.16.2. A menu that Inkline
+ * builds names none, and takes the ink's items before any other, so they come
+ * first there too. A callout's and a table's menus in Live Preview name
+ * neither section, and take them last. Adding them before Obsidian adds its own
+ * doesn't help: asking for the event's menu prevents the event's default, and a
+ * table then adds none of its items, while a callout's menu puts its named
+ * sections first whatever came before (#694).
  */
 function inkMenuSection(source?: string): string {
-  return source === "more-options" ? "close" : "title";
+  return source === "more-options" && !requireApiVersion("1.16.0")
+    ? "close"
+    : "title";
 }
 
 /** The leaf whose view holds `element`, if any, as a hover preview has none. */
