@@ -267,6 +267,43 @@ describe("Saving a base layer on a fractional grid", function () {
     }
   });
 
+  it("keeps the existing image-grid reduction for a layer scaled along one axis", async function () {
+    const result = await browser.execute(async () => {
+      const { canvas, render } = window.inklineTest;
+      const made = await canvas.baseFromInk(
+        {
+          x: 18,
+          y: 64.5,
+          width: 20,
+          height: 12,
+          alpha: new Uint8ClampedArray(20 * 12).fill(255),
+        },
+        1,
+      );
+      const layer = { ...made.layer, width: 10 * 16 };
+      const drawable = { ...made.drawable, width: layer.width };
+      const saved = await canvas.saveInk(
+        { strokes: [], base: layer },
+        drawable,
+      );
+      const old = await canvas.reducedBase(drawable);
+      const surface = new OffscreenCanvas(saved.width, 192);
+      const context = surface.getContext("2d", { willReadFrequently: true });
+      if (context === null) throw new Error("no context");
+      render.drawInk(context, [], { ...old, x: old.x - saved.left * 16 });
+      const before = context.getImageData(0, 0, saved.width, 192).data;
+      const bitmap = await canvas.decodePng(saved.bytes);
+      const after = canvas.readPixels(bitmap).data;
+      bitmap.close();
+      const base = saved.record.base;
+      return {
+        aligned: base !== undefined && base.x % 16 === 0 && base.y % 16 === 0,
+        same: before.every((value, i) => i % 4 !== 3 || value === after[i]),
+      };
+    });
+    expect(result).toEqual({ aligned: true, same: true });
+  });
+
   it("keeps erasers within three image pixels of a fractional layer", async function () {
     const result = await browser.execute(async () => {
       const { canvas, document, render } = window.inklineTest;

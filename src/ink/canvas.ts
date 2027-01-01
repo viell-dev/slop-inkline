@@ -1061,7 +1061,9 @@ export async function saveInk(
           ? undefined
           : savedBase(context, strokes, drawnBase, -from, image);
       const native =
-        shown === undefined || drawnBase === undefined
+        shown === undefined ||
+        drawnBase === undefined ||
+        reduced !== placedAtFirst
           ? undefined
           : nativeBase(context, strokes, drawnBase, -from, image, shown);
       let base: BaseLayer | undefined;
