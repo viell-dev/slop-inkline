@@ -1,6 +1,7 @@
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
-import { pressed } from "../support/editing.ts";
+import { useTheme } from "../support/capture.ts";
+import { pressed, save, stepBrushSize } from "../support/editing.ts";
 import {
   draw,
   drawHoldingShift,
@@ -59,6 +60,63 @@ function fit(points: readonly number[]): {
   };
 }
 
+/** A stroke of the saved symbol, and the hole its image shows in it. */
+interface Ring {
+  readonly kind: string | undefined;
+  /** The brush's width, and how wide the box it was dragged across is. */
+  readonly width: number;
+  readonly size: number;
+  /** How much of its image is bare, across and down from the box's middle. */
+  readonly across: number;
+  readonly down: number;
+}
+
+/**
+ * The hole of each stroke of the saved symbol, each drawn as a ring apart from
+ * the others, in the symbol's pixels: from the middle of its box out to where
+ * its line is fully inked, a partly inked pixel counting for the part of it
+ * that is bare.
+ */
+async function savedRings(): Promise<Ring[]> {
+  return browser.executeObsidian(async ({ app }) => {
+    const file = app.vault.getFileByPath("001.ink.png");
+    if (file === null) throw new Error("no saved ink");
+    const bytes = new Uint8Array(await app.vault.readBinary(file));
+    const { canvas } = window.inklineTest;
+    const opened = await canvas.openInk(bytes);
+    if (opened.kind !== "editable") throw new Error("not editable");
+    const bitmap = await canvas.decodePng(bytes);
+    const { width, data } = canvas.readPixels(bitmap);
+    bitmap.close();
+    return opened.document.strokes.map((stroke) => {
+      if (stroke.kind === "fill") throw new Error("a fill has no hole");
+      const xs = stroke.points.filter((_, index) => index % 2 === 0);
+      const ys = stroke.points.filter((_, index) => index % 2 === 1);
+      const [left, right] = [Math.min(...xs), Math.max(...xs)];
+      const x = Math.floor((left + right) / 32);
+      const y = Math.floor((Math.min(...ys) + Math.max(...ys)) / 32);
+      /** How much is bare from the middle on, by `dx` and `dy` at a time. */
+      const bare = (dx: number, dy: number): number => {
+        let sum = 0;
+        for (let step = dx + dy > 0 ? 0 : 1; step < 192; step++) {
+          const at = (y + step * dy) * width + x + step * dx;
+          const alpha = data[at * 4 + 3] ?? 255;
+          if (alpha > 250) break;
+          sum += 1 - alpha / 255;
+        }
+        return sum;
+      };
+      return {
+        kind: stroke.kind,
+        width: stroke.size / 16,
+        size: (right - left) / 16,
+        across: bare(1, 0) + bare(-1, 0),
+        down: bare(0, 1) + bare(0, -1),
+      };
+    });
+  });
+}
+
 async function openEditor(): Promise<void> {
   await openAtMarker("Editor.md", "HERE");
   await browser.executeObsidianCommand("inkline:insert-symbol");
@@ -76,6 +134,14 @@ async function draftStrokes(
   const [draft] = await storedDrafts();
   return draft?.strokes ?? [];
 }
+
+/** The rings that {@link savedRings} measures: brush widths and box sizes. */
+const rings = [
+  { width: 6, size: 9 },
+  { width: 11, size: 16.5 },
+  { width: 24, size: 36 },
+  { width: 24, size: 90 },
+] as const;
 
 describe("Ellipse", function () {
   before(async function () {
@@ -141,5 +207,60 @@ describe("Ellipse", function () {
     const across = shape.right - shape.left;
     const down = shape.bottom - shape.top;
     expect(Math.abs(across / down - 1)).toBeLessThan(0.01);
+  });
+
+  it("keeps the whole hole of a small ring at any brush width, in the saved symbol (#527)", async function () {
+    await openEditor();
+    await browser.keys("o");
+    // Boxes one and a half brush widths across, whose rings had no hole, or a
+    // slit; and a large one. The drawing area is 192 of the drawing's pixels
+    // tall.
+    for (const [index, { width, size }] of rings.entries()) {
+      await stepBrushSize(width);
+      const at = 0.1 + 0.2 * index;
+      await drawHoldingShift([
+        [at, 0.25],
+        [at, 0.25 + size / 192],
+      ]);
+      await draftStrokes(index + 1);
+    }
+    // For the pictures, two filled ones below them, taken back again.
+    await browser.keys(["Shift", "b"]);
+    for (const [at, size] of [
+      [0.1, 16.5],
+      [0.3, 50],
+    ] as const) {
+      await drawHoldingShift([
+        [at, 0.65],
+        [at, 0.65 + size / 192],
+      ]);
+    }
+    await draftStrokes(rings.length + 4);
+    for (const [theme, name] of [
+      ["obsidian", "dark"],
+      ["moonstone", "light"],
+    ] as const) {
+      await useTheme(theme);
+      await saveScreenshot(`ellipse-rings-${name}`);
+    }
+    await browser.keys(["Control", "z"]);
+    await browser.keys(["Control", "z"]);
+    await draftStrokes(rings.length);
+    await save();
+    const saved = await savedRings();
+    console.log("Rings", JSON.stringify(saved));
+    expect(saved).toHaveLength(rings.length);
+    for (const [
+      index,
+      { kind, width, size, across, down },
+    ] of saved.entries()) {
+      expect(kind).toBe("polygon");
+      // The ring meant, to the pixel of the screen that the pointer goes by.
+      expect(width).toBe(rings[index]?.width);
+      expect(Math.abs(size - (rings[index]?.size ?? 0))).toBeLessThan(1);
+      const expected = size - width;
+      expect(Math.abs(across - expected)).toBeLessThan(0.6);
+      expect(Math.abs(down - expected)).toBeLessThan(0.6);
+    }
   });
 });

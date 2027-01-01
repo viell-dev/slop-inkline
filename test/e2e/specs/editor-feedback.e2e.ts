@@ -422,7 +422,7 @@ describe("Editor feedback", function () {
     ]);
     // A filled ellipse: its inside, and its line round it.
     await goOn(2);
-    expect(await savedKinds("001.ink.png")).toEqual(["fill", undefined]);
+    expect(await savedKinds("001.ink.png")).toEqual(["fill", "polygon"]);
     expect(
       await pressedStates(
         "draw",
@@ -483,7 +483,7 @@ describe("Editor feedback", function () {
     const [second = ""] = (await symbolFiles()).filter(
       (path) => path !== "001.ink.png",
     );
-    expect(await savedKinds(second)).toEqual(["fill", undefined]);
+    expect(await savedKinds(second)).toEqual(["fill", "polygon"]);
   });
 
   it("starts the next symbol with a polygon's tools: its Toggle erase, the grid, Snap and Flat ends", async function () {

@@ -752,21 +752,42 @@ after its tip twice, so that the stroke's end marks the grid, twice, and no
 other point of it does. Its ends are never cut. An eraser stroke drawn freehand
 that starts with Flat ends and Snap both on is saved as a smooth stroke, cut as
 [Cut ends](#cut-ends) says, as Inkline 1.0.1 and earlier saved every eraser
-stroke drawn freehand. Pen strokes, and an eraser's ellipses and polygons, are
-saved as before, and all such strokes draw as they did.
+stroke drawn freehand. Pen strokes, and an eraser's polygons, are saved as
+before, and all such strokes draw as they did.
+
+An ellipse, with the pen or the eraser, is saved as a closed stroke of kind
+`"polygon"`, unless its ends bend too tightly, as below. Its corners are on the
+ellipse at even steps of its angle, clockwise from the side of its box that the
+drag started on. It has as many as keep the line within a sixteenth of a pixel
+of one along the ellipse itself before the corners are rounded to whole units,
+in fours, so that four of them lie on the sides of the box: 28 for a circle 16
+pixels across with a brush of 11, and 72 for one of 120. With Toggle fill on, a
+stroke of kind `"fill"` through the same points comes first.
+
+The ends of an ellipse bend in a circle whose radius is half its shorter side
+squared, over its longer side. Where that is less than a sixteenth of the
+brush's width, rounding would turn the short sides there until a corner came to
+a point, so the ellipse is saved as a stroke without a kind, through points
+about a pixel apart. That is a very flat ellipse, at least eight times as long
+as it is tall if its line leaves a hole, or one smaller than the brush. One no
+longer than half the brush's width, or with no width or no height, is a straight
+line along the middle of its box, or a dot. Inkline 1.4.2 and earlier saved
+every ellipse with both a width and a height as such a stroke through points
+about a pixel apart, which can leave a small ring without its hole, as
+[the sides](#smooth-strokes) of a smooth stroke leave out points close together.
 
 A path, which Inkline's Path tool places as cubic Bézier curves between points a
-person places, is saved as strokes without a kind, as an ellipse is, one for
-each part between two of its corners, the points where it may turn sharply:
-through each of those points exactly, and points along the curves between them
-no more than a pixel apart. The parts meet at a corner with their round ends,
-since a smooth stroke's outline, made for the way a pointer goes, bulges and
-folds where it turns sharply on a point. Flat ends cuts the path's two ends as
-it cuts a freehand stroke's, and nothing of its curves is kept but those points.
-A path closed on its first point with Toggle fill on is also filled, as a filled
-ellipse is: a stroke of kind `"fill"` through the points of the whole path comes
-first, and then the parts. Inkline 1.3.1 and earlier saved a path as one stroke,
-turning at its corners.
+person places, is saved as strokes without a kind, one for each part between two
+of its corners, the points where it may turn sharply: through each of those
+points exactly, and points along the curves between them no more than a pixel
+apart. The parts meet at a corner with their round ends, since a smooth stroke's
+outline, made for the way a pointer goes, bulges and folds where it turns
+sharply on a point. Flat ends cuts the path's two ends as it cuts a freehand
+stroke's, and nothing of its curves is kept but those points. A path closed on
+its first point with Toggle fill on is also filled, as a filled ellipse is: a
+stroke of kind `"fill"` through the points of the whole path comes first, and
+then the parts. Inkline 1.3.1 and earlier saved a path as one stroke, turning at
+its corners.
 
 A stroke drawn freehand in which Shift drew straight parts is saved in the same
 way, as a stroke without a kind for each part between two places where a
