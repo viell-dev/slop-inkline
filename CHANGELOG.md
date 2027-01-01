@@ -13,6 +13,8 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 - In Obsidian 1.16, **Edit ink** is first again in the **More options** menu of
   an ink open as a picture. It had moved to the bottom.
+- Clicking or tabbing into **Size** selects the brush width. Press Enter to
+  apply the width and return to drawing.
 
 ## 1.4.2 - 2026-12-13
 

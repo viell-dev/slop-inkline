@@ -49,9 +49,11 @@ under your pointer keep their height during a drag.
 | **Trace**                             | Shows the controls for positioning and converting a reference picture.                                                                                              |
 
 The brush widths are 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24 drawing
-pixels. Typing a number and pressing Enter or leaving **Size** picks the nearest
-width, rounding ties up. Esc or invalid text restores the last width. See
-[Shared brush size](./settings.md#editor) to keep sizes separate.
+pixels. Click or tab into the **Size** field to select the current width. Type a
+number and press Enter to pick the nearest width and return to drawing. Leaving
+the field also picks the nearest width. Ties round up. Esc or invalid text
+restores the last width. See [Shared brush size](./settings.md#editor) to keep
+sizes separate.
 
 A shape being placed uses its current size, fill, and erase choices. Saving or
 choosing another tool applies the shape as it stands. Esc drops it, and **Undo**
