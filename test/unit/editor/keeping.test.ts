@@ -2011,16 +2011,21 @@ type FirstSavePoint = "claimed" | "written" | "made";
  * draft again. `refused` refuses it once it has claimed the path, as when
  * another symbol came there, and the claim goes back. `stalls` says, at every
  * save, that it waits for Obsidian. A later save writes over the file. `at`
- * runs at each point, which a crash could stop it at.
+ * runs at each point, which a crash could stop it at. `found` is the draft,
+ * and `trimsErasers` has each save leave its erasers out.
  */
 async function recovering(
   store: DraftStore,
   at: (point: FirstSavePoint) => void,
-  { refused = false, stalls = false } = {},
+  {
+    refused = false,
+    stalls = false,
+    found = gateDraft(),
+    trimsErasers = false,
+  } = {},
 ) {
   let claim: CreatedFile | undefined;
   let made: string | undefined;
-  const found = gateDraft();
   expect(store.put(found)).toBe(true);
   // As the question that offered it held it.
   store.hold(found.id);
@@ -2030,6 +2035,7 @@ async function recovering(
       target: () => recoveredTarget(found.target, made, claim),
       recover: found,
     },
+    trimsErasers,
     write:
       (disk) =>
       async (bytes, _record, keepDraft, holds, _name, _check, wait) => {
@@ -2650,6 +2656,38 @@ describe("Keeping a draft opened as a new symbol", () => {
       );
     },
   );
+
+  it("keeps the erasers of a base layer it cannot show, which the first save leaves out, until that save has made a file", async () => {
+    const store = new DraftStore(new MemoryStorage());
+    const eraser: Stroke = { ...stroke(30), tool: "eraser" };
+    const seen = new Map<FirstSavePoint, Pick<Draft, "base" | "strokes">>();
+    const editing = await recovering(
+      store,
+      (point) => {
+        const [draft] = store.list();
+        if (draft === undefined) throw new Error("no draft");
+        seen.set(point, { base: draft.base, strokes: draft.strokes });
+      },
+      {
+        found: {
+          ...gateDraft(),
+          strokes: [stroke(10), eraser],
+          base: { kind: "file" },
+        },
+        trimsErasers: true,
+      },
+    );
+    await editing.keeping.saveOnly();
+    expect(editing.said.at(-1)).toBe("Saved");
+    // Restored on its old symbol after a crash, the draft still cuts that
+    // symbol's base layer. The file this save makes has none to cut.
+    const asFound = { base: { kind: "file" }, strokes: [stroke(10), eraser] };
+    expect(Object.fromEntries(seen)).toEqual({
+      claimed: asFound,
+      written: asFound,
+      made: { base: { kind: "none" }, strokes: [stroke(10)] },
+    });
+  });
 
   it("says to recover it from the list of drafts while the first save waits for Obsidian, and to open the symbol once it has its file", async () => {
     const editing = await recovering(

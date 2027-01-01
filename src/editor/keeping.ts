@@ -789,7 +789,7 @@ export class Keeping {
    */
   #draft(target: DraftTarget, pending: boolean): Draft {
     const { saved } = this.#session;
-    const document = this.#asWriting(this.#kept);
+    const kept = this.#kept;
     // A draft opened as a new symbol is still for its old symbol until the
     // first save gives it a file of its own, as the editor then holds that
     // file: this one takes its place there, during that save too, as one cut
@@ -809,16 +809,19 @@ export class Keeping {
         : undefined;
     const fingerprint = this.#watch.fingerprint ?? standIn?.fingerprint;
     const drawing = this.#watch.drawing ?? standIn?.drawing;
-    const unshown = standIn === undefined ? undefined : this.#unshownBase;
+    const unshown =
+      standIn === undefined || kept.base !== undefined
+        ? undefined
+        : this.#unshownBase;
+    // A save leaves out erasers that change nothing without that base layer.
+    // They can cut it, so a draft that names it keeps them.
+    const document = unshown === undefined ? this.#asWriting(kept) : kept;
     const fields = this.#host.text();
     return {
       id: this.draftId,
       target,
       strokes: document.strokes,
-      base:
-        unshown !== undefined && document.base === undefined
-          ? unshown
-          : draftBase(document, pending ? undefined : saved),
+      base: unshown ?? draftBase(document, pending ? undefined : saved),
       ...(fingerprint === undefined ? {} : { fingerprint }),
       ...(drawing === undefined ? {} : { drawing }),
       savedAt: Date.now(),

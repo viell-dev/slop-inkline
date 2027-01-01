@@ -90,17 +90,18 @@ all inside the image. Each of its pixels holds the alpha that drawing the old
 base layer leaves on that image pixel, as step 1 of
 [Drawing the strokes](#drawing-the-strokes) does, or 0 where the base layer does
 not show. A layer drawn at one source pixel per image pixel may also keep its
-source grid and exact placement, including parts of a pixel. If drawing the base
-layer uses a source pixel to draw at least one image pixel where the base layer
-shows, that source pixel stays whole with its original alpha. All other source
-pixels must be clear. Drawn by the editor that replaces it, the record must give
-exactly the image it gave before. Where nothing of the base layer shows, the
-editor may leave it out. On its own, an editor may move a whole record only
-across, by a whole number of pixels, as cropping the image does. A shape depends
-only on where its stroke's points lie from one another, so such a stroke keeps
-its shape exactly, in the same place on the grid of pixels. The image is still
-drawn again, so that stroke's pixels can differ only as two renderings of one
-shape can, as [Antialiasing](#antialiasing) describes. An edit also keeps
+source grid and exact placement, including parts of a pixel. In a replacement
+kept that way, each source pixel that drawing the base layer uses for at least
+one image pixel where the base layer shows stays whole, with its original alpha,
+and every other source pixel must be clear. Drawn by the editor that replaces
+it, the record must give exactly the image it gave before, whichever replacement
+it is. Where nothing of the base layer shows, the editor may leave it out. On
+its own, an editor may move a whole record only across, by a whole number of
+pixels, as cropping the image does. A shape depends only on where its stroke's
+points lie from one another, so such a stroke keeps its shape exactly, in the
+same place on the grid of pixels. The image is still drawn again, so that
+stroke's pixels can differ only as two renderings of one shape can, as
+[Antialiasing](#antialiasing) describes. An edit also keeps
 [text about the symbol](#what-an-editor-keeps).
 
 [The record chunk](#the-record-chunk) is marked so that a program that changes
@@ -270,7 +271,9 @@ counts.
 
 1. The base layer, if any: its image's alpha, stretched over the rectangle from
    (`x / 16`, `y / 16`) pixels, `width / 16` by `height / 16` pixels in size. It
-   is sampled by bilinear interpolation or a smoother method. In each direction,
+   is sampled by bilinear interpolation or a smoother method. A base layer drawn
+   at one source pixel per image pixel, both across and down, may instead have
+   its place rounded to whole pixels, as some browsers do. In each direction,
    across or down, in which it is drawn smaller than its image, each pixel must
    take in all the source pixels it covers, as area averaging does.
 2. Each stroke in order. With `a` the alpha a pixel holds and `c` how much of it
@@ -694,7 +697,8 @@ or say what will change before it writes.
 ## Revisions
 
 - Revision 4, 1 January 2027. Permits keeping the source grid of a fractionally
-  placed, one-to-one base layer when saving what shows of it.
+  placed, one-to-one base layer when saving what shows of it. Says that drawing
+  such a layer may round its place to whole pixels, as some browsers do.
 - Revision 3, 1 January 2027. Permits leaving out erasers with a gap of more
   than 3 pixels from earlier ink.
 - Revision 2, 12 December 2026. Permits keeping only the part of a base layer

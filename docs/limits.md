@@ -16,11 +16,12 @@
   ([#441](https://github.com/viell-dev/slop-inkline/issues/441)).
 - In Obsidian's menus for a callout or a table in Live Preview, **Edit ink** is
   at the bottom, after the host's other items.
-- From Obsidian 1.16, a table row indented four or more spaces, or by a tab,
-  beyond the table's first line still shows as part of the table. Inkline takes
-  such a row for code, as earlier versions of Obsidian do: the insert trigger
-  lists nothing there, and the **Edit ink** command finds no ink. Remove the
-  row's indentation.
+- From Obsidian 1.16, a table row indented further than the table's first line
+  still shows as part of the table. Inkline reads such a row as earlier versions
+  of Obsidian do. Indented four or more spaces, or by a tab, it counts as code:
+  the insert trigger lists nothing there, and the **Edit ink** command finds no
+  ink. Indented less, a row with a backtick in a cell can have the trigger list
+  inks inside code. Remove the row's indentation.
 - Enter on an ink in the file explorer opens the PNG viewer. Use the file's
   **Edit ink** menu item to edit it with the keyboard. Ctrl-click (Cmd-click on
   macOS) and the Explorer menu's **Open in new tab** also open the PNG. The
