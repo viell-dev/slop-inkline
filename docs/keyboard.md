@@ -76,9 +76,10 @@ on your keyboard.
 | Esc                            |                       | Drop an unfinished shape or close the quick editor.                          |
 
 See [Editor controls](./controls.md) for tool behavior. Enter in **Ink name**
-returns focus to drawing. In **Size**, Down opens the width list. Use the arrow
-keys, Home, End, and Enter to choose, or Esc to close it. The arrow keys change
-the brush size or threshold slider when it has focus.
+returns focus to drawing. Enter in the **Size** field applies the width and
+returns focus to drawing. Down opens the width list. Use the arrow keys, Home,
+End, and Enter to choose, or Esc to close it. The arrow keys change the brush
+size or threshold slider when it has focus.
 
 Outside **Move** and **Move picture**, Left and Right move along the drawing.
 Esc cancels a **Move** drag before release, or closes **Help** and returns focus

@@ -246,6 +246,16 @@ export class EditorControls {
     field.spellcheck = false;
     field.addClass("inkline-size-field");
     field.setAttribute("aria-label", sizeName);
+    field.addEventListener("focus", () => {
+      field.select();
+    });
+    field.addEventListener("mousedown", (event) => {
+      if (event.button !== 0 || field.doc.activeElement === field) return;
+      // Let focus select the width without the default click placing a caret
+      // on release. Once focused, the field handles clicks as usual.
+      event.preventDefault();
+      field.focus();
+    });
     field.addEventListener("input", () => {
       this.#sizeTyped = true;
     });
@@ -254,6 +264,7 @@ export class EditorControls {
       if (event.key === "Enter") {
         event.preventDefault();
         this.#chooseTyped();
+        editor.refocus();
       } else if (
         event.key === "ArrowDown" &&
         !event.ctrlKey &&
