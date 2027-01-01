@@ -53,12 +53,15 @@
 
 ## Shapes
 
-- Filled shapes extend half a brush width past the shape's sides. Use a thin
-  brush for a tight fit on the grid
+- A filled shape's line extends half a brush width past the shape's sides. Turn
+  on [**Fill only**](./drawing.md#fill-a-shape) for ink that ends at the sides
   ([#533](https://github.com/viell-dev/slop-inkline/issues/533)).
+- Two shapes drawn or erased with **Fill only** that share a side can leave a
+  faint line where they meet, which shows at large sizes. Draw them as one
+  shape, or let them overlap.
 - Clicking within half a brush width of a polygon's first corner, or a path's
   first point, closes the shape instead of placing another there. Use a thinner
-  brush or snap the two corners to different grid points
+  brush or **Fill only**, or snap the two corners to different grid points
   ([#542](https://github.com/viell-dev/slop-inkline/issues/542)).
 
 ## Symbols in a line of text

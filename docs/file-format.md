@@ -782,6 +782,15 @@ in fours, so that four of them lie on the sides of the box: 28 for a circle 16
 pixels across with a brush of 11, and 72 for one of 120. With Toggle fill on, a
 stroke of kind `"fill"` through the same points comes first.
 
+With Toggle fill and Fill only on, an ellipse, a rectangle, a polygon, or a path
+is saved as one stroke of kind `"fill"` and no other, whatever the brush: round
+the ellipse at even steps of its angle, as many as keep it within a sixteenth of
+a pixel of the ellipse itself before they are rounded to whole units, through
+the four corners of the rectangle's box, through the polygon's corners, or
+through the points along the whole path. A polygon or path that was not closed
+is filled as if it were, as the last point of a fill joins its first. A shape
+that encloses no area is not saved.
+
 The ends of an ellipse bend in a circle whose radius is half its shorter side
 squared, over its longer side. Where that is less than a sixteenth of the
 brush's width, rounding would turn the short sides there until a corner came to

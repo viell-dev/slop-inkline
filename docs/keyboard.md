@@ -46,6 +46,7 @@ on your keyboard.
 | T                              | Trace                 | Trace over a picture, and move, scale, or make ink of it.                    |
 | Shift+E                        | Toggle erase          | Make the shape chosen take ink away, or add it again.                        |
 | Shift+B                        | Toggle fill           | Fill the shape chosen: ellipses, rectangles, closed polygons and paths.      |
+| Shift+O                        | Fill only             | Fill the shape without its line, or with it again.                           |
 | Enter                          | Finish path           | End an open polygon or path. Press again to apply a path after adjusting it. |
 | Delete, or Backspace           |                       | Take back the last corner or point of a shape being placed.                  |
 | -, or [                        |                       | Make the brush a width thinner; in Trace, `-` scales instead.                |

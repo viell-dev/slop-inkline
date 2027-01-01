@@ -115,6 +115,8 @@ const usual: Readonly<Record<string, string>> = {
   erasing:
     "Toggle erase: while on, this shape takes ink away rather than adding it; each shape keeps its own (Shift+E)",
   fill: "Toggle fill: while on, this shape is drawn solid: an ellipse, a rectangle, and a polygon or path closed on its first point; each shape keeps its own, and it doesn't fill what is already drawn (Shift+B)",
+  "fill-only":
+    "Fill only: while on, Toggle fill draws just the inside of this shape, exactly within its points or its box, with no line along them, whatever the Size. Works with Toggle fill on; each shape keeps its own (Shift+O)",
   finish:
     "Finish path: apply the path to the drawing, whether it has ended or is still being placed; Enter first ends a path being placed, for adjusting (Enter)",
   choose: "Choose picture…: open a picture file to trace over",
@@ -685,6 +687,7 @@ describe("The editor", function () {
       "move-up": "hidden",
       erasing: "hidden",
       fill: "hidden",
+      "fill-only": "hidden",
       finish: "hidden",
       choose: "hidden",
       "move-picture": "hidden",
@@ -721,11 +724,18 @@ describe("The editor", function () {
       ellipse: "true on",
       erasing: "false on",
       fill: "false on",
+      "fill-only": "false off",
       finish: "hidden",
     });
     await browser.$('[data-inkline-button="fill"]').click();
     await toggleErase();
-    await showing({ fill: "true on", erasing: "true on" });
+    await showing({
+      fill: "true on",
+      "fill-only": "false on",
+      erasing: "true on",
+    });
+    await browser.$('[data-inkline-button="fill-only"]').click();
+    await showing({ fill: "true on", "fill-only": "true on" });
     // Each shape keeps its own.
     await browser.keys("l");
     await showing({
@@ -733,9 +743,15 @@ describe("The editor", function () {
       polygon: "true on",
       erasing: "false on",
       fill: "false on",
+      "fill-only": "false off",
     });
     await browser.keys("o");
-    await showing({ ellipse: "true on", erasing: "true on", fill: "true on" });
+    await showing({
+      ellipse: "true on",
+      erasing: "true on",
+      fill: "true on",
+      "fill-only": "true on",
+    });
     // The grid turns Snap on, and Snap Flat ends, for freehand strokes and
     // paths alone.
     await browser.keys("g");
@@ -828,25 +844,25 @@ describe("The editor", function () {
         name: "Ellipse:",
         named: true,
         size: true,
-        buttons: ["erasing", "fill"],
+        buttons: ["erasing", "fill", "fill-only"],
       },
       rectangle: {
         name: "Rectangle:",
         named: true,
         size: true,
-        buttons: ["erasing", "fill"],
+        buttons: ["erasing", "fill", "fill-only"],
       },
       polygon: {
         name: "Polygon:",
         named: true,
         size: true,
-        buttons: ["erasing", "fill"],
+        buttons: ["erasing", "fill", "fill-only"],
       },
       path: {
         name: "Path:",
         named: true,
         size: true,
-        buttons: ["erasing", "fill", "finish"],
+        buttons: ["erasing", "fill", "fill-only", "finish"],
       },
       trace: {
         name: "Trace:",

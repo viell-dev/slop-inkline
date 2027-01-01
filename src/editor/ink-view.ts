@@ -289,8 +289,9 @@ export class InkView {
    */
   path: PathMarks | undefined;
   /**
-   * The points, in units, of a shape being drawn as its fill alone that encloses
-   * no area yet, shown as a hairline that is no ink either, or undefined.
+   * The points, in units, of a shape being drawn as its fill alone that
+   * encloses no area yet, shown as a hairline that is no ink either, or
+   * undefined.
    */
   emptyShape: readonly number[] | undefined;
   /** How far the committed ink reaches, from its pixels, in document pixels. */

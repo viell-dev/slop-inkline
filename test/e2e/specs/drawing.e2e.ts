@@ -171,6 +171,7 @@ describe("The editor", function () {
           gridShown: () => false,
           released: () => undefined,
           pathWaits: () => undefined,
+          nothingToFill: () => undefined,
           drop: () => undefined,
           ended: () => false,
           scroller: () => parent,
