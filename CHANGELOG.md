@@ -41,6 +41,10 @@ even one a public release; earlier pre-releases carry a suffix such as
   can still be brought into view with **Move**
   ([#747](https://github.com/viell-dev/slop-inkline/issues/747)).
 
+- New freehand eraser strokes use fewer points, which can make ink files
+  smaller. The file keeps the sweep shown while erasing
+  ([#748](https://github.com/viell-dev/slop-inkline/issues/748)).
+
 ### Fixed
 
 - In Obsidian 1.16, **Edit ink** is first again in the **More options** menu of

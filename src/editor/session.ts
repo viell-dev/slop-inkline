@@ -32,7 +32,7 @@ import {
 } from "./path.ts";
 import type { InputPoint } from "./pointer.ts";
 import { rectangleLine } from "./rectangle.ts";
-import { sweptStroke } from "./sweep.ts";
+import { sweptStroke, SweepWay } from "./sweep.ts";
 
 /**
  * The longest gap left between two recorded points, in document pixels. A
@@ -255,11 +255,10 @@ interface ActiveStroke {
   readonly path: PathPlacer | undefined;
   /**
    * Whether it is an eraser's stroke drawn as the pointer goes, started
-   * without Flat ends and the grid both on, which takes away exactly what its
-   * brush sweeps, and is saved as that area, never cut. One started with both
-   * on is a smooth stroke, which they can cut.
+   * without Flat ends and the grid both on. Its freehand way is simplified
+   * while it is drawn. One started with both on is a smooth stroke instead.
    */
-  readonly sweep: boolean;
+  readonly sweep: SweepWay | undefined;
 }
 
 /** The point `along` the way from `from` to `to`. */
@@ -844,8 +843,7 @@ export class DrawingSession {
    *
    * A smooth stroke with straight parts is a stroke for each part between
    * where one starts or ends, as {@link splitStroke} makes them, with the
-   * cuts of the whole stroke on its two ends; an eraser's sweep, which takes
-   * away exactly what the brush passes over, round each turn, stays whole.
+   * cuts of the whole stroke on its two ends; an eraser's sweep stays whole.
    */
   #ending(active: ActiveStroke, release: InputPoint | undefined): Stroke[] {
     if (active.points.length === 0) return [];
@@ -856,7 +854,7 @@ export class DrawingSession {
     const end = onGrid ? (release ?? this.#last) : release;
     const ended = { ...active, points: [...active.points] };
     // A sweep is the circle where the press put it until the pointer moves.
-    const still = active.sweep && !this.#left;
+    const still = active.sweep !== undefined && !this.#left;
     if (end !== undefined && !still) {
       const placed = onGrid ? this.#snapped(end) : end;
       if (corner !== undefined) {
@@ -873,7 +871,7 @@ export class DrawingSession {
     // for a straight segment, which runs as it does right to its end. A
     // sweep's ends are not cut.
     const pointer =
-      active.sweep || (this.#straightStart && straight)
+      active.sweep !== undefined || (this.#straightStart && straight)
         ? undefined
         : this.#path(straight ? undefined : release);
     return this.#strokes(
@@ -1048,7 +1046,9 @@ export class DrawingSession {
     if (active.polygon || active.sided) {
       return { tool, size, points: [...active.points], kind: "polygon" };
     }
-    if (active.sweep) return sweptStroke(tool, size, active.points);
+    if (active.sweep !== undefined) {
+      return sweptStroke(tool, size, active.points, active.sweep.turnTolerance);
+    }
     const reach = Math.max(2 * active.size, toUnits(this.grid.spacing));
     const cut = gridCuts(active.points, reach, ends, {
       ...(paths.start === undefined ? {} : { start: paths.start }),
@@ -1092,10 +1092,11 @@ export class DrawingSession {
     const flat = this.flatEnds && this.shape === "free";
     const onGrid = this.snap;
     const start = this.#snapped(point);
+    const points: number[] = [];
     this.#active = {
       tool: this.tool,
       size: this.size,
-      points: [],
+      points,
       flat,
       onGrid: onGrid && flat,
       polygon,
@@ -1105,7 +1106,9 @@ export class DrawingSession {
       sweep:
         this.tool === "eraser" &&
         this.shape === "free" &&
-        !(this.flatEnds && this.snap),
+        !(this.flatEnds && this.snap)
+          ? new SweepWay(points)
+          : undefined,
     };
     this.#last = undefined;
     this.#anchor = undefined;
@@ -1153,7 +1156,7 @@ export class DrawingSession {
       boxLine: undefined,
       sided: false,
       path: undefined,
-      sweep: false,
+      sweep: undefined,
     };
     this.#active = {
       ...active,
@@ -1218,7 +1221,11 @@ export class DrawingSession {
         this.#anchor = undefined;
         if (measured) this.#pointer.push(toUnits(point.x), toUnits(point.y));
         this.#pointerStraight = false;
-        this.#append(active, this.#last, point);
+        if (active.sweep === undefined) {
+          this.#append(active, this.#last, point);
+        } else {
+          active.sweep.add(toUnits(point.x), toUnits(point.y));
+        }
         this.#last = point;
         continue;
       }
@@ -1244,6 +1251,10 @@ export class DrawingSession {
    * ends where the next starts.
    */
   #join(active: ActiveStroke): void {
+    if (active.sweep !== undefined) {
+      active.sweep.fixEnd();
+      return;
+    }
     const at = active.points.length - 2;
     if (at > 0 && this.#joins.at(-1) !== at) this.#joins.push(at);
   }
@@ -1379,7 +1390,7 @@ export class DrawingSession {
       path.release(this.#pathPointer(release), this.#reach(placed));
       return true;
     }
-    if (placed?.sweep === true && release !== undefined) {
+    if (placed?.sweep !== undefined && release !== undefined) {
       // As the point itself, which the grid places, not as it is saved.
       const at = this.#at;
       const moved = at?.x !== release.x || at.y !== release.y;
@@ -1843,6 +1854,7 @@ export class DrawingSession {
       for (let index = 0; index < active.points.length; index += 2) {
         active.points[index] = (active.points[index] ?? 0) + dx;
       }
+      active.sweep?.moveAcross(dx);
       active.path?.moveAcross(dxPixels);
     }
     for (let index = 0; index < this.#pointer.length; index += 2) {

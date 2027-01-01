@@ -1,13 +1,7 @@
-// What an eraser stroke drawn as the pointer goes takes away: exactly the
-// area a round brush of its size sweeps along the pointer's way, saved as an
-// eraser stroke of kind "fill" (#341). A smooth stroke's outline is worked
-// out again from all its points as each one comes, and behind the brush it
-// changes shape, so ink it had taken would come back beside its way. This
-// area only grows as the way goes on, and what is shown while erasing is the
-// stroke that is saved. Its ends are never cut: an eraser stroke that Flat
-// ends could cut is a smooth stroke instead. A "fill" is format version 1's,
-// so a file holds nothing new for it. Plain geometry in units, with no
-// canvas, so that unit tests can check it.
+// A freehand eraser's sweep, saved as a fill (#341). The brush follows a
+// simplified way both while erasing and when committed. That keeps the
+// outline small while staying close to the area the pointer swept. An
+// eraser whose ends can be cut stays a smooth stroke.
 
 import type { Stroke, Tool } from "../format/record.ts";
 
@@ -20,11 +14,89 @@ export type Point = readonly [number, number];
  */
 export const sweepRun = 64;
 
+/** How far a simplified segment can lie from its reports, in units. */
+const pathTolerance = 4;
+
 /**
- * How far, in units, the outline's chords may lie inside the brush's circle:
- * one, a sixteenth of a pixel, too little for an edge pixel to show.
+ * Simplifies a freehand way as reports arrive. Its last segment is provisional:
+ * every report it represents must project onto that segment and lie within
+ * pathTolerance of it. The projections run continuously between its ends,
+ * so the segment is also within that distance of the original way. When it
+ * no longer fits, keep the previous endpoint and begin a new segment there.
+ */
+export class SweepWay {
+  readonly #run: Point[] = [];
+  readonly #points: number[];
+  #straightParts = false;
+
+  constructor(points: number[]) {
+    this.#points = points;
+  }
+
+  add(x: number, y: number): void {
+    const points = this.#points;
+    if (points.at(-2) === x && points.at(-1) === y) return;
+
+    if (points.length === 0) {
+      points.push(x, y);
+      return;
+    }
+    const run = this.#run;
+    if (run.length > 0) {
+      const ax = points.at(-4) ?? x;
+      const ay = points.at(-3) ?? y;
+      const dx = x - ax;
+      const dy = y - ay;
+      const length = dx * dx + dy * dy;
+      if (
+        run.length < sweepRun &&
+        length > 0 &&
+        run.every(([px, py]) => {
+          const along = (px - ax) * dx + (py - ay) * dy;
+          const across = (px - ax) * dy - (py - ay) * dx;
+          return (
+            along >= 0 &&
+            along <= length &&
+            across * across <= pathTolerance * pathTolerance * length
+          );
+        })
+      ) {
+        points.length -= 2;
+      } else {
+        run.length = 0;
+      }
+    }
+    run.push([x, y]);
+    points.push(x, y);
+  }
+
+  /** Keep the original arc spacing for turns in a sweep with Shift parts. */
+  get turnTolerance(): number {
+    return this.#straightParts ? arcTolerance : freehandArcTolerance;
+  }
+
+  /** Ends the provisional segment where a Shift segment begins or ends. */
+  fixEnd(): void {
+    this.#run.length = 0;
+    this.#straightParts = true;
+  }
+
+  /** Moves the pending reports when the editor moves its stroke points. */
+  moveAcross(dx: number): void {
+    this.#run.forEach(([x, y], index) => {
+      this.#run[index] = [x + dx, y];
+    });
+  }
+}
+
+/**
+ * The chord tolerance at caps, taps and Shift turns, in units: one
+ * sixteenth of a pixel.
  */
 export const arcTolerance = 1;
+
+/** Chord tolerance at turns in an entirely freehand sweep, in units. */
+const freehandArcTolerance = 2;
 
 /**
  * Whether `point` lies on the straight line from `from` to `to`, between
@@ -104,7 +176,11 @@ export function sweepPath(points: readonly number[]): Point[] {
  * it can leave a hairline that one edge covered and the other did not take
  * back.
  */
-export function sweepOutline(path: readonly Point[], radius: number): Point[] {
+export function sweepOutline(
+  path: readonly Point[],
+  radius: number,
+  turnTolerance = arcTolerance,
+): Point[] {
   const moves = path
     .slice(1)
     .map((to, index): Point => [
@@ -123,8 +199,13 @@ export function sweepOutline(path: readonly Point[], radius: number): Point[] {
   // circle an arc follows. So where the way goes on from what was its end,
   // the corners its half circle had that stay on the outline stay exactly
   // where they were, rounded alike: the edge does not move.
-  const largest = 2 * Math.acos(Math.max(-1, 1 - arcTolerance / radius));
-  const turnStep = (2 * Math.PI) / Math.ceil((2 * Math.PI) / largest);
+  const arcStep = (tolerance: number): number => {
+    const largest = 2 * Math.acos(Math.max(-1, 1 - tolerance / radius));
+    return (2 * Math.PI) / Math.ceil((2 * Math.PI) / largest);
+  };
+  const endStep = arcStep(arcTolerance);
+  const turnStep =
+    turnTolerance === arcTolerance ? endStep : arcStep(turnTolerance);
   const outline: Point[] = [];
   const push = (point: Point): void => {
     outline.push(point);
@@ -133,19 +214,24 @@ export function sweepOutline(path: readonly Point[], radius: number): Point[] {
    * The circle's corners between the ends of an arc about `centre`, from
    * `centre + start` turning `angle` back, the way the ends' half circles go.
    */
-  const arc = (centre: Point, start: Point, angle: number): void => {
+  const arc = (
+    centre: Point,
+    start: Point,
+    angle: number,
+    stepAngle = endStep,
+  ): void => {
     const from = Math.atan2(start[1], start[0]);
     const to = from - angle;
     // Not at the arc's own ends, which the sides put there.
     const margin = 1e-9;
     for (
-      let step = Math.ceil((from - margin) / turnStep) - 1;
-      step * turnStep > to + margin;
+      let step = Math.ceil((from - margin) / stepAngle) - 1;
+      step * stepAngle > to + margin;
       step--
     ) {
       push([
-        centre[0] + radius * Math.cos(step * turnStep),
-        centre[1] + radius * Math.sin(step * turnStep),
+        centre[0] + radius * Math.cos(step * stepAngle),
+        centre[1] + radius * Math.sin(step * stepAngle),
       ]);
     }
   };
@@ -229,7 +315,7 @@ export function sweepOutline(path: readonly Point[], radius: number): Point[] {
     // Where a long line goes straight on, there is no corner to go round.
     if (turn === undefined || turn.angle === 0) continue;
     if (turn.normalOutside) push(corner);
-    else arc(corner, along([0, 0], offset, -1), turn.angle);
+    else arc(corner, along([0, 0], offset, -1), turn.angle, turnStep);
   }
   const firstSide = side(firstStep);
   arc(first, along([0, 0], firstSide, -1), Math.PI);
@@ -248,7 +334,7 @@ export function sweepOutline(path: readonly Point[], radius: number): Point[] {
     }
     push(along(corner, offset, 1));
     if (turn === undefined || turn.angle === 0) return;
-    if (turn.normalOutside) arc(corner, offset, turn.angle);
+    if (turn.normalOutside) arc(corner, offset, turn.angle, turnStep);
     else push(corner);
   });
   // Round the end to its tip, round the half after the tip once more, and
@@ -306,10 +392,11 @@ export function sweptStroke(
   tool: Tool,
   size: number,
   way: readonly number[],
+  turnTolerance = arcTolerance,
 ): Stroke {
   return {
     tool,
     kind: "fill",
-    points: flattened(sweepOutline(sweepPath(way), size / 2)),
+    points: flattened(sweepOutline(sweepPath(way), size / 2, turnTolerance)),
   };
 }

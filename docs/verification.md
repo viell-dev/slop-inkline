@@ -762,24 +762,19 @@ must keep released files readable and looking the same, as
   starts
   ([long-drawing.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/long-drawing.e2e.ts)).
 
-- The eraser, drawn freehand along, across, and through a filled ellipse's edge,
-  back on itself, and round a loop, with Zoom off and on, takes away exactly
-  what its brush sweeps. In every frame read back from the drawing area while
-  the pointer moves, the area shown is a redraw of the points reported so far,
-  to within 2 of 255 in every pixel; no pixel more than a pixel inside where the
-  brush had been gets back 64 of 255 or more of its ink; and more than a pixel
-  outside the brush's circle no pixel gets back 128 or more. The release, and a
-  redraw of the strokes the editor keeps, change no pixel by more than 2 of 255;
-  and of the ink there was, none (128 of 255 or more) is left more than a pixel
-  inside the brush's sweep, and none taken (below 128) more than a pixel outside
-  it. The ink in the middle of the loop stays
+- The eraser is drawn along and across a filled ellipse's edge, back on itself,
+  round a loop, and in touching scrub passes. With Zoom off and on, every
+  recorded frame matches a redraw of the simplified sweep to within 2 of 255 per
+  pixel. The release and a redraw of the kept stroke do too. Ink that the loop
+  surrounds stays, and the scrub removes the ink where its passes meet. Any
+  restored pixel is within seven eighths of a pixel of the sweep edge. The
+  eraser leaves no ink more than a pixel inside the sweep and removes none more
+  than a pixel outside
   ([eraser-sweep.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/eraser-sweep.e2e.ts),
-  [#341](https://github.com/viell-dev/slop-inkline/issues/341)). The same check
-  fails on every case with the eraser as 1.0.1 saves it. Unit tests compare the
-  area with the brush's exact sweep along straight lines, sharp turns, turns
-  straight back, zigzags, a mouse's whole-pixel steps, a figure eight, random
-  walks, and a loop round an island, check that it never takes back what it
-  swept as points come, and never goes out and back along itself
+  [#341](https://github.com/viell-dev/slop-inkline/issues/341)). Unit tests
+  compare the simplified sweep with the exact brush sweep in both directions,
+  across seeded turn-backs. They check exact ends, bounded runs, point counts,
+  and that any ink returned as points arrive is near the edge
   ([sweep.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/sweep.test.ts)).
   Others check that a seeded run of strokes keeps whole units; that an eraser
   stroke drawn freehand is a fill from its first point on, never cut, unless it

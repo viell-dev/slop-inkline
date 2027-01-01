@@ -655,13 +655,50 @@ describe("DrawingSession", () => {
       ["eraser", undefined],
       ["eraser", undefined],
     ]);
-    // A sweep takes away exactly what the brush passes over, round each
-    // turn, so it stays one stroke.
+    // The sweep is one fill even when Shift draws several straight parts.
     const sweep = sessionOf(emptyDocument);
     sweep.tool = "eraser";
     drawStraightParts(sweep, corners);
-    expect(sweep.document.strokes).toHaveLength(1);
-    expect(sweep.document.strokes[0]?.kind).toBe("fill");
+    expect(sweep.document.strokes).toEqual([
+      sweptStroke(
+        "eraser",
+        sweep.size,
+        corners.flatMap(([x, y]) => [toUnits(x), toUnits(y)]),
+      ),
+    ]);
+  });
+
+  it("keeps the original circle for an eraser tap", () => {
+    const session = sessionOf(emptyDocument);
+    session.tool = "eraser";
+    session.snap = false;
+    session.begin({ x: 30, y: 80 });
+    session.end({ x: 30, y: 80 });
+    expect(session.document.strokes).toEqual([
+      sweptStroke("eraser", session.size, [toUnits(30), toUnits(80)]),
+    ]);
+  });
+
+  it("commits the eraser preview at every prefix of a scrub with a straight part", () => {
+    const way = Array.from({ length: 42 }, (_, at) => ({
+      x: 30 + (at < 23 ? at : 46 - at),
+      y: 80 + Math.floor(at / 23) * 6 + (at % 2) / 8,
+    }));
+    for (let end = 0; end < way.length; end++) {
+      const session = sessionOf(emptyDocument);
+      session.tool = "eraser";
+      session.snap = false;
+      const start = way[0];
+      if (start === undefined) throw new Error("no start");
+      session.begin(start);
+      way.slice(1, end + 1).forEach((point, index) => {
+        session.extend([point], index >= 25 && index < 32);
+        if (index === 12) session.rebase(8);
+      });
+      const shown = session.activeStrokes;
+      session.end();
+      expect(session.document.strokes).toEqual(shown);
+    }
   });
 
   it("splits a smooth stroke at its joins, giving its cut start to the first part and its cut end to the last", () => {

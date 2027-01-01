@@ -15,6 +15,12 @@
 See [Grid and guides](./controls.md#grid-and-guides) for the rules for each tool
 and how to get a square grid.
 
+## Erase freehand
+
+The editor saves the sweep you see as you erase. New freehand eraser strokes
+store fewer points by following your movement with short straight segments. The
+edge of the erase can shift slightly as you drag.
+
 ## Draw a shape
 
 ### Ellipses and circles

@@ -1,11 +1,9 @@
-// The eraser takes away exactly what its brush sweeps, and what it took stays
-// taken as it goes on (#341). A filled ellipse is erased freehand, along its
-// edge, through it, across it, back on itself, and round a loop, and the
-// drawing area is read back in every frame the editor draws while the pointer
-// moves: no ink comes back outside the brush, the release changes nothing,
-// what the record draws is what the last frame showed, and no ink is left
-// within the brush's sweep or taken beyond it. test/e2e/manual/eraser-edge.e2e.ts
-// measures the same for every brush size and speed.
+// The freehand eraser follows the brush's sweep within an edge tolerance.
+// A filled ellipse is erased along its edge, across it, back on itself,
+// around a loop, and in touching passes. Each frame is read back while the
+// pointer moves. The release and record match the last preview. Any ink
+// restored, left inside, or taken outside the sweep is near its edge.
+// test/e2e/manual/eraser-edge.e2e.ts measures across brush sizes and speeds.
 
 import { browser, expect } from "@wdio/globals";
 import { loadModules } from "../support/browser.ts";
@@ -33,9 +31,29 @@ const island: Doc = [288, 96];
 /** A point on the loop, which its brush passes over. */
 const onLoop: Doc = [288, 66];
 
+/** Three touching passes, with a turn-back at each side. */
+function scrub(t: number): Doc {
+  const corners: Doc[] = [
+    [235, 80],
+    [340, 80],
+    [340, 92],
+    [235, 92],
+    [235, 104],
+    [340, 104],
+  ];
+  const at = Math.min(t * 5, 5);
+  const index = Math.floor(at);
+  const from = corners[index] ?? [235, 80];
+  const to = corners[index + 1] ?? from;
+  return [
+    from[0] + (to[0] - from[0]) * (at - index),
+    from[1] + (to[1] - from[1]) * (at - index),
+  ];
+}
+
 /** Erases along `way` slowly with brush `size`, and works out what moved. */
 async function erase(
-  way: PathName,
+  way: PathName | "scrub",
   label: (typeof sizes)[number]["label"],
   zoom: boolean,
   keep: readonly Doc[] = [],
@@ -46,7 +64,10 @@ async function erase(
   await stepBrushSize(size.diameter);
   await framesDrawn();
   await record();
-  await drag(pointerPath(paths[way], view, speeds.slow), 8);
+  await drag(
+    pointerPath(way === "scrub" ? scrub : paths[way], view, speeds.slow),
+    8,
+  );
   await draftHolds(strokes + 1);
   const { picture, ...numbers } = await analyse(size.diameter, keep);
   if (typeof picture === "string") {
@@ -68,18 +89,16 @@ function expectSteady(numbers: Awaited<ReturnType<typeof erase>>["numbers"]) {
   console.log(JSON.stringify(shown), `from ${String(way.length / 2)} points`);
   expect(numbers).toMatchObject({
     kind: "fill",
-    // Every frame drew the area of the points reported so far, to within 2
-    // of 255 in each pixel.
+    // Every frame draws the simplified sweep of the reports so far,
+    // within 2 of 255 in each pixel.
     unmatched: 0,
     mismatchedPixels: 0,
-    // No ink came back where the brush had taken it.
+    // No ink came back more than a pixel inside where the brush had been.
     returnedInside: 0,
     // The release, and the record, draw what the last frame showed, to
     // within 2 of 255.
     releaseChanged: 0,
     redrawChanged: 0,
-    // Nothing shown erased came back by the end.
-    restored: 0,
     // No ink inside the brush's circle, nor within its sweep, nor erased
     // beyond it, more than a pixel from its edge.
     underBrush: 0,
@@ -90,6 +109,9 @@ function expectSteady(numbers: Awaited<ReturnType<typeof erase>>["numbers"]) {
   // two drawings of one shape differ, from rounding to whole units, but never
   // by half its ink. At the brush's own circle, which moves, it can more.
   expect(numbers.riseBehind).toBeLessThan(128);
+  // A provisional segment can restore ink along its edge. Measure that
+  // strip rather than counting a zoomed-in edge pixel as a whole pixel.
+  expect(numbers.restoredFarthest).toBeLessThanOrEqual(7 / 8);
   expect(numbers.frames).toBeGreaterThan(20);
 }
 
@@ -114,7 +136,7 @@ describe("The eraser", function () {
     expectSteady((await erase("inner-arc", "18", false)).numbers);
   });
 
-  it("keeps the edge it leaves where it is, zoomed in", async function () {
+  it("keeps changes within the edge tolerance when zoomed in", async function () {
     expectSteady((await erase("inner-arc", "24", true)).numbers);
   });
 
@@ -124,6 +146,19 @@ describe("The eraser", function () {
 
   it("takes away exactly its brush's width where it turns back", async function () {
     expectSteady((await erase("turning back", "18", false)).numbers);
+  });
+
+  it("clears the ink between touching scrub passes", async function () {
+    const seam: readonly Doc[] = [255, 280, 305, 325].flatMap((x): Doc[] => [
+      [x, 86],
+      [x, 98],
+    ]);
+    const { numbers } = await erase("scrub", "12", false, seam);
+    expectSteady(numbers);
+    for (const { before, after } of numbers.kept) {
+      expect(before).toBe(255);
+      expect(after).toBe(0);
+    }
   });
 
   it("leaves the ink a loop goes round, and saves what it showed", async function () {

@@ -747,31 +747,33 @@ end stays round, so a line along the baseline stays whole.
 
 Inkline saves an eraser stroke drawn freehand, unless it starts with Flat ends
 and Snap both on, as a stroke of kind `"fill"`: its points go round the area
-that a round brush of the eraser's size sweeps along the straight lines between
-the points the pointer reported, so that it takes away exactly what the brush
-passed over. A tap, which never leaves its first point, is the brush's circle
-where the press put it, from its centre round and back. The editor shows that
-same stroke while it is drawn, and as the way goes on freehand, what it has
-taken stays taken; a straight part that Shift draws is drawn again from its
-start for each new point, so it can give back what an earlier position of it
-took. Points in a row on one straight line count as that line. The outline
-follows the brush's circles in chords no more than a sixteenth of a pixel inside
-them before the points are rounded to whole units, with their corners at the
-same angles about each centre, so that those of one circle are where they were
-when the way goes on from it. It goes round one side of the way and back along
-the other: round each turn on the outside, and on the inside through where the
-two lines' edges meet, or in to the corner itself between short lines. The
-nonzero rule fills what any part of it covers, so ink that a loop goes round
-stays. No part of it goes out and straight back along itself, which a renderer
-can leave a hairline of: such a step back is left out, as it encloses nothing.
-Its first and last points are the way's last point: it goes out from there to
-the tip of the end, round, and back in, going round the half of the end's circle
-after its tip twice, so that the stroke's end marks the grid, twice, and no
-other point of it does. Its ends are never cut. An eraser stroke drawn freehand
-that starts with Flat ends and Snap both on is saved as a smooth stroke, cut as
-[Cut ends](#cut-ends) says, as Inkline 1.0.1 and earlier saved every eraser
-stroke drawn freehand. Pen strokes, and an eraser's polygons, are saved as
-before, and all such strokes draw as they did.
+that a round brush of the eraser's size sweeps along a simplified way. As
+reports arrive, a straight segment can stand for several of them when the
+segment and the reported way are within a quarter pixel of each other. The first
+and last points stay exact. A tap, which never leaves its first point, is the
+brush's circle where the press put it, from its centre round and back.
+
+The editor shows that same stroke while it is drawn. A freehand report can give
+back a strip up to seven eighths of a pixel along the edge, including the
+changes from rounding the outline. A straight part that Shift draws is drawn
+again from its start for each new point, so it can give back what an earlier
+position of it took. The outline follows the brush's circles in chords no more
+than an eighth of a pixel inside them at freehand turns and no more than a
+sixteenth at the caps, at taps, and throughout sweeps that use Shift. The
+outline's points are then rounded to whole units. It goes round one side of the
+way and back along the other: round each turn on the outside, and on the inside
+through where the two lines' edges meet, or in to the corner itself between
+short lines. The nonzero rule fills what any part of it covers, so ink that a
+loop goes round stays. No part of it goes out and straight back along itself,
+which a renderer can leave a hairline of: such a step back is left out, as it
+encloses nothing. Its first and last points are the way's last point: it goes
+out from there to the tip of the end, round, and back in, going round the half
+of the end's circle after its tip twice, so that the stroke's end marks the
+grid, twice, and no other point of it does. Its ends are never cut. An eraser
+stroke drawn freehand that starts with Flat ends and Snap both on is saved as a
+smooth stroke, cut as [Cut ends](#cut-ends) says, as Inkline 1.0.1 and earlier
+saved every eraser stroke drawn freehand. Pen strokes and an eraser's polygons are saved
+as before, and all such strokes draw as they did.
 
 An ellipse, with the pen or the eraser, is saved as a closed stroke of kind
 `"polygon"`, unless its ends bend too tightly, as below. Its corners are on the
@@ -832,10 +834,10 @@ A stroke drawn freehand in which Shift drew straight parts is saved in the same
 way, as a stroke without a kind for each part between two places where a
 straight part starts or ends, each part from the point the one before it ends
 on. Flat ends cuts the two ends of the whole stroke as it cuts a stroke without
-straight parts, and never the places between its parts. An eraser stroke that
-takes away exactly what the brush sweeps stays one stroke of kind `"fill"`, as
-it already goes round each turn as the brush does. Inkline 1.3.1 and earlier
-saved such a stroke as one stroke, turning where its straight parts met.
+straight parts, and never the places between its parts. A swept eraser stroke
+stays one stroke of kind `"fill"`. The way keeps the start and end of each
+straight part before drawing round its turns. Inkline 1.3.1 and earlier saved
+such a stroke as one stroke, turning where its straight parts met.
 
 Inkline fills a polygon's shape in one path, though not as its pieces: it fills
 the outlines around them, which go round the wedge on the outer side of each

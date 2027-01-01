@@ -7,6 +7,7 @@ import {
   sweepPath,
   sweepRun,
   sweptStroke,
+  SweepWay,
   type Point,
 } from "../../../src/editor/sweep.ts";
 
@@ -317,6 +318,107 @@ describe("sweptStroke", () => {
       expect(checked).toBeGreaterThan(10_000);
     }
   }, 30_000);
+});
+
+describe("SweepWay", () => {
+  /** Runs of jittered reports, with a pair of turn-backs at random places. */
+  function scrub(seed: number): number[] {
+    let state = seed;
+    return curve(130, (step) => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      const at = step % 44;
+      const along = Math.floor(step / 44) % 2 === 0 ? at : 43 - at;
+      return [
+        along * 7 + ((state >>> 28) % 4),
+        Math.floor(step / 44) * 72 +
+          Math.sin(along / 11) * 12 +
+          ((state >>> 24) % 12) -
+          6,
+      ];
+    });
+  }
+
+  it.each([4, 17, 26, 91])(
+    "stays within seven units of both edges of an exact sweep, seed %i",
+    (seed) => {
+      const precise = scrub(seed);
+      const points: number[] = [];
+      const way = new SweepWay(points);
+      for (let at = 0; at + 1 < precise.length; at += 2) {
+        way.add(precise[at] ?? 0, precise[at + 1] ?? 0);
+      }
+      expect(points.slice(0, 2)).toEqual(precise.slice(0, 2));
+      expect(points.slice(-2)).toEqual(precise.slice(-2));
+
+      // Four units for the way, two for the chords, and one for rounding.
+      // Compare both directions: ink that should have been taken, and ink
+      // taken where it should have stayed.
+      const size = 96;
+      const saved = sweptStroke("eraser", size, points, way.turnTolerance);
+      const { wrong, samples } = disagreements(saved, size, precise, 7);
+      expect(wrong).toBe(0);
+      expect(samples).toBeGreaterThan(500);
+      expect(saved.points.slice(0, 2)).toEqual(precise.slice(-2));
+      expect(saved.points.slice(-2)).toEqual(precise.slice(-2));
+      expect(saved.points.length).toBeLessThan(
+        sweptStroke("eraser", size, precise).points.length * 0.9,
+      );
+    },
+  );
+
+  it("only gives back ink along the edge during a jittered scrub", () => {
+    const precise = scrub(31);
+    const points: number[] = [];
+    const way = new SweepWay(points);
+    const size = 96;
+    const sampled: Point[] = [];
+    for (let y = -50.2; y <= 193; y += 6.7) {
+      for (let x = -49.3; x <= 355; x += 6.3) sampled.push([x, y]);
+    }
+    const erased = new Set<Point>();
+    let checked = 0;
+    for (let at = 0; at + 1 < precise.length; at += 2) {
+      way.add(precise[at] ?? 0, precise[at + 1] ?? 0);
+      const shape = cornersOf(
+        sweptStroke("eraser", size, points, way.turnTolerance),
+      );
+      const reported = precise.slice(0, at + 2);
+      for (const point of sampled) {
+        if (winding(shape, point) !== 0) erased.add(point);
+        else if (erased.has(point)) {
+          // A later region covers the exact prefix up to seven units inside
+          // its edge. An earlier one could extend seven units past that edge.
+          expect(
+            Math.abs(distanceToWay(reported, point) - size / 2),
+          ).toBeLessThanOrEqual(7);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it("continues the same corridor when the editor moves its origin", () => {
+    const points: number[] = [];
+    const way = new SweepWay(points);
+    way.add(0, 0);
+    way.add(24, 1);
+    points[0] = 160;
+    points[2] = 184;
+    way.moveAcross(160);
+    way.add(208, 0);
+    expect(points).toEqual([160, 0, 208, 0]);
+  });
+
+  it("keeps a long, finely sampled line in bounded runs", () => {
+    const points: number[] = [];
+    const way = new SweepWay(points);
+    for (let step = 0; step < 20_001; step++) {
+      way.add(step * 6, step % 2);
+    }
+    expect(points.length / 2).toBe(Math.ceil(20_000 / sweepRun) + 1);
+    expect(points.slice(-2)).toEqual([120_000, 0]);
+  });
 });
 
 describe("sweepPath", () => {
