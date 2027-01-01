@@ -17,6 +17,7 @@ import {
 import {
   PngError,
   inflate,
+  inflateEach,
   maxChunks,
   readChunks,
   writeChunks,
@@ -1095,6 +1096,41 @@ describe("a base layer's image data", () => {
     for (let row = 0; row < side; row++) data[row * rowBytes] = row % 5;
     const filtered = basePng(deflateSync(data));
     expect((await readInkFile(fileWith(filtered))).kind).toBe("record");
+  });
+
+  it("finds a bad filter several output chunks into a base PNG", async () => {
+    const width = 97;
+    const height = 100;
+    const stride = 1 + width * 4;
+    const data = new Uint8Array(stride * height);
+    // Stored blocks span several 1 KiB input slices without depending on
+    // how the compressor chooses to encode the pixels.
+    const badRow = (height - 1) * stride;
+    data[badRow] = 5;
+    const png = (bytes: Uint8Array): Uint8Array =>
+      writeChunks([
+        header(width, height),
+        { type: "IDAT", data: bytes },
+        { type: "IEND", data: new Uint8Array(0) },
+      ]);
+    const compressed = deflateSync(data, { level: 0 });
+    const chunks: number[] = [];
+    await inflateEach(compressed, (part) => {
+      chunks.push(part.length);
+    });
+    expect(chunks[0]).toBeLessThanOrEqual(badRow);
+    expect(await baseImageProblem(png(compressed))).toBe(
+      "base.png has a row with an undefined filter type",
+    );
+    expect(
+      await baseImageProblem(
+        png(deflateSync(data.subarray(0, -1), { level: 0 })),
+      ),
+    ).toBe("base.png's image data stops short");
+    compressed[compressed.length - 1] = (compressed.at(-1) ?? 0) ^ 0xff;
+    expect(await baseImageProblem(png(compressed))).toContain(
+      "not one whole stream",
+    );
   });
 
   const broken: [string, Uint8Array, string][] = [

@@ -1468,6 +1468,12 @@ with the plain steps, its pixels with one whole draw, and holds a read up to act
 meanwhile: asking again, another window, a change to the file, closing, and
 drawing while **Copy from** or **Reload** reads.
 
+The base image check finds undefined row filters even when those rows arrive
+later in the decompressed data. In Chromium, both streaming and buffered reads
+stop taking input within a few slices of the output limit
+([ink-file.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/format/ink-file.test.ts),
+[format.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/format.e2e.ts)).
+
 ### A release is what was tested
 
 - A release is refused unless the commit's required checks, the end-to-end tests
