@@ -74,11 +74,12 @@ An edit leaves alone what it does not touch. An editor must keep each stroke it
 was not asked to change as it was, apart from any field it does not know, in its
 order. It may leave out an eraser stroke when its bounds have a horizontal or
 vertical gap of more than 3 pixels from the bounds of each earlier pen stroke,
-even one that was erased, and from each pixel of the base layer it writes whose
-alpha is above 0. This applies inside and outside the image. A stroke's bounds
+even one that was erased, and from each pixel that the base layer it writes,
+drawn alone, leaves with alpha above 0. Those are pixels of the image's grid,
+which here goes on past the image's edges, and not of the base layer's own
+image, whose alpha can spread further when it is drawn larger. A stroke's bounds
 enclose its outline and any parts drawn in its cut boxes. With this clearance,
-leaving those erasers out gives the same alpha at every pixel on the image's
-grid, extended past its edges to everything the record draws.
+leaving those erasers out gives the same alpha at every pixel of that grid.
 
 A base layer it was not asked to change must keep its place, its size, and the
 alpha of every pixel of its image, however that image is encoded, or be replaced

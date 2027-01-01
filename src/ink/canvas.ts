@@ -786,7 +786,8 @@ function drawnSpan(
  * outside the image and where a later stroke hides a cut. In Chromium 120,
  * 156, and 159, strokes drew less than one pixel past strokeBounds. At 2×
  * with a fractional move, a base pixel spread up to 1.44 pixels in Chromium
- * 120. Three pixels cover either pair of edges.
+ * 120. So two strokes reach less than two pixels towards each other, and a
+ * base and a stroke less than two and a half.
  */
 const trimGap = 3;
 
