@@ -2516,3 +2516,141 @@ describe("Keeping a draft opened as a new symbol", () => {
     );
   });
 });
+
+/** The file that an interrupted first save made, as a later save finds it. */
+interface ClaimedFile {
+  /** What it holds: another drawing than the editor's, unless given. */
+  readonly bytes?: Uint8Array;
+  uses: SymbolUses;
+}
+
+/**
+ * An editor of a new symbol with a stroke drawn, whose first save takes over
+ * `claimed`, as the host's does once a draft that names it is restored: it
+ * tells how notes use the file, and only then makes it the symbol's. `reading`
+ * runs as the host reads it.
+ */
+async function takingOver(
+  claimed: ClaimedFile,
+  reading: () => void = () => undefined,
+) {
+  const bytes = claimed.bytes ?? (await fileOf({ strokes: [stroke(10)] }));
+  const store = new DraftStore(new MemoryStorage());
+  const editing = await editor({
+    drafts: { store, target: () => ({ kind: "new", note: "Editor.md" }) },
+    write:
+      (disk) =>
+      async (saved, _record, _keep, holds, _name, check, _wait, takes) => {
+        if (disk.bytes === undefined) {
+          const drawing = await drawingOf(bytes);
+          reading();
+          takes({ name: "one", drawing, uses: claimed.uses });
+          disk.bytes = bytes;
+          holds(await fingerprintOf(bytes));
+        }
+        await check();
+        disk.bytes = saved;
+        return true;
+      },
+  });
+  editing.draw(30);
+  editing.draw(50);
+  return { ...editing, store };
+}
+
+describe("Taking over the file that an interrupted first save made", () => {
+  const title = "Change one everywhere?";
+  const twice: SymbolUses = { links: 2, notes: 1 };
+
+  it.each(["Save", "Save and close", "Next"] as const)(
+    "asks before %s changes one used more than once, takes nothing over for Keep editing, and goes on once Replace is chosen",
+    async (how) => {
+      const editing = await takingOver({ uses: twice });
+      const advance = vi.fn();
+      const save = (): Promise<void> => {
+        if (how === "Save") return editing.keeping.saveOnly();
+        if (how === "Save and close") return editing.keeping.saveAndClose();
+        return editing.keeping.saveAndNext(advance);
+      };
+      await save();
+      expect(editing.asked.map((asking) => asking.title)).toEqual([title]);
+      expect(editing.asked[0]?.content).toContain(
+        "one is used 2 times, in 1 note.",
+      );
+      editing.dismiss(title);
+      await vi.waitFor(() => {
+        expect(editing.said.at(-1)).toBe("Not saved: kept editing");
+      });
+      // Nothing was written, and the file is not this symbol's yet.
+      expect(editing.disk.bytes).toBeUndefined();
+      expect(editing.notices).toEqual([]);
+      expect(editing.store.list()).toMatchObject([
+        { target: { kind: "new", note: "Editor.md" } },
+      ]);
+      // It asks again, and Replace goes on with what was asked for.
+      await save();
+      expect(editing.asked).toHaveLength(2);
+      expect(editing.disk.bytes).toBeUndefined();
+      editing.answer(title, "Replace");
+      await vi.waitFor(() => {
+        expect(editing.said).toContain("Saved");
+      });
+      await vi.waitFor(() => {
+        expect(editing.calls.includes("finish")).toBe(how === "Save and close");
+        expect(advance).toHaveBeenCalledTimes(how === "Next" ? 1 : 0);
+      });
+      expect(editing.asked).toHaveLength(2);
+      expect((await heldBy(editing.disk.bytes)).strokes).toBe(2);
+      expect(editing.store.list()).toEqual([]);
+    },
+  );
+
+  it("goes by the uses at each save, as the file is found", async () => {
+    const claimed: ClaimedFile = { uses: twice };
+    const editing = await takingOver(claimed);
+    await editing.keeping.saveOnly();
+    editing.dismiss(title);
+    claimed.uses = { links: 1, notes: 1 };
+    await editing.keeping.saveOnly();
+    expect(editing.asked).toHaveLength(1);
+    expect((await heldBy(editing.disk.bytes)).strokes).toBe(2);
+  });
+
+  it.each([
+    ["used once", { uses: { links: 1, notes: 1 } }],
+    ["used nowhere", { uses: { links: 0, notes: 0 } }],
+    [
+      "holding only a part of a write cut short",
+      { uses: twice, bytes: pixels.slice(0, 20) },
+    ],
+  ])("asks nothing about one %s", async (_what, claimed: ClaimedFile) => {
+    const editing = await takingOver(claimed);
+    await editing.keeping.saveOnly();
+    expect(editing.asked).toEqual([]);
+    expect((await heldBy(editing.disk.bytes)).strokes).toBe(2);
+  });
+
+  it("asks nothing about one that holds the drawing already, whatever text goes with it", async () => {
+    const first = await takingOver({ uses: { links: 0, notes: 0 } });
+    await first.keeping.saveOnly();
+    const { bytes } = first.disk;
+    if (bytes === undefined) throw new Error("no file");
+    const editing = await takingOver({
+      uses: twice,
+      bytes: await writeText(bytes, "reading", ["ka"]),
+    });
+    await editing.keeping.saveOnly();
+    expect(editing.asked).toEqual([]);
+    expect(editing.said.at(-1)).toBe("Saved");
+  });
+
+  it("asks nothing and writes nothing once the editor retired while the file was read", async () => {
+    const editing = await takingOver({ uses: twice }, () => {
+      editing.keeping.retire();
+    });
+    await editing.keeping.saveOnly();
+    expect(editing.asked).toEqual([]);
+    expect(editing.disk.bytes).toBeUndefined();
+    expect(editing.store.list()).toHaveLength(1);
+  });
+});

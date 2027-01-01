@@ -1,17 +1,24 @@
 import { browser, expect } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 import { loadModules } from "../support/browser.ts";
-import { clickTop, topButton } from "../support/dialogs.ts";
+import {
+  clickTop,
+  topButton,
+  topText,
+  waitForTop,
+} from "../support/dialogs.ts";
 import {
   draftCount,
   editFile,
   inklineOn,
   insert,
+  strokeCount,
   waitClosed,
   zigzag,
 } from "../support/editing.ts";
 import {
   draw,
+  editorOpen,
   followSave,
   storedDrafts,
   waitForEditor,
@@ -19,6 +26,7 @@ import {
   waitForStatus,
 } from "../support/editor.ts";
 import {
+  embedTheFile,
   interruptInsertion,
   showWelcomeInstead,
 } from "../support/failed-insertion.ts";
@@ -30,9 +38,12 @@ import {
   waitForHeld,
 } from "../support/faults.ts";
 import { noteText } from "../support/notes.ts";
+import { saveScreenshot } from "../support/screenshots.ts";
 import { startOver } from "../support/start-over.ts";
 import {
+  bytesOfFile,
   createSquare,
+  createSymbol,
   noteOnDisk,
   recordOf,
   symbolFiles,
@@ -274,6 +285,116 @@ describe("The editor", function () {
     const text = await noteText();
     expect(text).toContain("![[002.ink.png]]");
     expect(text).not.toContain("001.ink.png");
+  });
+
+  /** Restores the draft in a new ink's editor, and draws a stroke more. */
+  async function restoreAndDraw(): Promise<void> {
+    await browser.executeObsidianCommand("inkline:insert-symbol");
+    await clickTop("Restore");
+    await waitForEditor();
+    await draw([
+      [0.5, 0.2],
+      [0.5, 0.8],
+    ]);
+    await browser.waitUntil(
+      async () => (await storedDrafts())[0]?.strokes.length === 2,
+      { timeoutMsg: "the second stroke was never kept as a draft" },
+    );
+  }
+
+  it("asks before a changed drawing takes over a claimed file used more than once", async function () {
+    await interruptInsertion();
+    await embedTheFile(2);
+    const before = await bytesOfFile("001.ink.png");
+    const note = await noteText();
+    await restoreAndDraw();
+    await browser.keys(["Control", "Enter"]);
+    await waitForTop("Replace");
+    expect(await topText()).toContain("Change 001 everywhere?");
+    expect(await topText()).toContain("001 is used 2 times, in 1 note.");
+    await saveScreenshot("interrupted-save-used-twice");
+    await clickTop("Keep editing");
+    await waitForStatus("Not saved: kept editing");
+    // Nothing is written, and the draft still finishes that save.
+    expect(await editorOpen()).toBe(true);
+    expect(await symbolFiles()).toEqual(["001.ink.png"]);
+    expect(await bytesOfFile("001.ink.png")).toEqual(before);
+    expect(await noteText()).toBe(note);
+    expect(await storedDrafts()).toMatchObject([
+      {
+        target: {
+          kind: "new",
+          note: "Editor.md",
+          file: { path: "001.ink.png" },
+        },
+      },
+    ]);
+    await browser.keys(["Control", "Enter"]);
+    await clickTop("Replace");
+    await waitClosed();
+    expect(await symbolFiles()).toEqual(["001.ink.png"]);
+    expect(await strokeCount("001.ink.png")).toBe(2);
+    expect((await noteText()).split("![[001.ink.png]]")).toHaveLength(2);
+    expect(await draftCount()).toBe(0);
+  });
+
+  for (const times of [0, 1]) {
+    it(`takes over a claimed file used ${times === 0 ? "nowhere" : "once"} without asking`, async function () {
+      await interruptInsertion();
+      if (times > 0) await embedTheFile(times);
+      await restoreAndDraw();
+      await browser.keys(["Control", "Enter"]);
+      await waitClosed();
+      expect(await symbolFiles()).toEqual(["001.ink.png"]);
+      expect(await strokeCount("001.ink.png")).toBe(2);
+    });
+  }
+
+  it("finishes a save with the drawing its file holds without asking, and asks once that changes", async function () {
+    await interruptInsertion();
+    await embedTheFile(2);
+    await browser.executeObsidianCommand("inkline:insert-symbol");
+    await clickTop("Restore");
+    await waitForEditor();
+    await browser.keys(["Control", "s"]);
+    await waitForStatus("Saved");
+    expect((await noteText()).split("![[001.ink.png]]")).toHaveLength(2);
+    await draw([
+      [0.5, 0.2],
+      [0.5, 0.8],
+    ]);
+    await browser.keys(["Control", "s"]);
+    await waitForTop("Replace");
+    expect(await topText()).toContain("Change 001 everywhere?");
+    expect(await strokeCount("001.ink.png")).toBe(1);
+    await clickTop("Replace");
+    await browser.waitUntil(
+      async () => (await strokeCount("001.ink.png")) === 2,
+    );
+    await browser.keys(["Escape"]);
+    await waitClosed();
+    expect(await symbolFiles()).toEqual(["001.ink.png"]);
+  });
+
+  it("makes another file without asking when a claimed file used more than once has changed", async function () {
+    await interruptInsertion();
+    await embedTheFile(2);
+    await createSymbol("Other/one.ink.png", [200, 800, 1400]);
+    await browser.executeObsidian(async ({ app }) => {
+      const source = app.vault.getFileByPath("Other/one.ink.png");
+      const file = app.vault.getFileByPath("001.ink.png");
+      if (source === null || file === null) throw new Error("no file");
+      await app.vault.modifyBinary(file, await app.vault.readBinary(source));
+      await app.vault.delete(source);
+    });
+    const changed = await bytesOfFile("001.ink.png");
+    await restoreAndDraw();
+    await browser.keys(["Control", "Enter"]);
+    await waitClosed();
+    expect(await symbolFiles()).toEqual(["001.ink.png", "002.ink.png"]);
+    expect(await bytesOfFile("001.ink.png")).toEqual(changed);
+    expect(await strokeCount("002.ink.png")).toBe(2);
+    expect(await noteText()).toContain("![[002.ink.png]]");
   });
 
   it("follows a rename of the claimed file after restoring its draft", async function () {

@@ -78,3 +78,23 @@ export async function showWelcomeInstead(): Promise<void> {
   });
   if (left !== 0) throw new Error("a tab still shows Editor.md");
 }
+
+/**
+ * Embeds the file that the interrupted save made, 001.ink.png, `times` in a
+ * note of its own, Uses.md, and waits until Obsidian counts them.
+ */
+export async function embedTheFile(times: number): Promise<void> {
+  const text = "A ![[001.ink.png]] here.\n".repeat(times);
+  await browser.executeObsidian(async ({ app }, written) => {
+    await app.vault.create("Uses.md", written);
+  }, text);
+  await browser.waitUntil(
+    () =>
+      browser.executeObsidian(
+        ({ app }, count) =>
+          app.metadataCache.resolvedLinks["Uses.md"]?.["001.ink.png"] === count,
+        times,
+      ),
+    { timeoutMsg: `Uses.md does not count ${String(times)} embeds` },
+  );
+}

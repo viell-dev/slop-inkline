@@ -20,6 +20,10 @@ import {
   waitForEditor,
   waitForStatus,
 } from "../support/editor.ts";
+import {
+  embedTheFile,
+  interruptInsertion,
+} from "../support/failed-insertion.ts";
 import { pageOpen } from "../support/menus.ts";
 import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
@@ -683,6 +687,38 @@ describe("Create new ink", function () {
     await clickTop("Replace");
     await waitForTabStatus(0, "Saved");
     expect(await strokeCount("001.ink.png")).toBe(2);
+    await browser.executeObsidian(({ app }, type) => {
+      for (const leaf of app.workspace.getLeavesOfType(type)) leaf.detach();
+    }, pageType);
+  });
+
+  it("asks before Next changes everywhere the file that a restored draft's first save made", async function () {
+    await interruptInsertion();
+    await embedTheFile(2);
+    // Started while Editor.md is active, it is offered that note's draft.
+    expect(await run("create-symbol")).toBe(true);
+    await clickTop("Restore");
+    await drawInTab(0, [
+      [0.6, 0.5],
+      [0.7, 0.5],
+    ]);
+    const next = `${await tabAt(0)} [data-inkline-button="next"]`;
+    await browser.$(next).click();
+    await waitForTop("Replace");
+    expect(await topText()).toContain("Change 001 everywhere?");
+    await clickTop("Keep editing");
+    await waitForTabStatus(0, "Not saved: kept editing");
+    expect(await strokeCount("001.ink.png")).toBe(1);
+    expect(await newInkDrafts("Editor.md")).toEqual([2]);
+    await browser.$(next).click();
+    await clickTop("Replace");
+    // The same tab goes on to a blank ink.
+    await browser.waitUntil(
+      async () => (await strokeCount("001.ink.png")) === 2,
+    );
+    await browser.waitUntil(async () => (await tabs()).join() === "New ink");
+    expect(await symbolFiles()).toEqual(["001.ink.png"]);
+    expect(await newInkDrafts("Editor.md")).toEqual([]);
     await browser.executeObsidian(({ app }, type) => {
       for (const leaf of app.workspace.getLeavesOfType(type)) leaf.detach();
     }, pageType);

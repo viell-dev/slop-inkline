@@ -57,6 +57,18 @@ export interface SymbolUses {
   readonly notes: number;
 }
 
+/**
+ * A file that a save is about to take over as its own: the one that the first
+ * save of a restored draft made before it was interrupted.
+ */
+export interface TakenFile {
+  /** The name of the symbol it holds. */
+  readonly name: string;
+  /** What it holds but for its text, as `drawingOf` gives it. */
+  readonly drawing: string | undefined;
+  readonly uses: SymbolUses;
+}
+
 /** How a question about saving says that the symbol `name` is used. */
 export function usedText(name: string, { links, notes }: SymbolUses): string {
   return `${name} is used ${String(links)} times, in ${String(notes)} ${notes === 1 ? "note" : "notes"}.`;
@@ -110,6 +122,10 @@ export interface KeepingOptions {
    * `check` rejects, which it does to ask about a change or refuse one.
    * `wait` hears when a step that writes takes too long, or a rename stops,
    * and says whether a person is being asked something above this editor.
+   * `takes` hears of a file that a restored draft's first save made, once the
+   * host finds it unchanged and before it makes it this symbol's: it throws to
+   * ask first, when that would change what other notes show, and the host then
+   * leaves the file, and what it knows of it, as they were.
    * Resolves to whether that name was kept or applied. False means only the
    * rename failed: the drawing is saved, and the name stays for a retry.
    */
@@ -121,12 +137,13 @@ export interface KeepingOptions {
     name: string,
     check: () => Promise<void>,
     wait: RenameWait,
+    takes: (found: TakenFile) => void,
   ) => Promise<boolean>;
   /**
-   * For an existing symbol, which other notes may show: how the vault's
-   * notes use it, asked before the first save of a changed drawing, so that
-   * the editor can ask first, when it is used more than once, whether to
-   * change it everywhere. Undefined for a new symbol.
+   * How the vault's notes use the symbol, asked before the first save of a
+   * changed drawing, so that the editor can ask first, when it is used more
+   * than once, whether to change it everywhere. A new symbol has no uses until
+   * it has a file; `write` tells of one it takes over.
    */
   readonly uses?: () => SymbolUses;
   /**
@@ -1334,10 +1351,12 @@ export class Keeping {
 
   /**
    * How the vault's notes use this symbol, when saving over it must ask
-   * first: for an existing symbol used more than once, whose drawing changed,
+   * first: for one with a file, used more than once, whose drawing changed,
    * before Replace was chosen in this editor. Undefined when a save goes over
    * it without asking, as for one used once, where the editor most likely
-   * opened it, or a save that only renames it, as links follow a rename.
+   * opened it, or a save that only renames it, as links follow a rename. A
+   * file that a save is still to take over is {@link #checkTaking}'s to ask
+   * about.
    */
   sharedUses(): SymbolUses | undefined {
     const uses = this.#options.uses;
@@ -1363,8 +1382,15 @@ export class Keeping {
   #mayReplace(): Promise<boolean> {
     const uses = this.sharedUses();
     if (uses === undefined) return Promise.resolve(true);
+    return this.#askReplace(this.displayName, uses);
+  }
+
+  /**
+   * Asks whether to change the symbol `name` everywhere, and resolves to the
+   * answer. One such question is open at a time.
+   */
+  #askReplace(name: string, uses: SymbolUses): Promise<boolean> {
     if (this.#askingReplace !== undefined) return this.#askingReplace;
-    const name = this.displayName;
     const asking = new Promise<boolean>((resolve) => {
       this.#host.ask({
         title: `Change ${name} everywhere?`,
@@ -1393,6 +1419,29 @@ export class Keeping {
     });
     this.#askingReplace = asking;
     return asking;
+  }
+
+  /**
+   * Asks first, as {@link #mayReplace} does, when a save would put another
+   * drawing, `drawn`, in a file it is about to take over that notes use more
+   * than once. Only the save knows whether it takes the file over, as it goes
+   * by what the file holds then, so this is asked during it: it throws to stop
+   * the save, and `resume` saves again once Replace is chosen. A file that
+   * holds `drawn` already, or only a part of a write cut short, has no drawing
+   * to lose.
+   */
+  #checkTaking(
+    { name, drawing, uses }: TakenFile,
+    drawn: string | undefined,
+    resume: () => void,
+  ): void {
+    if (drawing === undefined || drawing === drawn) return;
+    if (this.#choseReplace || uses.links <= 1) return;
+    if (this.#retired) throw new Error("the editor closed");
+    void this.#askReplace(name, uses).then((replace) => {
+      if (replace) resume();
+    });
+    throw new Unsaved("the ink is used more than once");
   }
 
   /** Saves, keeping the editor open. */
@@ -1622,6 +1671,9 @@ export class Keeping {
               this.#sayWaiting(waiting);
             },
             asked: () => !this.#host.onTop(),
+          },
+          (found) => {
+            this.#checkTaking(found, drawn, resume);
           },
         );
         // A rename that failed leaves the name typed in the field, unsaved,

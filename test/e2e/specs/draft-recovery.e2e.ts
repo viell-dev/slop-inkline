@@ -6,6 +6,7 @@ import {
   topButton,
   topText,
   waitForNotice,
+  waitForTop,
 } from "../support/dialogs.ts";
 import {
   chooseSymbol,
@@ -27,6 +28,7 @@ import {
   waitForStatus,
 } from "../support/editor.ts";
 import {
+  embedTheFile,
   failInsertion,
   showWelcomeInstead,
   unlockNotes,
@@ -979,6 +981,37 @@ describe("Draft recovery", function () {
         "New ink: name it, or leave it to keep the name 001 if its file is unchanged",
     });
     await browser.keys(["Control", "Enter"]);
+    await waitClosed();
+    expect(await symbolFiles()).toEqual(["001.ink.png"]);
+    expect(await strokeCount("001.ink.png")).toBe(2);
+    expect(await draftCount()).toBe(0);
+  });
+
+  it("asks before writing over that file when notes use it more than once, closing too", async function () {
+    await newDraftWithItsFile();
+    await embedTheFile(2);
+    await restart();
+    const before = await bytesOfFile("001.ink.png");
+    await browser.executeObsidianCommand("inkline:recover-drafts");
+    await listedRows();
+    await openListed();
+    await browser.keys(["Control", "Enter"]);
+    await waitForTop("Replace");
+    expect(await topText()).toContain("Change 001 everywhere?");
+    expect(await topText()).toContain("001 is used 2 times, in 1 note.");
+    await clickTop("Keep editing");
+    await waitForStatus("Not saved: kept editing");
+    expect(await editorOpen()).toBe(true);
+    expect(await bytesOfFile("001.ink.png")).toEqual(before);
+    // The draft is still the new ink's, rather than the file's.
+    expect(await draftKeptFor()).toMatchObject({
+      kind: "new",
+      file: { path: "001.ink.png" },
+    });
+    // Save in the question before closing asks as well.
+    await browser.keys(["Escape"]);
+    await clickTop("Save");
+    await clickTop("Replace");
     await waitClosed();
     expect(await symbolFiles()).toEqual(["001.ink.png"]);
     expect(await strokeCount("001.ink.png")).toBe(2);
