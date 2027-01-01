@@ -28,6 +28,13 @@ export default defineConfig(
       // Obsidian's chaining then counted as a Promise, as the review does;
       // both together report every real Promise twice.
       "@typescript-eslint/no-misused-promises": "off",
+      // Obsidian deprecates instanceOf from 1.16, where instanceof works across
+      // windows too. In the older versions manifest.json allows, instanceof is
+      // false for a popout window's nodes and events, so the plugin keeps
+      // instanceOf. Remove this once minAppVersion is 1.16.0 or later. It is
+      // named without its package, as the rule does not find the package of a
+      // method called with ?. after a value that may be missing.
+      "@typescript-eslint/no-deprecated": ["error", { allow: ["instanceOf"] }],
     },
     languageOptions: {
       parserOptions: {

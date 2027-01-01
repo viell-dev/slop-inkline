@@ -189,9 +189,7 @@ function tagImage(
 function markEmbed(embed: HTMLElement, image: HTMLImageElement): void {
   const wrapper = image.parentElement;
   const wrapped =
-    wrapper !== null &&
-    wrapper.parentElement === embed &&
-    wrapper.hasClass("image-wrapper");
+    wrapper?.parentElement === embed && wrapper.hasClass("image-wrapper");
   embed.addClass(embedClass);
   embed.toggleClass(wrappedClass, wrapped);
   embed.toggleClass(

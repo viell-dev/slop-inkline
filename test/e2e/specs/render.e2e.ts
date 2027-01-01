@@ -390,8 +390,7 @@ describe("Symbols in notes", function () {
           }, images("source"));
           seen = JSON.stringify(found);
           return (
-            found !== null &&
-            found.width === width &&
+            found?.width === width &&
             found.height === height &&
             found.tagged &&
             found.loaded

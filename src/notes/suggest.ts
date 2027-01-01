@@ -428,9 +428,7 @@ export class SymbolSuggest extends EditorSuggest<TriggerRow> {
    */
   #noteView(context: EditorSuggestContext): MarkdownView | undefined {
     const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-    return view !== null &&
-      view.file === context.file &&
-      view.getMode() === "source"
+    return view?.file === context.file && view.getMode() === "source"
       ? view
       : undefined;
   }
