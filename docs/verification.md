@@ -107,10 +107,12 @@ must keep released files readable and looking the same, as
   ([pixels.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/pixels.test.ts)).
 - Saving leaves out eraser strokes over empty space and over marks removed from
   the saved base layer. Seeded drawings compare alpha across the full drawing
-  before and after the trim, including at Zoom and after fractional moves. Dots
-  outside the drawing area and erasers that cut them or keep a pen's overshoot
-  erased survive. The trimmed record redraws the saved image, and a second save
-  is byte-for-byte identical
+  before and after the trim, including at Zoom and after fractional moves. At
+  the three-pixel gap the eraser stays, and just beyond it the file can omit the
+  eraser. Erasers that set the save canvas's span stay. Dots outside the drawing
+  area and erasers that cut them or keep a pen's overshoot erased survive. The
+  trimmed record redraws the saved image, and a second save is byte-for-byte
+  identical
   ([ink.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/ink.e2e.ts)).
   The editor adopts the saved trim after the write succeeds. Tests keep earlier
   Undo states, recover work drawn during a write, and check that a failed write

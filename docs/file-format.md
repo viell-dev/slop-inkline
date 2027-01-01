@@ -72,20 +72,22 @@ record from the record alone, and does not read the image's pixels to do it.
 
 An edit leaves alone what it does not touch. An editor must keep each stroke it
 was not asked to change as it was, apart from any field it does not know, in its
-order, except for an eraser stroke the editor can show is separated from ink
-drawn before it, including ink from the base layer it writes. The separation
-must account for edge pixels and must hold outside the image too. The editor may
-leave such eraser strokes out only when omitting them together gives the same
-alpha, as stored, at every pixel on the image's grid, extended past its edges to
-everything the record draws. Leaving them out must give exactly the same image,
-including its crop. A base layer it was not asked to change must keep its place,
-its size, and the alpha of every pixel of its image, however that image is
-encoded, or be replaced by what the image shows of it: an image drawn at its own
-size on whole pixels of the image, all inside the image, each pixel holding the
-alpha that drawing the old base layer leaves on that pixel of the image, as step
-1 of [Drawing the strokes](#drawing-the-strokes) does, or 0 where the strokes
-leave nothing of it: where drawing the record gives that pixel the same alpha,
-as stored, with the old base layer and without one, as where a stroke covers the
+order. It may leave out an eraser stroke when its bounds have a horizontal or
+vertical gap of more than 3 pixels from the bounds of each earlier pen stroke,
+even one that was erased, and from each pixel of the base layer it writes whose
+alpha is above 0. This applies inside and outside the image. A stroke's bounds
+enclose its outline and any parts drawn in its cut boxes. With this clearance,
+leaving those erasers out gives the same alpha at every pixel on the image's
+grid, extended past its edges to everything the record draws.
+
+A base layer it was not asked to change must keep its place, its size, and the
+alpha of every pixel of its image, however that image is encoded, or be replaced
+by what the image shows of it: an image drawn at its own size on whole pixels of
+the image, all inside the image, each pixel holding the alpha that drawing the
+old base layer leaves on that pixel of the image, as step 1 of
+[Drawing the strokes](#drawing-the-strokes) does, or 0 where the strokes leave
+nothing of it: where drawing the record gives that pixel the same alpha, as
+stored, with the old base layer and without one, as where a stroke covers the
 whole pixel. Drawn by the editor that replaces it, the record must then give
 exactly the image it gave before, and where nothing of the base layer is left,
 the editor may leave it out. On its own, an editor may move a whole record only
@@ -686,8 +688,8 @@ or say what will change before it writes.
 
 ## Revisions
 
-- Revision 3, 1 January 2027. Permits leaving out erasers separated from earlier
-  ink when the record and image draw the same alpha.
+- Revision 3, 1 January 2027. Permits leaving out erasers with a gap of more
+  than 3 pixels from earlier ink.
 - Revision 2, 12 December 2026. Permits keeping only the part of a base layer
   that shows in the image.
 - Revision 1, 7 November 2026. First revision of the version 1 specification.
@@ -880,14 +882,11 @@ Inkline 1.4.0 and earlier kept a base layer as it was, and a file it saved with
 one takes this form the first time it is saved again.
 
 After reducing the base layer, Inkline can leave out an eraser stroke whose
-bounds have clear space between them and both earlier pen strokes and any
-nontransparent pixels of the reduced base layer. It checks the bounds even above
-or below the image. An eraser that could have cut ink stays, even when later
-strokes cover the cut or erase the same area. All pen strokes stay. If leaving
-erasers out moves the save canvas, Inkline checks the new canvas against the
-original crop and image alpha and keeps those strokes if either would change.
-Inkline limits the work this check adds to a save and keeps the strokes if it
-runs out of room for the check. The next save in the same browser keeps the
+bounds have a gap of more than 3 pixels from each earlier pen stroke and from
+each nontransparent pixel of the saved base layer, even outside the image. All
+pen strokes stay. So do erasers that extend the save canvas beyond the image,
+its margin, and the other strokes. Keeping the same canvas keeps the crop and
+image alpha exactly the same. The next save in the same browser keeps the
 result. The ends of strokes left out no longer help place the snap grid when
 reopening a drawing.
 

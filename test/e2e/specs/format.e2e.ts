@@ -760,8 +760,8 @@ describe("The file format in Obsidian's renderer", function () {
     });
     console.log("A base layer erased", JSON.stringify(result));
     expect(result.base).toBe(true);
-    // Without that base layer the eraser cuts nothing.
-    expect(result.strokes).toBe(1);
+    // The eraser still sets the save canvas's left edge.
+    expect(result.strokes).toBe(2);
   });
 
   it("saves a large picture opened as an ink at the image's resolution", async function () {

@@ -502,41 +502,34 @@ describe("The drawing core in Obsidian's renderer", function () {
     expect(kept).toEqual(["Comment\0keep me"]);
   });
 
-  it("omits a distant idle eraser and reopens the remaining record unchanged", async function () {
+  it("keeps idle erasers that set the save canvas's span and omits the others", async function () {
     const result = await browser.execute(async () => {
-      const { canvas, record } = window.inklineTest;
-      const first = await canvas.saveInk(
-        {
-          strokes: [
+      const { canvas } = window.inklineTest;
+      return Promise.all(
+        // One shifts the canvas's start, and one makes it use the width cap.
+        [-640, -4194304].map(async (far) => {
+          const strokes: Stroke[] = [
             { tool: "pen", size: 160, points: [1600, 1600] },
-            {
-              tool: "eraser",
-              size: 16,
-              points: [-4194304, 1600],
-            },
-          ],
-        },
-        undefined,
+            { tool: "eraser", size: 16, points: [far, 1600] },
+            { tool: "eraser", size: 16, points: [2000, 1600] },
+          ];
+          const first = await canvas.saveInk({ strokes }, undefined);
+          const opened = await canvas.openInk(first.bytes);
+          if (opened.kind !== "editable") throw new Error(opened.kind);
+          const second = await canvas.saveInk(opened.document, opened.base);
+          return {
+            kept: first.keptStrokes.map((stroke) => strokes.indexOf(stroke)),
+            repeats:
+              first.bytes.length === second.bytes.length &&
+              first.bytes.every((byte, at) => byte === second.bytes[at]),
+          };
+        }),
       );
-      const opened = await canvas.openInk(first.bytes);
-      if (opened.kind !== "editable") throw new Error(opened.kind);
-      const second = await canvas.saveInk(opened.document, opened.base);
-      const pixels = async (bytes: Uint8Array): Promise<string> =>
-        canvas.readPixels(await canvas.decodePng(bytes)).data.join(",");
-      return {
-        strokes: opened.document.strokes.length,
-        sameRecord:
-          record.serializeRecord(first.record) ===
-          record.serializeRecord(second.record),
-        samePixels:
-          (await pixels(first.bytes)) === (await pixels(second.bytes)),
-      };
     });
-    expect(result).toEqual({
-      strokes: 1,
-      sameRecord: true,
-      samePixels: true,
-    });
+    expect(result).toEqual([
+      { kept: [0, 1], repeats: true },
+      { kept: [0, 1], repeats: true },
+    ]);
   });
 
   it("keeps off-image ink, the erasers that cut it, and an eraser close to a pen edge", async function () {
@@ -674,6 +667,63 @@ describe("The drawing core in Obsidian's renderer", function () {
       sameAlpha: true,
       repeats: true,
     });
+  });
+
+  it("keeps erasers within three pixels of a pen or base and drops one just outside", async function () {
+    const result = await browser.execute(async () => {
+      const { canvas, document, render } = window.inklineTest;
+      const alpha = new Uint8ClampedArray(20 * 9);
+      for (let y = 0; y < 9; y++) {
+        // Leave the gap well inside the base layer, where smoothing can
+        // spread a pixel into transparent neighbors after a fractional move.
+        alpha[y * 20] = alpha[y * 20 + 19] = 255;
+      }
+      const { layer, drawable } = await canvas.baseFromInk(
+        { x: 40, y: 80, width: 20, height: 9, alpha },
+        1,
+      );
+      const eraser = (left: number): Stroke => ({
+        tool: "eraser",
+        kind: "fill",
+        points: [left, 78, 47, 78, 47, 91, left, 91].map((p) => p * 16),
+      });
+      const strokes: Stroke[] = [
+        eraser(44 - 1 / 16),
+        eraser(44 + 1 / 16),
+        { tool: "pen", size: 192, points: [64 * 16, 110 * 16] },
+        // Three pixels below the pen's bounds.
+        { tool: "eraser", size: 192, points: [64 * 16, 125 * 16] },
+      ];
+      const saved = await canvas.saveInk({ strokes, base: layer }, drawable);
+      const opened = await canvas.openInk(saved.bytes);
+      if (opened.kind !== "editable" || opened.base === undefined)
+        throw new Error("no saved base");
+      const base = opened.base;
+      const draw = (some: readonly Stroke[]): Uint8ClampedArray => {
+        const surface = new OffscreenCanvas(192, 288);
+        const context = surface.getContext("2d", { willReadFrequently: true });
+        if (context === null) throw new Error("no context");
+        context.scale(2, 2);
+        const moved = document.moveDocumentInUnits({ strokes: some }, 7, -5);
+        render.drawInk(context, moved.strokes, {
+          ...base,
+          x: base.x + 7,
+          y: base.y - 5,
+        });
+        return context.getImageData(0, 0, surface.width, surface.height).data;
+      };
+      const before = draw(
+        document.recordFromDocument({ strokes }, saved.left).strokes,
+      );
+      const after = draw(opened.document.strokes);
+      return {
+        kept: saved.keptStrokes.map((stroke) => strokes.indexOf(stroke)),
+        sameAlpha: before.every(
+          (value, at) => at % 4 !== 3 || value === after[at],
+        ),
+      };
+    });
+    expect(result).toEqual({ kept: [0, 2, 3], sameAlpha: true });
   });
 
   it("draws the whole seeded record identically after trimming, even after Move and at Zoom", async function () {
