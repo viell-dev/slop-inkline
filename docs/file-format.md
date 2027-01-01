@@ -794,6 +794,15 @@ every ellipse with both a width and a height as such a stroke through points
 about a pixel apart, which can leave a small ring without its hole, as
 [the sides](#smooth-strokes) of a smooth stroke leave out points close together.
 
+A rectangle, with the pen or the eraser, is saved as a closed stroke of kind
+`"polygon"` through the four corners of its box, from the one that the drag
+started on and back to it, across first and then down or up. With Toggle fill
+on, a stroke of kind `"fill"` through the same points comes first. Where its box
+has no width or no height once rounded to whole units, it is an open polygon
+from one end of the box to the other, or of a single corner, with no fill: its
+square ends reach half the brush past the box, as the line of a wider box does.
+So every rectangle is a shape that Inkline 1.0.0 and later open and draw.
+
 A path, which Inkline's Path tool places as cubic Bézier curves between points a
 person places, is saved as strokes without a kind, one for each part between two
 of its corners, the points where it may turn sharply: through each of those

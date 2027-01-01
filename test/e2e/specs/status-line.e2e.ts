@@ -217,7 +217,9 @@ describe("The editor's status line", function () {
       async () => browser.$('[data-inkline-button="draw"]').click(),
     ]) {
       await browser.keys(["Shift", "b"]);
-      await waitForStatus("Toggle fill is for Ellipse, Polygon, and Path");
+      await waitForStatus(
+        "Toggle fill is for Ellipse, Rectangle, Polygon, and Path",
+      );
       await act();
       expect(await settledStatus()).toBe("");
     }

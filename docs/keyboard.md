@@ -40,11 +40,12 @@ on your keyboard.
 | D                              | Draw                  | Add ink freehand.                                                            |
 | E                              | Erase                 | Take ink away freehand.                                                      |
 | O                              | Ellipse               | Draw ellipses by dragging.                                                   |
+| R                              | Rectangle             | Draw rectangles by dragging.                                                 |
 | L                              | Polygon               | Draw shapes by clicking their corners.                                       |
 | P                              | Path                  | Draw curves by their points.                                                 |
 | T                              | Trace                 | Trace over a picture, and move, scale, or make ink of it.                    |
 | Shift+E                        | Toggle erase          | Make the shape chosen take ink away, or add it again.                        |
-| Shift+B                        | Toggle fill           | Fill the shape chosen: ellipses, closed polygons and paths.                  |
+| Shift+B                        | Toggle fill           | Fill the shape chosen: ellipses, rectangles, closed polygons and paths.      |
 | Enter                          | Finish path           | End an open polygon or path. Press again to apply a path after adjusting it. |
 | Delete, or Backspace           |                       | Take back the last corner or point of a shape being placed.                  |
 | -, or [                        |                       | Make the brush a width thinner; in Trace, `-` scales instead.                |
@@ -59,7 +60,7 @@ on your keyboard.
 | F                              | Flat ends             | End strokes that Snap put on the grid flat, or round.                        |
 | Z                              | Zoom                  | Switch between the usual view and up to twice its scale.                     |
 | Shift+F                        | Fit                   | Center the drawing in the view.                                              |
-| Shift, held while drawing      |                       | Draw a straight line or a circle.                                            |
+| Shift, held while drawing      |                       | Draw a straight line, a circle, or a square.                                 |
 | ↑                              | Up                    | Move the drawing up a pixel; with Snap, a grid cell.                         |
 | ↓                              | Down                  | Move it down the same way.                                                   |
 | ←                              | Left                  | With Move chosen, move it left the same way.                                 |

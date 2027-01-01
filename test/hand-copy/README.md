@@ -318,8 +318,8 @@ the same.
      check mark).
    - The column at the left of the drawing holds the tools, from the top:
      **Move** (an arrowhead), **Draw** (a pencil), **Erase** (an eraser),
-     **Ellipse** (a circle), **Polygon** (a pentagon), **Path** (a pen's nib),
-     and **Trace** (a picture).
+     **Ellipse** (a circle), **Rectangle** (a rectangle), **Polygon** (a
+     pentagon), **Path** (a pen's nib), and **Trace** (a picture).
    - The text under the drawing shows the ink in a line of words, and below that
      there is a message at times.
 
@@ -605,15 +605,18 @@ Clear (`Mod+Delete`) to start the drawing again. Say which you chose for a
 symbol, and why.
 
 - The column beside the drawing holds one chosen tool. **Draw** (`D`) and
-  **Erase** (`E`) draw freehand; **Ellipse** (`O`), **Polygon** (`L`), and
-  **Path** (`P`) draw their shapes. A tool stays chosen, after its shape is
-  drawn and through Next, until you choose another. A stroke sent while Polygon
-  is chosen is not a stroke: its two ends become corners of a polygon. Each
-  shape keeps its own Toggle fill and Toggle erase (`Shift+E`), in the row above
-  the drawing; with Toggle erase on, the shape takes ink away. The row names the
-  tool, and the `Tool` line of `geometry --table` does too, as `draw` or
-  `polygon, filled`. Before a freehand stroke that follows a shape, press `D` or
-  `E`, and see in the look that the stroke came out as one.
+  **Erase** (`E`) draw freehand; **Ellipse** (`O`), **Rectangle** (`R`),
+  **Polygon** (`L`), and **Path** (`P`) draw their shapes. A tool stays chosen,
+  after its shape is drawn and through Next, until you choose another. A stroke
+  sent while Polygon is chosen is not a stroke: its two ends become corners of a
+  polygon. Each shape keeps its own Toggle fill and Toggle erase (`Shift+E`), in
+  the row above the drawing; with Toggle erase on, the shape takes ink away. The
+  row names the tool, and the `Tool` line of `geometry --table` does too, as
+  `draw` or `polygon, filled`. Before a freehand stroke that follows a shape,
+  press `D` or `E`, and see in the look that the stroke came out as one.
+- **Rectangle** draws a rectangle with level and upright sides in one drag from
+  a corner to the opposite one, and Shift makes it a square. The middle of its
+  line goes along the sides dragged.
 - While a polygon or a path is being placed, `Delete` takes back its last corner
   or point, as Undo does.
 - With **Shared brush size** on, the default, every tool uses one brush, and a
@@ -633,14 +636,13 @@ symbol, and why.
   Polygon keeps the corner.
 - The hand's wobble moves each click as it moves a stroke, so the sides of a
   polygon tilt a little unless Snap puts its corners on the grid.
-- A click close to a polygon's last corner ends the shape there, left open, and
-  one close to its first corner closes it. Close is within the brush's circle,
-  and for a thin brush a little more: in the editor without Zoom, 6 pixels with
-  a brush of 6 or 8, about 8 with 11, 12 with 16, and 18 with 24. No side of a
-  polygon can be shorter than that: a step of 8 pixels cannot be clicked with
-  11, and can with 6. While a side still follows the pointer in a look, the
-  shape is not finished; when none does before you meant to finish, it ended
-  early.
+- A click within 6 pixels of a polygon's last corner ends the shape there, left
+  open, whatever the brush, so no side can be shorter than that. A click close
+  to its first corner closes it. Close is within the brush's circle, and for a
+  thin brush a little more: in the editor without Zoom, 6 pixels with a brush of
+  6 or 8, about 8 with 11, 12 with 16, and 18 with 24. While a side still
+  follows the pointer in a look, the shape is not finished; when none does
+  before you meant to finish, it ended early.
 
 **On the grid.** The grid (`G`) is a guide: nothing goes on it until **Snap**
 (`S`) is on too. Snap then puts each point placed on the nearest dot: a stroke's

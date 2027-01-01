@@ -272,7 +272,7 @@ export interface Control {
 }
 
 /** The shapes, whose settings rows hold the size and their own toggles. */
-const shapes: readonly EditorTool[] = ["ellipse", "polygon", "path"];
+const shapes: readonly EditorTool[] = editorTools.filter(isShapeTool);
 
 /**
  * The tools but Trace, where + and − scale the picture rather than set the
@@ -476,6 +476,17 @@ export const controls: readonly Control[] = [
     },
   },
   {
+    id: "rectangle",
+    row: "tools",
+    text: "Rectangle",
+    description:
+      "drag from corner to corner to draw a rectangle; hold Shift for a square",
+    keys: [chord("r")],
+    run: (editor) => {
+      editor.selectTool("rectangle");
+    },
+  },
+  {
     id: "polygon",
     row: "tools",
     text: "Polygon",
@@ -578,7 +589,7 @@ export const controls: readonly Control[] = [
     tools: shapes,
     text: "Toggle fill",
     description:
-      "while on, this shape is drawn solid: an ellipse, and a polygon or path closed on its first point; each shape keeps its own, and it doesn't fill what is already drawn",
+      "while on, this shape is drawn solid: an ellipse, a rectangle, and a polygon or path closed on its first point; each shape keeps its own, and it doesn't fill what is already drawn",
     keys: [chord("b", "Shift")],
     run: (editor) => {
       editor.toggleFill();
@@ -821,6 +832,7 @@ export const buttonIcons: Readonly<Record<string, string>> = {
   draw: "pencil",
   erase: "eraser",
   ellipse: "circle",
+  rectangle: "rectangle-horizontal",
   polygon: "pentagon",
   path: "pen-tool",
   trace: "image",

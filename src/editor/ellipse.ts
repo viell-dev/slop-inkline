@@ -4,6 +4,7 @@
 // share them. Plain geometry with no canvas, so that unit tests can check it.
 
 import { toUnits } from "../ink/document.ts";
+import { boxAcross, type BoxLine } from "./box.ts";
 import type { InputPoint } from "./pointer.ts";
 
 /**
@@ -27,25 +28,13 @@ const tightestEnds = 1 / 8;
 /** How far apart a smooth ellipse's points are on average, in document pixels. */
 const smoothSpacing = 1;
 
-/** An ellipse as it is saved. */
-export interface EllipseLine {
-  /**
-   * Its points, `x, y` each, in units: closed, clockwise, from the side of the
-   * box that the drag started on and back to it.
-   */
-  readonly points: number[];
-  /**
-   * Whether they are a polygon's corners; else the line is a smooth stroke
-   * through them, which for a box with no width or no height is a straight
-   * line or a dot.
-   */
-  readonly polygon: boolean;
-}
-
 /**
  * The line of an ellipse across the box from `from` to `to`, `width` wide, all
- * in document pixels. With `circle`, the box is made square towards `to`, as
- * wide and as tall as its longer side.
+ * in document pixels. With `circle`, the box is made square, as
+ * {@link boxAcross} says. Its points are clockwise, from the side of the box
+ * that the drag started on and back to it. Where it is not a polygon, it is a
+ * smooth stroke through them, which for a box with no width or no height is a
+ * straight line or a dot.
  *
  * It is a polygon, whose line keeps its width all the way round and its hole
  * however small (#527), where a smooth stroke's outline drops points that lie
@@ -68,14 +57,8 @@ export function ellipseLine(
   to: InputPoint,
   circle: boolean,
   width: number,
-): EllipseLine {
-  let dx = to.x - from.x;
-  let dy = to.y - from.y;
-  if (circle) {
-    const side = Math.max(Math.abs(dx), Math.abs(dy));
-    dx = dx < 0 ? -side : side;
-    dy = dy < 0 ? -side : side;
-  }
+): BoxLine {
+  const { dx, dy } = boxAcross(from, to, circle);
   const rx = Math.abs(dx) / 2;
   const ry = Math.abs(dy) / 2;
   const long = Math.max(rx, ry);

@@ -615,10 +615,15 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   border-top: 1px solid var(--background-modifier-border);
 }
 
+/*
+ * Close together, so that the column is no taller than what is beside it with
+ * the drawing at its smallest. A taller one would make a low editor scroll
+ * while its drawing could still shrink.
+ */
 .inkline-tools {
   display: flex;
   flex-direction: column;
-  gap: var(--size-4-1);
+  gap: var(--size-2-1);
 }
 
 .inkline-tools button.inkline-with-icon,

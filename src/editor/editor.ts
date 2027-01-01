@@ -1464,7 +1464,7 @@ export class InkEditor extends Component {
     const tool = this.#tool;
     if (!isShapeTool(tool)) {
       this.#announce(
-        "Toggle erase is for Ellipse, Polygon, and Path; choose one first",
+        "Toggle erase is for Ellipse, Rectangle, Polygon, and Path; choose one first",
       );
       return;
     }
@@ -1478,15 +1478,15 @@ export class InkEditor extends Component {
   }
 
   /**
-   * Fills the shape chosen from now on, or does not. Only Ellipse, Polygon,
-   * and Path fill, each by its own toggle, so the button shows only in their
-   * rows, and the key says so elsewhere.
+   * Fills the shape chosen from now on, or does not. Only Ellipse, Rectangle,
+   * Polygon, and Path fill, each by its own toggle, so the button shows only in
+   * their rows, and the key says so elsewhere.
    */
   #toggleFill(): void {
     const tool = this.#tool;
     if (!isShapeTool(tool)) {
       this.#announce(
-        "Toggle fill is for Ellipse, Polygon, and Path; choose one first",
+        "Toggle fill is for Ellipse, Rectangle, Polygon, and Path; choose one first",
       );
       return;
     }

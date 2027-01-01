@@ -249,13 +249,14 @@ must keep released files readable and looking the same, as
   draws with. The status line and the hint below the drawing area take turns,
   and the hint is not announced. Under each of Icons only, Icons and text, and
   Text only, every button keeps its name and tooltip, shows its icon or name as
-  chosen, and stays inside an editor 420 pixels wide, its rows wrapping. Under
-  each, in both themes, **Help** and the close button are squares of a button's
-  height, alike in look and on hover, in line with the header, the close button
-  at the content's end; **Save** and **Next** form a two-by-two grid of equal
-  squares with them under Icons only, line up on the end edge when showing
-  names, and keep **Save** under the close button's column when editing an
-  existing ink without **Next**; **Readings and translations** has the other
+  chosen, and stays inside an editor 420 pixels wide, its rows wrapping. In a
+  window 420 pixels wide and as tall, every tool can still be scrolled to and
+  chosen. Under each, in both themes, **Help** and the close button are squares
+  of a button's height, alike in look and on hover, in line with the header, the
+  close button at the content's end; **Save** and **Next** form a two-by-two
+  grid of equal squares with them under Icons only, line up on the end edge when
+  showing names, and keep **Save** under the close button's column when editing
+  an existing ink without **Next**; **Readings and translations** has the other
   buttons' height and text size, is as square as **Help** under Icons only, and
   looks pressed while its fields are open; the editor's margin is the same at
   its end as at its start and top; and the size field has room for the widest
@@ -539,12 +540,13 @@ must keep released files readable and looking the same, as
   20% of the text's stems on the screen. Five strokes of 12 a grid spacing apart
   stay separate
   ([pen-weights.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/pen-weights.e2e.ts)).
-- A filled polygon, and a filled ellipse, read back from the drawing area's
+- A filled polygon, ellipse, and rectangle, read back from the drawing area's
   pixels, have exactly the outer edge of the same shape unfilled across the same
-  corners, and everything within it is fully inked; with the eraser, an
-  ellipse's hole reaches exactly as far as the eraser's line does. The pen's
-  polygon on its first corner and ellipse being dragged show exactly what the
-  click or the release leaves, and one Undo takes all of it back
+  corners, and everything within it is fully inked; with the eraser, the hole of
+  an ellipse or a rectangle reaches exactly as far as the eraser's line does.
+  The pen's polygon on its first corner, and its ellipse and rectangle being
+  dragged, show exactly what the click or the release leaves, and one Undo takes
+  all of it back
   ([fill.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/fill.e2e.ts)).
   Unit tests pin that a filled shape records its fill and the line of the shape
   unfilled as one step, and that a reopened drawing's grid goes by the shape as
@@ -566,6 +568,22 @@ must keep released files readable and looking the same, as
   forth, once its box is wider than the brush both ways. In a narrower box no
   test bounds how far such a drag moves them
   ([ellipse.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/ellipse.test.ts)).
+- A **Rectangle** dragged from one grid dot to another, as a line and filled,
+  shows while it is dragged exactly what letting go keeps, and one Undo takes
+  back the whole shape. In the saved symbol its ink ends within a tenth of a
+  pixel of half the brush past the dots on every side, with all four corners
+  sharp, and the line alone leaves a hole of the box less the brush's width.
+  Shift makes a square from the dot pressed, as wide as the box's longer side,
+  and a drag along a row leaves a line with square ends, as it shows
+  ([#550](https://github.com/viell-dev/slop-inkline/issues/550))
+  ([rectangle.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/rectangle.e2e.ts)).
+  Unit tests check those edges and corners at every brush width, for boxes down
+  to no width and no height
+  ([rectangle.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/rectangle.test.ts));
+  and that a rectangle, drawn or erased, filled or not, with Shift and with
+  Snap, is saved as it showed, as the same stroke as a polygon closed through
+  its corners, and lines the grid up again when its ink is opened
+  ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
 - A polygon's corner, at nine turns from 25° to 165° and with each of the brush
   widths 6, 12, 18, and 24, drawn as saving draws it and as the editor shows it
   enlarged, has every pixel that lies wholly inside its shape fully inked: no
@@ -698,7 +716,7 @@ must keep released files readable and looking the same, as
   and **Next** keeps Snap
   ([next-symbol.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/next-symbol.e2e.ts)).
   Unit tests check where each tool places points with Snap on and off and with
-  Shift; that a straight part, an ellipse or a circle, and a path's next point
+  Shift; that a straight part, an ellipse, a rectangle, and a path's next point
   or a handle being dragged show, as Snap is turned on or off with the pointer
   still, what letting go there leaves; that a circle on a font's uneven grid is
   as wide as its box's longer side; that Move's drag and arrows go by cells

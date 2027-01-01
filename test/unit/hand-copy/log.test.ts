@@ -539,21 +539,24 @@ describe("finishedShape", () => {
     });
   });
 
-  it("finishes an ellipse drawn on the drawing", () => {
-    const before = state({ shape: "ellipse", count: 2 });
-    const stroke: Action = {
-      stroke: [
-        [1, 1],
-        [9, 9],
-      ],
-    };
-    expect(
-      finishedShape(stroke, before, state({ count: 3 }), undefined),
-    ).toEqual({ finished: true, polygon: undefined });
-    expect(
-      finishedShape(stroke, before, state({ count: 2 }), undefined).finished,
-    ).toBe(false);
-  });
+  it.each(["ellipse", "rectangle"])(
+    "finishes an %s drawn on the drawing",
+    (shape) => {
+      const before = state({ shape, count: 2 });
+      const stroke: Action = {
+        stroke: [
+          [1, 1],
+          [9, 9],
+        ],
+      };
+      expect(
+        finishedShape(stroke, before, state({ count: 3 }), undefined),
+      ).toEqual({ finished: true, polygon: undefined });
+      expect(
+        finishedShape(stroke, before, state({ count: 2 }), undefined).finished,
+      ).toBe(false);
+    },
+  );
 
   it("finishes a path that Finish ended, but not one undone", () => {
     const before = state({ shape: "path", path: true, button: "finish" });

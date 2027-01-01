@@ -97,6 +97,8 @@ const usual: Readonly<Record<string, string>> = {
   erase: "Erase: take ink away freehand (E)",
   ellipse:
     "Ellipse: drag across a box to draw an ellipse; hold Shift for a circle (O)",
+  rectangle:
+    "Rectangle: drag from corner to corner to draw a rectangle; hold Shift for a square (R)",
   polygon:
     "Polygon: click each corner of a shape with straight sides; click the first corner again to close it, or the last to end it (L)",
   path: "Path: place a curve by its points: click for a corner, or drag for a smooth point and its handles; drag a point or a handle's end to move it; click the first point to close the path, or the last to end it, and Finish path applies it to the drawing (P)",
@@ -112,7 +114,7 @@ const usual: Readonly<Record<string, string>> = {
     "Right: move the drawing right one pixel or, with Snap on, one grid cell (→)",
   erasing:
     "Toggle erase: while on, this shape takes ink away rather than adding it; each shape keeps its own (Shift+E)",
-  fill: "Toggle fill: while on, this shape is drawn solid: an ellipse, and a polygon or path closed on its first point; each shape keeps its own, and it doesn't fill what is already drawn (Shift+B)",
+  fill: "Toggle fill: while on, this shape is drawn solid: an ellipse, a rectangle, and a polygon or path closed on its first point; each shape keeps its own, and it doesn't fill what is already drawn (Shift+B)",
   finish:
     "Finish path: apply the path to the drawing, whether it has ended or is still being placed; Enter first ends a path being placed, for adjusting (Enter)",
   choose: "Choose picture…: open a picture file to trace over",
@@ -144,6 +146,7 @@ const tools = [
   "draw",
   "erase",
   "ellipse",
+  "rectangle",
   "polygon",
   "path",
   "trace",
@@ -675,6 +678,7 @@ describe("The editor", function () {
       draw: "true on",
       erase: "false on",
       ellipse: "false on",
+      rectangle: "false on",
       polygon: "false on",
       path: "false on",
       trace: "false on",
@@ -697,7 +701,7 @@ describe("The editor", function () {
     // changes nothing.
     await browser.keys(["Shift", "b"]);
     await waitForStatus(
-      "Toggle fill is for Ellipse, Polygon, and Path; choose one first",
+      "Toggle fill is for Ellipse, Rectangle, Polygon, and Path; choose one first",
     );
     await browser.keys("f");
     await waitForStatus(
@@ -826,6 +830,12 @@ describe("The editor", function () {
         size: true,
         buttons: ["erasing", "fill"],
       },
+      rectangle: {
+        name: "Rectangle:",
+        named: true,
+        size: true,
+        buttons: ["erasing", "fill"],
+      },
       polygon: {
         name: "Polygon:",
         named: true,
@@ -858,6 +868,7 @@ describe("The editor", function () {
       draw: "",
       erase: "",
       ellipse: "",
+      rectangle: "",
       polygon: "",
       path: "",
       trace: pictureHints.none,
@@ -1041,7 +1052,9 @@ describe("The editor", function () {
     await hint.waitForDisplayed();
     expect(await hint.getText()).toBe(pictureHints.none);
     await browser.keys(["Shift", "b"]);
-    await waitForStatus("Toggle fill is for Ellipse, Polygon, and Path");
+    await waitForStatus(
+      "Toggle fill is for Ellipse, Rectangle, Polygon, and Path",
+    );
     expect(await hint.isDisplayed()).toBe(false);
     await saveScreenshot("buttons-messages", browser.$(".inkline-editor"));
     // Another action that says nothing empties the status, and the hint
@@ -1376,6 +1389,44 @@ async function watchedTexts(): Promise<unknown> {
   return browser.execute((): unknown =>
     Reflect.get(window, "inklineTestTexts"),
   );
+}
+
+/**
+ * Turns the wheel over the middle of the editor until `tool`'s button shows
+ * whole, with nothing over any of its sides, and fails if it never does.
+ */
+async function wheelToTool(tool: string): Promise<void> {
+  for (let turn = 0; turn < 40; turn += 1) {
+    const { shows, x, y, down } = await browser.execute((id) => {
+      const button = activeDocument.querySelector(
+        `.inkline-tools [data-inkline-button="${id}"]`,
+      );
+      if (button === null) throw new Error(`no ${id}`);
+      const { left, right, top, bottom } = button.getBoundingClientRect();
+      const middle = { x: (left + right) / 2, y: (top + bottom) / 2 };
+      const sides: [number, number][] = [
+        [left + 2, middle.y],
+        [right - 2, middle.y],
+        [middle.x, top + 2],
+        [middle.x, bottom - 2],
+      ];
+      return {
+        shows: sides.every(([across, along]) =>
+          button.contains(activeDocument.elementFromPoint(across, along)),
+        ),
+        x: Math.round(window.innerWidth / 2),
+        y: Math.round(window.innerHeight / 2),
+        down: middle.y > window.innerHeight / 2,
+      };
+    }, tool);
+    if (shows) return;
+    await browser
+      .action("wheel")
+      .scroll({ x, y, deltaX: 0, deltaY: down ? 40 : -40 })
+      .perform();
+    await framesDrawn();
+  }
+  throw new Error(`the wheel never brought ${tool} whole into view`);
 }
 
 describe("Editor buttons", function () {
@@ -1856,6 +1907,39 @@ describe("Editor buttons", function () {
     }
     expect(await text()).toBe("Readings and translations");
   });
+
+  for (const choice of ["icons", "both", "text"] as const) {
+    it(`keeps every tool in reach in a small window: ${choice}`, async function () {
+      await storeLabels(choice);
+      await openEditor();
+      try {
+        await setWindowSize({ width: 420, height: 420 });
+        for (const tool of tools.toReversed()) {
+          await wheelToTool(tool);
+          await chooseTool(tool);
+          // Each name lies whole inside its button, in the column beside the
+          // drawing, which keeps some width.
+          const overflow = await browser.execute((id) => {
+            const button = activeDocument.querySelector(
+              `.inkline-tools [data-inkline-button="${id}"]`,
+            );
+            if (button === null) throw new Error(`no ${id}`);
+            return button.scrollWidth - button.clientWidth;
+          }, tool);
+          expect([tool, overflow]).toEqual([tool, 0]);
+          const column = await edgesOf(".inkline-tools");
+          const main = await edgesOf(".inkline-main");
+          expect(column.right).toBeLessThanOrEqual(main.left);
+          expect(main.right - main.left).toBeGreaterThan(100);
+        }
+        await saveScreenshot(`buttons-small-window-${choice}-first`);
+        await wheelToTool("trace");
+        await saveScreenshot(`buttons-small-window-${choice}-last`);
+      } finally {
+        await restoreWindow();
+      }
+    });
+  }
 
   for (const choice of ["icons", "both", "text"] as const) {
     it(`keeps every button in a narrow editor in the dark theme, wrapping its rows: ${choice}`, async function () {

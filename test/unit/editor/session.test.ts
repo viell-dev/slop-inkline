@@ -2008,17 +2008,19 @@ describe("DrawingSession as Snap changes with the pointer still", () => {
       expect(session.document.strokes).toEqual([line]);
     });
 
-    it(`shows an ellipse and a circle as letting go there would, with Snap turned ${turned}`, () => {
-      for (const circle of [false, true]) {
-        const session = sessionOf(emptyDocument);
-        session.shape = "ellipse";
-        session.snap = from;
-        session.begin({ x: 16, y: 16 });
-        session.extend([still], circle);
-        session.snap = to;
-        const [ellipse] = shown(session);
-        session.end(still);
-        expect(session.document.strokes).toEqual([ellipse]);
+    it(`shows an ellipse, a circle, a rectangle, and a square as letting go there would, with Snap turned ${turned}`, () => {
+      for (const shape of ["ellipse", "rectangle"] as const) {
+        for (const shift of [false, true]) {
+          const session = sessionOf(emptyDocument);
+          session.shape = shape;
+          session.snap = from;
+          session.begin({ x: 16, y: 16 });
+          session.extend([still], shift);
+          session.snap = to;
+          const [line] = shown(session);
+          session.end(still);
+          expect(session.document.strokes).toEqual([line]);
+        }
       }
     });
 
@@ -2579,13 +2581,13 @@ describe("DrawingSession's cuts", () => {
     expect(gridOriginOf(session.document)).toBe(5);
   });
 
-  it("ends the pen's strokes and ellipses by Next as letting go there would, whatever Shift does with the pointer still", () => {
+  it("ends the pen's strokes, ellipses, and rectangles by Next as letting go there would, whatever Shift does with the pointer still", () => {
     // The fourth review of #381: with Snap on throughout, a drag ended by
     // Mod+Shift+Enter, whose Shift the editor hears, saves what letting go
-    // where the pointer last was saves: an ellipse just what it showed, and
+    // where the pointer last was saves: a shape just what it showed, and
     // a stroke with its end on the grid point nearest there.
     const last = { x: 32 + 117, y: 176 - 107 };
-    for (const shape of ["free", "ellipse"] as const) {
+    for (const shape of ["free", "ellipse", "rectangle"] as const) {
       const drag = (): DrawingSession => {
         const session = sessionOf(emptyDocument);
         session.shape = shape;
@@ -2606,7 +2608,7 @@ describe("DrawingSession's cuts", () => {
       const released = drag();
       released.end(last);
       expect(next.document.strokes, shape).toEqual(released.document.strokes);
-      if (shape === "ellipse") expect(next.document.strokes).toEqual(shown);
+      if (shape !== "free") expect(next.document.strokes).toEqual(shown);
       else {
         expect(next.document.strokes[0]?.points.slice(-2)).toEqual([
           144 * 16,
@@ -3248,6 +3250,162 @@ describe("DrawingSession's ellipses", () => {
       (_, at) => at % 2 === 0,
     );
     expect([Math.min(...xs), Math.max(...xs)]).toEqual([80, 1040]);
+  });
+});
+
+describe("DrawingSession's rectangles", () => {
+  /** A session about to draw a rectangle, with the brush at 12. */
+  const rectangles = (
+    options: {
+      readonly tool?: "pen" | "eraser";
+      readonly fill?: boolean;
+      readonly snap?: boolean;
+    } = {},
+  ): DrawingSession => {
+    const session = sessionOf(emptyDocument);
+    session.shape = "rectangle";
+    session.tool = options.tool ?? "pen";
+    session.fill = options.fill ?? false;
+    session.snap = options.snap ?? false;
+    return session;
+  };
+
+  it("draws a rectangle across the box dragged, filled or not, with the pen or the eraser, as it shows and as one step", () => {
+    const points = [160, 320, 1120, 320, 1120, 640, 160, 640, 160, 320];
+    for (const tool of ["pen", "eraser"] as const) {
+      const line: Stroke = { tool, size: 192, points, kind: "polygon" };
+      for (const fill of [false, true]) {
+        const session = rectangles({ tool, fill });
+        session.begin({ x: 10, y: 20 });
+        session.extend([
+          { x: 90, y: 90 },
+          { x: 70, y: 40 },
+        ]);
+        const shown = session.activeStrokes;
+        session.end({ x: 70, y: 40 });
+        expect(session.document.strokes).toEqual(
+          fill ? [{ tool, points, kind: "fill" }, line] : [line],
+        );
+        expect(shown).toEqual(session.document.strokes);
+        expect(session.undo()).toBe(true);
+        expect(session.document.strokes).toEqual([]);
+        expect(session.canUndo).toBe(false);
+        // Ended without a release, as a save ends it, it is the same.
+        session.begin({ x: 10, y: 20 });
+        session.extend([{ x: 70, y: 40 }]);
+        session.end();
+        expect(session.document.strokes).toEqual(shown);
+      }
+    }
+  });
+
+  it("is the same stroke as a polygon closed through the same corners", () => {
+    const session = rectangles();
+    session.begin({ x: 10, y: 20 });
+    session.end({ x: 70, y: 40 });
+    session.shape = "polygon";
+    for (const [x, y] of [
+      [10, 20],
+      [70, 20],
+      [70, 40],
+      [10, 40],
+      [10, 20],
+    ] as const) {
+      session.begin({ x, y });
+      session.end({ x, y });
+    }
+    const [rectangle, polygon] = session.document.strokes;
+    expect(rectangle).toEqual(polygon);
+  });
+
+  it("makes a square with Shift as it goes, on the grid from the corner pressed, or off it", () => {
+    const session = rectangles();
+    session.begin({ x: 10, y: 10 });
+    session.extend([{ x: 70, y: 30 }], true);
+    expect(drawn(session)?.points.slice(4, 6)).toEqual([1120, 1120]);
+    session.extend([{ x: 70, y: 30 }]);
+    expect(drawn(session)?.points.slice(4, 6)).toEqual([1120, 480]);
+    session.extend([{ x: 70, y: 30 }], true);
+    // The release keeps it.
+    session.end({ x: 70, y: 30 });
+    expect(session.document.strokes[0]?.points.slice(4, 6)).toEqual([
+      1120, 1120,
+    ]);
+    // With Snap, from the grid point nearest the press, as wide as the box
+    // between grid points is long: 64 across, where the pointer went 63.
+    session.snap = true;
+    session.begin({ x: 7, y: 9 });
+    session.extend([{ x: 70, y: 41 }], true);
+    session.end({ x: 70, y: 41 });
+    expect(session.document.strokes[1]?.points.map((at) => at / 16)).toEqual([
+      0, 16, 64, 16, 64, 80, 0, 80, 0, 16,
+    ]);
+  });
+
+  it("puts each corner on the nearest grid point while snapping", () => {
+    const session = rectangles({ snap: true, fill: true });
+    session.begin({ x: 7, y: 9 });
+    session.extend([{ x: 40, y: 70 }]);
+    session.end({ x: 41, y: 75 });
+    const points = [0, 16, 48, 16, 48, 80, 0, 80, 0, 16].map((at) => at * 16);
+    expect(session.document.strokes).toEqual([
+      { tool: "pen", points, kind: "fill" },
+      { tool: "pen", size: 192, points, kind: "polygon" },
+    ]);
+  });
+
+  it("draws a line with square ends across a box with no width or no height, and a square for a tap, filled or not", () => {
+    for (const fill of [false, true]) {
+      const session = rectangles({ fill });
+      for (const [x, y] of [
+        [10, 60],
+        [70, 20],
+        [10, 20],
+      ] as const) {
+        session.begin({ x: 10, y: 20 });
+        session.extend([{ x, y }]);
+        const shown = session.activeStrokes;
+        const count = session.document.strokes.length;
+        session.end({ x, y });
+        expect(session.document.strokes.slice(count)).toEqual(shown);
+      }
+      // The line alone: there is nothing inside it to fill.
+      const line = { tool: "pen", size: 192, kind: "polygon" };
+      expect(session.document.strokes).toEqual([
+        { ...line, points: [160, 320, 160, 960] },
+        { ...line, points: [160, 320, 1120, 320] },
+        { ...line, points: [160, 320] },
+      ]);
+    }
+  });
+
+  it("leaves the grid where it was for a drawing opened again, whichever way it was dragged", () => {
+    const [near, far] = [
+      { x: 16, y: 32 },
+      { x: 64, y: 96 },
+    ] as const;
+    for (const [from, to] of [
+      [near, far],
+      [far, near],
+    ] as const) {
+      for (const shift of [false, true]) {
+        const session = rectangles({ snap: true, fill: true });
+        session.begin(from, shift);
+        session.end(to);
+        session.rebase(5);
+        expect(sessionOf(session.document).gridOrigin).toBe(5);
+      }
+    }
+  });
+
+  it("keeps its first corner where it was when a save moves the drawing", () => {
+    const session = rectangles();
+    session.begin({ x: 10, y: 20 });
+    session.rebase(-5);
+    session.end({ x: 65, y: 40 });
+    expect(session.document.strokes[0]?.points.slice(0, 6)).toEqual([
+      80, 320, 1040, 320, 1040, 640,
+    ]);
   });
 });
 

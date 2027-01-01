@@ -266,7 +266,7 @@ export async function hoverShifted({ at, shift }: ShiftedPoint): Promise<void> {
 /**
  * Chooses `tool` in the editor's tool column by its button, as a click does,
  * and waits for the column to show it chosen: one of `move`, `draw`, `erase`,
- * `ellipse`, `polygon`, `path`, or `trace`.
+ * `ellipse`, `rectangle`, `polygon`, `path`, or `trace`.
  */
 export async function chooseTool(tool: string): Promise<void> {
   const button = browser.$(`.inkline-editor [data-inkline-button="${tool}"]`);

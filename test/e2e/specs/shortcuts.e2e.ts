@@ -179,6 +179,7 @@ for (const editor of editors) {
         ["v", "move"],
         ["e", "erase"],
         ["o", "ellipse"],
+        ["r", "rectangle"],
         ["l", "polygon"],
         ["p", "path"],
         ["t", "trace"],
@@ -216,7 +217,7 @@ for (const editor of editors) {
       await press("d", "draw", true);
       await browser.keys(["Shift", "e"]);
       await waitForStatus(
-        "Toggle erase is for Ellipse, Polygon, and Path; choose one first",
+        "Toggle erase is for Ellipse, Rectangle, Polygon, and Path; choose one first",
       );
     });
 

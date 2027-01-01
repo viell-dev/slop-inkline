@@ -163,7 +163,7 @@ export function editorGestureState(at: Point | undefined): EditorState | null {
   ];
   return {
     id,
-    shape: ["ellipse", "polygon", "path"].find(pressed),
+    shape: ["ellipse", "rectangle", "polygon", "path"].find(pressed),
     moving: pressed("move"),
     count: Array.isArray(strokes) ? strokes.length : 0,
     drawing: hash.toString(16),
@@ -281,9 +281,9 @@ export interface Placed {
 
 /**
  * Whether the input between two of the editor's states finished a polygon,
- * an ellipse, or a path, and what is kept of the polygon after it. Extra
- * points mean a polygon is still being placed; releasing again on its last
- * point commits the same points, and closing adds the first point.
+ * an ellipse, a rectangle, or a path, and what is kept of the polygon after it.
+ * Extra points mean a polygon is still being placed; releasing again on its
+ * last point commits the same points, and closing adds the first point.
  */
 export function finishedShape(
   action: Action,
@@ -353,7 +353,7 @@ export function finishedShape(
   return {
     finished:
       polygonFinished ||
-      (before.shape === "ellipse" &&
+      ((before.shape === "ellipse" || before.shape === "rectangle") &&
         before.surface &&
         after !== null &&
         after.count > before.count) ||

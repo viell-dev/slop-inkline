@@ -293,7 +293,14 @@ describe("Shared brush size", function () {
   it("gives every tool the width set in any one of them, while on", async function () {
     await insert();
     const start = String(defaultBrushWidth);
-    for (const tool of ["draw", "erase", "ellipse", "polygon", "path"]) {
+    for (const tool of [
+      "draw",
+      "erase",
+      "ellipse",
+      "rectangle",
+      "polygon",
+      "path",
+    ]) {
       expect(await widthOf(tool)).toBe(start);
     }
     await chooseTool("draw");
@@ -308,7 +315,7 @@ describe("Shared brush size", function () {
     // Move draws nothing, so shows no size, and changes none.
     await chooseTool("move");
     expect(await sizeShown()).toBe(false);
-    for (const tool of ["draw", "erase", "polygon", "path"]) {
+    for (const tool of ["draw", "erase", "rectangle", "polygon", "path"]) {
       expect(await widthOf(tool)).toBe("16");
     }
     // What each tool draws is as wide as it shows.
@@ -330,6 +337,7 @@ describe("Shared brush size", function () {
     // A shape has one width, whether it draws or erases.
     await toggleErase();
     expect(await brushSize()).toBe("18");
+    expect(await widthOf("rectangle")).toBe(start);
     expect(await widthOf("polygon")).toBe(start);
     expect(await widthOf("path")).toBe(start);
     await chooseTool("move");

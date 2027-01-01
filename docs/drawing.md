@@ -3,7 +3,8 @@
 ## Straight lines and the grid
 
 - Hold Shift while drawing or erasing to make a straight stroke. Hold Shift
-  while dragging with **Ellipse** to make a circle.
+  while dragging with **Ellipse** to make a circle, or with **Rectangle** to
+  make a square.
 - Turn on **Grid** to see a guide made of dots. Turn on **Snap** to attach the
   points you place to the grid. For a straight line between two dots, use both
   **Snap** and Shift.
@@ -20,6 +21,12 @@ and how to get a square grid.
 
 Choose **Ellipse**. Drag from one corner of the box the ellipse should fill to
 the opposite corner.
+
+### Rectangles and squares
+
+Choose **Rectangle**. Drag from one corner to the opposite corner. Its corners
+are sharp, and the middle of its line runs along the sides you drag. With
+**Snap** on, a rectangle lines up with strokes drawn through the same dots.
 
 ### Polygons
 
