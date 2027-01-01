@@ -488,16 +488,19 @@ must keep released files readable and looking the same, as
   [#744](https://github.com/viell-dev/slop-inkline/issues/744)). Unit tests pin
   that a base layer previewed over the strokes is drawn after them
   ([render.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/render.test.ts)).
-- A width typed in the brush's size field goes to the nearest on the scale, the
-  larger of two as near, and one beyond the scale to its end; text that is not a
-  number, and Esc, put the width back without closing the editor, and the
-  editor's keys type in the field while it has the focus. The list beside it
-  holds the scale's widths with the current one checked, and works from the
-  pointer and the keyboard, and the slider steps along the scale. With **Shared
-  brush size** on, a width set in one tool is every tool's, and turned off, each
-  tool keeps its own. An open editor keeps the setting it opened with; turned
-  off, the next editor's tools start from the shared width, and turned on, the
-  width of the tool used last, also with Move or Trace chosen
+- In both editors, clicking or tabbing into **Size** selects its width for
+  replacement, a click while it has focus places the caret, and Enter applies
+  the width and returns focus to the drawing so the next tool key works. A width
+  typed in **Size** goes to the nearest on the scale, the larger of two as near,
+  and one beyond the scale to its end; text that is not a number, and Esc, put
+  the width back without closing the editor, and the editor's keys type in the
+  field while it has the focus. The list beside it holds the scale's widths with
+  the current one checked, and works from the pointer and the keyboard, and the
+  slider steps along the scale. With **Shared brush size** on, a width set in
+  one tool is every tool's, and turned off, each tool keeps its own. An open
+  editor keeps the setting it opened with; turned off, the next editor's tools
+  start from the shared width, and turned on, the width of the tool used last,
+  also with Move or Trace chosen
   ([brush-size.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/brush-size.e2e.ts)).
   Unit tests pin the scale, the nearest width to any number, and that each width
   is recorded exactly, in sixteenths of a drawing pixel

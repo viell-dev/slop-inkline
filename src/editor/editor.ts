@@ -1077,7 +1077,7 @@ export class InkEditor extends Component {
     field.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" || event.isComposing) return;
       event.preventDefault();
-      this.#surface?.focus({ preventScroll: true });
+      this.#refocus();
     });
     this.#nameField = field;
     return field;
