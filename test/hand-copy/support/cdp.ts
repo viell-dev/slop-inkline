@@ -339,8 +339,12 @@ export interface InklinePlugin {
 
 /** What Electron gives the page through `require`. */
 export interface Electron {
-  clipboard: { writeImage(image: unknown): void };
-  nativeImage: { createFromPath(path: string): { isEmpty(): boolean } };
+  nativeImage: {
+    createFromPath(path: string): {
+      isEmpty(): boolean;
+      toPNG(): Uint8Array<ArrayBuffer>;
+    };
+  };
 }
 
 declare global {

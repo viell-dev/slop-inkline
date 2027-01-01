@@ -49,38 +49,6 @@ export async function dimPicture(side: number): Promise<Blob> {
   return canvas.convertToBlob({ type: "image/png" });
 }
 
-interface Clipboard {
-  writeImage(image: unknown): void;
-  writeText(text: string): void;
-}
-
-interface NativeImage {
-  createFromDataURL(url: string): unknown;
-}
-
-/** Electron's clipboard and images, which Obsidian's renderer can require. */
-function electron(): { clipboard: Clipboard; nativeImage: NativeImage } {
-  const load: unknown = Reflect.get(window, "require");
-  if (typeof load !== "function") throw new Error("no require");
-  const module: unknown = Reflect.apply(load, window, ["electron"]);
-  const clipboard: unknown = Reflect.get(Object(module), "clipboard");
-  const nativeImage: unknown = Reflect.get(Object(module), "nativeImage");
-  const has = (value: unknown, method: string): boolean =>
-    typeof Reflect.get(Object(value), method) === "function";
-  if (
-    !has(clipboard, "writeImage") ||
-    !has(clipboard, "writeText") ||
-    !has(nativeImage, "createFromDataURL")
-  ) {
-    throw new Error("no Electron clipboard in the renderer");
-  }
-  // Checked just above, as far as the tests use them.
-  return {
-    clipboard: clipboard as Clipboard,
-    nativeImage: nativeImage as NativeImage,
-  };
-}
-
 /** Puts a picture on the system clipboard, as copying a screenshot does. */
 export async function copyPicture(
   width: number,
@@ -91,22 +59,13 @@ export async function copyPicture(
   await copyBlob(await picture(width, height, colour, marks));
 }
 
-/** Puts an encoded picture on the system clipboard. */
+/**
+ * Puts an encoded PNG on the system clipboard, where the window must have the
+ * focus. By the browser's own clipboard, as Obsidian's Copy image does:
+ * Electron's is gone from the renderer in Obsidian 1.16.2's installer.
+ */
 export async function copyBlob(blob: Blob): Promise<void> {
-  const url = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const { result } = reader;
-      if (typeof result === "string") resolve(result);
-      else reject(new Error("the picture did not read as a URL"));
-    };
-    reader.onerror = () => {
-      reject(new Error("could not read the picture"));
-    };
-    reader.readAsDataURL(blob);
-  });
-  const { clipboard, nativeImage } = electron();
-  clipboard.writeImage(nativeImage.createFromDataURL(url));
+  await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
 }
 
 /** The SVG pictures drawn so far, as one with many filters takes seconds. */
@@ -140,9 +99,9 @@ export async function svgPicture(
   return canvas.convertToBlob({ type: "image/png" });
 }
 
-/** Puts text on the system clipboard. */
-export function copyText(text: string): void {
-  electron().clipboard.writeText(text);
+/** Puts text on the system clipboard, as {@link copyBlob} does a picture. */
+export async function copyText(text: string): Promise<void> {
+  await navigator.clipboard.writeText(text);
 }
 
 /**
