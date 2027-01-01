@@ -9,6 +9,32 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+## 1.5.0 - 2027-01-01
+
+This is the first pre-release of the 1.5 line, an alpha of 1.6.0, the next
+public release. It adds **Rectangle** and **Fill only**, draws small circles and
+short sides properly with a thick brush, and keeps ink made from a picture sharp
+when you move it. Features can still change until the
+[goal for 1.6.0](https://github.com/viell-dev/slop-inkline/issues/783) is
+agreed.
+
+Obsidian's community plugins still offer 1.4.2. To try 1.5.0, install
+`inkline-1.5.0.zip` from this release's assets, or choose version `1.5.0` in
+BRAT. For an existing installation, save any open drawing and turn Inkline off
+before copying only the ZIP's three plugin files, `main.js`, `manifest.json`,
+and `styles.css`, into its existing folder. Keep `data.json` for your settings
+and turn Inkline back on. BRAT's **latest** choice moves to 1.5.0 automatically.
+To go back, use the ZIP for 1.4.2, or choose that version explicitly in BRAT.
+See the [install guide][install-guide-1-5-0] for both methods.
+
+Inks saved in 1.5.0 open in every version from 1.0.0, and drafts are stored as
+in 1.4.2. The [guide to the development version][guide-1-5-0] describes the new
+tools. If you try them, please say how it went in the
+[test request](https://github.com/viell-dev/slop-inkline/issues/784).
+
+[install-guide-1-5-0]: https://viell-dev.github.io/slop-inkline/install
+[guide-1-5-0]: https://viell-dev.github.io/slop-inkline/next/whats-new-1.6
+
 ### Added
 
 - **Rectangle** (R), beside **Ellipse**, draws a rectangle with sharp corners as

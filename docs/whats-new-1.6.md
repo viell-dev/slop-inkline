@@ -35,3 +35,14 @@ open up its hole.
 **Polygon** and **Path** can place short sides with any brush. Only a click
 within a few pixels of the last corner ends the shape. See
 [Polygons](./drawing.md#polygons).
+
+## Move traced ink without blurring it
+
+Ink made from a picture keeps its sharp edges when you move it with **Snap** and
+save, however often you do it. Before, its edges grew soft. See
+[Move the drawing](./drawing.md#move-the-drawing).
+
+## Smaller files after erasing
+
+Freehand eraser strokes take less room in an ink, and strokes that erase nothing
+can be left out when you save. The image looks the same.
