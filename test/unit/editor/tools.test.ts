@@ -39,11 +39,13 @@ describe("drawingOf", () => {
       tool: "pen",
       shape: "free",
       fill: false,
+      fillOnly: false,
     });
     expect(drawingOf("erase", startingShapes)).toEqual({
       tool: "eraser",
       shape: "free",
       fill: false,
+      fillOnly: false,
     });
     expect(drawingOf("move", startingShapes)).toBeUndefined();
     expect(drawingOf("trace", startingShapes)).toBeUndefined();
@@ -59,22 +61,30 @@ describe("drawingOf", () => {
       tool: "eraser",
       shape: "ellipse",
       fill: true,
+      fillOnly: false,
     });
     expect(drawingOf("rectangle", shapes)).toEqual({
       tool: "pen",
       shape: "rectangle",
       fill: false,
+      fillOnly: false,
     });
     expect(drawingOf("polygon", shapes)).toEqual({
       tool: "pen",
       shape: "polygon",
       fill: true,
+      fillOnly: false,
     });
     expect(drawingOf("path", shapes)).toEqual({
       tool: "pen",
       shape: "path",
       fill: false,
+      fillOnly: false,
     });
+    // A shape keeps Fill only, which counts while it is filled.
+    expect(
+      drawingOf("polygon", withToggles(shapes, "polygon", { fillOnly: true })),
+    ).toMatchObject({ fill: true, fillOnly: true });
     // Freehand never fills, whatever the shapes say.
     expect(drawingOf("draw", shapes)?.fill).toBe(false);
   });
@@ -150,16 +160,21 @@ describe("withToggles", () => {
   it("changes one shape's toggles, and leaves the rest as they were", () => {
     const shapes = withToggles(startingShapes, "polygon", { erase: true });
     expect(shapes).toEqual({
-      ellipse: { erase: false, fill: false },
-      rectangle: { erase: false, fill: false },
-      polygon: { erase: true, fill: false },
-      path: { erase: false, fill: false },
+      ellipse: { erase: false, fill: false, fillOnly: false },
+      rectangle: { erase: false, fill: false, fillOnly: false },
+      polygon: { erase: true, fill: false, fillOnly: false },
+      path: { erase: false, fill: false, fillOnly: false },
     });
     expect(withToggles(shapes, "polygon", { fill: true }).polygon).toEqual({
       erase: true,
       fill: true,
+      fillOnly: false,
     });
     // The settings it was given stay as they were.
-    expect(startingShapes.polygon).toEqual({ erase: false, fill: false });
+    expect(startingShapes.polygon).toEqual({
+      erase: false,
+      fill: false,
+      fillOnly: false,
+    });
   });
 });

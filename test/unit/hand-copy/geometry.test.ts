@@ -89,6 +89,7 @@ describe("geometryTable", () => {
     moving: false,
     tool: "draw",
     fill: false,
+    fillOnly: false,
     erasing: false,
     brush: 12,
     flatEnds: null,
@@ -146,6 +147,10 @@ describe("geometryTable", () => {
     const move = { tool: "move", brush: null };
     expect(tool({ ...move, controls: { ...controls, size: null } })).toBe(
       "Tool           move, no brush",
+    );
+    const alone = { tool: "rectangle", fill: true, fillOnly: true };
+    expect(tool({ ...alone, erasing: true, brush: null })).toBe(
+      "Tool           rectangle, fill only, erasing, no brush",
     );
   });
 

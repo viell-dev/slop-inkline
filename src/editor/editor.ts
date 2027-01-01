@@ -66,6 +66,7 @@ import {
   drawingOf,
   isBrushTool,
   isShapeTool,
+  nothingToFill,
   sameWidths,
   sharedWidths,
   startingShapes,
@@ -542,6 +543,9 @@ export class InkEditor extends Component {
       toggleFill: () => {
         this.#toggleFill();
       },
+      toggleFillOnly: () => {
+        this.#toggleFillOnly();
+      },
       setSize: (width) => {
         this.#setSize(width);
       },
@@ -741,6 +745,9 @@ export class InkEditor extends Component {
       pathWaits: () => {
         this.#pathWaits();
       },
+      nothingToFill: () => {
+        this.#nothingToFill();
+      },
       drop: (data) => {
         this.#dropped(data);
       },
@@ -936,7 +943,9 @@ export class InkEditor extends Component {
     const unsaved =
       shape === undefined
         ? "The drawing has unsaved changes."
-        : `The drawing has unsaved changes. Saving applies the unfinished ${shape} as it is.`;
+        : this.#session.placedStrokes.length === 0
+          ? `The drawing has unsaved changes. Saving leaves out the unfinished ${shape}, which encloses no area.`
+          : `The drawing has unsaved changes. Saving applies the unfinished ${shape} as it is.`;
     this.#ask({
       title:
         uses === undefined ? "Save this ink?" : `Save the changes to ${name}?`,
@@ -1419,6 +1428,7 @@ export class InkEditor extends Component {
     this.#session.tool = drawing.tool;
     this.#session.shape = drawing.shape;
     this.#session.fill = drawing.fill;
+    this.#session.fillOnly = drawing.fillOnly;
   }
 
   /** Gives the session `tool`'s brush width, as the tool now in use. */
@@ -1499,13 +1509,40 @@ export class InkEditor extends Component {
   }
 
   /**
+   * Draws the shape chosen as its fill alone from now on, or with its line
+   * again. It is a way for Toggle fill to fill, so the button is off while that
+   * is, and the key says so.
+   */
+  #toggleFillOnly(): void {
+    const tool = this.#tool;
+    if (!isShapeTool(tool) || !this.#shapes[tool].fill) {
+      this.#announce(
+        "Fill only is for filled shapes; turn on Toggle fill first, with Ellipse, Rectangle, Polygon, or Path",
+      );
+      return;
+    }
+    const fillOnly = !this.#shapes[tool].fillOnly;
+    this.#shapes = withToggles(this.#shapes, tool, { fillOnly });
+    this.#session.fillOnly = fillOnly;
+    this.#updateButtons();
+    this.#render();
+    this.#placedChanged();
+  }
+
+  /**
    * Ends a polygon or path being placed with the points it has, if there is
    * one, and makes a path being adjusted ink as it is.
    */
   #endPlacing(): void {
     if (!this.#session.placing) return;
-    this.#session.end();
+    const inked = this.#session.end();
     this.#changed();
+    if (!inked) this.#nothingToFill();
+  }
+
+  /** Says that the shape just ended, as its fill alone, left no ink. */
+  #nothingToFill(): void {
+    this.#announce(nothingToFill(this.#session.shape));
   }
 
   /**
@@ -1561,6 +1598,10 @@ export class InkEditor extends Component {
     const tool = this.#tool;
     if (!isBrushTool(tool)) {
       this.#announce(noBrush);
+      return;
+    }
+    if (this.#session.fillsAlone) {
+      this.#announce("Size changes nothing while Fill only is on");
       return;
     }
     const width = this.#widths[tool];

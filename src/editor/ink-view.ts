@@ -2,7 +2,7 @@
 // the stroke being drawn, in the text colour, and maps pointer positions to
 // the document. It also draws the preview of the symbol at its size in text.
 
-import type { Stroke } from "../format/record.ts";
+import { unitsPerPixel, type Stroke } from "../format/record.ts";
 import {
   addedStrokes,
   documentSpan,
@@ -288,6 +288,11 @@ export class InkView {
    * the drawing, the preview, or the saved symbol.
    */
   path: PathMarks | undefined;
+  /**
+   * The points, in units, of a shape being drawn as its fill alone that encloses
+   * no area yet, shown as a hairline that is no ink either, or undefined.
+   */
+  emptyShape: readonly number[] | undefined;
   /** How far the committed ink reaches, from its pixels, in document pixels. */
   #inked: InkMeasure | undefined;
   /** Where the saved image would start and end, as of the last render. */
@@ -634,7 +639,34 @@ export class InkView {
       visible.drawImage(this.#work, 0, 0);
       visible.globalAlpha = 1;
     }
+    if (this.emptyShape !== undefined) {
+      this.#drawEmpty(visible, style, this.emptyShape);
+    }
     if (this.path !== undefined) this.#drawPath(visible, style, this.path);
+  }
+
+  /**
+   * Draws a hairline through `points`, a shape's in units that enclose no area
+   * to fill yet, or a dot for a single one, in the colour of a path's controls,
+   * as it shows where the shape is and is no ink.
+   */
+  #drawEmpty(
+    context: CanvasRenderingContext2D,
+    style: CSSStyleDeclaration,
+    points: readonly number[],
+  ): void {
+    const scale = this.#scale * this.#ratio;
+    context.strokeStyle =
+      style.getPropertyValue("--inkline-path").trim() || "gray";
+    context.lineWidth = Math.max(1, Math.round(this.#ratio));
+    context.beginPath();
+    for (let index = 0; index < points.length; index += 2) {
+      const x = (points[index] ?? 0) / unitsPerPixel - this.#originX;
+      const y = (points[index + 1] ?? 0) / unitsPerPixel;
+      if (points.length > 2) context.lineTo(x * scale, y * scale);
+      else context.arc(x * scale, y * scale, this.#ratio, 0, 2 * Math.PI);
+    }
+    context.stroke();
   }
 
   /**

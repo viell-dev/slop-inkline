@@ -583,6 +583,11 @@ img.inkline-symbol.inkline-print-copy:not([width], [height]) {
   align-items: center;
 }
 
+/* Off while a fill has no line, as its parts are. */
+.inkline-size.is-disabled {
+  color: var(--text-faint);
+}
+
 /* Two digits wide, the most a width on the scale has, in its middle (#641). */
 .inkline-size-box .inkline-size-field {
   box-sizing: border-box;

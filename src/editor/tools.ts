@@ -31,21 +31,36 @@ export function isShapeTool(tool: EditorTool): tool is ShapeTool {
   return tool in startingShapes;
 }
 
-/** A shape's own toggles: whether it erases, and whether it is filled. */
+/** A shape's own toggles. */
 export interface ShapeToggles {
+  /** Whether it erases. */
   readonly erase: boolean;
+  /** Whether it is filled. */
   readonly fill: boolean;
+  /** Whether it is its fill alone, without its line, while it is filled. */
+  readonly fillOnly: boolean;
+}
+
+/**
+ * What the editor says as `shape`, drawn as its fill alone, ends with no area
+ * to fill, and so leaves no ink.
+ */
+export function nothingToFill(shape: Shape): string {
+  return `Nothing to fill: the ${shape} encloses no area`;
 }
 
 /** Each shape's toggles, which it keeps while the editor is open. */
 export type ShapeSettings = Readonly<Record<ShapeTool, ShapeToggles>>;
 
+/** Every toggle off: the shape's line, drawn with the pen. */
+const plain: ShapeToggles = { erase: false, fill: false, fillOnly: false };
+
 /** The shapes' toggles in a new editor: each draws, and none is filled. */
 export const startingShapes: ShapeSettings = {
-  ellipse: { erase: false, fill: false },
-  rectangle: { erase: false, fill: false },
-  polygon: { erase: false, fill: false },
-  path: { erase: false, fill: false },
+  ellipse: plain,
+  rectangle: plain,
+  polygon: plain,
+  path: plain,
 };
 
 /** What the drawing session draws with, under a tool that draws. */
@@ -55,6 +70,8 @@ export interface Drawing {
   readonly shape: Shape;
   /** Whether the shapes it draws are filled. */
   readonly fill: boolean;
+  /** Whether those filled are their fill alone. */
+  readonly fillOnly: boolean;
 }
 
 /**
@@ -67,15 +84,15 @@ export function drawingOf(
 ): Drawing | undefined {
   switch (tool) {
     case "draw":
-      return { tool: "pen", shape: "free", fill: false };
+      return { tool: "pen", shape: "free", fill: false, fillOnly: false };
     case "erase":
-      return { tool: "eraser", shape: "free", fill: false };
+      return { tool: "eraser", shape: "free", fill: false, fillOnly: false };
     case "ellipse":
     case "rectangle":
     case "polygon":
     case "path": {
-      const { erase, fill } = shapes[tool];
-      return { tool: erase ? "eraser" : "pen", shape: tool, fill };
+      const { erase, fill, fillOnly } = shapes[tool];
+      return { tool: erase ? "eraser" : "pen", shape: tool, fill, fillOnly };
     }
     case "move":
     case "trace":

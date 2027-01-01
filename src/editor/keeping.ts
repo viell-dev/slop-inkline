@@ -50,6 +50,7 @@ import {
 import type { PictureTracing } from "./picture.ts";
 import type { DrawingSession } from "./session.ts";
 import type { StatusLine } from "./status.ts";
+import { nothingToFill } from "./tools.ts";
 
 /** How the vault's notes use a symbol: how many links, in how many notes. */
 export interface SymbolUses {
@@ -679,11 +680,14 @@ export class Keeping {
 
   /**
    * Ends a stroke still being drawn, and leaves the drawing being dragged where
-   * it shows.
+   * it shows. A notice says so if that leaves no ink, as a save goes on to say
+   * other things in the status line, or closes the editor.
    */
   #endDrawing(): void {
     if (!this.#session.drawing && !this.#session.dragging) return;
-    this.#session.end();
+    if (!this.#session.end()) {
+      this.#host.notice(nothingToFill(this.#session.shape));
+    }
     this.#changed();
   }
 

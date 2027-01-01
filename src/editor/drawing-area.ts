@@ -90,6 +90,8 @@ export interface SurfaceHost {
    * nothing, and it waits to be adjusted and made ink.
    */
   pathWaits(): void;
+  /** A shape drawn as its fill alone ended with no area, and left no ink. */
+  nothingToFill(): void;
   /** Something dropped on the drawing area that could be a picture. */
   drop(data: DataTransfer | null): void;
   /** Whether the editor has closed, or Inkline was disabled. */
@@ -413,17 +415,21 @@ export class EditorSurface {
       }
       this.#pressedAt = undefined;
       const placingPath = session.pathState === "placing";
+      let inked = true;
       // A cancelled press loses only what it did, never a shape it was
       // placing or adjusting.
       if (event.type === "pointercancel") session.cancelPress();
       // A release, unlike a lost capture, says where the pointer ended.
-      else if (event.type === "lostpointercapture") session.end();
-      else session.end(point(event));
+      else {
+        const lost = event.type === "lostpointercapture";
+        inked = session.end(lost ? undefined : point(event));
+      }
       // Once the release has been taken where the drawing was.
       this.#letGoAround();
       host.changed();
       // A click on a path's first or last point ended it.
       if (placingPath && session.adjustingPath) host.pathWaits();
+      if (!inked) host.nothingToFill();
       this.#afterPress();
     };
     /** Keeps where the pointer pressed to draw is, as it reports it. */
@@ -934,6 +940,7 @@ export class EditorSurface {
       : undefined;
     view.reference = picture.picture;
     view.path = session.pathMarks;
+    view.emptyShape = session.emptyShape;
     // A press takes hold of a path's marks as near as they show.
     session.markReach = view.markReach;
     const { document, base } = host.shown(view);
@@ -1000,7 +1007,8 @@ export class EditorSurface {
 
   /**
    * Shows whether dragging moves the picture or the drawing, draws, or does
-   * nothing, and the brush cursor as the tool now draws.
+   * nothing, and the brush cursor as the tool now draws: none for a shape's
+   * fill alone, which the brush has no part in, so the surface's cross shows.
    */
   showPointer(): void {
     const { canvas } = this.#view;
@@ -1027,7 +1035,12 @@ export class EditorSurface {
     const hover = this.#hover;
     const { session, picture } = this.#options;
     const canvas = view.canvas;
-    if (hover === undefined || picture.moving || !this.#options.host.draws()) {
+    if (
+      hover === undefined ||
+      picture.moving ||
+      !this.#options.host.draws() ||
+      session.fillsAlone
+    ) {
       cursor.hide();
       canvas.removeClass("has-brush-cursor");
       return;

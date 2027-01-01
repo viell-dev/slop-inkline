@@ -25,6 +25,7 @@ import {
   buttonFace,
   contextualKeys,
   controls,
+  fillOnlyIcon,
   guidesIcon,
   keyText,
   scopeChords,
@@ -43,12 +44,13 @@ import { keepsArrows, typing } from "./focus.ts";
 import type { StatusLine } from "./status.ts";
 
 /**
- * Registers the icon that Guides shows, a dotted line, which Obsidian's own
- * set lacks, drawn as Lucide draws its icons; the plugin registers it as it
- * loads, and removes it as it unloads with {@link removeEditorIcons}.
+ * Registers the icons that Obsidian's own set lacks, a dotted line for Guides
+ * and a solid square for Fill only, drawn as Lucide draws its icons; the plugin
+ * registers them as it loads, and removes them as it unloads with
+ * {@link removeEditorIcons}.
  * `addIcon` puts the content in an SVG of its own whose box is 100 units
  * wide, so the dots are Lucide's 24-unit ones, `r="1"` with a stroke of 2,
- * scaled by 100/24.
+ * scaled by 100/24, and the square is Lucide's `square`, filled.
  */
 export function addEditorIcons(): void {
   const dots = [12.5, 37.5, 62.5, 87.5]
@@ -58,11 +60,16 @@ export function addEditorIcons(): void {
     guidesIcon,
     `<g fill="none" stroke="currentColor" stroke-width="8.333" stroke-linecap="round" stroke-linejoin="round">${dots}</g>`,
   );
+  addIcon(
+    fillOnlyIcon,
+    `<rect x="12.5" y="12.5" width="75" height="75" rx="8.333" fill="currentColor" stroke="currentColor" stroke-width="8.333"/>`,
+  );
 }
 
 /** Removes the icon that {@link addEditorIcons} registered. */
 export function removeEditorIcons(): void {
   removeIcon(guidesIcon);
+  removeIcon(fillOnlyIcon);
 }
 
 /**
@@ -660,6 +667,13 @@ export class EditorControls {
       const disabled = own(states.disabled, id);
       if (disabled !== undefined) button.setDisabled(disabled);
       toggle(button.buttonEl, own(states.shown, id));
+    }
+    const sizeOff = own(states.disabled, "size") === true;
+    // A control turned off lets go of the focus too.
+    if (sizeOff && this.#size.contains(focused)) lost = true;
+    this.#size.toggleClass("is-disabled", sizeOff);
+    for (const part of [this.#sizeField, this.#sizeList, this.#sizeSlider]) {
+      part.setDisabled(sizeOff);
     }
     this.#toolName.setText(`${toolName(states.tool)}:`);
     toggle(this.#size, own(states.shown, "size"));

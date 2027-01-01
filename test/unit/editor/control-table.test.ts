@@ -198,10 +198,15 @@ describe("controls", () => {
     ]);
     expect(settings("draw")).toEqual([]);
     expect(settings("erase")).toEqual([]);
-    expect(settings("ellipse")).toEqual(["erasing", "fill"]);
-    expect(settings("rectangle")).toEqual(["erasing", "fill"]);
-    expect(settings("polygon")).toEqual(["erasing", "fill"]);
-    expect(settings("path")).toEqual(["erasing", "fill", "finish"]);
+    expect(settings("ellipse")).toEqual(["erasing", "fill", "fill-only"]);
+    expect(settings("rectangle")).toEqual(["erasing", "fill", "fill-only"]);
+    expect(settings("polygon")).toEqual(["erasing", "fill", "fill-only"]);
+    expect(settings("path")).toEqual([
+      "erasing",
+      "fill",
+      "fill-only",
+      "finish",
+    ]);
     expect(settings("trace")).toEqual([
       "choose",
       "move-picture",
@@ -303,6 +308,7 @@ describe("controls", () => {
       toggleErase: record("toggleErase"),
       finishPath: record("finishPath"),
       toggleFill: record("toggleFill"),
+      toggleFillOnly: record("toggleFillOnly"),
       setSize: record("setSize"),
       stepSize: record("stepSize"),
       undo: record("undo"),
@@ -369,6 +375,7 @@ describe("controls", () => {
       "move-right": ["moveDrawing 1 0"],
       erasing: ["toggleErase"],
       fill: ["toggleFill"],
+      "fill-only": ["toggleFillOnly"],
       finish: ["finishPath"],
       choose: ["choosePicture"],
       "move-picture": ["toggleMove"],
@@ -433,6 +440,7 @@ describe("buttonStates", () => {
         trace: false,
         erasing: false,
         fill: false,
+        "fill-only": false,
         "move-picture": false,
         ink: false,
         light: false,
@@ -452,6 +460,8 @@ describe("buttonStates", () => {
         apply: false,
         snap: true,
         "flat-ends": true,
+        size: false,
+        "fill-only": true,
         undo: true,
         redo: true,
         "move-up": true,
@@ -500,10 +510,21 @@ describe("buttonStates", () => {
     ]);
     expect(shown("draw")).toEqual(["size"]);
     expect(shown("erase")).toEqual(["size"]);
-    expect(shown("ellipse")).toEqual(["size", "erasing", "fill"]);
-    expect(shown("rectangle")).toEqual(["size", "erasing", "fill"]);
-    expect(shown("polygon")).toEqual(["size", "erasing", "fill"]);
-    expect(shown("path")).toEqual(["size", "erasing", "fill", "finish"]);
+    expect(shown("ellipse")).toEqual(["size", "erasing", "fill", "fill-only"]);
+    expect(shown("rectangle")).toEqual([
+      "size",
+      "erasing",
+      "fill",
+      "fill-only",
+    ]);
+    expect(shown("polygon")).toEqual(["size", "erasing", "fill", "fill-only"]);
+    expect(shown("path")).toEqual([
+      "size",
+      "erasing",
+      "fill",
+      "fill-only",
+      "finish",
+    ]);
     expect(shown("trace")).toEqual([
       "choose",
       "move-picture",
@@ -539,6 +560,26 @@ describe("buttonStates", () => {
         fill: false,
       });
     }
+  });
+
+  it("offers Fill only for a filled shape, shows it on only then, and turns Size off with it", () => {
+    const only = withToggles(startingShapes, "polygon", { fillOnly: true });
+    expect(states({ tool: "polygon", shapes: only })).toMatchObject({
+      pressed: { "fill-only": false },
+      disabled: { "fill-only": true, size: false },
+    });
+    const filled = withToggles(only, "polygon", { fill: true });
+    expect(states({ tool: "polygon", shapes: filled })).toMatchObject({
+      pressed: { fill: true, "fill-only": true },
+      disabled: { "fill-only": false, size: true },
+      shown: { size: true },
+    });
+    // Each shape keeps its own.
+    expect(states({ tool: "ellipse", shapes: filled })).toMatchObject({
+      pressed: { "fill-only": false },
+      disabled: { "fill-only": true, size: false },
+    });
+    expect(states({ tool: "draw", shapes: filled }).disabled.size).toBe(false);
   });
 
   it("offers Snap with the grid, and shows it on only then", () => {
@@ -747,8 +788,8 @@ describe("buttonStates", () => {
     for (const id of [
       ...ids(busy.pressed),
       ...ids(busy.disabled),
-      ...ids(busy.shown).filter((id) => id !== "size"),
-    ]) {
+      ...ids(busy.shown),
+    ].filter((id) => id !== "size")) {
       expect(buttons).toContain(id);
     }
   });
@@ -809,6 +850,7 @@ describe("the editor's keys", () => {
       "move-right": "→",
       erasing: "Shift+E",
       fill: "Shift+B",
+      "fill-only": "Shift+O",
       finish: "Enter",
       "move-picture": "M",
       "picture-larger": "+",
