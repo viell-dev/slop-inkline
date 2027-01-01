@@ -494,13 +494,17 @@ export function alphaBounds(
   let right = -1;
   let bottom = -1;
   for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if ((alpha[y * width + x] ?? 0) === 0) continue;
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y);
-    }
+    // Only the two edges of the ink on a row can change the bounds.
+    const row = y * width;
+    let first = 0;
+    while (first < width && alpha[row + first] === 0) first++;
+    if (first === width) continue;
+    let last = width - 1;
+    while (last > first && alpha[row + last] === 0) last--;
+    left = Math.min(left, first);
+    right = Math.max(right, last);
+    top = Math.min(top, y);
+    bottom = y;
   }
   return right === -1
     ? undefined
