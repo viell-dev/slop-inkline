@@ -468,9 +468,10 @@ must keep released files readable and looking the same, as
   ([threshold-ramp.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/threshold-ramp.test.ts)).
   Preparing a picture region for repeated slider changes gives the same
   positions, bounds, and alpha as recounting tones on each change, including
-  finer samples and pictures with transparency. A square cropped close, covering
-  four fifths of an opaque picture, starts with the square as the ink, dark on
-  light and light on dark
+  finer samples and pictures with transparency. With only pen strokes, Apply
+  keeps the original base and strokes without reading back the base pixels. A
+  square cropped close, covering four fifths of an opaque picture, starts with
+  the square as the ink, dark on light and light on dark
   ([make-ink.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/make-ink.e2e.ts)).
   Unit tests pin the start by the edges of the part shown: for the pictures of
   [#535](https://github.com/viell-dev/slop-inkline/issues/535), margins of a

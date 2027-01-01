@@ -359,6 +359,48 @@ describe("The editor", function () {
       expect(alpha[0]).toBeGreaterThan(200);
     });
 
+    it("keeps the original base and pen strokes without a pixel readback", async function () {
+      const result = await browser.execute(async () => {
+        const { canvas } = window.inklineTest;
+        const made = await canvas.baseFromInk(
+          {
+            alpha: new Uint8ClampedArray(40 * 40).fill(255),
+            width: 40,
+            height: 40,
+            x: 100,
+            y: 60,
+          },
+          0.5,
+        );
+        const strokes: Stroke[] = [
+          { tool: "pen", size: 128, points: [800, 640, 2400, 640] },
+        ];
+        const context = made.drawable.image.getContext("2d");
+        if (context === null) throw new Error("no context");
+        const read = context.getImageData.bind(context);
+        let readbacks = 0;
+        context.getImageData = (...args) => {
+          readbacks++;
+          return read(...args);
+        };
+        const joined = await canvas.inkOverStrokes(made, strokes);
+        return {
+          readbacks,
+          sameLayer: joined.layer === made.layer,
+          sameDrawable: joined.drawable === made.drawable,
+          sameStrokes: joined.strokes === strokes,
+          under: joined.under,
+        };
+      });
+      expect(result).toEqual({
+        readbacks: 0,
+        sameLayer: true,
+        sameDrawable: true,
+        sameStrokes: true,
+        under: 1,
+      });
+    });
+
     it("draws the strokes before the ink into it as they look, up to the last eraser stroke that would cut it", async function () {
       const result = await browser.execute(async () => {
         const { canvas, render } = window.inklineTest;
