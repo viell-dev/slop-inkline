@@ -4,6 +4,7 @@ import {
   alphaBounds,
   baseIsReduced,
   borderLightInk,
+  clearHiddenSource,
   drawnAlpha,
   enlargeFactor,
   enlargedRegion,
@@ -125,6 +126,46 @@ describe("shownBase", () => {
       shownBase(alphas(2, [1, 1]), alphas(1, [1]), alphas(2, [1, 1])),
     ).toThrow(RangeError);
   });
+});
+
+describe("clearHiddenSource", () => {
+  it.each([
+    [false, false, [0, 0, 0, 0, 70, 0, 0, 0, 0]],
+    [true, false, [0, 0, 0, 60, 70, 0, 0, 0, 0]],
+    [false, true, [0, 40, 0, 0, 70, 0, 0, 0, 0]],
+    [true, true, [1, 40, 0, 60, 70, 0, 0, 0, 0]],
+  ] as const)(
+    "uses the visible image footprint with spread across %s and down %s",
+    (across, down, expected) => {
+      const source = alphas(3, [1, 40, 50, 60, 70, 80, 90, 100, 110]);
+      const shown = {
+        alpha: Uint8ClampedArray.of(0, 10, 0, 0),
+        width: 2,
+        height: 2,
+        left: 3,
+        top: 5,
+      };
+      expect(
+        clearHiddenSource(
+          source,
+          shown,
+          { start: 3, spread: across },
+          { start: 4, spread: down },
+        ),
+      ).toBe(true);
+      expect(Array.from(source.data).filter((_, i) => i % 4 === 3)).toEqual(
+        expected,
+      );
+      expect(
+        clearHiddenSource(
+          source,
+          shown,
+          { start: 3, spread: across },
+          { start: 4, spread: down },
+        ),
+      ).toBe(false);
+    },
+  );
 });
 
 describe("drawnAlpha", () => {

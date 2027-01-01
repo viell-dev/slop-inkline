@@ -141,10 +141,9 @@ those notes link to
 - Inkline scales down trace pictures over 4,096 pixels on their longest side.
   The ink made from a picture can use up to 8 MiB while you edit, and is saved
   at the saved image's resolution.
-- A move with **Snap** on can land between pixels. Moving picture ink this way
-  and saving after each move can gradually soften its edges. Finish positioning
-  it before saving, or turn off **Snap** to move by whole pixels
-  ([#752](https://github.com/viell-dev/slop-inkline/issues/752)).
+- Saving keeps the converted picture ink that shows in the image. Moving it past
+  the top or bottom of the drawing area and saving can remove the part outside
+  the image.
 - When [Make ink](./trace.md#turn-the-picture-into-ink) joins earlier strokes
   into the picture, the result must fit within 4,096 drawing pixels across. If
   it is too wide, move the picture closer to the drawing and try again. Joined

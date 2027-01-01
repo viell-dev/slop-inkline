@@ -43,6 +43,10 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ### Fixed
 
+- Moving converted picture ink by part of a pixel and saving it repeatedly no
+  longer shifts or softens the ink that shows
+  ([#752](https://github.com/viell-dev/slop-inkline/issues/752)).
+
 - In Obsidian 1.16, **Edit ink** is first again in the **More options** menu of
   an ink open as a picture. It had moved to the bottom.
 - Clicking or tabbing into **Size** selects the brush width. Press Enter to

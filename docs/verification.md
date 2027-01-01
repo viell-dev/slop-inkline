@@ -105,6 +105,15 @@ must keep released files readable and looking the same, as
   ([format.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/format.e2e.ts)).
   Unit tests pin which of a base layer's pixels are kept
   ([pixels.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/ink/pixels.test.ts)).
+- A base layer moved by fractions of a pixel and saved after each move keeps its
+  visible source pixels. The two test hosts return the same PNG after moving it
+  back, including a layer with strokes joined by Make ink. A separate case saves
+  a fractionally placed layer with parts covered, erased, and outside the line.
+  It checks the stored layer, the rendered pixels, and byte-for-byte repeat
+  saves. A faint source pixel that disappears on sampling is cleared when it
+  reaches no image pixel on which the layer shows. Erasers within the
+  three-pixel clearance stay
+  ([fractional-base.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/fractional-base.e2e.ts)).
 - Saving leaves out eraser strokes over empty space and over marks removed from
   the saved base layer. Seeded drawings compare alpha across the full drawing
   before and after the trim, including at Zoom and after fractional moves. At
