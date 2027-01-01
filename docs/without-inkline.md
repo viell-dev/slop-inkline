@@ -64,6 +64,9 @@ program that keeps the chunk while changing how the image shows, as by adding an
 orientation to its metadata, leaves strokes that no longer match it; Inkline's
 editor shows the strokes, and saving there replaces the image.
 
+An ink file can still hold erased pen strokes and strokes above or below the
+saved picture. Readers of the ink file can get at those strokes.
+
 An ink's readings and translations are in PNG text chunks, which many programs
 keep, and any PNG tool can read. A program that drops them leaves the rest of
 the file as it was, and they are gone, as they are held nowhere else.

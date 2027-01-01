@@ -484,6 +484,67 @@ describe("The editor", function () {
       expect(result.missedSame).toBe(true);
     });
 
+    it("keeps off-line pen strokes when Make ink follows a save that dropped an idle eraser", async function () {
+      const result = await browser.execute(async () => {
+        const { canvas, document, render } = window.inklineTest;
+        const strokes: Stroke[] = [
+          { tool: "pen", size: 192, points: [64 * 16, 64 * 16] },
+          { tool: "pen", size: 192, points: [64 * 16, -24 * 16] },
+          { tool: "eraser", size: 192, points: [104 * 16, 96 * 16] },
+        ];
+        const make = async (some: readonly Stroke[]) => {
+          const picture = await canvas.baseFromInk(
+            {
+              alpha: new Uint8ClampedArray(16).fill(255),
+              width: 4,
+              height: 4,
+              x: 102,
+              y: 94,
+            },
+            1,
+          );
+          return canvas.inkOverStrokes(picture, some);
+        };
+        const before = await make(strokes);
+        const first = await canvas.saveInk({ strokes }, undefined);
+        const opened = await canvas.openInk(first.bytes);
+        if (opened.kind !== "editable") throw new Error(opened.kind);
+        const after = await make(
+          document.moveDocument(opened.document, first.left).strokes,
+        );
+        const drawn = (
+          made: typeof before,
+          down: number,
+        ): Uint8ClampedArray => {
+          const surface = new OffscreenCanvas(150, 192);
+          const context = surface.getContext("2d", {
+            willReadFrequently: true,
+          });
+          if (context === null) throw new Error("no context");
+          context.translate(0, down);
+          render.drawInk(context, made.strokes, made.drawable);
+          return context.getImageData(0, 0, surface.width, surface.height).data;
+        };
+        const untrimmed = drawn(before, 0);
+        const trimmed = drawn(after, 0);
+        const moved = drawn(after, 48);
+        return {
+          joinedBefore: before.strokes.length,
+          leftAfter: after.strokes.length,
+          sameImage: untrimmed.every(
+            (value, at) => at % 4 !== 3 || value === trimmed[at],
+          ),
+          returnedDot: moved[(24 * 150 + 64) * 4 + 3],
+        };
+      });
+      expect(result).toEqual({
+        joinedBefore: 0,
+        leftAfter: 2,
+        sameImage: true,
+        returnedDot: 255,
+      });
+    });
+
     it("joins an eraser stroke that reaches the ink only past its points' reach, and only the strokes that leave ink", async function () {
       const result = await browser.execute(async () => {
         const { canvas, render } = window.inklineTest;

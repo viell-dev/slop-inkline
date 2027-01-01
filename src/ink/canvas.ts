@@ -730,13 +730,13 @@ export function measureAdded(
  * drawn on again for the base layer alone and the strokes alone, just as it
  * was for the image, so that each of their pixels is the image's own.
  */
-async function savedBase(
+function savedBase(
   context: OffscreenCanvasRenderingContext2D,
   strokes: readonly Stroke[],
   base: DrawableBase,
   start: number,
   drawn: RgbaPixels,
-): Promise<BaseLayer | undefined> {
+): PlacedAlpha | undefined {
   const { width, height } = drawn;
   const redraw = (
     some: readonly Stroke[],
@@ -746,8 +746,7 @@ async function savedBase(
     drawInk(context, some, under);
     return context.getImageData(start, 0, width, height);
   };
-  const shown = shownBase(redraw([], base), redraw(strokes, undefined), drawn);
-  return shown === undefined ? undefined : placedLayer(shown, 0);
+  return shownBase(redraw([], base), redraw(strokes, undefined), drawn);
 }
 
 /** How far past a trial crop to look for ink, in pixels. */
@@ -755,6 +754,9 @@ const cropMargin = 64;
 
 /** The widest canvas a save draws on, in pixels. */
 const widestDraw = 16384;
+
+/** Pixels past a stroke's bounds on the save canvas. */
+const drawMargin = 2;
 
 /**
  * Where a save draws a record, in pixels from the image's left edge: all of
@@ -766,28 +768,122 @@ const widestDraw = 16384;
  * that saving it again draws it just the same.
  */
 function drawnSpan(
-  strokes: readonly Stroke[],
+  outlines: readonly (Bounds | undefined)[],
   width: number,
 ): { from: number; to: number } {
   const cropped = { from: 0, to: width + cropMargin };
   let { from, to } = cropped;
-  for (const stroke of strokes) {
-    const bounds = strokeBounds(stroke);
+  for (const bounds of outlines) {
     if (bounds === undefined || !inLineBox(bounds.top, bounds.bottom)) continue;
-    from = Math.min(from, Math.floor(bounds.left) - 2);
-    to = Math.max(to, Math.ceil(bounds.right) + 2);
+    from = Math.min(from, Math.floor(bounds.left) - drawMargin);
+    to = Math.max(to, Math.ceil(bounds.right) + drawMargin);
   }
   return to - from > widestDraw ? cropped : { from, to };
 }
 
 /**
+ * Clearance from all earlier pen strokes and from the saved base, including
+ * outside the image and where a later stroke hides a cut. In Chromium 120,
+ * 156, and 159, strokes drew less than one pixel past strokeBounds. At 2×
+ * with a fractional move, a base pixel spread up to 1.44 pixels in Chromium
+ * 120. So two strokes reach less than two pixels towards each other, and a
+ * base and a stroke less than two and a half.
+ */
+const trimGap = 3;
+
+/** Finds any nontransparent base pixel whose footprint meets an area. */
+function baseInkIn(base: PlacedAlpha): (area: Bounds) => boolean {
+  const rows: Uint16Array[] = [];
+  return ({ left, top, right, bottom }) => {
+    // Round in the base's coordinates and count pixels that touch the area.
+    const from = Math.max(0, Math.ceil(left - base.left) - 1);
+    const to = Math.min(base.width, Math.floor(right - base.left) + 1);
+    if (from >= to) return false;
+    const first = Math.max(0, Math.ceil(top - base.top) - 1);
+    const end = Math.min(base.height, Math.floor(bottom - base.top) + 1);
+    for (let y = first; y < end; y++) {
+      let row = rows[y];
+      if (row === undefined) {
+        // Count occupied pixels up to each column, once per row we inspect.
+        row = rows[y] = new Uint16Array(base.width + 1);
+        let count = 0;
+        for (let x = 0; x < base.width; x++) {
+          if (base.alpha[y * base.width + x] !== 0) count++;
+          row[x + 1] = count;
+        }
+      }
+      if (row[from] !== row[to]) return true;
+    }
+    return false;
+  };
+}
+
+/** Indices of idle erasers that can be omitted from this save. */
+function idleErasers(
+  strokes: readonly Stroke[],
+  outlines: readonly (Bounds | undefined)[],
+  base: PlacedAlpha | undefined,
+  width: number,
+): ReadonlySet<number> {
+  const idle = new Set<number>();
+  const pens: Bounds[] = [];
+  const baseInk = base === undefined ? undefined : baseInkIn(base);
+  for (const [index, stroke] of strokes.entries()) {
+    const bounds = outlines[index];
+    if (bounds === undefined) continue;
+    if (stroke.tool === "pen") {
+      pens.push(bounds);
+      continue;
+    }
+    const area = {
+      left: bounds.left - trimGap,
+      top: bounds.top - trimGap,
+      right: bounds.right + trimGap,
+      bottom: bounds.bottom + trimGap,
+    };
+    if (
+      !pens.some(
+        (pen) =>
+          pen.right >= area.left &&
+          pen.left <= area.right &&
+          pen.bottom >= area.top &&
+          pen.top <= area.bottom,
+      ) &&
+      baseInk?.(area) !== true
+    ) {
+      idle.add(index);
+    }
+  }
+  if (idle.size === 0) return idle;
+
+  // Pens and the base set the measurement span. Keep erasers that would
+  // extend the save canvas beyond the rest, so its span and the crop from
+  // its unchanged pixels stay the same even when several erasers are idle.
+  const { from, to } = drawnSpan(
+    outlines.filter((_, index) => !idle.has(index)),
+    width,
+  );
+  for (const index of idle) {
+    const bounds = outlines[index];
+    if (
+      bounds !== undefined &&
+      inLineBox(bounds.top, bounds.bottom) &&
+      (bounds.left < from + drawMargin || bounds.right > to - drawMargin)
+    ) {
+      idle.delete(index);
+    }
+  }
+  return idle;
+}
+
+/**
  * Saves a document: crops it to its ink with a side bearing on each side,
  * draws the image from the cropped record itself, so that its pixels are what
- * the record draws, and writes both. The record keeps the strokes, and of the
- * base layer only what the image shows ({@link savedBase}), which draws the
- * same pixels. `carried` chunks, from {@link openInk}, are kept. Returns the
- * file's bytes, its record, `left`, the document x the image starts at, by
- * which the record moved everything, and the image's `width`.
+ * the record draws, and writes both. It leaves out erasers safely separated
+ * from earlier ink and keeps only what the image shows of the base layer
+ * ({@link savedBase}). It keeps the `carried` chunks from {@link openInk}.
+ * Returns the file's bytes, its record, the document x the image starts at
+ * (`left`), its `width`, and the retained strokes in editor coordinates.
  *
  * The crop is confirmed in the record's own coordinates, so that saving a
  * file again unchanged gives the same record and the same pixels. The
@@ -807,6 +903,7 @@ export async function saveInk(
   record: InkRecord;
   left: number;
   width: number;
+  keptStrokes: readonly Stroke[];
 }> {
   if (document.base !== undefined && base === undefined) {
     throw new Error("the document's base layer has not been decoded");
@@ -831,7 +928,8 @@ export async function saveInk(
         "a stroke lies so far from the ink that cropping would move it past the format's coordinate limit",
       );
     }
-    const { from, to } = drawnSpan(record.strokes, width);
+    const outlines = record.strokes.map(strokeBounds);
+    const { from, to } = drawnSpan(outlines, width);
     const { context } = canvas(to - from, lineBox.height);
     // The strokes move, rather than the canvas's origin, so that a shape past
     // the image's edge has the same 32-bit coordinates wherever the crop lies.
@@ -850,14 +948,23 @@ export async function saveInk(
     // settled, which keeps the last crop: its pixels still match its record.
     if ((next.left === 0 && next.width === width) || attempt === 3) {
       const image = context.getImageData(-from, 0, width, lineBox.height);
-      const base =
+      const shown =
         drawnBase === undefined
           ? undefined
-          : await savedBase(context, strokes, drawnBase, -from, image);
+          : savedBase(context, strokes, drawnBase, -from, image);
+      const base =
+        shown === undefined ? undefined : await placedLayer(shown, 0);
+      const idle = idleErasers(record.strokes, outlines, shown, width);
+      // Cropping moves strokes without changing their order or indexes.
+      const keep = (_: Stroke, index: number): boolean => !idle.has(index);
+      const savedStrokes =
+        idle.size === 0 ? record.strokes : record.strokes.filter(keep);
+      const keptStrokes =
+        idle.size === 0 ? document.strokes : document.strokes.filter(keep);
       const saved: InkRecord =
         base === undefined
-          ? { strokes: record.strokes }
-          : { strokes: record.strokes, base };
+          ? { strokes: savedStrokes }
+          : { strokes: savedStrokes, base };
       greyInk(image.data);
       const bytes = await writeInkFile(
         await encodePixels(image),
@@ -865,7 +972,7 @@ export async function saveInk(
         carried,
         { pause: nextTask },
       );
-      return { bytes, record: saved, left, width };
+      return { bytes, record: saved, left, width, keptStrokes };
     }
     left += next.left;
     width = next.width;

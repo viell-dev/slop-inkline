@@ -450,9 +450,13 @@ export class DrawingSession {
     ) {
       return guessed.origin;
     }
-    const origin = gridOriginOf(document, 0, period, grid);
+    const origin = this.#guessOrigin(document);
     this.#guessed = { document, spacing: period, rows: grid.rows, origin };
     return origin;
+  }
+
+  #guessOrigin(document: InkDocument): number {
+    return gridOriginOf(document, 0, this.#period, this.grid);
   }
 
   /** Whether points go to the grid, as {@link #snap} says. */
@@ -1611,12 +1615,9 @@ export class DrawingSession {
     // moves with each, so that it stays where each was drawn on it, the grid
     // the strokes say too, which may have no strokes to say it after this.
     const move = documentMover(dxPixels);
-    const period = this.#period;
-    const { grid } = this;
     this.#history.map(({ document, gridOrigin }) => ({
       document: move(document),
-      gridOrigin:
-        (gridOrigin ?? gridOriginOf(document, 0, period, grid)) + dxPixels,
+      gridOrigin: (gridOrigin ?? this.#guessOrigin(document)) + dxPixels,
     }));
     this.#saved = move(this.#saved);
     // A drag that started during the save goes on from where it is now.
@@ -1666,14 +1667,22 @@ export class DrawingSession {
   /**
    * Puts `written` in place of `document` wherever the session holds it, to
    * undo to, redo, or as the drawing, as no step of its own: the same drawing
-   * as a save wrote it, whose base layer draws the same, so that what the
-   * session keeps lines up with the file. {@link markSaved} records it saved.
+   * as a save wrote it, with only the base layer and strokes it kept, so that
+   * the session keeps the drawing the file holds. {@link markSaved} records
+   * it saved.
    */
   adopt(document: InkDocument, written: InkDocument): void {
     if (written === document) return;
-    this.#history.map((state) =>
-      state.document === document ? { ...state, document: written } : state,
-    );
+    this.#history.map((state) => {
+      if (state.document !== document) return state;
+      // Pin the open grid: an omitted stroke can have voted for its origin.
+      const gridOrigin =
+        state.gridOrigin ??
+        (written.strokes === document.strokes
+          ? undefined
+          : this.#guessOrigin(document));
+      return { document: written, gridOrigin };
+    });
   }
 
   /** Records `document` as saved, so that it is no longer dirty. */

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { browser, expect } from "@wdio/globals";
+import type { Stroke } from "../../../src/format/record.ts";
 import { decodeRgba } from "../../support/png.ts";
 import { loadModules, toBase64 } from "../support/browser.ts";
 
@@ -501,41 +502,327 @@ describe("The drawing core in Obsidian's renderer", function () {
     expect(kept).toEqual(["Comment\0keep me"]);
   });
 
-  it("reopens what it saved with its strokes, even far from the ink", async function () {
+  it("keeps idle erasers that set the save canvas's span and omits the others", async function () {
     const result = await browser.execute(async () => {
-      const { canvas, record } = window.inklineTest;
-      const first = await canvas.saveInk(
-        {
-          strokes: [
+      const { canvas } = window.inklineTest;
+      return Promise.all(
+        // One shifts the canvas's start, and one makes it use the width cap.
+        [-640, -4194304].map(async (far) => {
+          const strokes: Stroke[] = [
             { tool: "pen", size: 160, points: [1600, 1600] },
-            {
-              tool: "eraser",
-              size: 16,
-              points: [-4194304, 1600],
-            },
-          ],
+            { tool: "eraser", size: 16, points: [far, 1600] },
+            { tool: "eraser", size: 16, points: [2000, 1600] },
+          ];
+          const first = await canvas.saveInk({ strokes }, undefined);
+          const opened = await canvas.openInk(first.bytes);
+          if (opened.kind !== "editable") throw new Error(opened.kind);
+          const second = await canvas.saveInk(opened.document, opened.base);
+          return {
+            kept: first.keptStrokes.map((stroke) => strokes.indexOf(stroke)),
+            repeats:
+              first.bytes.length === second.bytes.length &&
+              first.bytes.every((byte, at) => byte === second.bytes[at]),
+          };
+        }),
+      );
+    });
+    expect(result).toEqual([
+      { kept: [0, 1], repeats: true },
+      { kept: [0, 1], repeats: true },
+    ]);
+  });
+
+  it("keeps off-image ink, the erasers that cut it, and an eraser close to a pen edge", async function () {
+    const result = await browser.execute(async () => {
+      const { canvas, document, record } = window.inklineTest;
+      const dot = (tool: Stroke["tool"], x: number, y: number): Stroke => ({
+        tool,
+        size: 12 * 16,
+        points: [x * 16, y * 16],
+      });
+      const strip = (left: number, right: number, y: number): Stroke => ({
+        tool: "eraser",
+        kind: "fill",
+        points: [left, y - 10, right, y - 10, right, y + 10, left, y + 10].map(
+          (value) => value * 16,
+        ),
+      });
+      const strokes: Stroke[] = [
+        dot("pen", 64, 64),
+        // The outlines have a gap, but the edges can share a pixel after
+        // a fractional Move.
+        dot("eraser", 76.25, 64),
+        dot("pen", 64, -24),
+        dot("pen", 96, 216),
+        dot("eraser", 100, 216),
+        {
+          tool: "pen",
+          size: 8 * 16,
+          points: [96 * 16, 96 * 16, 230 * 16, 96 * 16],
         },
+        strip(124, 177, 96),
+        // Would restore the far end if it were omitted.
+        strip(172, 240, 96),
+      ];
+      const idle = dot("eraser", 126, 234);
+      const full = await canvas.saveInk(
+        { strokes: [...strokes, idle] },
         undefined,
       );
-      const opened = await canvas.openInk(first.bytes);
-      if (opened.kind !== "editable") throw new Error(opened.kind);
-      const second = await canvas.saveInk(opened.document, opened.base);
-      const pixels = async (bytes: Uint8Array): Promise<string> =>
-        canvas.readPixels(await canvas.decodePng(bytes)).data.join(",");
+      const withoutFarCut = await canvas.saveInk(
+        { strokes: strokes.slice(0, -1) },
+        undefined,
+      );
+      const offLine = await canvas.saveInk(
+        { strokes: [dot("pen", 64, -24)] },
+        undefined,
+      );
+      const moveBack = await canvas.saveInk(
+        document.moveDocument(offLine.record, 0, 48 * 16),
+        undefined,
+      );
+      const alphaCount = async (bytes: Uint8Array): Promise<number> => {
+        const bitmap = await canvas.decodePng(bytes);
+        const { data } = canvas.readPixels(bitmap);
+        bitmap.close();
+        return data.filter((value, index) => index % 4 === 3 && value > 0)
+          .length;
+      };
       return {
-        strokes: opened.document.strokes.length,
-        sameRecord:
-          record.serializeRecord(first.record) ===
-          record.serializeRecord(second.record),
-        samePixels:
-          (await pixels(first.bytes)) === (await pixels(second.bytes)),
+        recordsAgree:
+          record.serializeRecord(full.record) ===
+          record.serializeRecord(
+            document.recordFromDocument({ strokes }, full.left),
+          ),
+        width: full.width,
+        overshootWidth: withoutFarCut.width,
+        outside: await alphaCount(offLine.bytes),
+        movedBack: await alphaCount(moveBack.bytes),
+      };
+    });
+    expect(result.recordsAgree).toBe(true);
+    expect(result.overshootWidth).toBeGreaterThan(result.width + 90);
+    expect(result.outside).toBe(0);
+    expect(result.movedBack).toBeGreaterThan(100);
+  });
+
+  it("omits erasers from a picture only where the reduced base leaves them no ink", async function () {
+    const result = await browser.execute(async () => {
+      const { canvas, render } = window.inklineTest;
+      const width = 400;
+      const height = 80;
+      const source = new Uint8ClampedArray(width * height);
+      for (let row = 0; row < height; row++) {
+        source.fill(255, row * width, row * width + 60);
+        source.fill(255, row * width + 180, row * width + 220);
+        source.fill(255, row * width + 340, (row + 1) * width);
+      }
+      const { layer, drawable } = await canvas.baseFromInk(
+        { x: 16, y: 80, width, height, alpha: source },
+        0.25,
+      );
+      const cleared: Stroke = {
+        tool: "eraser",
+        kind: "fill",
+        points: [52, 72, 79, 72, 79, 108, 52, 108].map((value) => value * 16),
+      };
+      const cuts: Stroke = {
+        tool: "eraser",
+        size: 8 * 16,
+        points: [25 * 16, 90 * 16],
+      };
+      const saved = await canvas.saveInk(
+        { strokes: [cleared, cuts], base: layer },
+        drawable,
+      );
+      const opened = await canvas.openInk(saved.bytes);
+      if (opened.kind !== "editable" || opened.base === undefined)
+        throw new Error("no reduced base");
+      const surface = new OffscreenCanvas(saved.width, 192);
+      const context = surface.getContext("2d", { willReadFrequently: true });
+      if (context === null) throw new Error("no context");
+      render.drawInk(context, opened.document.strokes, opened.base);
+      const redrawn = context.getImageData(
+        0,
+        0,
+        surface.width,
+        surface.height,
+      ).data;
+      const bitmap = await canvas.decodePng(saved.bytes);
+      const pixels = canvas.readPixels(bitmap).data;
+      bitmap.close();
+      const again = await canvas.saveInk(opened.document, opened.base);
+      return {
+        retained: saved.keptStrokes.map((stroke) => stroke === cuts),
+        sameAlpha: redrawn.every(
+          (value, at) => at % 4 !== 3 || value === pixels[at],
+        ),
+        repeats:
+          saved.bytes.length === again.bytes.length &&
+          saved.bytes.every((byte, at) => byte === again.bytes[at]),
       };
     });
     expect(result).toEqual({
-      strokes: 2,
-      sameRecord: true,
-      samePixels: true,
+      retained: [true],
+      sameAlpha: true,
+      repeats: true,
     });
+  });
+
+  it("keeps erasers within three pixels of a pen or base and drops one just outside", async function () {
+    const result = await browser.execute(async () => {
+      const { canvas, document, render } = window.inklineTest;
+      const alpha = new Uint8ClampedArray(20 * 9);
+      for (let y = 0; y < 9; y++) {
+        // Leave the gap well inside the base layer, where smoothing can
+        // spread a pixel into transparent neighbors after a fractional move.
+        alpha[y * 20] = alpha[y * 20 + 19] = 255;
+      }
+      const { layer, drawable } = await canvas.baseFromInk(
+        { x: 40, y: 80, width: 20, height: 9, alpha },
+        1,
+      );
+      const eraser = (left: number): Stroke => ({
+        tool: "eraser",
+        kind: "fill",
+        points: [left, 78, 47, 78, 47, 91, left, 91].map((p) => p * 16),
+      });
+      const strokes: Stroke[] = [
+        eraser(44 - 1 / 16),
+        eraser(44 + 1 / 16),
+        { tool: "pen", size: 192, points: [64 * 16, 110 * 16] },
+        // Three pixels below the pen's bounds.
+        { tool: "eraser", size: 192, points: [64 * 16, 125 * 16] },
+      ];
+      const saved = await canvas.saveInk({ strokes, base: layer }, drawable);
+      const opened = await canvas.openInk(saved.bytes);
+      if (opened.kind !== "editable" || opened.base === undefined)
+        throw new Error("no saved base");
+      const base = opened.base;
+      const draw = (some: readonly Stroke[]): Uint8ClampedArray => {
+        const surface = new OffscreenCanvas(192, 288);
+        const context = surface.getContext("2d", { willReadFrequently: true });
+        if (context === null) throw new Error("no context");
+        context.scale(2, 2);
+        const moved = document.moveDocumentInUnits({ strokes: some }, 7, -5);
+        render.drawInk(context, moved.strokes, {
+          ...base,
+          x: base.x + 7,
+          y: base.y - 5,
+        });
+        return context.getImageData(0, 0, surface.width, surface.height).data;
+      };
+      const before = draw(
+        document.recordFromDocument({ strokes }, saved.left).strokes,
+      );
+      const after = draw(opened.document.strokes);
+      return {
+        kept: saved.keptStrokes.map((stroke) => strokes.indexOf(stroke)),
+        sameAlpha: before.every(
+          (value, at) => at % 4 !== 3 || value === after[at],
+        ),
+      };
+    });
+    expect(result).toEqual({ kept: [0, 2, 3], sameAlpha: true });
+  });
+
+  it("draws the whole seeded record identically after trimming, even after Move and at Zoom", async function () {
+    const result = await browser.execute(async () => {
+      const { canvas, document, render } = window.inklineTest;
+      const draw = (
+        strokes: readonly Stroke[],
+        scale: number,
+      ): Uint8ClampedArray => {
+        const surface = new OffscreenCanvas(392 * scale, 320 * scale);
+        const context = surface.getContext("2d", { willReadFrequently: true });
+        if (context === null) throw new Error("no context");
+        context.scale(scale, scale);
+        context.translate(88, 64);
+        render.drawInk(context, strokes, undefined);
+        return context.getImageData(0, 0, surface.width, surface.height).data;
+      };
+      let removed = 0;
+      const failures: {
+        seed: number;
+        drawing: number;
+        move?: readonly [number, number];
+        scale?: number;
+      }[] = [];
+      for (const seed of [0x11a5, 0x4ab3, 0xb164, 0xeb91]) {
+        let state = seed;
+        const next = (range: number): number => {
+          state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+          return (state >>> 8) % range;
+        };
+        for (let drawing = 0; drawing < 8; drawing++) {
+          const points = (x: number, y: number): number[] => [
+            x * 16 + next(16),
+            y * 16 + next(16),
+            (x + 8) * 16 + next(192),
+            (y + 6) * 16 + next(128),
+            (x + 22) * 16,
+            (y + 2) * 16,
+          ];
+          const whole: Stroke[] = [
+            { tool: "eraser", size: 96, points: points(28, 72) },
+            { tool: "pen", size: 64 + next(256), points: points(28, 72) },
+            {
+              tool: "pen",
+              size: 64 + next(256),
+              kind: "polygon",
+              points: points(60, -39),
+            },
+            {
+              tool: "pen",
+              size: 64 + next(256),
+              points: points(82, 214),
+              cut: { end: "up" },
+            },
+            { tool: "pen", kind: "fill", points: points(95, 98) },
+            { tool: "eraser", size: 128, points: points(31, 70) },
+            { tool: "eraser", size: 128, points: points(58, -43) },
+            { tool: "eraser", size: 128, points: points(84, 216) },
+            { tool: "eraser", size: 160, points: points(167, 130) },
+            { tool: "eraser", size: 96, points: points(-53, 55) },
+          ];
+          const saved = await canvas.saveInk({ strokes: whole }, undefined);
+          removed += whole.length - saved.record.strokes.length;
+          const trimmed = document.moveDocument(saved.record, saved.left);
+          for (const [dx, dy] of [
+            [0, 0],
+            [204, -83],
+            [-147, 91],
+          ] as const) {
+            for (const scale of [1, 2]) {
+              const before = draw(
+                document.moveDocumentInUnits({ strokes: whole }, dx, dy)
+                  .strokes,
+                scale,
+              );
+              const after = draw(
+                document.moveDocumentInUnits(trimmed, dx, dy).strokes,
+                scale,
+              );
+              if (
+                before.some((value, at) => at % 4 === 3 && value !== after[at])
+              ) {
+                failures.push({ seed, drawing, move: [dx, dy], scale });
+              }
+            }
+          }
+          const again = await canvas.saveInk(saved.record, undefined);
+          if (
+            again.bytes.length !== saved.bytes.length ||
+            again.bytes.some((byte, at) => byte !== saved.bytes[at])
+          ) {
+            failures.push({ seed, drawing });
+          }
+        }
+      }
+      return { removed, failures };
+    });
+    expect(result.removed).toBeGreaterThan(30);
+    expect(result.failures).toEqual([]);
   });
 
   it("refuses to save a stroke that cropping would move past the coordinate limit", async function () {

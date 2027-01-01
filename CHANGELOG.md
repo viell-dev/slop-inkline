@@ -20,6 +20,10 @@ even one a public release; earlier pre-releases carry a suffix such as
 - Checking a large base layer when opening an ink uses less memory.
 - The **Threshold** preview responds faster on large pictures.
 - **Apply** in **Make ink** is faster when the drawing has no eraser strokes.
+- Saving can leave out eraser strokes that are nowhere near any ink, which makes
+  some ink files smaller. The image stays the same, and ink above or below it
+  can still be brought into view with **Move**
+  ([#747](https://github.com/viell-dev/slop-inkline/issues/747)).
 
 ### Fixed
 

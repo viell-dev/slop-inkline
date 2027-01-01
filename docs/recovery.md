@@ -21,6 +21,11 @@ Use Ctrl+S (Cmd+S on macOS) to save and keep drawing in either editor. If a save
 fails, the editor stays open with the drawing. Check the message, fix the
 problem it names, and save again.
 
+Saving can leave out eraser strokes that passed over empty space. The saved
+image is the same, and ink above or below the drawing area can still be moved
+back into view. When you reopen the ink, the eraser strokes left out no longer
+help place its Snap grid.
+
 ## Closing with unsaved changes
 
 - Closing the quick editor with unsaved changes asks **Save this ink?**. Choose

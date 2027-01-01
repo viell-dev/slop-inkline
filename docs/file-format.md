@@ -1,6 +1,6 @@
 # Inkline file format, version 1
 
-Revision 2, 12 December 2026
+Revision 3, 1 January 2027
 
 An Inkline symbol is a PNG file. Its pixels show the symbol, so a program that
 shows PNG images shows it. One chunk inside the PNG holds the strokes the symbol
@@ -72,11 +72,20 @@ record from the record alone, and does not read the image's pixels to do it.
 
 An edit leaves alone what it does not touch. An editor must keep each stroke it
 was not asked to change as it was, apart from any field it does not know, in its
-order. A base layer it was not asked to change must keep its place, its size,
-and the alpha of every pixel of its image, however that image is encoded, or be
-replaced by what the image shows of it: an image drawn at its own size on whole
-pixels of the image, all inside the image, each pixel holding the alpha that
-drawing the old base layer leaves on that pixel of the image, as step 1 of
+order. It may leave out an eraser stroke when its bounds have a horizontal or
+vertical gap of more than 3 pixels from the bounds of each earlier pen stroke,
+even one that was erased, and from each pixel that the base layer it writes,
+drawn alone, leaves with alpha above 0. Those are pixels of the image's grid,
+which here goes on past the image's edges, and not of the base layer's own
+image, whose alpha can spread further when it is drawn larger. A stroke's bounds
+enclose its outline and any parts drawn in its cut boxes. With this clearance,
+leaving those erasers out gives the same alpha at every pixel of that grid.
+
+A base layer it was not asked to change must keep its place, its size, and the
+alpha of every pixel of its image, however that image is encoded, or be replaced
+by what the image shows of it: an image drawn at its own size on whole pixels of
+the image, all inside the image, each pixel holding the alpha that drawing the
+old base layer leaves on that pixel of the image, as step 1 of
 [Drawing the strokes](#drawing-the-strokes) does, or 0 where the strokes leave
 nothing of it: where drawing the record gives that pixel the same alpha, as
 stored, with the old base layer and without one, as where a stroke covers the
@@ -678,6 +687,14 @@ can place: a symbol wider than the space it takes up, or an image beyond that
 version's limits, cannot come through unchanged. A converter must then refuse,
 or say what will change before it writes.
 
+## Revisions
+
+- Revision 3, 1 January 2027. Permits leaving out erasers with a gap of more
+  than 3 pixels from earlier ink.
+- Revision 2, 12 December 2026. Permits keeping only the part of a base layer
+  that shows in the image.
+- Revision 1, 7 November 2026. First revision of the version 1 specification.
+
 ## Security considerations
 
 Files are untrusted input. The limits above bound what a reader must hold in
@@ -710,12 +727,13 @@ controls, which can make it look like another value and can reorder what follows
 it, so a program should isolate a value it shows among other text, as HTML's
 `bdi` element does.
 
-A record keeps every stroke, including ink that later strokes erased or that
-lies outside the image, so sharing a file can show more than its image does. A
-base layer can hold more than the image shows too, finer than the image's own
-pixels, erased, or outside it, unless an editor replaces it with what the image
-shows of it, as [Pixels and record](#pixels-and-record) allows. Text chunks go
-with a file too, and any PNG tool shows them.
+A record can hold ink that later strokes erased or that lies outside the image,
+so sharing a file can show more than its image does. An editor may leave out
+some eraser strokes as [Pixels and record](#pixels-and-record) allows. A base
+layer can hold more than the image shows too, finer than the image's own pixels,
+erased, or outside it, unless an editor replaces it with what the image shows of
+it, as [Pixels and record](#pixels-and-record) allows. Text chunks go with a
+file too, and any PNG tool shows them.
 
 ## What Inkline does
 
@@ -829,15 +847,15 @@ stroke once for every such span it reaches. It then draws the image from the
 cropped record on a canvas of its own, as the next paragraph says, and adjusts
 the crop until that drawing confirms it or four attempts have gone by, which
 keeps the last, so that opening and saving a file Inkline saved, in the same
-browser, changes neither its record nor its pixels, but for a base layer that an
-earlier version saved, as below. A file from another writer takes this crop on
-its first save, which can change its width, and show ink its image had cut off.
-A base layer drawn smaller than its image is first brought down to the whole
-pixels it falls on, each the exact mean of the area it covers, as no browser's
-smoothing can be relied on to take in what it covers; this is done separately
-each way, and a way it is not smaller keeps its pixels. Strokes that leave no
-visible ink stay in the record. A crop wider than the image can be is refused,
-and so is one that would move a stroke past the coordinate limit.
+browser, changes neither its record nor its pixels. The first save of an older
+file may reduce its base layer or omit some eraser strokes, as below. A file
+from another writer takes this crop on its first save, which can change its
+width, and show ink its image had cut off. A base layer drawn smaller than its
+image is first brought down to the whole pixels it falls on, each the exact mean
+of the area it covers, as no browser's smoothing can be relied on to take in
+what it covers; this is done separately each way, and a way it is not smaller
+keeps its pixels. A crop wider than the image can be is refused, and so is one
+that would move a stroke past the coordinate limit.
 
 Every save draws the whole image again, so an edit that moves the crop moves the
 strokes it left alone. Their shapes stay the same and their pixels nearly so. A
@@ -860,10 +878,18 @@ strokes leave the same alpha whether the base layer is drawn under them or not:
 there, an eraser took the base layer away, or a pen covered it. It leaves out a
 base layer with no such pixel. So a file keeps no finer copy of a picture than
 its image, nothing of one outside the image, and nothing that the strokes erased
-or covered, and its record draws the image it did before, pixel for pixel. The
-strokes stay as they were, whatever they erase. Inkline 1.4.0 and earlier kept a
-base layer as it was, and a file it saved with one takes this form the first
-time it is saved again, which leaves the image as it was.
+or covered, and its record draws the image it did before, pixel for pixel.
+Inkline 1.4.0 and earlier kept a base layer as it was, and a file it saved with
+one takes this form the first time it is saved again.
+
+After reducing the base layer, Inkline can leave out an eraser stroke whose
+bounds have a gap of more than 3 pixels from each earlier pen stroke and from
+each nontransparent pixel of the saved base layer, even outside the image. All
+pen strokes stay. So do erasers that extend the save canvas beyond the image,
+its margin, and the other strokes. Keeping the same canvas keeps the crop and
+image alpha exactly the same. The next save in the same browser keeps the
+result. The ends of strokes left out no longer help place the snap grid when
+reopening a drawing.
 
 Inkline sets no limit on how long drawing may take, and does not decline a
 record for its cost. A record built to be costly keeps the editor's window busy

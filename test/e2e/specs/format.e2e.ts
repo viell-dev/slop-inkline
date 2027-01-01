@@ -691,10 +691,10 @@ describe("The file format in Obsidian's renderer", function () {
         ink,
         sameAsBefore: sameAlpha(stored.data, drawnBefore.data),
         drawsItself: sameAlpha(stored.data, drawnAfter.data),
-        strokesKept:
+        penKept:
           record.serializeRecord({ strokes: saved.record.strokes }) ===
           record.serializeRecord(
-            document.moveDocument({ strokes }, -saved.left),
+            document.moveDocument({ strokes: strokes.slice(1) }, -saved.left),
           ),
         savedAgain:
           record.serializeRecord(again.record) ===
@@ -724,7 +724,8 @@ describe("The file format in Obsidian's renderer", function () {
     expect(Math.abs(result.ink - 100 * 100)).toBeLessThan(1);
     expect(result.sameAsBefore).toBe(true);
     expect(result.drawsItself).toBe(true);
-    expect(result.strokesKept).toBe(true);
+    // The eraser has nothing to cut in the reduced base layer.
+    expect(result.penKept).toBe(true);
     expect(result.savedAgain).toBe(true);
   });
 
@@ -759,6 +760,7 @@ describe("The file format in Obsidian's renderer", function () {
     });
     console.log("A base layer erased", JSON.stringify(result));
     expect(result.base).toBe(true);
+    // The eraser still sets the save canvas's left edge.
     expect(result.strokes).toBe(2);
   });
 
