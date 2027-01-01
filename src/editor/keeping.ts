@@ -605,9 +605,14 @@ export class Keeping {
     );
   }
 
-  /** What notices call the symbol: its name, or "New ink" until it has one. */
+  /**
+   * What notices and questions call the symbol: its name, or "New ink" until it
+   * has one. Until a save has ended, that is the name of the file that one made
+   * or took over, if any.
+   */
   get displayName(): string {
-    return this.#savedName === "" ? this.#options.title : this.#savedName;
+    if (this.#savedName !== "") return this.#savedName;
+    return this.#fileName() ?? this.#options.title;
   }
 
   /** Whether text typed would replace a change that `opened` holds. */
@@ -1532,11 +1537,12 @@ export class Keeping {
     if (action === "unreadable") throw new Error(unreadable);
     if (reading.kind !== "file") return;
     if (action === "write") {
-      const uses = this.#options.uses?.();
-      if (!this.#watch.whole && uses !== undefined) {
-        const name = this.#fileName() ?? this.displayName;
+      // Counted only where it can matter, as counting goes through every link.
+      const uses = this.#watch.whole ? undefined : this.#options.uses?.();
+      if (uses !== undefined) {
+        const { drawing } = reading;
         this.#checkTaking(
-          { name, drawing: reading.drawing, uses },
+          { name: this.displayName, drawing, uses },
           drawn,
           resume,
         );

@@ -2717,6 +2717,39 @@ describe("Taking over the file that an interrupted first save made", () => {
     editing.dismiss(title);
   });
 
+  it("asks by the file's name after a save that took it over failed and a change to the file was reloaded", async () => {
+    const claimed: ClaimedFile = {
+      uses: { links: 1, notes: 1 },
+      beforeWrite: () => {
+        throw new Error("the disk is gone");
+      },
+    };
+    const editing = await takingOver(claimed);
+    expect(editing.keeping.displayName).toBe("New ink");
+    await editing.keeping.saveOnly();
+    delete claimed.beforeWrite;
+    claimed.uses = twice;
+    editing.disk.bytes = await fileOf({ strokes: [stroke(80)] });
+    editing.keeping.touched(path);
+    await vi.waitFor(() => {
+      expect(editing.asked.map((asking) => asking.title)).toEqual([
+        changedOnDisk,
+      ]);
+    });
+    editing.answer(changedOnDisk, "Reload");
+    await vi.waitFor(() => {
+      expect(editing.said.at(-1)).toBe("Reloaded: the file changed on disk");
+    });
+    editing.draw(45);
+    const saving = editing.keeping.saveOnly();
+    expect(editing.asked.at(-1)?.title).toBe(title);
+    expect(editing.asked.at(-1)?.content).toContain("one is used 2 times");
+    // As the question before closing names it too.
+    expect(editing.keeping.displayName).toBe("one");
+    editing.dismiss(title);
+    await saving;
+  });
+
   it("asks nothing as it finishes a save that failed with the drawing the file holds", async () => {
     const first = await takingOver({ uses: { links: 0, notes: 0 } });
     await first.keeping.saveOnly();

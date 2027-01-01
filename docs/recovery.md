@@ -27,7 +27,8 @@ problem it names, and save again.
   **Save** to save and close, **Discard** to drop the draft, or **Keep drawing**
   to go back. If you haven't already approved replacing an ink used more than
   once, a drawing change instead asks **Save the changes to …?** and offers
-  **Replace**.
+  **Replace**. For a restored draft whose first save was interrupted, that is a
+  second question, **Change … everywhere?**, after you choose **Save**.
 - Closing a full editor tab keeps unsaved changes as a draft without asking.
   Obsidian restores full editor tabs left open at shutdown. They also restore
   their own drafts, asking first if the drawing on disk changed.

@@ -927,7 +927,9 @@ export class InkEditor extends Component {
       this.#finish();
       return;
     }
-    // One question for a symbol used more than once, rather than two.
+    // One question for a symbol used more than once, rather than two. Only a
+    // save finds out whether it takes over the file of an interrupted one, so
+    // it asks about that file itself, after this.
     const uses = keeping.sharedUses();
     const name = keeping.displayName;
     const shape = this.#placedShape;
