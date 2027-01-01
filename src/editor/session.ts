@@ -758,7 +758,7 @@ export class DrawingSession {
       const { points, closed } = this.#shownPolygon(active);
       return this.#strokes({ ...active, points }, uncut, closed && this.fill);
     }
-    if (active.sweep) return this.#ending(active, this.#at);
+    if (active.sweep !== undefined) return this.#ending(active, this.#at);
     return this.#strokes(
       active,
       { start: active.onGrid, end: false },
@@ -1124,9 +1124,10 @@ export class DrawingSession {
     this.#shiftNow = shift;
     this.#left = false;
     // After the grid point the stroke starts on, which the pointer never was.
-    this.#pointer = this.#active.sweep
-      ? []
-      : [toUnits(point.x), toUnits(point.y)];
+    this.#pointer =
+      this.#active.sweep !== undefined
+        ? []
+        : [toUnits(point.x), toUnits(point.y)];
     this.#at = point;
     this.#pointerStraight = false;
     this.#straightStart = false;
@@ -1201,12 +1202,12 @@ export class DrawingSession {
       return;
     }
     // The way the pointer went measures cut ends, which a sweep has none of.
-    const measured = !active.sweep;
+    const measured = active.sweep === undefined;
     for (const point of points) {
       // Until the pointer first moves, a sweep is its tap's circle: a report
       // at the very place it was, as a browser can send, is not a move.
       if (
-        active.sweep &&
+        active.sweep !== undefined &&
         !this.#left &&
         point.x === this.#at?.x &&
         point.y === this.#at.y
@@ -1323,7 +1324,7 @@ export class DrawingSession {
     previous: InputPoint | undefined,
     point: InputPoint,
   ): void {
-    if (previous !== undefined && !active.sweep) {
+    if (previous !== undefined && active.sweep === undefined) {
       const gap = Math.hypot(point.x - previous.x, point.y - previous.y);
       const steps = Math.ceil(gap / maxGap);
       for (let step = 1; step < steps; step++) {
@@ -1399,7 +1400,7 @@ export class DrawingSession {
     const strokes =
       placed === undefined
         ? []
-        : this.#ending(placed, placed.sweep ? this.#at : release);
+        : this.#ending(placed, placed.sweep !== undefined ? this.#at : release);
     this.#active = undefined;
     this.#at = undefined;
     this.#anchor = undefined;

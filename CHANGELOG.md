@@ -40,8 +40,8 @@ even one a public release; earlier pre-releases carry a suffix such as
   some ink files smaller. The image stays the same, and ink above or below it
   can still be brought into view with **Move**
   ([#747](https://github.com/viell-dev/slop-inkline/issues/747)).
-- Inks with freehand erasing are smaller. The erased edge can differ by less
-  than half a drawing pixel
+- New freehand eraser strokes take less room in an ink. Their edge can lie up to
+  half a drawing pixel from where the brush went
   ([#748](https://github.com/viell-dev/slop-inkline/issues/748)).
 
 ### Fixed

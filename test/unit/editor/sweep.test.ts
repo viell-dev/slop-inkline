@@ -377,13 +377,16 @@ describe("SweepWay", () => {
     },
   );
 
-  it("keeps the tip of a way that turns straight back", () => {
+  it.each([
+    ["short of its start", 64],
+    ["past its start", -160],
+  ])("keeps the tip of a way that turns straight back, %s", (_, x) => {
     const points: number[] = [];
     const way = new SweepWay(points);
     way.add(0, 0);
     way.add(128, 0);
-    way.add(64, 0);
-    expect(points).toEqual([0, 0, 128, 0, 64, 0]);
+    way.add(x, 0);
+    expect(points).toEqual([0, 0, 128, 0, x, 0]);
   });
 
   it.each([4, 17, 26, 91])(
