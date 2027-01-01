@@ -23,7 +23,7 @@ export const ellipseTolerance = 1 / 16;
  */
 export const cornerOverreach = 1 / 4;
 
-/** How far apart a smooth ellipse's points are, at most, in document pixels. */
+/** How far apart a smooth ellipse's points are on average, in document pixels. */
 const smoothSpacing = 1;
 
 /** An ellipse as it is saved. */
@@ -159,10 +159,12 @@ function inUnits(points: readonly InputPoint[]): number[] {
  * How far the sharpest corner of the closed polygon through `points`, in
  * units, reaches past the outer edge of a line reaching `half` to each side,
  * in document pixels: to where its sides' edges meet, or infinitely far for a
- * side that doubles back.
+ * side that doubles back, and for points that rounding left no polygon of.
  */
 function overreach(points: readonly number[], half: number): number {
   const last = points.length - 2;
+  // Three corners, and the first again.
+  if (last < 6) return Infinity;
   let least = 1;
   for (let at = 0; at < last; at += 2) {
     const before = at === 0 ? last - 2 : at - 2;

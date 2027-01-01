@@ -93,6 +93,20 @@ describe("ellipseLine", () => {
     });
   });
 
+  it("keeps a smooth stroke's round dot for a box that rounds to a point", () => {
+    for (const width of brushWidths) {
+      for (const size of [0.01, 0.03, 0.06]) {
+        const { stroke, polygon } = ellipse(size, size, width);
+        expect(polygon && stroke.points.length < 8).toBe(false);
+      }
+    }
+    expect(ellipse(0.02, 0.02, 6).stroke).toEqual({
+      tool: "pen",
+      size: 96,
+      points: [640, 640],
+    });
+  });
+
   it("keeps the line its width all the way round, and its hole, however small the ring (#527)", () => {
     // Off the ellipse by the tolerance, by rounding, and by what rounding
     // turns a corner; each less than this together.

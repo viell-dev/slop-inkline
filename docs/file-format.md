@@ -765,9 +765,9 @@ for one of 120. With Toggle fill on, a stroke of kind `"fill"` through the same
 points comes first. An ellipse so flat that a corner at its ends, once rounded,
 would reach more than a quarter of a pixel past the line's edge, or that needs
 more corners than there are pixels round it, is saved as a stroke without a
-kind, through points no more than about a pixel apart, and so is a box with no
-width or no height, as a straight line or a dot. Inkline 1.4.2 and earlier saved
-every ellipse that way, which can leave a small ring without its hole, as
+kind, through points about a pixel apart, and so is a box with no width or no
+height, as a straight line or a dot. Inkline 1.4.2 and earlier saved every
+ellipse that way, which can leave a small ring without its hole, as
 [the sides](#smooth-strokes) of a smooth stroke leave out points close together.
 
 A path, which Inkline's Path tool places as cubic Bézier curves between points a
