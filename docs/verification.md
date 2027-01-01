@@ -741,6 +741,17 @@ must keep released files readable and looking the same, as
   [interrupted-saves.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/interrupted-saves.e2e.ts),
   and
   [drafts.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/drafts.test.ts)).
+  Where notes use the file that such a first save made more than once, a changed
+  drawing asking before it changes everywhere, with **Save**, **Next**, and
+  **Save** in the question before closing, and **Keep editing** leaving the
+  file, the note, and the draft as they were; no question for a file used once
+  or not at all, for one that holds the drawing already, or for one that
+  changed, which is left as it is while the save makes another
+  ([interrupted-saves.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/interrupted-saves.e2e.ts),
+  [draft-recovery.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/draft-recovery.e2e.ts),
+  [create.e2e.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/e2e/specs/create.e2e.ts),
+  and
+  [keeping.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/keeping.test.ts)).
   With Inkline disabled while Obsidian moves the file or asks about links, the
   draft kept for the file's new name once the save ends, and dropped without a
   question when the symbol opens holding all it holds; a stroke drawn during the

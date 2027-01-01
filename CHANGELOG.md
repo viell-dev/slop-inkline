@@ -15,6 +15,11 @@ even one a public release; earlier pre-releases carry a suffix such as
   an ink open as a picture. It had moved to the bottom.
 - Clicking or tabbing into **Size** selects the brush width. Press Enter to
   apply the width and return to drawing.
+- When the first save of a new ink made its file but was interrupted, saving the
+  restored draft could replace that file without asking, even if your notes used
+  it more than once. Now Inkline asks **Change … everywhere?** first if the
+  drawing changed. **Keep editing** leaves the file and the draft as they are
+  ([#761](https://github.com/viell-dev/slop-inkline/issues/761)).
 
 ## 1.4.2 - 2026-12-13
 

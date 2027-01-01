@@ -87,8 +87,9 @@ the strokes come back. If the original file still exists, it stays in place.
 **Open as new ink** opens the drawing without an insertion point. Save and
 insert it from your note afterward. If the first save of a new ink created a
 file before it was interrupted, saving the draft can finish that file as long as
-it hasn't changed. If Inkline was off when you renamed a file, give it its old
-name to restore the draft on that ink.
+it hasn't changed. If your notes use the file more than once and you changed the
+drawing, Inkline asks **Change … everywhere?** first. If Inkline was off when
+you renamed a file, give it its old name to restore the draft on that ink.
 
 ## Drafts from a newer version
 
