@@ -554,7 +554,7 @@ must keep released files readable and looking the same, as
   ([session.test.ts](https://github.com/viell-dev/slop-inkline/blob/main/test/unit/editor/session.test.ts)).
 - With **Fill only** on, a **Rectangle** dragged between grid dots is the same
   ink at every brush width, as it showed while it was dragged, and in the saved
-  symbol it ends on the dots to within a fiftieth of a pixel on every side.
+  symbol it ends on the dots to within an eighth of a pixel on every side.
   One-cell squares in a checkerboard meet only at their corners: every pixel
   wholly within a square is inked, and every one wholly within a gap is bare.
   Opened again, the grid lines up with them. With **Toggle erase**, a box is cut
