@@ -40,13 +40,13 @@ export function inkBounds(pixels: RgbaPixels): Bounds | undefined {
     : { left, top, right: right + 1, bottom: bottom + 1 };
 }
 
-/** Alpha on a rectangle of whole pixels of an image. */
+/** Alpha on a rectangular grid at one pixel per drawing pixel. */
 export interface PlacedAlpha {
   /** One value per pixel, row by row. */
   readonly alpha: Uint8ClampedArray;
   readonly width: number;
   readonly height: number;
-  /** The image's pixel at its top left corner. */
+  /** The grid's top left corner, in drawing pixels. */
   readonly left: number;
   readonly top: number;
 }
@@ -78,6 +78,54 @@ export function shownBase(
     if (bare.data[at] !== drawn.data[at]) kept[index] = alone.data[at] ?? 0;
   }
   return placedAlpha(kept, width);
+}
+
+/** First image pixel a source axis can reach, and whether it also reaches the next. */
+export interface SampledAxis {
+  readonly start: number;
+  readonly spread: boolean;
+}
+
+/**
+ * Clears source pixels that reach none of the visible image pixels. A
+ * one-to-one draw can copy a source pixel or share it between the two
+ * neighbouring positions along each axis. `shown` already excludes pixels
+ * outside the image and ones where the strokes hide the base. The source
+ * grid and every remaining alpha value stay the same.
+ */
+export function clearHiddenSource(
+  source: RgbaPixels,
+  shown: PlacedAlpha,
+  across: SampledAxis,
+  down: SampledAxis,
+): boolean {
+  const hasInk = (x: number, y: number): boolean =>
+    x >= 0 &&
+    x < shown.width &&
+    y >= 0 &&
+    y < shown.height &&
+    shown.alpha[y * shown.width + x] !== 0;
+  let cleared = false;
+  for (let y = 0; y < source.height; y++) {
+    const row = y + down.start - shown.top;
+    for (let x = 0; x < source.width; x++) {
+      const at = (y * source.width + x) * 4 + 3;
+      if (source.data[at] === 0) continue;
+      const column = x + across.start - shown.left;
+      if (
+        hasInk(column, row) ||
+        (across.spread && hasInk(column + 1, row)) ||
+        (down.spread &&
+          (hasInk(column, row + 1) ||
+            (across.spread && hasInk(column + 1, row + 1))))
+      ) {
+        continue;
+      }
+      source.data[at] = 0;
+      cleared = true;
+    }
+  }
+  return cleared;
 }
 
 /** The ink a drawing leaves: its alpha, cropped as {@link placedAlpha} does. */

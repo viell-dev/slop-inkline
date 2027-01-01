@@ -1,6 +1,6 @@
 # Inkline file format, version 1
 
-Revision 3, 1 January 2027
+Revision 4, 1 January 2027
 
 An Inkline symbol is a PNG file. Its pixels show the symbol, so a program that
 shows PNG images shows it. One chunk inside the PNG holds the strokes the symbol
@@ -83,15 +83,19 @@ leaving those erasers out gives the same alpha at every pixel of that grid.
 
 A base layer it was not asked to change must keep its place, its size, and the
 alpha of every pixel of its image, however that image is encoded, or be replaced
-by what the image shows of it: an image drawn at its own size on whole pixels of
-the image, all inside the image, each pixel holding the alpha that drawing the
-old base layer leaves on that pixel of the image, as step 1 of
-[Drawing the strokes](#drawing-the-strokes) does, or 0 where the strokes leave
-nothing of it: where drawing the record gives that pixel the same alpha, as
-stored, with the old base layer and without one, as where a stroke covers the
-whole pixel. Drawn by the editor that replaces it, the record must then give
-exactly the image it gave before, and where nothing of the base layer is left,
-the editor may leave it out. On its own, an editor may move a whole record only
+by what the image shows of it. The base layer shows on an image pixel if the
+record draws a different stored alpha there with the old base layer than without
+it. The replacement can be drawn at its own size on whole pixels of the image,
+all inside the image. Each of its pixels holds the alpha that drawing the old
+base layer leaves on that image pixel, as step 1 of
+[Drawing the strokes](#drawing-the-strokes) does, or 0 where the base layer does
+not show. A layer drawn at one source pixel per image pixel may also keep its
+source grid and exact placement, including parts of a pixel. If drawing the base
+layer uses a source pixel to draw at least one image pixel where the base layer
+shows, that source pixel stays whole with its original alpha. All other source
+pixels must be clear. Drawn by the editor that replaces it, the record must give
+exactly the image it gave before. Where nothing of the base layer shows, the
+editor may leave it out. On its own, an editor may move a whole record only
 across, by a whole number of pixels, as cropping the image does. A shape depends
 only on where its stroke's points lie from one another, so such a stroke keeps
 its shape exactly, in the same place on the grid of pixels. The image is still
@@ -689,6 +693,8 @@ or say what will change before it writes.
 
 ## Revisions
 
+- Revision 4, 1 January 2027. Permits keeping the source grid of a fractionally
+  placed, one-to-one base layer when saving what shows of it.
 - Revision 3, 1 January 2027. Permits leaving out erasers with a gap of more
   than 3 pixels from earlier ink.
 - Revision 2, 12 December 2026. Permits keeping only the part of a base layer
@@ -730,10 +736,13 @@ it, so a program should isolate a value it shows among other text, as HTML's
 A record can hold ink that later strokes erased or that lies outside the image,
 so sharing a file can show more than its image does. An editor may leave out
 some eraser strokes as [Pixels and record](#pixels-and-record) allows. A base
-layer can hold more than the image shows too, finer than the image's own pixels,
-erased, or outside it, unless an editor replaces it with what the image shows of
-it, as [Pixels and record](#pixels-and-record) allows. Text chunks go with a
-file too, and any PNG tool shows them.
+layer kept as it was can also contain finer detail, erased or covered pixels,
+and pixels outside the image. When a replacement keeps the source grid, a pixel
+used both where the layer shows and where it is hidden or outside the image
+stays whole. That can leave a one-source-pixel fringe with bilinear sampling.
+The stored layer also keeps its full dimensions, including cleared pixels, which
+can reveal the size of the converted picture. Text chunks go with a file too,
+and any PNG tool shows them.
 
 ## What Inkline does
 
@@ -895,25 +904,33 @@ those strokes, and the rest change a few along their edges by a few levels. A
 different browser version can change them more.
 
 Inkline saves a base layer as the image shows it, as
-[Pixels and record](#pixels-and-record) allows. It draws the base layer alone on
-the canvas the image was drawn on, and keeps the pixels that drawing leaves
-inside the image, cropped to those with any alpha, without those on which the
-strokes leave the same alpha whether the base layer is drawn under them or not:
-there, an eraser took the base layer away, or a pen covered it. It leaves out a
-base layer with no such pixel. So a file keeps no finer copy of a picture than
-its image, nothing of one outside the image, and nothing that the strokes erased
-or covered, and its record draws the image it did before, pixel for pixel.
-Inkline 1.4.0 and earlier kept a base layer as it was, and a file it saved with
-one takes this form the first time it is saved again.
+[Pixels and record](#pixels-and-record) allows. It compares the image with a
+drawing of the strokes alone on the same canvas. A layer shows where those
+stored alpha values differ. When the layer is drawn at one pixel per image pixel
+at a fractional place, Inkline keeps its exact place and source grid and clears
+each source pixel that reaches no image pixel where the layer shows. A series of
+moves and saves then keeps the original alpha of each pixel that keeps showing.
+A very faint pixel can disappear when its contribution rounds to zero. A browser
+that rounds the placement to whole pixels gives each source pixel one place in
+the image. One that blends neighboring pixels can keep a fringe one source pixel
+wide at erased, covered, or clipped edges. A second save at the same place keeps
+the same fringe.
+
+For a one-to-one layer on whole pixels, Inkline keeps the visible pixels at
+their places on the image's grid and crops away transparent edges. It uses the
+same image-grid method after scaling a layer. It also uses it if it cannot tell
+which image pixels a fractionally placed source pixel reaches, or if clearing
+source pixels would change the image. A base layer that shows nowhere is left
+out. Inkline 1.4.0 and earlier kept a base layer as it was.
 
 After reducing the base layer, Inkline can leave out an eraser stroke whose
 bounds have a gap of more than 3 pixels from each earlier pen stroke and from
-each nontransparent pixel of the saved base layer, even outside the image. All
-pen strokes stay. So do erasers that extend the save canvas beyond the image,
-its margin, and the other strokes. Keeping the same canvas keeps the crop and
-image alpha exactly the same. The next save in the same browser keeps the
-result. The ends of strokes left out no longer help place the snap grid when
-reopening a drawing.
+each pixel on which drawing the saved base layer alone leaves ink, even outside
+the image. All pen strokes stay. So do erasers that extend the save canvas
+beyond the image, its margin, and the other strokes. Keeping the same canvas
+keeps the crop and image alpha exactly the same. The next save in the same
+browser keeps the result. The ends of strokes left out no longer help place the
+snap grid when reopening a drawing.
 
 Inkline sets no limit on how long drawing may take, and does not decline a
 record for its cost. A record built to be costly keeps the editor's window busy

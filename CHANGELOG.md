@@ -72,6 +72,10 @@ even one a public release; earlier pre-releases carry a suffix such as
   saved inks stay as they are. To open up a closed ring, draw it again. Inks
   with the new ellipses open in every version from 1.0.0
   ([#527](https://github.com/viell-dev/slop-inkline/issues/527)).
+- Moving ink made from a picture by part of a pixel, as **Snap** can, no longer
+  damages it when you save after each move. Before, its edges grew soft, and
+  some note fonts made it lose a little of one side or drift each time
+  ([#752](https://github.com/viell-dev/slop-inkline/issues/752)).
 
 ## 1.4.2 - 2026-12-13
 

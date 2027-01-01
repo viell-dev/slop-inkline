@@ -35,6 +35,7 @@ import { crop, lineBox, type Bounds } from "./geometry.ts";
 import { strokeBounds } from "./outline.ts";
 import {
   baseIsReduced,
+  clearHiddenSource,
   drawnAlpha,
   greyInk,
   inkAlphaSliced,
@@ -45,6 +46,7 @@ import {
   shownBase,
   type PlacedAlpha,
   type RgbaPixels,
+  type SampledAxis,
   type TracedInk,
 } from "./pixels.ts";
 import { drawInk, inkColor, type DrawableBase } from "./render.ts";
@@ -721,14 +723,9 @@ export function measureAdded(
 }
 
 /**
- * The base layer to save with a record whose image is `drawn`, as drawn on
- * `context` from `strokes` over `base`, `start` pixels from the canvas's left
- * edge: what the image shows of it, as `shownBase` finds it, on the image's
- * own pixels and cropped to them, or undefined when the image shows none of
- * it. So the file keeps no finer copy of a picture than its image, nothing
- * outside the image, and nothing the strokes erased or covered. The canvas is
- * drawn on again for the base layer alone and the strokes alone, just as it
- * was for the image, so that each of their pixels is the image's own.
+ * What the base layer shows on the saved image's grid, cropped to those
+ * pixels. When strokes are present, redraw the base alone and the strokes
+ * alone on the same canvas to find where the base makes a difference.
  */
 function savedBase(
   context: OffscreenCanvasRenderingContext2D,
@@ -737,6 +734,8 @@ function savedBase(
   start: number,
   drawn: RgbaPixels,
 ): PlacedAlpha | undefined {
+  // With no strokes, the saved image already shows the base layer alone.
+  if (strokes.length === 0) return drawnAlpha(drawn);
   const { width, height } = drawn;
   const redraw = (
     some: readonly Stroke[],
@@ -747,6 +746,109 @@ function savedBase(
     return context.getImageData(start, 0, width, height);
   };
   return shownBase(redraw([], base), redraw(strokes, undefined), drawn);
+}
+
+/**
+ * A one-to-one canvas draw can round the translation to whole pixels
+ * (Chromium 120) or interpolate between neighbours (Chromium 156). Read
+ * the footprint of an interior opaque pixel at the placement to tell.
+ */
+function sampledAxis(
+  position: number,
+  across: boolean,
+): SampledAxis | undefined {
+  const start = Math.floor(position);
+  const fraction = position - start;
+  if (fraction === 0) return { start, spread: false };
+  const source = canvas(5, 5);
+  source.context.fillRect(2, 2, 1, 1);
+  const { context } = canvas(6, 6);
+  context.imageSmoothingQuality = "high";
+  context.drawImage(
+    source.surface,
+    across ? fraction : 0,
+    across ? 0 : fraction,
+  );
+  const { data } = context.getImageData(
+    across ? 1 : 2,
+    across ? 2 : 1,
+    across ? 4 : 1,
+    across ? 1 : 4,
+  );
+  if (data[3] !== 0 || data[15] !== 0) return undefined;
+  const first = data[7] ?? 0;
+  const second = data[11] ?? 0;
+  if (first === 255 && second === 0) return { start, spread: false };
+  if (first === 0 && second === 255) return { start: start + 1, spread: false };
+  if (
+    Math.abs(first - (1 - fraction) * 255) <= 1 &&
+    Math.abs(second - fraction * 255) <= 1
+  ) {
+    return { start, spread: true };
+  }
+  return undefined;
+}
+
+/**
+ * Keeps a fractionally placed, one-to-one layer on its original pixel grid.
+ * Also keeps its transparent edges, since changing a bitmap edge can change
+ * how the canvas samples it. Check any clears against the original image, so
+ * that a different sampler can fall back to the whole-pixel reduction.
+ */
+function nativeBase(
+  context: OffscreenCanvasRenderingContext2D,
+  strokes: readonly Stroke[],
+  base: DrawableBase,
+  start: number,
+  image: RgbaPixels,
+  shown: PlacedAlpha,
+):
+  | { layer: Omit<BaseLayer, "png">; pixels: RgbaPixels; ink: PlacedAlpha }
+  | undefined {
+  const { width, height } = base.image;
+  const { x, y } = base;
+  if (
+    base.width !== width * unitsPerPixel ||
+    base.height !== height * unitsPerPixel ||
+    (x % unitsPerPixel === 0 && y % unitsPerPixel === 0)
+  ) {
+    return undefined;
+  }
+  const left = pixelsOf(x) - start;
+  const top = pixelsOf(y);
+  const across = sampledAxis(left, true);
+  const down = sampledAxis(top, false);
+  if (across === undefined || down === undefined) return undefined;
+  const source = base.image.getContext("2d");
+  if (source === null) return undefined;
+  const pixels = source.getImageData(0, 0, width, height);
+  if (clearHiddenSource(pixels, shown, across, down)) {
+    const replacement = canvas(width, height);
+    replacement.context.putImageData(pixels, 0, 0);
+    context.clearRect(0, 0, context.canvas.width, context.canvas.height);
+    drawInk(context, strokes, { ...base, image: replacement.surface });
+    const check = context.getImageData(
+      start,
+      0,
+      image.width,
+      image.height,
+    ).data;
+    for (let at = 3; at < check.length; at += 4) {
+      if (check[at] !== image.data[at]) return undefined;
+    }
+  }
+  const ink = drawnAlpha(pixels);
+  if (ink === undefined) return undefined;
+  return {
+    layer: {
+      x: x - start * unitsPerPixel,
+      y,
+      width: base.width,
+      height: base.height,
+    },
+    pixels,
+    ink: { ...ink, left: ink.left + left, top: ink.top + top },
+  };
 }
 
 /** How far past a trial crop to look for ink, in pixels. */
@@ -794,13 +896,15 @@ const trimGap = 3;
 /** Finds any nontransparent base pixel whose footprint meets an area. */
 function baseInkIn(base: PlacedAlpha): (area: Bounds) => boolean {
   const rows: Uint16Array[] = [];
+  // A fractional source pixel can reach the neighbouring image pixel.
+  const across = Number.isInteger(base.left) ? 0 : 1;
+  const down = Number.isInteger(base.top) ? 0 : 1;
   return ({ left, top, right, bottom }) => {
-    // Round in the base's coordinates and count pixels that touch the area.
-    const from = Math.max(0, Math.ceil(left - base.left) - 1);
-    const to = Math.min(base.width, Math.floor(right - base.left) + 1);
+    const from = Math.max(0, Math.ceil(left - base.left - across) - 1);
+    const to = Math.min(base.width, Math.floor(right - base.left + across) + 1);
     if (from >= to) return false;
-    const first = Math.max(0, Math.ceil(top - base.top) - 1);
-    const end = Math.min(base.height, Math.floor(bottom - base.top) + 1);
+    const first = Math.max(0, Math.ceil(top - base.top - down) - 1);
+    const end = Math.min(base.height, Math.floor(bottom - base.top + down) + 1);
     for (let y = first; y < end; y++) {
       let row = rows[y];
       if (row === undefined) {
@@ -952,9 +1056,27 @@ export async function saveInk(
         drawnBase === undefined
           ? undefined
           : savedBase(context, strokes, drawnBase, -from, image);
-      const base =
-        shown === undefined ? undefined : await placedLayer(shown, 0);
-      const idle = idleErasers(record.strokes, outlines, shown, width);
+      // reducedBase returns the same object unless it resampled an axis.
+      // Keep the source grid only if it was one-to-one before reduction.
+      const native =
+        shown === undefined ||
+        drawnBase === undefined ||
+        reduced !== placedAtFirst
+          ? undefined
+          : nativeBase(context, strokes, drawnBase, -from, image, shown);
+      let base: BaseLayer | undefined;
+      if (native !== undefined) {
+        greyInk(native.pixels.data);
+        base = { ...native.layer, png: await encodePixels(native.pixels) };
+      } else if (shown !== undefined) {
+        base = await placedLayer(shown, 0);
+      }
+      const idle = idleErasers(
+        record.strokes,
+        outlines,
+        native?.ink ?? shown,
+        width,
+      );
       // Cropping moves strokes without changing their order or indexes.
       const keep = (_: Stroke, index: number): boolean => !idle.has(index);
       const savedStrokes =
