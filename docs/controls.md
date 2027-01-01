@@ -41,11 +41,12 @@ under your pointer keep their height during a drag.
 | **Erase**                             | Removes ink under the brush. Hold Shift to erase a straight segment.                                                                                                |
 | **Size**                              | Changes the brush width in drawing pixels. Use the field, its list, or the slider.                                                                                  |
 | **Ellipse**                           | Draws an ellipse in the box you drag. Shift uses the longer side for a circle's diameter.                                                                           |
+| **Rectangle**                         | Draws a rectangle with sharp corners from the corner you press to the opposite one. Shift uses the longer side for a square.                                        |
 | **Polygon**                           | Places straight sides with sharp corners. Click the last corner again or press Enter to end an open polygon. Click its first corner to close it.                    |
 | **Path**                              | Places a curve. Drag to add a smooth point, or click to add a corner. Drag a handle to change its direction and length. Drag it back to its point to make a corner. |
 | **Finish path**                       | Turns the current path into ink. An ended or closed path stays adjustable until you finish it.                                                                      |
 | **Toggle erase**                      | Makes the current shape tool remove ink. Each shape tool remembers its own choice.                                                                                  |
-| **Toggle fill**                       | Fills an ellipse or a closed polygon or path. The fill includes the outline, so it reaches half a brush width past the shape's sides.                               |
+| **Toggle fill**                       | Fills an ellipse, a rectangle, or a closed polygon or path. The fill includes the outline, so it reaches half a brush width past the shape's sides.                 |
 | **Trace**                             | Shows the controls for positioning and converting a reference picture.                                                                                              |
 
 The brush widths are 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, and 24 drawing
@@ -74,10 +75,10 @@ center dot change color to stay visible and are left out of the stored ink.
 | **Flat ends** | Cuts qualifying snapped ends flush with a horizontal grid row. Available with **Draw**, **Erase**, or **Path**, with **Grid** and **Snap** on. |
 
 **Snap** places the start and end of a freehand stroke, the ends of straight
-segments, the corners of ellipses and polygons, and the points and handles of
-paths. It moves ink or a reference picture by whole cells. Shift changes
-freehand strokes and ellipses, and has no effect on a polygon, a path, or a
-move.
+segments, the corners of ellipses, rectangles, and polygons, and the points and
+handles of paths. It moves ink or a reference picture by whole cells. Shift
+changes freehand strokes, ellipses, and rectangles, and has no effect on a
+polygon, a path, or a move.
 
 **Flat ends** cuts a snapped endpoint if its stroke meets the row at about 45°
 or steeper. Dots, loops, strokes nearly parallel to a row, and polygon ends keep

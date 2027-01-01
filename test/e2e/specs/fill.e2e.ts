@@ -11,18 +11,17 @@ import {
   clickEach,
   clickSurfacePoints,
   draw,
-  drawAndHold,
   hoverShifted,
   settledSurface,
   storedDrafts,
   toggleErase,
   waitForEditor,
 } from "../support/editor.ts";
+import { dragKeeping, keep, pixelsApart } from "../support/kept-surface.ts";
 import { openAtMarker } from "../support/notes.ts";
 import { saveScreenshot } from "../support/screenshots.ts";
 import { startOver } from "../support/start-over.ts";
 import { recordOf } from "../support/vault-files.ts";
-import { framesDrawn } from "../support/waits.ts";
 
 async function openEditor(): Promise<void> {
   await openAtMarker("Editor.md", "HERE");
@@ -34,50 +33,9 @@ async function openEditor(): Promise<void> {
 /** A point on the surface, as fractions of its width and height. */
 type At = readonly [number, number];
 
-/** Drags from `from` to `to` and lets go there, as an ellipse is drawn. */
+/** Drags from `from` to `to` and lets go there, as a shape in a box is drawn. */
 async function drag(from: At, to: At): Promise<void> {
   await draw([from, to]);
-}
-
-/**
- * Drags from `from` to `to` and lets go there, in one command, keeping what
- * the drawing area shows just before the release as `name`, as {@link keep}
- * does. It is read in the page as the release arrives, before the editor
- * takes it, as a read in a command of its own would come after the press had
- * already ended as a lost capture (#391).
- */
-async function dragKeeping(from: At, to: At, name: string): Promise<void> {
-  await browser.execute((kept) => {
-    window.addEventListener(
-      "pointerup",
-      () => {
-        window.inklineTest.shapeEdges.keepSurface(kept);
-      },
-      { capture: true, once: true },
-    );
-  }, name);
-  await drawAndHold([from, to]);
-}
-
-/**
- * Keeps what the drawing area shows, once it has drawn its next frames, as
- * `name`, and returns how many of its pixels show ink.
- */
-async function keep(name: string): Promise<number> {
-  await framesDrawn();
-  return browser.execute(
-    (kept) => window.inklineTest.shapeEdges.keepSurface(kept),
-    name,
-  );
-}
-
-/** How many pixels the drawing area kept as `a` and as `b` differ in. */
-async function pixelsApart(a: string, b: string): Promise<number> {
-  return browser.execute(
-    (first, second) => window.inklineTest.shapeEdges.pixelsApart(first, second),
-    a,
-    b,
-  );
 }
 
 /** Hides the guides, so that the drawing area shows only the ink. */
@@ -91,13 +49,15 @@ async function hideGuides(): Promise<void> {
  * test/e2e/browser/shape-edges.ts does, and expects the filled shape to be
  * the unfilled one filled within: the same outer edge, pixel for pixel, and
  * everything within it as the line's middle is. `inside` is a point inside
- * the line.
+ * the line. One whose edge is `slanted` somewhere leaves partly inked pixels to
+ * compare there; one with its sides along the pixels can leave none.
  */
 async function expectFilledWithin(
   unfilled: string,
   filled: string,
   tool: "pen" | "eraser",
   inside: At,
+  slanted = true,
 ): Promise<void> {
   const compared = await browser.execute(
     (a, b, by, at) => window.inklineTest.shapeEdges.compareFill(a, b, by, at),
@@ -115,7 +75,7 @@ async function expectFilledWithin(
   // The line keeps what it did.
   expect(compared.lineLess).toBe(0);
   // Outside it, the very same pixels, its partly inked edge among them.
-  expect(compared.edge).toBeGreaterThan(100);
+  if (slanted) expect(compared.edge).toBeGreaterThan(100);
   expect(compared.outsideApart).toBe(0);
 }
 
@@ -284,121 +244,128 @@ describe("Fill", function () {
     expect(await keep("polygon filled, undone")).toBe(0);
   });
 
-  it("draws a filled ellipse as the ellipse unfilled, filled within, shows it so while dragging, and takes it back with one Undo", async function () {
-    await openEditor();
-    await hideGuides();
-    await stepBrushSize(24);
-    await browser.keys("o");
-    const from = [0.3, 0.25] as const;
-    const to = [0.6, 0.75] as const;
-    await drag(from, to);
-    const [unfilled] = await draftStrokes(1);
-    expect(unfilled?.kind).toBe("polygon");
-    expect(await keep("ellipse unfilled")).toBeGreaterThan(0);
-    await browser.keys(["Control", "z"]);
-    await draftStrokes(0);
+  for (const { shape, named, key, slanted } of [
+    { shape: "ellipse", named: "an ellipse", key: "o", slanted: true },
+    { shape: "rectangle", named: "a rectangle", key: "r", slanted: false },
+  ] as const) {
+    it(`draws a filled ${shape} as the ${shape} unfilled, filled within, shows it so while dragging, and takes it back with one Undo`, async function () {
+      await openEditor();
+      await hideGuides();
+      await stepBrushSize(24);
+      await browser.keys(key);
+      const from = [0.3, 0.25] as const;
+      const to = [0.6, 0.75] as const;
+      await drag(from, to);
+      const [unfilled] = await draftStrokes(1);
+      expect(unfilled?.kind).toBe("polygon");
+      expect(await keep(`${shape} unfilled`)).toBeGreaterThan(0);
+      await browser.keys(["Control", "z"]);
+      await draftStrokes(0);
 
-    await browser.keys(["Shift", "b"]);
-    expect(await pressed("fill")).toBe("true");
-    // Before the release, it shows what letting go there leaves.
-    await dragKeeping(from, to, "ellipse dragged");
-    expect(await draftStrokes(2)).toEqual([
-      { tool: "pen", points: unfilled?.points, kind: "fill" },
-      unfilled,
-    ]);
-    await keep("ellipse filled");
-    await saveScreenshot("fill-ellipse", browser.$(".inkline-editor"));
-    expect(await pixelsApart("ellipse dragged", "ellipse filled")).toBe(0);
-    await expectFilledWithin(
-      "ellipse unfilled",
-      "ellipse filled",
-      "pen",
-      [0.45, 0.5],
-    );
-
-    await browser.keys(["Control", "z"]);
-    await draftStrokes(0);
-    expect(await keep("ellipse filled, undone")).toBe(0);
-  });
-
-  it("erases a hole of an ellipse's shape from a filled block, out to the eraser line's edge", async function () {
-    await openEditor();
-    await hideGuides();
-    await browser.keys("l");
-    await browser.keys(["Shift", "b"]);
-    await clickSurfacePoints(
-      [0.2, 0.15],
-      [0.8, 0.15],
-      [0.8, 0.85],
-      [0.2, 0.85],
-      [0.2, 0.15],
-    );
-    await browser.keys("o");
-    // Ellipse keeps its own fill, which is still off: the polygon's is its
-    // own.
-    expect(await pressed("fill")).toBe("false");
-    // The eraser at 24, which an erasing shape takes.
-    await toggleErase();
-    await stepBrushSize(24);
-    // The same ellipse unfilled first, to compare the hole with.
-    const from = [0.42, 0.3] as const;
-    const to = [0.58, 0.7] as const;
-    await drag(from, to);
-    const [, , ring] = await draftStrokes(3);
-    expect(ring?.tool).toBe("eraser");
-    expect(ring?.kind).toBe("polygon");
-    await keep("hole unfilled");
-    await browser.keys(["Control", "z"]);
-    await draftStrokes(2);
-    await browser.keys(["Shift", "b"]);
-    await drag(from, to);
-    const [block, sides, hole, round] = await draftStrokes(4);
-    expect(block?.kind).toBe("fill");
-    expect(sides?.kind).toBe("polygon");
-    expect(hole).toEqual({
-      tool: "eraser",
-      points: ring?.points,
-      kind: "fill",
-    });
-    expect(round).toEqual(ring);
-    await keep("hole filled");
-    await saveScreenshot("fill-hole", browser.$(".inkline-editor"));
-    await expectFilledWithin(
-      "hole unfilled",
-      "hole filled",
-      "eraser",
-      [0.5, 0.5],
-    );
-    await save();
-    const shown = await middles();
-    console.log("Hole", JSON.stringify(shown));
-    // All four have the same middle, which the eraser's fill took away.
-    expect(shown.alpha).toEqual([0, 0, 0, 0]);
-    expect(shown.redrawn).toBe(0);
-    // Between the hole and the block's edge, the block's fill is still there.
-    const inked = await browser.executeObsidian(async ({ app }) => {
-      const file = app.vault.getFileByPath("001.ink.png");
-      if (file === null) throw new Error("no saved ink");
-      const bytes = new Uint8Array(await app.vault.readBinary(file));
-      const { canvas } = window.inklineTest;
-      const opened = await canvas.openInk(bytes);
-      if (opened.kind !== "editable") throw new Error("not editable");
-      const bitmap = await canvas.decodePng(bytes);
-      const saved = canvas.readPixels(bitmap);
-      bitmap.close();
-      const [block] = opened.document.strokes;
-      const points = block?.points ?? [];
-      const xs = points.filter((_, at) => at % 2 === 0);
-      const ys = points.filter((_, at) => at % 2 === 1);
-      // A quarter of the way in from the block's left side, at its middle.
-      const x = (Math.min(...xs) * 3 + Math.max(...xs)) / 64;
-      const y = (Math.min(...ys) + Math.max(...ys)) / 32;
-      return (
-        saved.data[(Math.floor(y) * saved.width + Math.floor(x)) * 4 + 3] ?? 0
+      await browser.keys(["Shift", "b"]);
+      expect(await pressed("fill")).toBe("true");
+      // Before the release, it shows what letting go there leaves.
+      await dragKeeping(from, to, `${shape} dragged`);
+      expect(await draftStrokes(2)).toEqual([
+        { tool: "pen", points: unfilled?.points, kind: "fill" },
+        unfilled,
+      ]);
+      await keep(`${shape} filled`);
+      await saveScreenshot(`fill-${shape}`, browser.$(".inkline-editor"));
+      expect(await pixelsApart(`${shape} dragged`, `${shape} filled`)).toBe(0);
+      await expectFilledWithin(
+        `${shape} unfilled`,
+        `${shape} filled`,
+        "pen",
+        [0.45, 0.5],
+        slanted,
       );
+
+      await browser.keys(["Control", "z"]);
+      await draftStrokes(0);
+      expect(await keep(`${shape} filled, undone`)).toBe(0);
     });
-    expect(inked).toBeGreaterThan(200);
-  });
+
+    it(`erases a hole the shape of ${named} from a filled block, out to the eraser line's edge`, async function () {
+      await openEditor();
+      await hideGuides();
+      await browser.keys("l");
+      await browser.keys(["Shift", "b"]);
+      await clickSurfacePoints(
+        [0.2, 0.15],
+        [0.8, 0.15],
+        [0.8, 0.85],
+        [0.2, 0.85],
+        [0.2, 0.15],
+      );
+      await browser.keys(key);
+      // It keeps its own fill, which is still off: the polygon's is its
+      // own.
+      expect(await pressed("fill")).toBe("false");
+      // The eraser at 24, which an erasing shape takes.
+      await toggleErase();
+      await stepBrushSize(24);
+      // The same shape unfilled first, to compare the hole with.
+      const from = [0.42, 0.3] as const;
+      const to = [0.58, 0.7] as const;
+      await drag(from, to);
+      const [, , ring] = await draftStrokes(3);
+      expect(ring?.tool).toBe("eraser");
+      expect(ring?.kind).toBe("polygon");
+      await keep("hole unfilled");
+      await browser.keys(["Control", "z"]);
+      await draftStrokes(2);
+      await browser.keys(["Shift", "b"]);
+      await drag(from, to);
+      const [block, sides, hole, round] = await draftStrokes(4);
+      expect(block?.kind).toBe("fill");
+      expect(sides?.kind).toBe("polygon");
+      expect(hole).toEqual({
+        tool: "eraser",
+        points: ring?.points,
+        kind: "fill",
+      });
+      expect(round).toEqual(ring);
+      await keep("hole filled");
+      await saveScreenshot(`fill-hole-${shape}`, browser.$(".inkline-editor"));
+      await expectFilledWithin(
+        "hole unfilled",
+        "hole filled",
+        "eraser",
+        [0.5, 0.5],
+        slanted,
+      );
+      await save();
+      const shown = await middles();
+      console.log("Hole", JSON.stringify(shown));
+      // All four have the same middle, which the eraser's fill took away.
+      expect(shown.alpha).toEqual([0, 0, 0, 0]);
+      expect(shown.redrawn).toBe(0);
+      // Between the hole and the block's edge, the block's fill is still there.
+      const inked = await browser.executeObsidian(async ({ app }) => {
+        const file = app.vault.getFileByPath("001.ink.png");
+        if (file === null) throw new Error("no saved ink");
+        const bytes = new Uint8Array(await app.vault.readBinary(file));
+        const { canvas } = window.inklineTest;
+        const opened = await canvas.openInk(bytes);
+        if (opened.kind !== "editable") throw new Error("not editable");
+        const bitmap = await canvas.decodePng(bytes);
+        const saved = canvas.readPixels(bitmap);
+        bitmap.close();
+        const [block] = opened.document.strokes;
+        const points = block?.points ?? [];
+        const xs = points.filter((_, at) => at % 2 === 0);
+        const ys = points.filter((_, at) => at % 2 === 1);
+        // A quarter of the way in from the block's left side, at its middle.
+        const x = (Math.min(...xs) * 3 + Math.max(...xs)) / 64;
+        const y = (Math.min(...ys) + Math.max(...ys)) / 32;
+        return (
+          saved.data[(Math.floor(y) * saved.width + Math.floor(x)) * 4 + 3] ?? 0
+        );
+      });
+      expect(inked).toBeGreaterThan(200);
+    });
+  }
 
   it("fills the middle of a star drawn in one line, by the nonzero rule", async function () {
     // From the independent review of #123: simple shapes fill the same by

@@ -9,6 +9,15 @@ even one a public release; earlier pre-releases carry a suffix such as
 
 ## Unreleased
 
+### Added
+
+- **Rectangle** (R), beside **Ellipse**, draws a rectangle with sharp corners as
+  you drag from one corner to the other. Hold Shift for a square. With **Snap**
+  on, its corners go on the grid, and its sides line up with strokes drawn
+  through the same dots. Like the other shapes, it has its own **Toggle fill**
+  and **Toggle erase**. Inks with rectangles open in every version from 1.0.0
+  ([#550](https://github.com/viell-dev/slop-inkline/issues/550)).
+
 ### Changed
 
 - **Polygon** and **Path** can place short sides with a thick brush. Before, a

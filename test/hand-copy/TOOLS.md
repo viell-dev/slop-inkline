@@ -151,8 +151,9 @@ the fields each action takes.
   releases. Add `"count": 2` for a double click; a click of several presses can
   stop between two of them, as the rule below says. Use `"click": "here"` to
   press where the pointer is. Add `"shift": true` to hold Shift through the
-  press and release, as for a circle with Ellipse. A single Shift-click sends
-  the same gesture as a one-point stroke with `"shift": [true]`.
+  press and release, as for a circle with Ellipse or a square with Rectangle. A
+  single Shift-click sends the same gesture as a one-point stroke with
+  `"shift": [true]`.
 - `{"stroke": [[x, y], ...]}` presses at the first point, moves through the
   rest, and releases. The first point can be `"here"`. The pointer is sent to
   every point given, and between them to a place for each 8 ms of the way at the
@@ -373,14 +374,14 @@ shape tool chosen that changed the drawing: a stroke, a clicked dot, or the
 eraser's stroke or tap, which the editor adds whether or not ink lay under it. A
 drag that draws nothing, or that moves the drawing with **Move**, is not
 counted. A double click that drew two dots counts two. `shapes` counts finished
-polygons, ellipses, and paths. A filled shape counts once, and its intermediate
-placement clicks count only as clicks. A polygon that Esc or Clear dropped while
-it was being placed is not counted, and counts once made ink after Undo brought
-it back, also when Mod+S saved the drawing in between; Esc that only answered
-the editor's question about closing leaves it being placed. A polygon whose only
-corner Undo or Delete took back is gone, and a shape that was still being placed
-when its editor closed without saving is not counted either. `gestures` is
-strokes plus shapes.
+polygons, ellipses, rectangles, and paths. A filled shape counts once, and its
+intermediate placement clicks count only as clicks. A polygon that Esc or Clear
+dropped while it was being placed is not counted, and counts once made ink after
+Undo brought it back, also when Mod+S saved the drawing in between; Esc that
+only answered the editor's question about closing leaves it being placed. A
+polygon whose only corner Undo or Delete took back is gone, and a shape that was
+still being placed when its editor closed without saving is not counted either.
+`gestures` is strokes plus shapes.
 
 A look for these counts is a completed `look` or `shot` action in the hand log
 whose picture showed the drawing, as the hand logged it with `shows`. The

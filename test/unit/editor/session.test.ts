@@ -3367,15 +3367,18 @@ describe("DrawingSession's rectangles", () => {
   });
 
   it("leaves the grid where it was for a drawing opened again, whichever way it was dragged", () => {
-    const corners = [
+    const [near, far] = [
       { x: 16, y: 32 },
       { x: 64, y: 96 },
     ] as const;
-    for (const [from, to] of [corners, corners.toReversed()] as const) {
+    for (const [from, to] of [
+      [near, far],
+      [far, near],
+    ] as const) {
       for (const shift of [false, true]) {
         const session = rectangles({ snap: true, fill: true });
-        session.begin(from ?? corners[0], shift);
-        session.end(to ?? corners[1]);
+        session.begin(from, shift);
+        session.end(to);
         session.rebase(5);
         expect(sessionOf(session.document).gridOrigin).toBe(5);
       }
